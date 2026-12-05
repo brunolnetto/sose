@@ -299,7 +299,38 @@ the engine's dispatch path:
 Domain decision points belong to #700 and #742–#744; aggregate frequency claims
 to #699.
 
-## 14. Open questions
+## 14. Ground truth for workload runs (#699)
+
+`sose.workload.ground_truth.assess_job(job)` reads a finished or paused workload job and
+returns one `ClaimResult` per claim, using the ADR-0003 taxonomy
+(`GroundTruthClaim`, `GroundTruthKind`, `GroundTruthComparisonRule`):
+
+- **Invariants** (`sose.workload.invariants.CHECKS`, `EXACT`, every run):
+  index continuity, exactly one arrival transition per case, arrival replay
+  (offsets and `arrived_at` recomputed from the configuration and seed up to the
+  observed window), transition precedence (each event leaves the case's current
+  state along an edge of the case chart, and the stored state is the chain's end)
+  and the horizon.
+- **Mechanistic claims**, derived only from the configuration:
+  - the arrival count: exact for `deterministic` and `schedule` arrivals; for
+    `poisson`, mean `rate × window` with an `ABSOLUTE_TOLERANCE` of `z·√mean`;
+  - at a decision point declared `always_enabled`, each candidate's share: the
+    normalized static weight `p`, tolerance `z·√(p(1−p)/n)`; forced 0/1 weights
+    are `EXACT`.
+- `StatisticalRule(z=4.0, min_expected=10.0)` is fixed before the run. A claim
+  whose expected count is below `min_expected`, whose weight is dynamic, whose
+  point is not always enabled, or whose horizon `max_cases` can bind is
+  **ineligible**: reported with the reason, neither passed nor failed. Offered
+  load is always ineligible in the reference, which has no service-time model.
+- `pool_results(runs)` counts outcomes per claim across seeds and refuses claims
+  whose expectations differ. Results of different claims are never combined.
+
+Decisions are counted from the command id
+`decision_command_id(owner, case, point, visit)`, which equals the id the engine
+derives for the dispatched command. Mutation tests (a lost arrival, a wrong
+predecessor, a shifted arrival, a biased draw, …) must each fail a named claim.
+
+## 15. Open questions
 
 | Question | Proposed answer |
 |---|---|
