@@ -15,6 +15,12 @@ Workload incidents use their own entity type and chart, so the canonical
 - at the ``closure`` decision, is closed or reopened. A reopened case returns to
   triage and queues for an agent again.
 
+Released resources leave no reservation record behind, so every release of a
+workload reservation first appends one ``itsm_workload.reservation_released``
+event about the reservation (correlated to the case): the persisted
+reservation's identity and ``acquired_at`` plus the logical release time. Support metrics read utilization from these events and the
+reservations still held (``workload_metrics``).
+
 ``outcome`` and ``closure`` are sampled decisions (#698) with the explicit model
 weights below, which ``[domain.workload.decisions]`` may override. Every other
 transition is deterministic. Reconciler actions happen at tick boundaries, so
@@ -28,10 +34,13 @@ from datetime import datetime, timedelta
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.events import DomainEvent
+from sose.core.identity import deterministic_id
 from sose.core.runtime import ResourceDefinition
 from sose.workload.decisions import DecisionPoint
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
+from sose.workload.service import attribute_service_model
 from sose.workload.support import WorkloadSupport
 
 CASE_TYPE = "itsm_workload_incident"
@@ -40,6 +49,9 @@ ESCALATION_MANAGER = "escalation_manager"
 DEFAULT_SEVERITY = 50
 DEFAULT_HANDLE_MINUTES = 30.0
 DEFAULT_ESCALATION_MINUTES = 60.0
+REQUEST_PREFIX = "itsm-workload:"
+RESERVATION_RELEASED = "itsm_workload.reservation_released"
+RESERVATION_TYPE = "itsm_workload_reservation"
 
 
 @probabilistic_transitions(
@@ -87,11 +99,11 @@ def seed(persistence, config, *, owner_id: str) -> None:
 
 
 def agent_request_id(case_id: str) -> str:
-    return f"itsm-workload:{SUPPORT_AGENT}:{case_id}"
+    return f"{REQUEST_PREFIX}{SUPPORT_AGENT}:{case_id}"
 
 
 def manager_request_id(case_id: str) -> str:
-    return f"itsm-workload:{ESCALATION_MANAGER}:{case_id}"
+    return f"{REQUEST_PREFIX}{ESCALATION_MANAGER}:{case_id}"
 
 
 def _minutes(case, name: str, default: float) -> timedelta:
@@ -133,16 +145,46 @@ def _open_cases(persistence, engine, run) -> list[Entity]:
     return cases
 
 
+def _record_release(engine, backend, case, reservation) -> None:
+    """Persist the held interval of a reservation that is about to be released.
+
+    Keyed by the reservation and its grant time, so a retried tick finds the
+    record and does not write it twice.
+    """
+    event_id = deterministic_id("event", RESERVATION_RELEASED, reservation.reservation_id,
+                                reservation.acquired_at.isoformat())
+    with engine.persistence.transaction(owner_id=engine.owner_id) as uow:
+        if uow.get_event(event_id) is not None:
+            return
+        uow.append_event(DomainEvent(
+            event_id=event_id, name=RESERVATION_RELEASED, entity_type=RESERVATION_TYPE,
+            entity_id=reservation.reservation_id,
+            occurred_at=backend.now, tick=engine.context.clock.tick, correlation_id=case.id,
+            owner_id=engine.owner_id,
+            payload={"reservation_id": reservation.reservation_id, "request_id": reservation.request_id,
+                     "resource_name": reservation.resource_name,
+                     "acquired_at": reservation.acquired_at.isoformat(),
+                     "released_at": backend.now.isoformat()},
+        ))
+
+
+def _withdraw(engine, backend, case, request_id: str) -> None:
+    reservation = engine.resources.reservation_for(request_id)
+    if reservation is not None:
+        _record_release(engine, backend, case, reservation)
+    engine.resources.withdraw(backend, request_id)
+
+
 def _release(engine, backend, case) -> None:
     """Return the resources the case holds once its work or escalation is over."""
-    engine.resources.withdraw(backend, agent_request_id(case.id))
-    engine.resources.withdraw(backend, manager_request_id(case.id))
+    _withdraw(engine, backend, case, agent_request_id(case.id))
+    _withdraw(engine, backend, case, manager_request_id(case.id))
 
 
 def _finish_round(persistence, engine, backend, case, run) -> None:
     """Free resources first so that waiting cases can be granted in this tick."""
     if case.state == "worked":
-        engine.resources.withdraw(backend, agent_request_id(case.id))
+        _withdraw(engine, backend, case, agent_request_id(case.id))
         run.decide(engine, case, OUTCOME.name, visit=case.version)
         case = persistence.entity(CASE_TYPE, case.id)
     if case.state == "escalated":
@@ -206,4 +248,8 @@ workload_support = WorkloadSupport(
     },
     seed=seed,
     decision_points={OUTCOME.name: OUTCOME, CLOSURE.name: CLOSURE},
+    # First-round agent work per case; E[S] and E[S^2] come from the spec (offered load).
+    service_model=attribute_service_model(
+        "handle_minutes", unit=timedelta(minutes=1), default=DEFAULT_HANDLE_MINUTES,
+    ),
 )

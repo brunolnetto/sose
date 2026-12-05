@@ -15,6 +15,7 @@ from sose.workload.decisions import (
     require_declared_weights,
     validate_overrides,
 )
+from sose.workload.service import ServiceModelFactory
 from sose.workload.spec import WorkloadSpec
 
 # (context, *, key, index, arrived_at, attributes) -> the case in its pre-arrival state
@@ -42,6 +43,8 @@ class WorkloadSupport:
     seed: Callable[..., object] | None = None
     # Sampled decisions the reconciler may take (#698), by name.
     decision_points: Mapping[str, DecisionPoint] = field(default_factory=dict)
+    # Declared first-round service per case, from the spec (offered-load claim).
+    service_model: ServiceModelFactory | None = None
 
     def __post_init__(self) -> None:
         if not self.arrival_command:
