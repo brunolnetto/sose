@@ -265,8 +265,9 @@ offending field. A workload line in `sose inspect` is a follow-up.
   identical stored data across adapters; restart after every trigger equals a
   continuous run; crash between top-up and tick advance; `tick_step` changed between triggers; spec change
   refused; unsupported domain refused before writing.
-- Byte identity: canonical jobs of every builtin domain keep their persisted bytes
-  (seed of the #702 gate).
+- Byte identity: canonical jobs of every builtin domain keep their persisted bytes,
+  compared per persisted collection with a baseline generated from the
+  pre-ADR-0012 source commit (#702, `docs/testing/canonical-byte-identity.md`).
 - Statistical: Poisson counts over a seed sample within a pre-declared tolerance
   (about 4.5 standard deviations of the mean count), as an early #699 case.
 
