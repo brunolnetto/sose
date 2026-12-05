@@ -207,22 +207,24 @@ The test chart is `tests/support/hierarchical_charts.py`.
 
 - **`entity.state` is not always a string.** The chart writes the configuration
   to `entity.state`. It stores a string when one state is active and an
-  `OrderedSet` of ids otherwise. `MemoryPersistence` keeps it as is.
-- **SQLite cannot store a compound configuration.** The durable codec rejects
-  `OrderedSet`, so the commit fails with `TypeError`. Other backends that use the
-  same codec were not tested.
-- **Attestation does not support compound configurations.** With a
-  `transition_authority`, the receipt claims fail on the `OrderedSet`. Attested
-  dispatch also requires exactly one transition event, so a shared parallel
-  event or an eventless follow-up step cannot be attested.
-- **`done_state_*` transitions are sampled unless excluded.** The chart exposes
-  them as two events, `done_state_X` and `done.state.X`. Both are enabled before
-  the regions finish. Without an exclusion each is a separate option, and
-  sending one leaves the parallel state early.
-- **`Engine.dispatch()` does not record consumed commands.** Calling
-  `dispatch_probabilistic()` again after a commit re-samples from the new
-  configuration. If the event is still enabled (for example a self transition),
-  it runs again.
+  `OrderedSet` of ids otherwise. The durable codec stores that `OrderedSet` as a
+  plain `set`, which the chart accepts back as its configuration, so durable
+  backends round-trip it (#808).
+- **Attestation covers flat charts only.** Receipts sign one source and one
+  target state per transition, and attested dispatch requires exactly one
+  transition event. A `transition_authority` therefore refuses a chart with
+  compound or parallel states with a `ValueError`, before anything is written
+  (#809).
+- **Completion transitions are automatic.** `done.state.*` / `done_state_*` (and
+  `done.invoke.*` / `done_invoke_*`) events are extracted as eventless edges, so
+  they are never sampled; the chart still takes them when its regions finish
+  (#810).
+- **`dispatch_probabilistic()` is at most once per decision.** Its command id is
+  derived from the tick, entity, configuration, scope and event, and a
+  `engine.command_consumed` marker with a deterministic id is committed with the
+  transition. Replaying the same decision (for example a self transition at the
+  same tick and scope) does nothing (#811). `Engine.dispatch()` itself stays
+  unchanged unless called with `once=True`.
 - **Eventless steps have no trigger name.** Their transition event records the
   string `"None"` as `trigger`.
 - **Entity creation.** A new compound entity must start with `state=None`, so the
@@ -231,8 +233,8 @@ The test chart is `tests/support/hierarchical_charts.py`.
 
 ### Recommendations for chart authors
 
-- Exclude every `done_state_*` event and its `done.state.*` alias with
-  `excluded_events`.
+- Completion events (`done_state_*` / `done.state.*`) need no exclusion: they
+  are never sampled (#810).
 - Exclude readiness, acknowledgement and resource-result events too. They are
   outcomes, not choices.
 - Give a shared parallel event one weight. It is one choice.
