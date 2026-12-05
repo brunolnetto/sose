@@ -16,6 +16,7 @@ from .simulation import (
     seed_happy_path,
     seed_material,
 )
+from .workload import workload_support
 
 
 def _build(
@@ -184,4 +185,5 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_seed_material","quality_outcome"]),
+    workload=workload_support,
 )

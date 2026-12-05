@@ -36,6 +36,21 @@ def _attributes_sha256(entity: Entity) -> str:
     return sha256(codec_dumps(entity.attributes).encode("utf-8")).hexdigest()
 
 
+def _require_flat_chart(chart) -> None:
+    """Receipts sign one source and one target state per transition (#809).
+
+    A compound or parallel chart has a multi-state configuration and may record
+    several transition events for one command, which this claim schema cannot
+    express, so attested dispatch refuses it before anything is written.
+    """
+    nested = sorted(str(state.id) for state in chart.states if getattr(state, "states", None))
+    if nested:
+        raise ValueError(
+            "attested dispatch supports flat StateCharts only; "
+            f"{type(chart).__name__} has compound or parallel states {nested}"
+        )
+
+
 def _initial_states(chart) -> set[str]:
     initial = {str(state.id) for state in chart.states if getattr(state, "initial", False)}
     if len(initial) != 1:

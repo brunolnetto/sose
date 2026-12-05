@@ -13,6 +13,7 @@ import pytest
 from statemachine.orderedset import OrderedSet
 
 from sose.core.clock import SimulationClock
+from sose.core.consumed import CONSUMED_EVENT
 from sose.core.context import SimulationContext
 from sose.core.durable import DurableScheduler
 from sose.core.engine import Engine
@@ -142,8 +143,11 @@ def test_dispatch_probabilistic_persists_the_sampled_event_and_its_target(lane):
     if decision.event == "retire":
         assert after.state == "retired"  # a lone top-level leaf is stored as a str
     assert after.version == 1
-    events = persistence.events()
+    events = [e for e in persistence.events() if e.name == "entity.state_transition"]
     assert len(events) == 1
+    # The at-most-once marker (#811) is committed with the transition.
+    (marker,) = [e for e in persistence.events() if e.name == CONSUMED_EVENT]
+    assert marker.causation_id == events[0].causation_id
     assert events[0].payload["trigger"] == decision.event
     # The command identity is the documented deterministic key.
     assert events[0].causation_id == deterministic_id(
@@ -345,14 +349,6 @@ def test_scheduled_decision_is_consumed_exactly_once():
     assert configuration(stored(persistence, device)) == FROM_IDLE[decision.event]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "#761 gap: Engine.dispatch does not record consumed command ids, so a "
-        "replayed dispatch_probabilistic of a committed self transition (same "
-        "tick, scope and configuration) executes it again"
-    ),
-)
 def test_replaying_a_committed_self_transition_does_not_duplicate_it():
     persistence, _, engine, device = build_runtime()
     scope = scope_choosing("poll")
@@ -366,14 +362,6 @@ def test_replaying_a_committed_self_transition_does_not_duplicate_it():
 # --- persistence and attestation gaps ----------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason=(
-        "#761 gap: the durable codec cannot encode the OrderedSet that "
-        "python-statemachine writes to entity.state for compound/parallel charts"
-    ),
-)
 def test_sqlite_persists_a_hierarchical_configuration(tmp_path):
     # A plain set is encodable, so seeding works; the chart writes an OrderedSet back.
     with SQLiteIncrementalPersistence(tmp_path / "contract.sqlite") as persistence:
@@ -385,19 +373,15 @@ def test_sqlite_persists_a_hierarchical_configuration(tmp_path):
         assert configuration(stored(persistence, device)) != ACTIVE_IDLE
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=TypeError,
-    reason=(
-        "#761 gap: transition attestation hashes entity.state and fails on the "
-        "OrderedSet of a compound/parallel configuration"
-    ),
-)
-def test_attested_dispatch_of_a_hierarchical_transition():
+def test_attested_dispatch_refuses_a_hierarchical_chart_before_writing():
+    # #809: receipts sign one source and one target state, so attestation covers
+    # flat charts only and refuses a compound/parallel one explicitly.
     authority = TransitionAuthority(issuer_id="engine:trusted", key_id="source:v1", secret=SECRET)
     persistence, _, engine, device = build_runtime(authority=authority)
     scope = scope_choosing("fault")
 
-    engine.dispatch_probabilistic(stored(persistence, device), scope=scope)
+    with pytest.raises(ValueError, match="flat StateCharts only"):
+        engine.dispatch_probabilistic(stored(persistence, device), scope=scope)
 
-    assert configuration(stored(persistence, device)) == SERVICING_OPEN
+    assert configuration(stored(persistence, device)) == ACTIVE_IDLE
+    assert transitions(persistence) == []

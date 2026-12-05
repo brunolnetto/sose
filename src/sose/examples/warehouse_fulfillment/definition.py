@@ -11,6 +11,7 @@ from .simulation import (
     reconcile_fulfillment_services,
     seed_reference,
 )
+from .workload import workload_support
 
 
 def _build(
@@ -110,4 +111,5 @@ definition = DomainDefinition(
             "auto_progress_fulfillment",
         ]
     ),
+    workload=workload_support,
 )

@@ -82,6 +82,19 @@ def observe_workload(
     )
 
 
+def observe_job(job) -> WorkloadObservation:
+    """Observe one workload ``SimulationJob`` at its last completed tick."""
+    state = job.state()
+    if state is None or state.workload_json is None:
+        raise ValueError(f"job {job.job_id} is not a workload job")
+    config = job.definition.config_model.model_validate_json(state.config_json)
+    return observe_workload(
+        job.domain_persistence, owner_id=job.job_id, domain=job.definition.name,
+        spec=WorkloadSpec.model_validate_json(state.workload_json), support=job.definition.workload,
+        start_at=config.start_at, observed_until=state.logical_time,
+    )
+
+
 def _visit_bound(case) -> int:
     version = 0 if case.entity is None else case.entity.version
     return max(version, len(case.transitions)) + 1

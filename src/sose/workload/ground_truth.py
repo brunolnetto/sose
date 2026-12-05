@@ -7,7 +7,8 @@ Two kinds of claims are made about a workload job:
   legal transition chains, and the horizon.
 - MECHANISTIC claims are expectations derived only from the configuration: the
   arrival count of the process and, at a decision point whose candidates are
-  always enabled, each event's normalized weight. Each states its unit, its
+  always enabled, each event's normalized weight, and the offered load when the
+  domain declares a service model (``WorkloadSupport.service_model``). Each states its unit, its
   tolerance rule and its minimum sample. The tolerance is ``z`` standard
   deviations of the configured model at the observed sample size; ``z`` and the
   minimum are fixed in a ``StatisticalRule`` before the run and never fitted to
@@ -34,8 +35,9 @@ from sose.organizational.domain_reference_ground_truth import (
 )
 from sose.workload import invariants
 from sose.workload.arrivals import arrival_offset_us
-from sose.workload.observation import WorkloadObservation, observe_workload
-from sose.workload.spec import PoissonArrivals, WorkloadSpec
+from sose.workload.observation import WorkloadObservation, observe_job
+from sose.workload.service import ServiceModel
+from sose.workload.spec import PoissonArrivals
 
 _EXACT = GroundTruthComparisonRule(kind=GroundTruthComparisonKind.EXACT)
 _US_ONE = timedelta(microseconds=1)
@@ -231,15 +233,72 @@ def _frequency_claim(observation, rule, point, event, p, n) -> PopulationClaim:
     return PopulationClaim(claim, unit="share of decisions", sample_size=n, min_sample=rule.min_expected)
 
 
-def _offered_load_result(observation: WorkloadObservation) -> ClaimResult:
+_OFFERED = {"claim_id": "workload.mechanistic.offered_load", "kind": GroundTruthKind.MECHANISTIC,
+            "target_kind": GroundTruthTargetKind.METRIC, "target": "offered_load"}
+
+
+def _no_service_model(observation: WorkloadObservation, reason: str) -> ClaimResult:
     claim = _claim(
-        observation, claim_id="workload.mechanistic.offered_load", kind=GroundTruthKind.MECHANISTIC,
-        target_kind=GroundTruthTargetKind.METRIC, target="offered_load", expected=0.0, rule=_EXACT,
+        observation, **_OFFERED, expected=0.0, rule=_EXACT,
         assumptions=("offered load needs a declared service-time model and capacity",),
-        eligibility="the domain declares service mechanics",
-        reason="the workload configuration declares no service mechanics",
+        eligibility="the domain declares service mechanics", reason=reason,
     )
     return _result(PopulationClaim(claim, unit="erlangs"), None)
+
+
+def _offered_service(observation: WorkloadObservation, model: ServiceModel) -> float:
+    """First-round service, in ``model.unit``, of every case that arrived in the window."""
+    command, total = observation.support.arrival_command, 0.0
+    for case in observation.cases:
+        arrived = any(e.payload.get("trigger") == command and e.occurred_at <= observation.observed_until
+                      for e in case.transitions)
+        service = None if case.entity is None else model.case_service(case.entity.attributes)
+        if arrived and service is not None:
+            total += service
+    return total
+
+
+def _offered_moments(observation, rule, model) -> tuple[float, float, str | None]:
+    """Expected total service and its standard deviation, in ``model.unit``."""
+    if isinstance(observation.spec.arrival, PoissonArrivals):
+        # Compound Poisson: Var(sum S_i) = lambda * T * E[S^2].
+        mean, reason = _poisson_mean(observation, rule)
+        return mean * model.mean, math.sqrt(mean * model.second_moment), reason
+    count = _deterministic_count(observation)
+    reason = None
+    if model.variance > 0 and count < rule.min_expected:
+        reason = f"configured count {count} is below the minimum {rule.min_expected}"
+    return count * model.mean, math.sqrt(count * model.variance), reason
+
+
+def _offered_load_result(observation: WorkloadObservation, rule: StatisticalRule) -> ClaimResult:
+    factory = observation.support.service_model
+    if factory is None:
+        return _no_service_model(observation, "the workload configuration declares no service mechanics")
+    model = factory(observation.spec)
+    if model is None:
+        return _no_service_model(observation, "the service attribute has no derivable moments "
+                                              "(absent without a default, or an unsupported distribution)")
+    if observation.window <= timedelta(0):
+        return _no_service_model(observation, "the observed window is empty")
+    scale = model.unit / observation.window  # service units -> erlangs over the window
+    expected, sd, reason = _offered_moments(observation, rule, model)
+    # A zero-variance expectation is exact; the floor only absorbs float summation.
+    tolerance = rule.z * sd * scale if sd > 0 else 1e-9 * max(1.0, expected * scale)
+    claim = _claim(
+        observation, **_OFFERED, expected=expected * scale if reason is None else 0.0,
+        rule=GroundTruthComparisonRule(kind=GroundTruthComparisonKind.ABSOLUTE_TOLERANCE,
+                                       tolerance=tolerance if reason is None else 1.0),
+        assumptions=(f"per-case first-round service is the {model.attribute!r} attribute in units of {model.unit}",
+                     f"E[S] = {model.mean:.6g}, E[S^2] = {model.second_moment:.6g} from the configuration",
+                     "offered load = sum of service of cases arrived in the window / window",
+                     f"tolerance is {rule.z} standard deviations of the compound arrival-service sum"),
+        eligibility=f"Poisson or fixed arrivals, expected count >= {rule.min_expected}, "
+                    "max_cases does not bind",
+        reason=reason,
+    )
+    observed = _offered_service(observation, model) * scale
+    return _result(PopulationClaim(claim, unit="erlangs", min_sample=rule.min_expected), observed)
 
 
 DEFAULT_RULE = StatisticalRule()
@@ -252,21 +311,13 @@ def assess_observation(
         *_invariant_results(observation),
         _arrival_count_result(observation, rule),
         *_decision_results(observation, rule),
-        _offered_load_result(observation),
+        _offered_load_result(observation, rule),
     )
 
 
 def assess_job(job, rule: StatisticalRule = DEFAULT_RULE) -> tuple[ClaimResult, ...]:
     """Assess one workload ``SimulationJob`` at its last completed tick."""
-    state = job.state()
-    if state is None or state.workload_json is None:
-        raise ValueError(f"job {job.job_id} is not a workload job")
-    config = job.definition.config_model.model_validate_json(state.config_json)
-    observation = observe_workload(
-        job.domain_persistence, owner_id=job.job_id, domain=job.definition.name,
-        spec=WorkloadSpec.model_validate_json(state.workload_json), support=job.definition.workload,
-        start_at=config.start_at, observed_until=state.logical_time,
-    )
+    observation = observe_job(job)
     return assess_observation(observation, rule)
 
 

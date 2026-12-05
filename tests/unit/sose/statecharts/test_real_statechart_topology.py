@@ -62,10 +62,10 @@ def test_recursive_topology_covers_nested_regions_and_all_transition_kinds():
         ("idle", "poll", ("idle",), True, False),
         ("running", "pause", ("idle",), False, False),
         ("running", None, ("idle",), False, False),
-        # parallel parent: exit, done-state (two event aliases), region entries
+        # parallel parent: exit, the automatic done-state transition (eventless, #810),
+        # region entries
         ("servicing", "retire", ("retired",), False, False),
-        ("servicing", "done_state_servicing", ("active",), False, False),
-        ("servicing", "done.state.servicing", ("active",), False, False),
+        ("servicing", None, ("active",), False, False),
         ("servicing", None, ("core",), False, True),
         ("servicing", None, ("shell",), False, True),
         # regions: initial entries plus their own events, `finish` in both
@@ -220,14 +220,6 @@ def test_chart_policy_excludes_done_state_aliases_from_sampling():
     assert set(DONE_EVENTS).isdisjoint(_probabilities(_distribution(chart)))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "#761 gap: a done_state_* transition is extracted as two events "
-        "(done_state_X and done.state.X) and neither is excluded by default, "
-        "so an unmarked chart samples an automatic transition, twice"
-    ),
-)
 def test_done_state_transition_is_not_a_sampled_option_by_default():
     chart = _chart()
     chart.send("fault")
