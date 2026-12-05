@@ -4,6 +4,15 @@
 
 ### Added
 
+- Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
+  recurring job of all 28 built-in domains and compares every persisted
+  collection (entities, ordered events, commands, scheduled work, resource,
+  store, container, job, sink and boundary records) with a baseline generated
+  from the pre-ADR-0012 source commit `47c5b324`. All 28 domains match. Mutation
+  tests show that a changed attribute, a reordered event log, a changed
+  configuration default and a failed run are each detected. See
+  `docs/testing/canonical-byte-identity.md`.
+
 - Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
   TRD-0007). A `[domain.workload]` section declares an arrival process
   (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
