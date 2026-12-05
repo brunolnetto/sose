@@ -1,6 +1,7 @@
 # Canonical export contract (v1)
 
-- **Status:** Proposed, with [ADR-0013](decisions/adr-0013-canonical-export-contract.md)
+- **Status:** Accepted, with [ADR-0013](decisions/adr-0013-canonical-export-contract.md) and
+  [TRD-0008](../technical/requirements/trd-0008-canonical-export-contract.md)
 - **Date:** 2026-12-05
 - **Issue:** #750 (first child of #749, phase 1 of #704)
 - **Related:** ADR-0005 (canonical experiment data product), ADR-0011 (deprecation
@@ -8,6 +9,7 @@
   [analytical-sinks.md](analytical-sinks.md),
   [metric-catalog-derivation.md](metric-catalog-derivation.md)
 - **Fixtures:** [`examples/canonical-export/`](examples/canonical-export/)
+- **Typed models:** `src/sose/export/` (#750 PR 2)
 
 This document defines the versioned contract for exporting SOSE's canonical data
 product as datasets. The producers (#751 entities and state timestamps, #752
@@ -15,8 +17,8 @@ resources and jobs) and the dataset manifest for downstream catalogs (#753) buil
 it. This change adds no producer code and changes no existing sink.
 
 Each field below is marked **existing** (the code has it today, with the source named)
-or **new** (this contract introduces it). Undecided points are listed in
-[Open questions](#open-questions).
+or **new** (this contract introduces it). The points left open by the proposal are
+settled in [Decisions](#decisions).
 
 ## 1. What exists today
 
@@ -83,6 +85,7 @@ Each export has one `manifest.json`. All fields are **new** unless a source is n
 | `contract_version` | `"MAJOR.MINOR"` of this envelope. v1 is `"1.0"`. | new |
 | `export_id` | Identity of this export (section 4). | new |
 | `run.run_id` | Identity of the run (section 4). | new |
+| `run.store_namespace` | Logical namespace of the store the run lives in: a PostgreSQL store's `namespace`, otherwise `"sose"` unless the caller sets one. Never a path. | existing: `PostgresPersistence.namespace` |
 | `run.job_id` | Job identity. | existing: `SimulationJobState.job_id` |
 | `run.owner_id` | Owner that wrote the run's events. Equal to `job_id` today. | existing: `DomainEvent.owner_id` |
 | `run.domain_name` | Domain that owns the semantics. | existing: `SimulationJobState.domain_name` |
@@ -123,7 +126,7 @@ type-tagged, length-prefixed parts.
 
 | Identity | Recipe |
 |---|---|
-| `run_id` | `deterministic_id("sose.export.run", job_id, domain_name)` |
+| `run_id` | `deterministic_id("sose.export.run", store_namespace, job_id, domain_name)` |
 | `export_id` | `deterministic_id("sose.export", run_id, contract_major, next_tick)` |
 | `dataset_id` | `deterministic_id("sose.export.dataset", run_id, dataset_name, schema_major)` |
 | `batch_id` | `deterministic_id("sose.export.batch", dataset_id, next_tick)` |
@@ -131,7 +134,8 @@ type-tagged, length-prefixed parts.
 
 Majors are integers. Rules:
 
-1. Identity parts are logical: job, domain, dataset name, schema major, tick. They
+1. Identity parts are logical: store namespace, job, domain, dataset name, schema
+   major, tick. They
    never include event-log offsets, flush timing, attempt counts, sink names, file
    paths, hostnames, process IDs or wall-clock time.
 2. Event-log offsets are provenance, not identity. They depend on the shared store's
@@ -205,7 +209,7 @@ Notes:
 
 ## 7. Layout and format
 
-**Proposal, to be confirmed with the consumer** (see open questions).
+Decided: JSON Lines in a Hive-style layout (decisions 1 and 2).
 
 ```text
 <sink root>/sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/
@@ -274,9 +278,9 @@ changing a column's `type`, `role`, `nullable`, `source` or meaning, changing a
 The verifiable rule: for every dataset of the previous version, the new schema has a
 dataset with the same name and major, the same `row_key`, and every old column with
 an identical declaration. Every added column is nullable.
-`minor_compatible()` in `tests/unit/sose/sinks/test_canonical_export_contract.py`
-states this rule as code. The follow-up typed models (#750 PR 2) move it next to the
-models and check it against the frozen `v1/` fixtures.
+`sose.export.minor_compatible()` states this rule as code, next to the typed models.
+`tests/unit/sose/sinks/test_canonical_export_contract.py` keeps an independent copy
+over the fixture JSON, and both are checked against the `v1/` fixtures.
 
 Deprecation (ADR-0011):
 
@@ -324,31 +328,36 @@ What a consumer needs from workload mode is already elsewhere: the arrival is th
 case's first `entity.state_transition`; `arrived_at` and `workload_index` are
 authoritative case attributes; and `run.workload_sha256` identifies the spec.
 
-## Open questions
+## Decisions
 
-These are left for the maintainer and the consumer (`meta_metrics`) to decide before
-ADR-0013 is accepted.
+The proposal left eight questions open. The maintainer settled them when ADR-0013 was
+accepted (2026-12-05). Each can be revisited only as the evolution rules of section 9
+allow.
 
-1. **Serialization.** JSON Lines is proposed because the reference sink already uses
-   it and it needs no extra dependency. Parquet would give typed columns and smaller
-   files but needs `pyarrow` (an optional extra). Which does the consumer want, or
-   both?
-2. **Layout.** Is the Hive-style `run_id=/next_tick=` layout what the consumer's
-   loader expects?
-3. **Run scope.** `run_id` uses `job_id` and `domain_name`. Two stores with the same
-   job ID and domain get the same `run_id`; the config hash makes a conflict visible
-   but does not prevent it. Should the persistence namespace join the run identity?
-4. **Cut cadence.** Export at every completed trigger, at job end, or on demand?
-5. **Snapshot cost.** Full snapshots per cut are simple and idempotent, but they grow
-   with the number of entities. Is a delta mode needed for large workload runs?
-6. **Attribute typing.** Entity attributes are untyped (`dict[str, Any]`). Who
-   declares their column types: the domain definition, or inference with a failure
-   on mixed types? (#751)
-7. **Event dataset.** Should v1 also define an owner-filtered `event` dataset, or does
-   the v0 event stream stay the only event channel?
-8. **Process.** The documentation policy asks for a TRD for a new compatibility
-   contract. Is this document enough as the technical specification for #749, or
-   should it become a TRD?
+1. **Serialization: JSON Lines.** No extra dependency, and the reference sink already
+   writes it. Parquet may be added later as an additional serialization of the same
+   datasets (a minor change); it does not change identities or hashes of the JSONL
+   files.
+2. **Layout: Hive-style** `sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/`, as
+   in section 7. DuckDB, Spark and Polars read it directly.
+3. **Run scope: the store namespace joins the run identity.** `run_id` is
+   `deterministic_id("sose.export.run", store_namespace, job_id, domain_name)`, and the
+   manifest carries `run.store_namespace`. A PostgreSQL store contributes its
+   `namespace`; other stores contribute `"sose"` unless the caller sets one, so a caller
+   that exports two SQLite or memory stores holding the same job and domain must give
+   them distinct namespaces. A file path never takes part (section 4, rule 1).
+4. **Cut cadence: on demand,** with an option to export when the job ends. Producers
+   export the job's current cut when asked; they do not export at every trigger.
+5. **Snapshot cost: full snapshots only in v1.** A delta mode would be a new contract
+   major. The benchmarks of #610 measure the cost first.
+6. **Attribute typing: the domain declares it.** A domain may declare the column type
+   of each exported entity attribute. An undeclared attribute is inferred from its
+   values; mixed types in one column make the export fail, never coerce. (#751)
+7. **Event dataset: not in v1.** The v0 event stream stays the only event channel. An
+   owner-filtered `event` dataset may be added later as a minor change.
+8. **Process: a TRD.** [TRD-0008](../technical/requirements/trd-0008-canonical-export-contract.md)
+   is the technical specification for #749; this document stays the normative
+   contract it points to.
 
 ## Fixtures
 

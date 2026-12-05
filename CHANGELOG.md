@@ -200,6 +200,17 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
+  open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
+  layout; the store namespace joins `run_id` (`run.store_namespace` in the
+  manifest); exports are on demand or at job end, as full snapshots; domains
+  declare attribute column types, undeclared ones are inferred and mixed types
+  fail; v1 has no `event` dataset. New `sose.export` package with typed,
+  self-validating models (`Manifest`, `DatasetSchema`, `Column`), the identity
+  recipes, canonical row encoding, `validate_dataset_file` and the
+  `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
+  the new `run_id` recipe; the v0 event stream is unchanged.
+
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a

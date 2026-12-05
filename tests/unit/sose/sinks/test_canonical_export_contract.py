@@ -4,7 +4,8 @@ The v1 fixtures are hand-written examples of a contract that no producer emits
 yet. These tests keep them honest: export identities recompute from
 ``deterministic_id``, content hashes match the bytes, every column has a declared
 role, and the minor-version compatibility rule of
-``docs/architecture/canonical-export-contract.md`` is executable.
+``docs/architecture/canonical-export-contract.md`` holds. The typed models in
+``sose.export`` (#750 PR 2) must accept every fixture.
 
 The ``existing-analytical-batch.json`` fixture documents the event stream that
 ``JSONLAnalyticalSink`` writes today; it must stay byte-for-byte what the sink
@@ -23,6 +24,8 @@ import pytest
 
 from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
+from sose.export import DatasetEntry, parse_manifest, validate_dataset_file
+from sose.export import minor_compatible as typed_minor_compatible
 from sose.persistence.codec import loads
 from sose.sinks.jsonl import JSONLAnalyticalSink
 from sose.sinks.model import AnalyticalBatch
@@ -67,7 +70,9 @@ def test_export_identities_recompute_from_logical_inputs_only() -> None:
     manifest = _manifest()
     run = manifest["run"]
     next_tick = manifest["cut"]["next_tick"]
-    run_id = deterministic_id("sose.export.run", run["job_id"], run["domain_name"])
+    run_id = deterministic_id(
+        "sose.export.run", run["store_namespace"], run["job_id"], run["domain_name"],
+    )
 
     assert manifest["contract"] == "sose.canonical_export"
     assert run["run_id"] == run_id
@@ -149,6 +154,23 @@ def _assert_value(column: dict, value: object) -> None:
         assert isinstance(value, bool)
     elif kind == "string":
         assert isinstance(value, str)
+
+
+def test_the_typed_models_accept_the_v1_fixtures() -> None:
+    manifest = parse_manifest(_manifest())
+    for entry in manifest.datasets:
+        rows = validate_dataset_file(
+            entry, (V1 / entry.path).read_bytes(), run=manifest.run.run_id,
+        )
+        assert len(rows) == entry.row_count
+    schemas = manifest.schemas()
+    assert typed_minor_compatible(schemas, schemas)
+
+
+@pytest.mark.parametrize("dataset", _manifest()["datasets"], ids=lambda d: d["name"])
+def test_the_typed_rule_agrees_with_the_documented_rule(dataset: dict) -> None:
+    schema = DatasetEntry.from_dict(dataset).schema
+    assert [column.to_dict() for column in schema.columns] == dataset["columns"]
 
 
 # --- schema evolution rule (contract section "Schema evolution") ---------------
