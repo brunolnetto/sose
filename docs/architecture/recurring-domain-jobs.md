@@ -81,7 +81,7 @@ job until `sose apply` explicitly updates the durable configuration.
 ## Workload mode
 
 A domain that declares `WorkloadSupport` can run many cases per job instead of
-its one canonical case (ADR-0012, TRD-0007). Today that is `tutorial_job`. The
+its one canonical case (ADR-0012, TRD-0007). Today that is `tutorial_job` and `itsm` (#700). The
 workload is a sibling of `[domain.parameters]`:
 
 ```toml

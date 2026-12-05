@@ -12,6 +12,7 @@ from .simulation import (
     seed_reference,
     triage_and_queue,
 )
+from .workload import workload_support
 
 
 def _build(persistence: Persistence, config: ITSMConfig, now: datetime, tick: int, owner_id: str):
@@ -140,4 +141,5 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","sla_delay"]),
+    workload=workload_support,
 )
