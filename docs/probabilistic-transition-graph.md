@@ -158,6 +158,96 @@ double-counting one event when a parallel StateChart has multiple matching trans
 edges. The StateChart itself remains responsible for resolving the exact SCXML
 microsteps caused by the selected event.
 
+## Supported StateChart shapes
+
+This section is backed by executable tests (#761) that use a real compound and
+parallel `StateChart` from the installed `python-statemachine`:
+
+- `tests/unit/sose/statecharts/test_real_statechart_topology.py`
+- `tests/integration/sose/probability/test_probabilistic_dispatch_contract.py`
+
+The test chart is `tests/support/hierarchical_charts.py`.
+
+### Supported
+
+- **Compound states.** The active configuration holds every active ancestor and
+  the active leaf, for example `("active", "idle")`. The runtime reads it from
+  `chart.configuration_values`. Edges declared on a parent are available while
+  any of its descendants is active.
+- **Parallel states.** The configuration holds the parallel state, each region and
+  one active leaf per region. `StateConfiguration` sorts the ids, so the stored
+  order does not change the decision or the draw.
+- **Recursive topology.** `graph_from_statechart()` walks nested states. It
+  extracts exit transitions, entry (`initial`) transitions, internal self
+  transitions, eventless transitions and region transitions.
+- **Guards before weights.** `chart.enabled_events(**event_kwargs)` filters the
+  events first. Only then are the weights normalized. The same `event_kwargs`
+  are passed to the executed event.
+- **Shared events.** An event declared in several parallel regions is one option
+  with one weight. Its option lists one edge per region. One `send()` moves every
+  region.
+- **Eventless transitions.** They are part of the topology but are never sampled.
+  The chart takes them automatically in the same macrostep as the sampled event.
+  The same holds for `done.state.*` transitions that the chart raises itself.
+- **Durable dispatch.** `Engine.dispatch_probabilistic()` commits the new
+  configuration and every recorded transition in one transaction. Each
+  microstep is one `entity.state_transition` event, all caused by one command.
+- **Randomness.** With `CounterRandomSource`, the draw is keyed by the entity,
+  the full sorted configuration, the decision scope and the tick. Another seed,
+  scope or tick gives an independent draw. The same inputs give the same
+  decision.
+- **Retry after failure.** A failed dispatch rolls back the entity, the events
+  and the pending in-memory events. A retry at the same tick and scope takes the
+  same decision and records it once.
+- **At-most-once execution.** A decision scheduled as a durable command and run
+  with `Engine.dispatch_scheduled()` executes once. A second delivery returns
+  `False`.
+
+### Limitations
+
+- **`entity.state` is not always a string.** The chart writes the configuration
+  to `entity.state`. It stores a string when one state is active and an
+  `OrderedSet` of ids otherwise. `MemoryPersistence` keeps it as is.
+- **SQLite cannot store a compound configuration.** The durable codec rejects
+  `OrderedSet`, so the commit fails with `TypeError`. Other backends that use the
+  same codec were not tested.
+- **Attestation does not support compound configurations.** With a
+  `transition_authority`, the receipt claims fail on the `OrderedSet`. Attested
+  dispatch also requires exactly one transition event, so a shared parallel
+  event or an eventless follow-up step cannot be attested.
+- **`done_state_*` transitions are sampled unless excluded.** The chart exposes
+  them as two events, `done_state_X` and `done.state.X`. Both are enabled before
+  the regions finish. Without an exclusion each is a separate option, and
+  sending one leaves the parallel state early.
+- **`Engine.dispatch()` does not record consumed commands.** Calling
+  `dispatch_probabilistic()` again after a commit re-samples from the new
+  configuration. If the event is still enabled (for example a self transition),
+  it runs again.
+- **Eventless steps have no trigger name.** Their transition event records the
+  string `"None"` as `trigger`.
+- **Entity creation.** A new compound entity must start with `state=None`, so the
+  chart activates its initial configuration, or with a full configuration. A
+  single compound id such as `"active"` is an incomplete configuration.
+
+### Recommendations for chart authors
+
+- Exclude every `done_state_*` event and its `done.state.*` alias with
+  `excluded_events`.
+- Exclude readiness, acknowledgement and resource-result events too. They are
+  outcomes, not choices.
+- Give a shared parallel event one weight. It is one choice.
+- Pass guard inputs as `event_kwargs`. Do not rely on state the guard cannot see.
+- Keep compound and parallel charts on `MemoryPersistence` until the codec and
+  attestation gaps are closed. Flat charts work on every backend.
+- When a decision must survive a restart without duplication, schedule it as a
+  durable command and run it with `dispatch_scheduled()`.
+
+The workload decision layer (`sose.workload.decisions`, #698) reuses the same
+graph, configuration reader and guard filter. It samples only declared
+candidates, so `done.state.*` events cannot be chosen there. It dispatches
+through `Engine.dispatch`, so the persistence and attestation limits above also
+apply.
+
 ## Boundary with the Scenario Engine
 
 The Scenario Engine is intentionally not responsible for picking ordinary lifecycle

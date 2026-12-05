@@ -124,6 +124,7 @@ class Engine:
         if command.owner_id != self.owner_id:
             raise PermissionError("command belongs to a different or missing owner")
         scenario_before = self.context.scenarios.snapshot_state()
+        pending_before = list(self.context.pending_events)
         try:
             with self.persistence.transaction(owner_id=self.owner_id) as uow:
                 entity = self._load_entity(uow, command.entity_type, command.entity_id)
@@ -135,6 +136,8 @@ class Engine:
 
                 self._apply_transition(uow, entity, command)
         except Exception:
+            # Events the rolled-back transition emitted must not leak into a retry.
+            self.context.pending_events = pending_before
             self.context.scenarios.restore_state(scenario_before)
             raise
 
