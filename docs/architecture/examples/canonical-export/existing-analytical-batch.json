@@ -1,0 +1,23 @@
+{
+  "batch_id": "31354db4-f574-5d22-a8de-f185b27125e4",
+  "config_revision": 1,
+  "domain_name": "tutorial_job",
+  "events": [
+    {
+      "causation_id": "f6619307-5673-5f7b-9bf0-fe0889a958e3",
+      "correlation_id": "3283cf3a-67cd-55e0-9426-de18b07f8f88",
+      "entity_id": "3283cf3a-67cd-55e0-9426-de18b07f8f88",
+      "entity_type": "tutorial_workload_job",
+      "event_id": "8c854f0c-8633-57c5-9592-71747cc13d52",
+      "name": "entity.state_transition",
+      "occurred_at": "2026-01-05T00:12:31.402117+00:00",
+      "payload": "{\"__sose_type__\":\"dict\",\"items\":[[\"trigger\",\"arrive\"],[\"from_state\",\"pending\"],[\"to_state\",\"queued\"]]}",
+      "tick": 0
+    }
+  ],
+  "from_event_offset": 0,
+  "job_id": "tutorial-workload-demo",
+  "logical_tick": 1,
+  "logical_time": "2026-01-05T01:00:00+00:00",
+  "to_event_offset": 1
+}
