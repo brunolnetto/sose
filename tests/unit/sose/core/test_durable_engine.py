@@ -561,3 +561,23 @@ def test_rebuilt_domain_engine_never_dispatches_foreign_chart_scheduled_work():
     assert persistence.entity("work_order", work_order.id).state == "released"
     assert persistence.command(foreign.command_id) == foreign
     assert foreign_work in persistence.scheduled_work()
+
+
+def test_failed_dispatch_does_not_leak_emitted_events_into_a_retry():
+    import pytest
+
+    from tests.support.faults import FaultInjector, InjectedCrash
+
+    _, context, persistence, engine, work_order = build_runtime()
+    faults = FaultInjector()
+    faults.arm("save-entity")
+    engine._save_entity = faults.before("save-entity", engine._save_entity)
+    command = context.commands.create("release", target=work_order, key=("retry", 1))
+
+    with pytest.raises(InjectedCrash):
+        engine.dispatch(command)
+    assert context.pending_events == []
+
+    engine.dispatch(command)
+
+    assert [event.payload["trigger"] for event in persistence.events()] == ["release"]
