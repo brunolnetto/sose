@@ -1,0 +1,54 @@
+"""Canonical export contract v1 (ADR-0013, TRD-0008).
+
+Typed models, identity recipes, validation and the schema-evolution rule of
+``docs/architecture/canonical-export-contract.md``. Producers (#751, #752) build
+exports with these models; nothing here reads persistence or writes files.
+"""
+
+from .identity import batch_id, dataset_id, export_id, run_id, store_namespace
+from .manifest import (
+    CONTRACT,
+    CONTRACT_VERSION,
+    Cut,
+    DatasetEntry,
+    Manifest,
+    Run,
+    encode_row,
+    encode_rows,
+    parse_manifest,
+    validate_dataset_file,
+)
+from .schema import (
+    ROLES,
+    TYPES,
+    Column,
+    DatasetSchema,
+    ExportContractError,
+    major,
+    minor_compatible,
+)
+
+__all__ = [
+    "CONTRACT",
+    "CONTRACT_VERSION",
+    "ROLES",
+    "TYPES",
+    "Column",
+    "Cut",
+    "DatasetEntry",
+    "DatasetSchema",
+    "ExportContractError",
+    "Manifest",
+    "Run",
+    "batch_id",
+    "dataset_id",
+    "encode_row",
+    "encode_rows",
+    "export_id",
+    "major",
+    "minor_compatible",
+    "parse_manifest",
+    "run_id",
+    "store_namespace",
+    "validate_dataset_file",
+]

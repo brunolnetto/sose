@@ -1,9 +1,10 @@
 {
   "contract": "sose.canonical_export",
   "contract_version": "1.0",
-  "export_id": "849311c4-5f28-5430-96b4-ead1e28c1e2d",
+  "export_id": "a19bf676-fd46-5361-9972-4972514c506c",
   "run": {
-    "run_id": "3818773f-2971-5822-babf-bea906e7ed1a",
+    "run_id": "0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b",
+    "store_namespace": "sose",
     "job_id": "tutorial-workload-demo",
     "owner_id": "tutorial-workload-demo",
     "domain_name": "tutorial_job",
@@ -26,8 +27,8 @@
   },
   "datasets": [
     {
-      "dataset_id": "3021e9ac-db30-59fa-a39a-807e179fd0a9",
-      "batch_id": "85d19e77-1cf9-5e81-8926-813dfea02da2",
+      "dataset_id": "43288ac8-3654-5edf-a8b1-f94ac3b635d4",
+      "batch_id": "d1bc03c2-4403-5240-881f-119f10fc598a",
       "name": "entity.tutorial_workload_job",
       "kind": "entity",
       "entity_type": "tutorial_workload_job",
@@ -124,11 +125,11 @@
       ],
       "row_count": 2,
       "path": "entity.tutorial_workload_job.jsonl",
-      "content_sha256": "d1346c8f2af3bcf7951f77251e90e6ddb9c821bbe99e90309019480b65c8c54e"
+      "content_sha256": "1524724110b9754f0d9c929ebb7cd4af9ae75b117b0249a38974e166362d74ea"
     },
     {
-      "dataset_id": "4022a1bb-1720-518e-8246-6203c862cab6",
-      "batch_id": "31bfbc28-0d79-5c7a-8a3a-e1b5cc2b1c6e",
+      "dataset_id": "46b43ae2-2467-51cd-bf80-e2ec72584d17",
+      "batch_id": "6c5882fd-af66-5e5f-8b63-c447536c14a1",
       "name": "state_entry.tutorial_workload_job",
       "kind": "state_entry",
       "entity_type": "tutorial_workload_job",
@@ -219,11 +220,11 @@
       ],
       "row_count": 5,
       "path": "state_entry.tutorial_workload_job.jsonl",
-      "content_sha256": "6579ae54c1a176f817e8026c6100cc182a49aa0c6fd00bc2e763bd428627380f"
+      "content_sha256": "947215cb54d2668a1b9d3f5af3b5420708210f9ad52a57ab280e5c29762f2ad4"
     },
     {
-      "dataset_id": "cbeaee6f-04c2-509c-8209-034afe57cd36",
-      "batch_id": "fcd53cf6-91aa-5f42-bb66-96f7ac8739d3",
+      "dataset_id": "05e8adea-2fc5-5998-a092-c22803b50bdc",
+      "batch_id": "722ff062-58d8-5bfe-bc8e-0cdac11f0630",
       "name": "job_trigger",
       "kind": "job_trigger",
       "entity_type": null,
@@ -299,7 +300,7 @@
       ],
       "row_count": 1,
       "path": "job_trigger.jsonl",
-      "content_sha256": "7d0b8c5490d1ce99bb3c8c3b2d0b7f1a6754b0441d62dce9cfc21a274151d1f5"
+      "content_sha256": "79a49a2b1e575a4bf7c83db55dbfd748b19a3b5e035d945cb4819eaf7e6aab7d"
     }
   ]
 }

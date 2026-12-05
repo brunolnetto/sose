@@ -1,10 +1,10 @@
 # ADR-0013 — Versioned canonical export contract with logical identities
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none
-- **Related TRD(s):** none (see open question 8 of the contract)
+- **Related TRD(s):** [TRD-0008](../../technical/requirements/trd-0008-canonical-export-contract.md)
 - **Related issues:** #750 (this decision), #749 (export bridge), #751, #752, #753, #704
 - **Supersedes:** none
 - **Superseded by:** none
@@ -42,7 +42,7 @@ as v1 of the canonical export. Its mandatory parts are:
    offsets as provenance), and one entry per dataset with its schema, row count and
    content hash. It has no wall-clock field.
 2. **Logical identities.** `run_id`, `export_id`, `dataset_id` and `batch_id` are
-   `deterministic_id` values over job, domain, dataset name, schema major and
+   `deterministic_id` values over store namespace, job, domain, dataset name, schema major and
    `next_tick`. They never use event offsets, flush timing, attempts, sink names,
    paths or wall-clock time. `dataset_id` is stable across cuts.
 3. **Idempotency.** A batch is a full snapshot of one dataset at one cut and is
@@ -61,10 +61,15 @@ as v1 of the canonical export. Its mandatory parts are:
    entity type are runtime bookkeeping and are not exported (TRD-0007 deferred this
    question here).
 
-The serialization (JSON Lines, proposed) and the directory layout (Hive-style
-`run_id=/next_tick=`, proposed) are **not** decided by this ADR. They are open
-questions for the consumer. The existing event stream is unchanged; it is named the
-v0 event stream, and its gaps are separate follow-ups.
+8. **Settled at acceptance.** The serialization is JSON Lines; the layout is
+   Hive-style `run_id=/next_tick=`; the store namespace joins `run_id`; producers
+   export on demand (optionally at job end), as full snapshots; domains declare
+   attribute column types, undeclared ones are inferred and mixed types fail; v1 has
+   no `event` dataset; TRD-0008 is the technical specification. The contract's
+   [Decisions](../canonical-export-contract.md#decisions) section records each one.
+
+The existing event stream is unchanged; it is named the v0 event stream, and its gaps
+are separate follow-ups.
 
 ## Decision drivers
 
@@ -128,7 +133,8 @@ emits v1 must follow the contract and pass the fixture checks.
   identities and content hashes, checks roles, types, sorting and the absence of
   wall-clock fields, states the minor-compatibility rule as code, and checks that
   `existing-analytical-batch.json` is what `JSONLAnalyticalSink` writes today.
-- PR 2 of #750 adds typed models and validation that enforce the same rules.
+- PR 2 of #750 adds typed models and validation in `src/sose/export/` that enforce
+  the same rules (`tests/unit/sose/export/test_export_contract_models.py`).
 - #751 and #752 add a test that re-exporting the same cut after a restart produces
   byte-identical files.
 
