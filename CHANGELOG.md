@@ -46,6 +46,25 @@
   is unchanged. Decision visits may be any non-negative integer below the case's
   version; ITSM keys them by the case version at the decision.
 
+  ITSM support metrics and offered load (#700, PR 2):
+  `sose.examples.itsm.workload_metrics.job_support_metrics(job)` computes these
+  metrics from persisted transitions and reservation intervals only:
+  - volume;
+  - first response (arrival to first assignment) and resolution time;
+  - escalation and reopen rates;
+  - first-response SLA breach against the configured `sla_delay`;
+  - backlog over time;
+  - per-resource utilization, with intervals still open at the window end cut there.
+
+  The ITSM workload records each reservation release as an
+  `itsm_workload.reservation_released` event.
+
+  A domain can now declare its per-case service model with
+  `WorkloadSupport.service_model` (see `sose.workload.service.attribute_service_model`).
+  This makes the `workload.mechanistic.offered_load` claim eligible: it compares
+  the offered erlangs with λ·E[S] (compound-Poisson tolerance), or with N·E[S]
+  for fixed arrivals. ITSM declares `handle_minutes` (default 30).
+
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.
