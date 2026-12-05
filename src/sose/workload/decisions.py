@@ -16,6 +16,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from sose.core.identity import deterministic_id
 from sose.probability.graph import NoProbabilisticTransition
 from sose.probability.model import StateConfiguration, TransitionDecision
 from sose.probability.policy import TransitionPolicy
@@ -30,12 +31,15 @@ class DecisionPoint:
 
     ``bounds`` limits configuration overrides per event (inclusive); an event
     without bounds accepts any finite weight >= 0. A weight of 0 disables an
-    event, so 0/1 weights force a configured path.
+    event, so 0/1 weights force a configured path. ``always_enabled`` declares
+    that every candidate is enabled whenever the point is reached; only then is
+    the branch frequency derivable from the weights alone (#699).
     """
 
     name: str
     candidates: frozenset[str]
     bounds: Mapping[str, tuple[float, float]] = field(default_factory=dict)
+    always_enabled: bool = False
 
     def __post_init__(self) -> None:
         if not self.name:
@@ -164,3 +168,8 @@ def dispatch_decision(
     )
     engine.dispatch(command)
     return decision
+
+
+def decision_command_id(owner_id: str, case_id: str, point: str, visit: int) -> str:
+    """The deterministic ID of the command that dispatched one decision."""
+    return deterministic_id("command", owner_id, "sose.workload.decision", case_id, point, visit)

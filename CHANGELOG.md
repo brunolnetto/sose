@@ -26,6 +26,15 @@
   sampling, are refused. Draws are keyed by the fixed seed, case, point and visit,
   not by tick. The tutorial reference samples admission (start or cancel).
 
+  Ground truth for workload runs (#699): `sose.workload.ground_truth.assess_job(job)` reports
+  invariant claims (index continuity, one arrival per case, arrival replay from
+  the seed, legal transition chains, horizon) and mechanistic claims derived from
+  the configuration (Poisson or deterministic arrival counts, decision shares at
+  always-enabled points) with a tolerance fixed before the run by a
+  `StatisticalRule`. Claims without a derivable expectation or with too small a
+  sample are reported as ineligible. `pool_results` counts outcomes per claim
+  across seeds.
+
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.

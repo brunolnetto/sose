@@ -36,7 +36,7 @@ class TutorialWorkloadJobChart(StateChart):
     finish = running.to(completed)
 
 
-ADMISSION = DecisionPoint("admission", frozenset({"start", "cancel"}))
+ADMISSION = DecisionPoint("admission", frozenset({"start", "cancel"}), always_enabled=True)
 
 
 def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
