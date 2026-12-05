@@ -97,7 +97,7 @@ def test_validate_and_plan_omit_workload_for_canonical_jobs(tmp_path):
 
 
 def test_validate_plan_and_apply_reject_an_unsupported_domain(tmp_path):
-    path = _write(tmp_path, domain="mro")
+    path = _write(tmp_path, domain="dining_philosophers")
     for call in (_validate_config, build_execution_plan_from_file, build_job_from_file):
         with pytest.raises(ValueError, match="does not support workload mode"):
             call(path)
@@ -118,7 +118,7 @@ def test_discovery_states_workload_support():
             "candidates": ["cancel", "start"], "weights": {"cancel": 0.1, "start": 0.9}, "bounds": {},
         }},
     }
-    assert catalog.get("mro").describe_config()["workload"] is None
+    assert catalog.get("dining_philosophers").describe_config()["workload"] is None
 
 
 @pytest.mark.parametrize("kwargs, message", [

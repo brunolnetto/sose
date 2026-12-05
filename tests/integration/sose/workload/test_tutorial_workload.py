@@ -176,12 +176,12 @@ def test_the_workload_is_bootstrap_only():
 
 def test_a_domain_without_workload_support_refuses_before_writing_anything():
     store = MemoryPersistence()
-    definition = builtin_catalog().get("mro")
-    job = SimulationJob(job_id="mro", definition=definition, persistence=store,
+    definition = builtin_catalog().get("dining_philosophers")
+    job = SimulationJob(job_id="dining", definition=definition, persistence=store,
                         backend_factory=lambda at: SimPyBackend(origin=at))
     with pytest.raises(ValueError, match="does not support workload mode"):
         job.initialize({}, workload=WORKLOAD)
-    assert store.job_state("mro") is None and store.entities() == ()
+    assert store.job_state("dining") is None and store.entities() == ()
 
 
 def test_an_undeclared_or_mistyped_attribute_is_refused():

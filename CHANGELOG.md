@@ -4,6 +4,22 @@
 
 ### Added
 
+- MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
+  `[domain.workload]`: a population of work orders
+  (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
+  state) arrives at configured times. Each order is released or cancelled at
+  the sampled `planning` decision (the canonical weights 0.98/0.02,
+  overridable). Released orders are kitted first come first served from the
+  durable `spare_parts` container; a shortage raises a `part_demand` restocked
+  after `part_lead_minutes`. Orders then take a `technician` and a
+  `maintenance_bay`; AOG orders may preempt a ROUTINE order's bay, which is
+  interrupted until it gets a bay again. Each order completes exactly when its
+  time in progress reaches `repair_minutes`. Readiness, interruption and
+  resumption are deterministic, never sampled. MRO invariants cover capacity,
+  a single terminal state, work and part conservation, release on close-out
+  and interruption only by preemption. The canonical MRO reference and the
+  frozen v1 MRO evidence are unchanged.
+
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
