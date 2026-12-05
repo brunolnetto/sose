@@ -94,11 +94,15 @@ rate = 6.0           # arrivals per `per`, default one hour
 
 [domain.workload.horizon]
 max_cases = 500      # and/or until = "P7D"
+
+[domain.workload.decisions.admission]
+cancel = 0.0         # weight overrides at a declared decision point; 0 disables
 ```
 
 Before each tick advance, the job creates the cases that arrive in that tick
 and schedules each arrival at its exact logical time. Each trigger still
-advances one tick. The workload is bootstrap-only: `sose apply` refuses a
+advances one tick. A domain's reconciler can take sampled decisions at the
+decision points it declares (see `docs/probabilistic-transition-graph.md`). The workload is bootstrap-only: `sose apply` refuses a
 changed `[domain.workload]` for an initialized job. Its seed is the domain's
 `random_seed` at initialization.
 

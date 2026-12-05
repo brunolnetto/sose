@@ -114,6 +114,9 @@ def test_discovery_states_workload_support():
         "case_entity_type": "tutorial_workload_job",
         "arrival_command": "arrive",
         "attributes": {"effort": ["constant", "uniform"], "priority": ["categorical", "constant"]},
+        "decision_points": {"admission": {
+            "candidates": ["cancel", "start"], "weights": {"cancel": 0.1, "start": 0.9}, "bounds": {},
+        }},
     }
     assert catalog.get("mro").describe_config()["workload"] is None
 

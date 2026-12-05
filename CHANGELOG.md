@@ -18,6 +18,14 @@
   `sose domains --name` report the workload. `SimulationJobState.workload_json` is
   omitted from the codec when `None`, so canonical jobs keep their bytes.
 
+  Sampled transitions (#698): a `WorkloadSupport` declares decision points
+  (`sose.workload.DecisionPoint`), and its reconciler calls `run.decide(...)` to
+  choose among the enabled candidate events with the chart's declared weights or
+  `[domain.workload.decisions.<point>]` overrides within declared bounds; 0/1
+  weights force a path. Candidates without an explicit weight, or excluded from
+  sampling, are refused. Draws are keyed by the fixed seed, case, point and visit,
+  not by tick. The tutorial reference samples admission (start or cancel).
+
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.

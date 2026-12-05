@@ -119,6 +119,9 @@ class WorkloadSpec(BaseModel):
     arrival: Arrival
     horizon: WorkloadHorizon | None = None
     attributes: dict[str, Attribute] = Field(default_factory=dict)
+    # Weight overrides per decision point and event (#698); the domain's
+    # WorkloadSupport declares the points, candidates and bounds.
+    decisions: dict[str, dict[str, float]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _finite(self) -> WorkloadSpec:

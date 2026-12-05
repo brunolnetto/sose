@@ -64,7 +64,7 @@ def test_a_workload_job_creates_every_case_and_records_each_arrival_at_its_time(
     _run(store)
     cases = _cases(store)
     assert [c.attributes["workload_index"] for c in cases] == list(range(40))
-    assert {c.state for c in cases} == {"completed"}
+    assert {c.state for c in cases} == {"completed", "cancelled"}
     arrivals = _arrivals(store)
     assert len(arrivals) == 40
     by_id = {c.id: c for c in cases}
@@ -143,7 +143,8 @@ def test_changing_tick_step_between_triggers_loses_and_delays_no_arrival():
     _run(reference)
     arrived = [(e.entity_id, e.occurred_at) for e in _arrivals(store)]
     assert arrived == [(e.entity_id, e.occurred_at) for e in _arrivals(reference)]
-    assert {c.state for c in _cases(store)} == {"completed"}
+    # The sampled admission does not depend on the tick on which it is taken.
+    assert [c.state for c in _cases(store)] == [c.state for c in _cases(reference)]
 
 
 def test_the_workload_seed_is_fixed_at_initialization():

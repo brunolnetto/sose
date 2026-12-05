@@ -2,7 +2,8 @@
 
 The reference vehicle of TRD-0007. Workload cases use their own entity type and
 chart (a ``pending`` pre-arrival state, left by the ``arrive`` transition), so the
-canonical ``tutorial_job`` chart and its bytes stay unchanged.
+canonical ``tutorial_job`` chart and its bytes stay unchanged. At ``admission`` a
+queued case is started or cancelled by a sampled decision (#698).
 """
 
 from __future__ import annotations
@@ -12,21 +13,30 @@ from datetime import datetime
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.workload.decisions import DecisionPoint
 from sose.workload.support import WorkloadSupport
 
 CASE_TYPE = "tutorial_workload_job"
 
 
-@probabilistic_transitions({}, excluded_events={"arrive", "start", "finish"})
+@probabilistic_transitions(
+    {"start": 0.9, "cancel": 0.1},
+    excluded_events={"arrive", "finish"},
+)
 class TutorialWorkloadJobChart(StateChart):
     pending = State(initial=True)
     queued = State()
     running = State()
     completed = State(final=True)
+    cancelled = State(final=True)
 
     arrive = pending.to(queued)
     start = queued.to(running)
+    cancel = queued.to(cancelled)
     finish = running.to(completed)
+
+
+ADMISSION = DecisionPoint("admission", frozenset({"start", "cancel"}))
 
 
 def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
@@ -39,17 +49,14 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
     )
 
 
-def reconcile_cases(persistence, engine, backend, config, case_ids) -> None:
-    """Start each case that arrived this tick and schedule its completion."""
+def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
+    """Admit (start or cancel) each case that arrived this tick; schedule completion."""
     for case_id in case_ids:
         case = persistence.entity(CASE_TYPE, case_id)
         if case is None:
             raise RuntimeError(f"workload case not found: {case_id}")
         if case.state == "queued":
-            engine.dispatch(engine.context.commands.create(
-                "start", target=case, correlation_id=case.id,
-                key=("tutorial-workload", case.id, "start"),
-            ))
+            run.decide(engine, case, ADMISSION.name)
             case = persistence.entity(CASE_TYPE, case_id)
         if case.state != "running" or not config.auto_complete:
             continue
@@ -74,4 +81,5 @@ workload_support = WorkloadSupport(
         "priority": frozenset({"categorical", "constant"}),
         "effort": frozenset({"uniform", "constant"}),
     },
+    decision_points={ADMISSION.name: ADMISSION},
 )

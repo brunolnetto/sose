@@ -8,11 +8,18 @@ from datetime import datetime
 
 from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
+from sose.workload.decisions import (
+    DecisionPoint,
+    chart_policy,
+    dispatch_decision,
+    require_declared_weights,
+    validate_overrides,
+)
 from sose.workload.spec import WorkloadSpec
 
 # (context, *, key, index, arrived_at, attributes) -> the case in its pre-arrival state
 CreateCase = Callable[..., Entity]
-# (persistence, engine, backend, config, case_ids) -> None
+# (persistence, engine, backend, config, case_ids, run: WorkloadRun) -> None
 ReconcileCases = Callable[..., None]
 
 
@@ -33,10 +40,16 @@ class WorkloadSupport:
     # Attribute name -> accepted distribution kinds.
     attributes: Mapping[str, frozenset[str]] = field(default_factory=dict)
     seed: Callable[..., object] | None = None
+    # Sampled decisions the reconciler may take (#698), by name.
+    decision_points: Mapping[str, DecisionPoint] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.arrival_command:
             raise ValueError("arrival_command cannot be empty")
+        for name, point in self.decision_points.items():
+            if name != point.name:
+                raise ValueError(f"decision point registered as {name!r} is named {point.name!r}")
+            require_declared_weights(self.case_entity_type.chart_factory, point)
 
     def validate(self, spec: WorkloadSpec, *, domain: str) -> None:
         for name, attribute in spec.attributes.items():
@@ -51,13 +64,34 @@ class WorkloadSupport:
                     f"workload attribute {name!r} of domain {domain!r} accepts "
                     f"{sorted(accepted)}, not {attribute.kind!r}"
                 )
+        for name, overrides in spec.decisions.items():
+            point = self.decision_points.get(name)
+            if point is None:
+                raise ValueError(
+                    f"domain {domain!r} has no decision point {name!r}; "
+                    f"declared: {sorted(self.decision_points)}"
+                )
+            validate_overrides(point, overrides)
 
     def describe(self) -> dict[str, object]:
         return {
             "case_entity_type": self.case_entity_type.name,
             "arrival_command": self.arrival_command,
             "attributes": {name: sorted(kinds) for name, kinds in sorted(self.attributes.items())},
+            "decision_points": {
+                name: {
+                    "candidates": sorted(point.candidates),
+                    "weights": self._declared_weights(point),
+                    "bounds": {event: list(bound) for event, bound in sorted(point.bounds.items())},
+                }
+                for name, point in sorted(self.decision_points.items())
+            },
         }
+
+    def _declared_weights(self, point: DecisionPoint) -> dict[str, object]:
+        policy = chart_policy(self.case_entity_type.chart_factory)
+        weights = {event: policy.declared_weight(event) for event in sorted(point.candidates)}
+        return {event: w if isinstance(w, (int, float)) else "dynamic" for event, w in weights.items()}
 
 
 def arrived_at_attribute(value: datetime) -> str:
@@ -72,3 +106,23 @@ def require_workload_support(definition, spec: WorkloadSpec) -> WorkloadSupport:
         raise ValueError(f"domain {definition.name!r} does not support workload mode")
     support.validate(spec, domain=definition.name)
     return support
+
+
+@dataclass(frozen=True, slots=True)
+class WorkloadRun:
+    """What a workload reconciler needs to take sampled decisions (#698)."""
+
+    spec: WorkloadSpec
+    domain: str
+    support: WorkloadSupport
+
+    def decide(self, engine, case, point: str, *, visit: int = 0, event_kwargs=None, caused_by=None):
+        """Choose and dispatch one of ``point``'s enabled candidate events for ``case``."""
+        try:
+            declared = self.support.decision_points[point]
+        except KeyError:
+            raise KeyError(f"domain {self.domain!r} has no decision point {point!r}") from None
+        return dispatch_decision(
+            engine, case, point=declared, spec=self.spec, domain=self.domain, visit=visit,
+            event_kwargs=event_kwargs, caused_by=caused_by,
+        )

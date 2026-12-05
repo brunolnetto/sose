@@ -6,7 +6,7 @@ from sose.domain.config import DomainDefinition
 from sose.jobs.model import SimulationJobState
 from sose.workload.driver import register_workload_types, tick_case_ids, top_up
 from sose.workload.spec import WorkloadSpec
-from sose.workload.support import require_workload_support
+from sose.workload.support import WorkloadRun, require_workload_support
 
 # ``initialize``/``apply_config`` without a workload argument do not check it.
 UNSET = object()
@@ -86,5 +86,6 @@ class _WorkloadMixin:
             engine.persistence, owner_id=self.job_id, spec=self._tick_workload,
             support=support, domain=self.definition.name,
         )
-        support.reconcile_cases(self.domain_persistence, engine, backend, config, case_ids)
+        run = WorkloadRun(spec=self._tick_workload, domain=self.definition.name, support=support)
+        support.reconcile_cases(self.domain_persistence, engine, backend, config, case_ids, run)
         return True

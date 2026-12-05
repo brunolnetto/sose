@@ -277,7 +277,29 @@ entity type and chart (`tutorial_workload_job`: pending → queued → running �
 completed), so the canonical `tutorial_job` chart is unchanged. ITSM (#700) and
 Operations (#742–#744) adopt `WorkloadSupport` in their own PRs.
 
-## 13. Open questions
+## 13. Sampled decisions (#698)
+
+The second ADR-0012 foundation reuses `ProbabilisticTransitionGraph` and keeps
+the engine's dispatch path:
+
+- `sose.workload.DecisionPoint(name, candidates, bounds)`, declared in
+  `WorkloadSupport.decision_points`. Construction refuses a point whose candidates
+  the case chart excludes from sampling or does not weight explicitly.
+- `WorkloadSpec.decisions`: per-point weight overrides, validated against the
+  candidates and bounds at initialization (FR-5 applies).
+- `reconcile_cases(..., run)` receives a `WorkloadRun`; `run.decide(engine, case,
+  point, visit=0)` chooses among the enabled candidates and dispatches the choice
+  through `Engine.dispatch`.
+- The draw is `uniform(stream="workload/" + stream, entity_id=(domain, index),
+  mechanism="decision:<point>:<visit>")` from the workload's fixed seed: the
+  existing `Engine.choose_transition()` keys its draw by tick and uses the domain's
+  mutable seed, which a `tick_step` or `random_seed` change would alter.
+- The tutorial reference samples `admission` (start 0.9, cancel 0.1).
+
+Domain decision points belong to #700 and #742–#744; aggregate frequency claims
+to #699.
+
+## 14. Open questions
 
 | Question | Proposed answer |
 |---|---|

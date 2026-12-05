@@ -4,6 +4,7 @@ Provisional public API under ADR-0011 until it is re-exported by ``sose.api``.
 """
 
 from sose.workload.arrivals import arrival_offset_us
+from sose.workload.decisions import DecisionPoint
 from sose.workload.spec import (
     CategoricalAttribute,
     ConstantAttribute,
@@ -14,16 +15,18 @@ from sose.workload.spec import (
     WorkloadHorizon,
     WorkloadSpec,
 )
-from sose.workload.support import WorkloadSupport
+from sose.workload.support import WorkloadRun, WorkloadSupport
 
 __all__ = [
     "CategoricalAttribute",
     "ConstantAttribute",
+    "DecisionPoint",
     "DeterministicArrivals",
     "PoissonArrivals",
     "ScheduledArrivals",
     "UniformAttribute",
     "WorkloadHorizon",
+    "WorkloadRun",
     "WorkloadSpec",
     "WorkloadSupport",
     "arrival_offset_us",
