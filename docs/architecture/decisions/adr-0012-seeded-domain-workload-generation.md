@@ -1,7 +1,7 @@
 # ADR-0012 — Seeded, additive workload generation for domain references
 
-- **Status:** Proposed
-- **Date:** 2026-11-26
+- **Status:** Accepted
+- **Date:** 2026-11-26 (proposed); accepted 2026-12-05
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none
 - **Related TRD(s):** none

@@ -32,7 +32,7 @@ healthcare, aviation, insurance, payments, telecom and more.
   meter reading on every tick.
   This keeps exact ground truth and frozen scientific evidence, but it produces no
   volume or variation for population metrics. A seeded, opt-in **workload mode** is
-  proposed in [ADR-0012](docs/architecture/decisions/adr-0012-seeded-domain-workload-generation.md)
+  accepted in [ADR-0012](docs/architecture/decisions/adr-0012-seeded-domain-workload-generation.md)
   (issues #697–#703).
 - Scientific studies (OD-5a and others) have their own admission gates. They are not
   admitted until their protocol is.
