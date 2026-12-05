@@ -18,12 +18,16 @@ from sose.examples.tutorial_job.workload import (
 from sose.persistence.memory import MemoryPersistence
 from sose.workload import WorkloadSpec, WorkloadSupport
 from sose.workload.driver import case_id, register_workload_types, tick_case_ids, top_up
+from sose.workload.support import WorkloadRun
 
 DEFINITION = builtin_catalog().get("tutorial_job")
 CONFIG = DEFINITION.default_config()
-SPEC = WorkloadSpec.model_validate(
-    {"arrival": {"kind": "schedule", "at": ["PT0S", "PT30M"]}, "seed": 3},
-)
+SPEC = WorkloadSpec.model_validate({
+    "arrival": {"kind": "schedule", "at": ["PT0S", "PT30M"]}, "seed": 3,
+    # A degenerate weight forces the start path at admission.
+    "decisions": {"admission": {"cancel": 0.0}},
+})
+RUN = WorkloadRun(spec=SPEC, domain="tutorial_job", support=workload_support)
 
 
 def _engine(store, *, minutes=10, tick=0, offset=timedelta(0), support=workload_support):
@@ -100,8 +104,8 @@ def _commands(store, name):
 def test_the_tutorial_reconciler_schedules_completion_once():
     store = MemoryPersistence()
     engine, first = _arrived_case(store)
-    reconcile_cases(store, engine, None, CONFIG, (first,))
-    reconcile_cases(store, engine, None, CONFIG, (first,))
+    reconcile_cases(store, engine, None, CONFIG, (first,), RUN)
+    reconcile_cases(store, engine, None, CONFIG, (first,), RUN)
     assert store.entity(CASE_TYPE, first).state == "running"
     finishes = _commands(store, "finish")
     assert len(finishes) == 1
@@ -111,7 +115,7 @@ def test_the_tutorial_reconciler_schedules_completion_once():
 def test_the_tutorial_reconciler_leaves_cases_running_without_auto_complete():
     store = MemoryPersistence()
     engine, first = _arrived_case(store)
-    reconcile_cases(store, engine, None, CONFIG.model_copy(update={"auto_complete": False}), (first,))
+    reconcile_cases(store, engine, None, CONFIG.model_copy(update={"auto_complete": False}), (first,), RUN)
     assert store.entity(CASE_TYPE, first).state == "running"
     assert not _commands(store, "finish")
 
@@ -120,7 +124,7 @@ def test_the_tutorial_reconciler_refuses_an_unknown_case():
     store = MemoryPersistence()
     engine, _ = _arrived_case(store)
     with pytest.raises(RuntimeError, match="case not found"):
-        reconcile_cases(store, engine, None, CONFIG, ("missing",))
+        reconcile_cases(store, engine, None, CONFIG, ("missing",), RUN)
 
 
 def test_schedule_in_refuses_foreign_and_duplicate_commands():

@@ -72,6 +72,10 @@ class TransitionPolicy:
     def has_explicit_weight(self, event: str) -> bool:
         return event in self._weights
 
+    def declared_weight(self, event: str) -> WeightSpec:
+        """The explicitly declared weight of ``event`` (KeyError when none)."""
+        return self._weights[event]
+
     def is_probabilistically_eligible(self, event: str) -> bool:
         return event not in self._excluded_events
 

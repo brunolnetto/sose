@@ -229,3 +229,38 @@ The decision does not mutate the chart. Sending or dispatching the selected even
 remains an explicit operation. `Engine.choose_transition()` samples the same
 decision through the engine, and `Engine.dispatch_probabilistic()` samples it and
 dispatches the chosen event durably.
+
+## Decision points in workload mode
+
+In workload mode (ADR-0012, #698) a domain's reconciler takes sampled decisions
+only at **decision points** it declares in its `WorkloadSupport`:
+
+```python
+ADMISSION = DecisionPoint("admission", frozenset({"start", "cancel"}))
+
+WorkloadSupport(..., decision_points={ADMISSION.name: ADMISSION})
+
+# in reconcile_cases(persistence, engine, backend, config, case_ids, run):
+run.decide(engine, case, "admission")
+```
+
+The contract differs from the direct API above in four ways:
+
+- **Only declared candidates.** The choice is among the point's candidates that
+  the bound chart has enabled (guards see `event_kwargs`). Other enabled events,
+  such as readiness, resource or acknowledgement events, are never chosen.
+- **Explicit weights only.** Every candidate must carry an explicit weight in the
+  chart's `@probabilistic_transitions` and must not be excluded from sampling;
+  otherwise `WorkloadSupport` refuses the point when it is constructed. A default
+  weight is not a modelling decision.
+- **Overrides within bounds.** `[domain.workload.decisions.<point>]` overrides
+  weights per event, within the point's declared `bounds`. A weight of 0 disables
+  an event, so 0/1 weights force a configured path. Weights are normalized over
+  the enabled candidates, as in `ProbabilisticTransitionGraph.distribution`.
+- **Case-keyed draws.** The draw is keyed by the workload's fixed seed, the case
+  index, the point and a visit index (for a point a case reaches more than once).
+  It does not depend on the tick, the time or the domain's mutable
+  `random_seed`, so restarts and `tick_step` changes replay the same choices.
+
+The chosen event is dispatched through `Engine.dispatch` as an ordinary,
+recorded transition, with the case as correlation.
