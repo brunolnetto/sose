@@ -184,6 +184,25 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
+  accepts an opt-in `[domain.workload]`. Workload orders
+  (`manufacturing_workload_order`) use the canonical production-order chart plus a
+  `pending` pre-arrival state.
+  - Resources: orders queue FIFO for the canonical machine and operator
+    (capacity 1 each) as durable resources.
+  - Material: an order's quantity is issued from a durable raw-material container
+    at setup and shipped into finished goods on completion. A material shortage is
+    a deterministic readiness constraint, never a sampled decision.
+  - Durations: `production_minutes`, `rework_minutes` and `repair_minutes` end in
+    exact scheduled transitions.
+  - Sampled decisions, with declared model weights: `release` (release 0.95 /
+    cancel 0.05), `setup` (start_production 0.9 / breakdown 0.1) and `inspection`
+    (complete 0.8 / hold_quality 0.2).
+  - `assess_conservation` checks one terminal outcome per order, material issued
+    and shipped per order and in aggregate (stock drawn = shipped + WIP), and
+    resource capacity and release.
+  - The canonical manufacturing path and the frozen v1 evidence are unchanged.
+
 ### Fixed
 
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
