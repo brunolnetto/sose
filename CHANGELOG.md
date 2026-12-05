@@ -20,6 +20,15 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
+  recurring job of all 28 built-in domains and compares every persisted
+  collection (entities, ordered events, commands, scheduled work, resource,
+  store, container, job, sink and boundary records) with a baseline generated
+  from the pre-ADR-0012 source commit `47c5b324`. All 28 domains match. Mutation
+  tests show that a changed attribute, a reordered event log, a changed
+  configuration default and a failed run are each detected. See
+  `docs/testing/canonical-byte-identity.md`.
+
 - Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
   TRD-0007). A `[domain.workload]` section declares an arrival process
   (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
@@ -62,9 +71,47 @@
   is unchanged. Decision visits may be any non-negative integer below the case's
   version; ITSM keys them by the case version at the decision.
 
+  ITSM support metrics and offered load (#700, PR 2):
+  `sose.examples.itsm.workload_metrics.job_support_metrics(job)` computes these
+  metrics from persisted transitions and reservation intervals only:
+  - volume;
+  - first response (arrival to first assignment) and resolution time;
+  - escalation and reopen rates;
+  - first-response SLA breach against the configured `sla_delay`;
+  - backlog over time;
+  - per-resource utilization, with intervals still open at the window end cut there.
+
+  The ITSM workload records each reservation release as an
+  `itsm_workload.reservation_released` event.
+
+  A domain can now declare its per-case service model with
+  `WorkloadSupport.service_model` (see `sose.workload.service.attribute_service_model`).
+  This makes the `workload.mechanistic.offered_load` claim eligible: it compares
+  the offered erlangs with λ·E[S] (compound-Poisson tolerance), or with N·E[S]
+  for fixed arrivals. ITSM declares `handle_minutes` (default 30).
+
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.
+
+- Warehouse Fulfillment workload mode (#744, ADR-0012): `warehouse_fulfillment`
+  accepts an opt-in `[domain.workload]`. Workload orders (`warehouse_workload_order`,
+  with their own chart and a `pending` pre-arrival state) arrive at their configured
+  time and carry a declared promise (`promise_hours` sets `promised_by`).
+  - Stock: orders allocate from workload-owned inventory lots through the domain's
+    allocation chart, in full, in part (the rest short) or not at all (stocked out).
+    Stock is a constraint, never a sampled decision.
+  - Decision: at `confirmation` (confirm 0.9 / cancel 0.1, overridable) an order is
+    confirmed or cancelled; a cancellation releases its stock.
+  - Resources: pick, pack and ship each queue for the domain's finite
+    `fulfillment_picker`, `packing_station` and `shipping_dock` (canonical
+    capacities) and end exactly `<stage>_minutes` after the grant.
+  - `workload_metrics` checks per-order and aggregate invariants: unit
+    conservation, one terminal state, stage order with exact ends, capacity,
+    allocation exclusivity and lot stock conservation.
+  - It also derives cycle time, on-time rate, fill rate, throughput and
+    reservation-based utilization from persisted data.
+  - The canonical `warehouse_fulfillment_order` reference is byte-identical.
 
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
@@ -153,7 +200,40 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
+  accepts an opt-in `[domain.workload]`. Workload orders
+  (`manufacturing_workload_order`) use the canonical production-order chart plus a
+  `pending` pre-arrival state.
+  - Resources: orders queue FIFO for the canonical machine and operator
+    (capacity 1 each) as durable resources.
+  - Material: an order's quantity is issued from a durable raw-material container
+    at setup and shipped into finished goods on completion. A material shortage is
+    a deterministic readiness constraint, never a sampled decision.
+  - Durations: `production_minutes`, `rework_minutes` and `repair_minutes` end in
+    exact scheduled transitions.
+  - Sampled decisions, with declared model weights: `release` (release 0.95 /
+    cancel 0.05), `setup` (start_production 0.9 / breakdown 0.1) and `inspection`
+    (complete 0.8 / hold_quality 0.2).
+  - `assess_conservation` checks one terminal outcome per order, material issued
+    and shipped per order and in aggregate (stock drawn = shipped + WIP), and
+    resource capacity and release.
+  - The canonical manufacturing path and the frozen v1 evidence are unchanged.
+
 ### Fixed
+
+- Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
+  - The durable codec stores a compound or parallel configuration (the
+    `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
+    so SQLite and the other codec backends persist it (#808).
+  - Attested dispatch refuses a chart with compound or parallel states with a
+    clear `ValueError` before writing, instead of failing with `TypeError`:
+    receipts sign one source and one target state (#809).
+  - `done.state.*` / `done_state_*` completion events are extracted as eventless
+    edges and are no longer sampled (#810).
+  - `Engine.dispatch_probabilistic()` is at most once per decision: it commits an
+    `engine.command_consumed` marker with the transition, so a replay of the same
+    decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
+    same guard.
 
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The

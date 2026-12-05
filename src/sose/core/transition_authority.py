@@ -41,6 +41,7 @@ from sose.core.receipt_claims import (
     _predecessor_revision_claim,
     _receipt_id,
     _require_anchored,
+    _require_flat_chart,
     _require_projection,
     _require_unsigned_root,
 )
@@ -196,6 +197,8 @@ class ReceiptAuthority:
             raise ValueError("unauthenticated prestate: invalid entity version")
         # chart is None for an attribute-only save (attestation_chain): no StateChart
         # is involved, so the initial-state checks do not apply.
+        if chart is not None:
+            _require_flat_chart(chart)
         initial = None if chart is None else _initial_states(chart)
         _require_unsigned_root(uow, before, initial)
         require_no_successor(uow, before)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import json
+from collections.abc import MutableSet
 from dataclasses import fields, is_dataclass
 from datetime import date, datetime
 from enum import Enum
@@ -174,7 +175,9 @@ def _encode_sequence_or_set(value: object) -> object | None:
         return _encode_collection("list", value)
     if isinstance(value, frozenset):
         return _encode_sorted_collection("frozenset", value)
-    if isinstance(value, set):
+    if isinstance(value, set | MutableSet):
+        # A hierarchical StateChart stores its configuration as an OrderedSet
+        # (#808); it is encoded as, and decodes to, a plain set of state ids.
         return _encode_sorted_collection("set", value)
     return None
 

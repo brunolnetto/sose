@@ -1,0 +1,1167 @@
+{
+  "approval": "Pre-ADR-0012 main (merge of #801, before #802/#697). Recorded by #702; regenerate only by a reviewed decision, never to make the guard pass.",
+  "domains": {
+    "airports": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 5,
+          "sha256": "38fe888d4d1bbc6cc9a8936f9d219557003897c8eaf60d39cc88a2ecec31b6bc"
+        },
+        "events": {
+          "count": 18,
+          "sha256": "b400f631647559992d8a01e0fc8914b2c66dee1c4e9b2495e04d57c6833d1e73"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "34b596f031c9e9c3a1a736e12569d83d3b9275231a6fc300b5f78c90ee09123a"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "8b2155b7db9d2898576e2e8557f402976f8a25fc816d9e07284fcb0c7480356b"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "e3410dc1e436729d42a268841d4e87aacaa8dee7247e0d88177f61df6bb802b1"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "4319696d51da9adefdc6bf0b3a4d389580e53b52fccc9a9a7a6600e26f71e25c"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "b1149e5cd4f8d0f401297118615f9fd6561313dd81d7556ea18927cf47101a12"
+        }
+      },
+      "digest": "e195fefc76713d4744a258939d9f9eb467475f247e121a8b066d706334a38e33",
+      "status": "eligible"
+    },
+    "aviation": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 7,
+          "sha256": "8a532d55626637d728af7e7fe4a77a8b05f9207d27fac3729c46cf4f78156c77"
+        },
+        "events": {
+          "count": 30,
+          "sha256": "1027e1540f18a7854940b4d4ec521ba9951e4a53ac7afeca7b620d31ba4969bf"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "69db46865d4d0d5e09c0d56bd0da9cfbf3e716d7be54cb430aa8c2642f3c91d1"
+        },
+        "preemptive_resource_definitions": {
+          "count": 1,
+          "sha256": "f130f508524c91715b98d1fc23497c26fa6fc8e2454a6172104455ce6fb91a64"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "cde11bf6913ef71de7add61ba531a26425668d41eef8a4e5d2e4a452e66c41f9"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "4570e3fe76f8fd5e2e037f0843fb196d02d85a43ec09fde4755761aa48c757c4"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "4d8bf044dbd8f6caa2ec2182030cf53432382fc0e1c028926c3ec2923f739af0"
+        }
+      },
+      "digest": "51a5339936fc6651e6628b4b9f3ec32021aa9b3b1fca344985066715887826ae",
+      "status": "eligible"
+    },
+    "cards_payments": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "6d37848068d3b3402788548ae329ed324ea8f69f6353a54904482b2f8d19bfa0"
+        },
+        "events": {
+          "count": 4,
+          "sha256": "e1848090ccf8ea8c1f25e7bfa38ab8d64005e4db6a71f9cf82033211eb535585"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "432b7123d18ea156152a166ef90ea00164824590aacdad0fceee5be7de48a743"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "a84ee3d40aa6e7918261cb9bed74b15608f40be76b1804dcc04f985727c59d59"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "da5b59a6585d3163e21f1d559b042e38e3c5493f36f6c1925531b8428d08be93"
+        }
+      },
+      "digest": "098f4dbc384a769f912dff7b0377d30517baf885a407ceca442955c4aeb6c3c8",
+      "status": "eligible"
+    },
+    "construction": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "container_definitions": {
+          "count": 1,
+          "sha256": "d16e3cc570b8f670235f5c032958e3fa4750324c300fca792449b4e3a40d37c5"
+        },
+        "container_operation_results": {
+          "count": 2,
+          "sha256": "4836e00da2956ec85227e6fe0fed3af6bee132609aded97afbfbd6ac7f99ec86"
+        },
+        "container_states": {
+          "count": 1,
+          "sha256": "9e1861264d8a0979f8011b9f92f9535a4c018d09bcab2373d1ff2c243ab6e5c4"
+        },
+        "entities": {
+          "count": 5,
+          "sha256": "ecaf5e71095a68bab4d83c773f107669fc8f03183f7791a024046c2c6d0cdd54"
+        },
+        "events": {
+          "count": 8,
+          "sha256": "c8712198fa7b4c660006197de021d0d87603c5c1eff1892b321a012c58c5763e"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "ba7fbcfcdb5e3ad4dce723babbfbea75223489ed021750724dd2824d134041db"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "732a9e45425807c92bcac02ac53b725243a7affae88b2018c0bf0d1ebb03c56b"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "c7e93b7210b8457dad66ac395165237361e165e4949e940d0559ff1f8c738b3f"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "d9c8c5e1bea23a6feb355b9e512dfc59cdd49b0ecc18470fd2882c97811125d3"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "08f2750b2839c439eab594ee47d20f16b658601634ed1a4cecc28db74efd0f42"
+        }
+      },
+      "digest": "12d3b1ca3978b3fb0747555b24bc305f09165ac27b58fd790a5f58caa9eb4b14",
+      "status": "eligible"
+    },
+    "credit_loans": {
+      "collections": {
+        "commands": {
+          "count": 3,
+          "sha256": "808736907b4263f9d06d03770c34ed5ad9d00d8f0a213b443c2904c465a7b4b5"
+        },
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 6,
+          "sha256": "c53b7c8ba910d6db0a43370c53ef82198b71cde071341a9b58274d2b794b20ee"
+        },
+        "events": {
+          "count": 5,
+          "sha256": "be095895af7fa25a17261fdfad7be2d391b4f488f1fce4877ed243da154006fb"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "24a19b3bbd8c3f5e56d03c64df8dd31429d6cba6966b6f2072d1284e7383de3c"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "3d161d4b8bcfa591fa3dc5e39ab71dad72cadebf1bfc1565adf3e85ce090a944"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "scheduled_work": {
+          "count": 3,
+          "sha256": "2eecff237ce30e3b9465598dc15adbf238a6fae07fffa139f360ea64129ee1cf"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "8b1fa37ff10dd113b815344c18880a90af10f3826494c4d411115dbb6e75d54d"
+        }
+      },
+      "digest": "3f14b59596d2e11808dff51068637a4cd8698262da53829aa935cd7f82e666c7",
+      "status": "eligible"
+    },
+    "dining_philosophers": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "2643792423d1c2b94f6b58c2713154c4ab3b15cf65f67aa6d5c909a3db97f160"
+        },
+        "events": {
+          "count": 1,
+          "sha256": "a36c4ae330f2e5f9f206f0c6ece299300576e557800953676d42cd32e9f13fab"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "b2e1147dc20d2de83fdaa7382bb1460fe72c47a7fcc0ee6ecf1a49f6f7213d09"
+        },
+        "resource_definitions": {
+          "count": 5,
+          "sha256": "a57b3aa109e704b656a221d4a7736fd810f1d331bf9bc5f5727273eef50a7fb3"
+        },
+        "resource_demands": {
+          "count": 2,
+          "sha256": "59f2f58f40287f0bca03e7f75f3db221254eaaa4c3d99610319b5a816275c179"
+        },
+        "resource_reservations": {
+          "count": 4,
+          "sha256": "2da1b2cbd733817dce56606b75c6194ceab6bde5241ab963698a61c5e9fe57ef"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "33414fe103174c662b81e872a811ee1cd179c9b4f973233521f3ee1d4667104b"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "a9f307217054c4779e8a4ea7f67486d93777a6185bad42bd3c9b35ff030bb642"
+        },
+        "store_items": {
+          "count": 12,
+          "sha256": "7c5f01f0a86f268d3e68bb5e185850543846437926bcac70edbac87b00ad2960"
+        }
+      },
+      "digest": "b6c98cdfd01a27b3f00e128c277e242f8f200bc38930140885dc948055030a73",
+      "status": "eligible"
+    },
+    "energy_utilities": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 18,
+          "sha256": "7728bf8dfcbfffcc2f323a96e8440a71296e3f7d29260d3d86e7d54e06ed0a3e"
+        },
+        "events": {
+          "count": 16,
+          "sha256": "04b91cd1b9b3a2cab62a9e36b303551664edba945b4640fe45e33d6008acf670"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "6ec5e5e5e6bae249065969e082c2dd623308649e68391ff8d25e295c1dd36fa6"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "4fd8f9fed8f61fc94ac778dd918ccb49ee3491e544f112f5f6799e5fc9c5a31f"
+        }
+      },
+      "digest": "64b5b06fc18fb321e7c878351ba31154a127f79bd4c757ccdf2f6d800e218e24",
+      "status": "eligible"
+    },
+    "field_service": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 5,
+          "sha256": "fe5082324f25bc22b5d74686cdc8c2dfa9b501023a515dadcd5dc4f64ec67782"
+        },
+        "events": {
+          "count": 9,
+          "sha256": "7f00fe708bdca980862b0a8155914c2f1ce63f5bc4e8699bb8c8c146e1000923"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "33ad668c82b613fd6bf5cb0403c8a583ee9bc0f52a40921aba2fe85d9bbfdb34"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "85a6f06f4a95717ed6af8196b24e1025d6453fb97668f24ef894a6a115f97cf6"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "c293005116b0b904416c382d25072276c18ad694153b4a4eed84672310a3cc4e"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "fa816679cc366dc94bb7a43c7bd870f562751c236ad794b7cc2b27399b7f7b20"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "bbb09cd3e8d7424d2e679b1371924274d32f250ea59cb84631b7a144b34d1436"
+        }
+      },
+      "digest": "b0205e78cdd6ec9fc00f8a2971fa2cee4bcbfa7e4e796d5a3ca5a48639cccc2a",
+      "status": "eligible"
+    },
+    "hospitality": {
+      "collections": {
+        "commands": {
+          "count": 2,
+          "sha256": "db2a3ef44da719612afdb3844d48360e9642043cbcc42d18341d5fd944a3636a"
+        },
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 5,
+          "sha256": "5e0f1c21cb73ed3c02d7fe6432b1c5a9f1ad178becdab60dc2d71e6e5183a5cc"
+        },
+        "events": {
+          "count": 3,
+          "sha256": "d77af2775854c0a00ee02b2e87c82c433553a64d8af1e881f9d945133c0821f9"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "1641fe0bab8d91ee35ce4a14b39162495eb86b747e80cb0319e3556ea0c9b441"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "scheduled_work": {
+          "count": 2,
+          "sha256": "23d9ce5493c95c7622a48d85e0519f36ed82574106354812a4a30711097d29a8"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "9db208c668aa869d0637969d87a1b77300de2d0876c44fee300d35195d8ee0f6"
+        }
+      },
+      "digest": "85b1d8cec48e733434e709f5e7beb11761a903312c3c1a9d8afd02985afbe888",
+      "status": "eligible"
+    },
+    "hospitals": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 2,
+          "sha256": "6272f9be0a58903414f99d2da1578c9752bf8e4d8890ce9dac23ae63d59f739b"
+        },
+        "events": {
+          "count": 6,
+          "sha256": "908a1eb058c4a161ad4c4ddd639042f416efd37463dfe7632ba3e5eb31a083dc"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "5ef34f5264c66077e066a500b83b836295ed010547bf4ad1cb0864ff89cdd8be"
+        },
+        "preemptive_resource_definitions": {
+          "count": 1,
+          "sha256": "fc28afd68e47a7cc9f039f7f09f33b762aa24a3e94c6a884abc78db393af82a8"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "9aa1f3bf9d44d8ab1583942dda6ad1c468906844e9a3b89896ac7d60a3d9c2cb"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "5e92a7b9f0baf5254babd8ab6ce09167ddfa8c08622610a63dfd74139ca0c689"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "82027a0918627704e1afeb0126ada059b68feeefe2327babfa26816b8c34265c"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "76914088432e30e75089761d4e46ecc93573ea8685ce756003e4fb629ce09626"
+        }
+      },
+      "digest": "720a0940a7f00d5b081fc627e694594197cecf92f2fca4798c3b4e45dc921aae",
+      "status": "eligible"
+    },
+    "insurance": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 6,
+          "sha256": "93fe5870fe7f7363b84af0f7eb24071fa8a32a56cd921e57c1748952a24b1dd6"
+        },
+        "events": {
+          "count": 14,
+          "sha256": "89c375f11559d0ef331dfbc15ca746d2abf9833b1b12ee1dac947c7dfdc15082"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "d049015f87b9831bd0bf289528009d322daa19e2c816b6997a08d73e90910252"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "b73aae91c5643f31e751251f3eded44ede76736e121292acefd64ed133c8042b"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "d7e58c301c894e55c31dde41688d62f80c15d38075d5cbb37e80c3bc7ae8b603"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "0cb85e7e5f566806192fca0034762644169732b890b66ecec356c67de0235ff7"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "b1998c3918c87650ea034d3b7b49db0808a71114903e149edb632aebdae2aef1"
+        }
+      },
+      "digest": "e3f8ffd93facafcacf6c3fcf00556705e2f9e3ef742cf0804e0f63f66be3993e",
+      "status": "eligible"
+    },
+    "itsm": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "696d3325242c613d4a742a72cb79f3fd5c0d581e0284bb62dcff50b4bd70716b"
+        },
+        "events": {
+          "count": 5,
+          "sha256": "94e0321791f68f35353a629610b409f40342174afdc166215552d933c0189342"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "cdf8098a9f19235884aec8c3de7625d782f4f6bb1e4c5aade56760c20a28d345"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "97a1fbf864cd81f0bb028c04f11661a8493efa7c7d75361a98f229e243aaab95"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "54c9a1ebdc17fbfcd9535d0d885fe8c52ae4bbd2c683a027cbcc0404c404b618"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "9a29282a1c03ac38a7db416e20d0066387cced7a64bc50fd7cb6478a389a345a"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "dc0b8ba509000c9f7f3c82b5e27591ff59cf5950f9ae7dc76726382815a2e831"
+        }
+      },
+      "digest": "ab4021adccd80cc6b884291d9203ee1f1ab9333ffea4438b49421d45a6b0e386",
+      "status": "eligible"
+    },
+    "job_shop": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "39bd24a8b47d0c5c107bf447d69ead2257d2573c576abae6c576217d1621a3a8"
+        },
+        "events": {
+          "count": 2,
+          "sha256": "e5fc68a92512b149cff3da802d23dd7963da84e5d4998be2eed7868ebc20e7c9"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "93094d48f7d1089dbce1542a9ef9cf269123ad32b39974829eaaeba54b9c5688"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "32026d7ebe34a8e3f4f1d73f68620a3649e21bab974f27b6a1ea099c2ae7cdf8"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "33414fe103174c662b81e872a811ee1cd179c9b4f973233521f3ee1d4667104b"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "b95c822a439e7321e6633505c4fe592d555cd52a36f7155b9c28df432c28108d"
+        },
+        "store_items": {
+          "count": 18,
+          "sha256": "1f06565a3c889ebc23c7bd94a2b47fa6fd1856945cb4e6beb9b7a41b520bb03a"
+        }
+      },
+      "digest": "7d98c78d3a1b5917c12041ac51b193458b7311f74c2d3ce7d5f951ac606c981d",
+      "status": "eligible"
+    },
+    "logistics": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 2,
+          "sha256": "513104c18a3fd26dc8ce3e69bf734b3ccda03fee7a27f881e943abcefbc38e7b"
+        },
+        "events": {
+          "count": 9,
+          "sha256": "e9137b0dfcd92993387fb6e4c85aef04b2c4a4ad764e8ea876000881658ca9e3"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "777a52fc37b206ebf61628f5a84b96ef441cfbe48a08f7dac5c4670b7c1773db"
+        },
+        "resource_definitions": {
+          "count": 5,
+          "sha256": "8d1f127e71098f5301161625b5cd68ab35447c112f0ae30311185437b5319568"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "2e2a694ef9593408c1310eef261f1501588973f3c8a9b65f4c57d299c4b62b42"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "6960697f1e9d225729442daca5255c6c512588be89770f5161cdac37f23fd47e"
+        },
+        "store_get_results": {
+          "count": 2,
+          "sha256": "04b1a9674f3df614b0456bba2c6a14473935216818a9710e734b8e6580793485"
+        }
+      },
+      "digest": "938ad64423724cd841645ed43965a1e32b12b980926923c04ec7ad9f88f07d2a",
+      "status": "eligible"
+    },
+    "manufacturing": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "container_definitions": {
+          "count": 2,
+          "sha256": "39f7a88933ddad729be03aacc0f39f90f449fc55a0e5e16ad207aae54c69747b"
+        },
+        "container_operation_results": {
+          "count": 3,
+          "sha256": "5f17345dc27bada8baaf201a9f2f6e8f36f029dc3688b25139e774f1e0541dd3"
+        },
+        "container_states": {
+          "count": 2,
+          "sha256": "2e2b989b29af1408deb3aa0ed8989272dc302d2d5f54f187ef0c890d3413b953"
+        },
+        "entities": {
+          "count": 2,
+          "sha256": "2c2a6262e92be894da60a40125f78ac219e7750e72a922bc5fb01dca04b43984"
+        },
+        "events": {
+          "count": 8,
+          "sha256": "cb5875cfc715dc69a5990117abbac52219899b9efb42bfa8ba936bd3c213a707"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "e4fa216f49db27b45aa17c4b9b9a5f96f3afb3eea47498c5cb153cfc069637a9"
+        },
+        "preemptive_resource_definitions": {
+          "count": 1,
+          "sha256": "436f848a92f144ac65315aa3678c7041138ae41bb868f82dc9682205ae902de3"
+        },
+        "resource_definitions": {
+          "count": 1,
+          "sha256": "2c28e477f525350bb735d475de54ed2ff5d97f07f213ccd1387fab31c10a4ceb"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "9ec9fa416c8cad3a18c96e27b092b8cf5450acf5f391aa1a770ccca93abc6d44"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "76af9bda320364e9082d32af1c78f20487305364508650bfbe38c57642983eab"
+        },
+        "store_get_results": {
+          "count": 2,
+          "sha256": "511982612e408a6d574d1408bd829de0ae63b9a0f11667fdd606d167fd2d324a"
+        }
+      },
+      "digest": "db5e335e51e5947400057bb342a12948c4937608826971898a353a325b5662a2",
+      "status": "eligible"
+    },
+    "mro": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "container_definitions": {
+          "count": 1,
+          "sha256": "38473cc7f457bbf1ba3f2053a2e56976d7023c99d9128d0bd5802a8ab1783183"
+        },
+        "container_operation_results": {
+          "count": 2,
+          "sha256": "f20e05454ad3666c6bbbb3b925a6660c786278d82bebf255fb89e309714d097f"
+        },
+        "container_states": {
+          "count": 1,
+          "sha256": "b1a9158a63c56dfe19a2ec3dcb41d018e12c783ac1bfae4eb7aa455a92201c12"
+        },
+        "entities": {
+          "count": 2,
+          "sha256": "a5e2bde17c3975758729b72074b5392d67d7207e207565108b28098af92b919c"
+        },
+        "events": {
+          "count": 4,
+          "sha256": "ad6e1f689743d89be863144a593fea10b1e28cbd71c5aea4d338ac3c5bdb2937"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "54eec4321666cced4339cc250db146ef76e8bad17034ba9fedab1860474e94d6"
+        },
+        "preemptive_resource_definitions": {
+          "count": 1,
+          "sha256": "f130f508524c91715b98d1fc23497c26fa6fc8e2454a6172104455ce6fb91a64"
+        },
+        "preemptive_resource_reservations": {
+          "count": 1,
+          "sha256": "a4aa7a5c2e66776d26af51df24d1f3eea2d3f990df7b49014d99c19ab2c8b2c7"
+        },
+        "resource_definitions": {
+          "count": 1,
+          "sha256": "b6331a951cc3335891b2bee8c249a1ce9125973d8651a2958554e4a49e352164"
+        },
+        "resource_reservations": {
+          "count": 1,
+          "sha256": "2366ff8765335c91c8a8a92bac34b41d397af94cea71885fbd676f3af625b6fe"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "2e2a694ef9593408c1310eef261f1501588973f3c8a9b65f4c57d299c4b62b42"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "87f41ffb674b3c7cf79bc68d407a399effaa0cdb10b6eca1ae0a08b3b92fbf84"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "b44d4c04e407efa007be1601b2e6203a6a6acef77c52e548d96fe2bf0bfdadbd"
+        },
+        "store_items": {
+          "count": 1,
+          "sha256": "e77a3b865c823cd287a84f4267df61e0f0633ea98757d0efaea04e9620118d74"
+        }
+      },
+      "digest": "86f3ca1f7ab4db43630df65a07126ce675f5966a6433bda4d39597186a6cd8a7",
+      "status": "eligible"
+    },
+    "order_to_cash": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 2,
+          "sha256": "996776247f66ad0f5240fb547973cd337d4cfd21099515936c950d3b2cb1893e"
+        },
+        "events": {
+          "count": 7,
+          "sha256": "56cd3df6445d0e239071c57f730880f0a07de8c55f071a8e3da951dd9c6a2cef"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "90d8274c615ec77543f606db3b4e25a9cd23663a769460358110eba38226c24c"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "a4758cbc3e7a7bc87a795ff022bb5e23040daab4830e0e6404323b29020282b2"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "e3d1c7c4ded0ba3a853debef74b67a5e93f759a6c1112a26f643aa9c42e9c86f"
+        }
+      },
+      "digest": "1cb3d85ae540244a3aac7fc43d432c4be16b22cbd1078c348476ed64e235a275",
+      "status": "eligible"
+    },
+    "p2p": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "container_definitions": {
+          "count": 1,
+          "sha256": "603b4aec4446639e9c33cc2c68259b7b26d4de103b2f0bdb8b0f85fd224edbc4"
+        },
+        "container_operation_results": {
+          "count": 2,
+          "sha256": "5b9a2e21e83114d016a116e51c1e2b4e88be05ba2b1c1545dd321a49270f2686"
+        },
+        "container_states": {
+          "count": 1,
+          "sha256": "322c795798628d65a2f4a83666a172b9ad35a2164bdccadc276678657c20b325"
+        },
+        "entities": {
+          "count": 4,
+          "sha256": "691790cac91b2f9bb1f4c37956f2cf4508b81a302ce67214def2157f74735a2b"
+        },
+        "events": {
+          "count": 12,
+          "sha256": "1ad38834297ee5a1cfa134fcc1fa88fcbcb63593e49cd8842e14679df6314ed1"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "66aa473789d5363c541514fcf44b5c0b35013be38385d339de82e8c4275d550b"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "a525199f5cdb6cc62955d82ff276fbe3cfe77982d810fb0dc01658e1fea50c71"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "368b8d9296bc18caba7018aec006cf26cef7291f8dc5954570dc9db2609622cf"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "c10b2f7ce3191569a068b833f1b17785d2706a69fd55f780469948709d6129e9"
+        },
+        "store_get_results": {
+          "count": 1,
+          "sha256": "6c4f544559ec6a1847116d63698f8ad1627883be1b93df19dbed5db933b1bbb8"
+        }
+      },
+      "digest": "1ea69021a557b077fc98bce81381b5685f12720d5de6fbbfb300f8b75d2ff68b",
+      "status": "eligible"
+    },
+    "producer_consumer": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "1cace0694bd7a5e3870219cf5c88c3d5f77ec22299e0e18b6fefc27220f3b419"
+        },
+        "events": {
+          "count": 2,
+          "sha256": "dd2ada7b159c3f714ed038066a82ecc73487f8361f3846af1225a0d18a688285"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "bd8fb579eda201a270c543104267859d7b905ea22b6885e5a574a4049af5207f"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "33414fe103174c662b81e872a811ee1cd179c9b4f973233521f3ee1d4667104b"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "4ecee6b91c9e2d32967b7e332d864bf36f6dae914a3689651d1d019c4c225cf5"
+        },
+        "store_get_results": {
+          "count": 4,
+          "sha256": "4575fb16f880641d2ca6cb5217b8de5aeb0274e9394b772de5fa962874e87ea8"
+        },
+        "store_items": {
+          "count": 12,
+          "sha256": "d30d50fd19beff74f7e7c0bba356aa89af5034a4a8dadf701fb2345d44e4cf67"
+        }
+      },
+      "digest": "e733e6c9fd48837dd4fe5b85a01e449d069adfe21e117e465b755b143abdd967",
+      "status": "eligible"
+    },
+    "readers_writers": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "a1d0a05562b0918c30cad4fd581b1f855f8ec4d2bec3c9edfb29057053572fa2"
+        },
+        "events": {
+          "count": 2,
+          "sha256": "53b7b4056f7b4b2e112a2321969ff29b312ae41fc3ee1b49823281d34fcc4c38"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "21f8f8399eb4e1f0497c41825d2df66e1085e5e563ced68545fbb2988cc2210e"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "fa3e836b025dc7b17135b01e485045034b4ee5b42d054121d70e8c2ee30d2ec2"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "33414fe103174c662b81e872a811ee1cd179c9b4f973233521f3ee1d4667104b"
+        },
+        "store_definitions": {
+          "count": 1,
+          "sha256": "a9f307217054c4779e8a4ea7f67486d93777a6185bad42bd3c9b35ff030bb642"
+        },
+        "store_items": {
+          "count": 12,
+          "sha256": "0d4e18756a38f6dd86dd2008535e4d9f0cb74b86ca3546302bf57b1a67ccd49c"
+        }
+      },
+      "digest": "489cec1c7ff1731c2612cedfd33f1e3c755797ff66951643416cc161e4c9e068",
+      "status": "eligible"
+    },
+    "record_to_report": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 4,
+          "sha256": "ad19a2e998e4d4d85e31d75247eef1517e9a566e478b4a7aeb1d2cb5cc00b6c0"
+        },
+        "events": {
+          "count": 8,
+          "sha256": "738bf4ae2f8850ef27b4cbbb3eb0e3c4c5f73ba9b555c530961a95d1791954f2"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "eb72616893e9dca66d430b352d061c0dd6e87371241d9c501e3dc5e7980ec40e"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "2d9919fdc559fc53890e153b2f1d420730543352e9216626d030e57cd8c1f22a"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "1a5fdfddd3fd96be11263a267d5866c05a4da107eafbedc19b1aaba137d99938"
+        }
+      },
+      "digest": "e62f699a81691802b93c19bf4e8c758d794780775e9402e7104cd3e109c3e6e3",
+      "status": "eligible"
+    },
+    "sleeping_barber": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "dd842998bfbf40bbb50a9d78300b562c5cffd3e93c2c3d09d61629b2bf499f8f"
+        },
+        "events": {
+          "count": 2,
+          "sha256": "971f58b70df838b48248de116d96c219f3430aecfd92420e95378d7eb9d58ca7"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "b7c757d50ebb5aba90a5ee237b346506f6366a0cfc8bc2145552d08a62fb15bd"
+        },
+        "resource_definitions": {
+          "count": 1,
+          "sha256": "a46d4f9559f611f18c9ecf6f6766913b7a9f5d1f3b84fd31879596d5df0eb23b"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "33414fe103174c662b81e872a811ee1cd179c9b4f973233521f3ee1d4667104b"
+        },
+        "store_definitions": {
+          "count": 2,
+          "sha256": "eb46ac3e95a2f9a3640c716a55bdee2d888d16e730694ce243e21edbff4623b1"
+        },
+        "store_items": {
+          "count": 13,
+          "sha256": "05984cceb73346b57b27b1e01eb356f5ed01e99d5237b62b08c07c6e194f503c"
+        }
+      },
+      "digest": "6f5a0c7eb0d30f8a98cd9933beb1cc97ba60a12485b392650822d6c289efe229",
+      "status": "eligible"
+    },
+    "subscription_saas": {
+      "collections": {
+        "commands": {
+          "count": 1,
+          "sha256": "07f6af084f4ca72714703690c2fd2202c63632bb3534988d74ddbc9bc2620d76"
+        },
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 3,
+          "sha256": "c651860952de600cc36a8259484092e9b9cf132fa79a9a0e48f1526814934db0"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "ff43bd90843962400505041d11d4191817f479a9f3fb4ac63646ecccd69491e9"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "scheduled_work": {
+          "count": 1,
+          "sha256": "9f4c711dee8cdc17c28d61c791bc4f788bb1bf9fd24e768e4ebd6067fe8627f4"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "f53af0366cd72e686b5a554f1bf2946335f75c01b8dc59c718e8724d166a2b28"
+        }
+      },
+      "digest": "7634cac93b2423d223486c0a1439f039b501c44bf8ce0e0bad682c65cb13abbd",
+      "status": "eligible"
+    },
+    "telecom": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 3,
+          "sha256": "52126e6a4a63cd04ea67d79ce122665ef0d0850d201f37040356e76327acdf7a"
+        },
+        "events": {
+          "count": 9,
+          "sha256": "f2d6ee3a7e1a512bc82035b463a7733577b02617f868721c4a27fa44a7eacfbf"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "0e92a2b38bc6098b50e68451507534ec460b8cbcf16bb5189c8f24f07030684e"
+        },
+        "resource_definitions": {
+          "count": 1,
+          "sha256": "d7ccab60b9cef2e6bdf332c748b65bb5bf0c82ab475f1cdbd25e3a44d7e7b778"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "500ba11bfb3acb0398de5b94a2ed3f33423718f2b29ab06eb4a9889b001d9274"
+        }
+      },
+      "digest": "1baf31ae2b86c8f04b75f68e6883d91564c042d14515fc7ebdcd221be2c828c0",
+      "status": "eligible"
+    },
+    "transit": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 3,
+          "sha256": "ed7d18092e18e9bed61ebd1d894ca0077c02cb9548da740eea8cada67687e0c9"
+        },
+        "events": {
+          "count": 8,
+          "sha256": "2fab49a84b6c76e1a0331281e00d5ddef8f8b25b5747f29b0cd7fa442b00724a"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "95211dcf9fb67a26ba40438bc5194e33bfe3cf2ba107a51d5950d4deee5be6db"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "e097bb8bea38e7bc337406ec72edb08b94fee6d31b6f8dc0cf082b5105c93ec8"
+        }
+      },
+      "digest": "6948e4e498dc504b0056c43e56c1dd72a3e64fdd12ba751dd75aaa71ac2b3c8e",
+      "status": "eligible"
+    },
+    "tutorial_job": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 1,
+          "sha256": "70a2747396b09b8eece781ebb3af8220968738d70957b4a578785ff6dad91ed5"
+        },
+        "events": {
+          "count": 2,
+          "sha256": "1be73cdcef9a357893125b2fd0b46b0aa17215ffa758e95b13000e83cae8da66"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "5e87ad585f3c9f4768ea29e0758fb49a5b88fed4c99d44f23f4ea5ad2fdae844"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "9f955c7f64a8d13e5d4989a49da0a13d737662295cbf93e29b035540acd394c9"
+        }
+      },
+      "digest": "fda20029cf9c0310f9ef9a83c5e99479f61f6774da5777d2f49ea774032e83c2",
+      "status": "eligible"
+    },
+    "warehouse_fulfillment": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 13,
+          "sha256": "a4f32e46afa71e7a40af03fc9c6bea8696593e7ad40e884f765af57950dfd4d7"
+        },
+        "events": {
+          "count": 20,
+          "sha256": "255869547ba1a7c367b38408c2c488316c708900f088784a3fb2b52180b05abf"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "b7b5f7296ea2f29edfb60e1957f0f130c0fc64330548935206d33d1c0b445f51"
+        },
+        "resource_definitions": {
+          "count": 3,
+          "sha256": "aba9f2ae641d5545cb1723dcd04790640953e963c15e0decadfe09710595903a"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "8a47a97c13e998edf3891896918748f23bf78397a93f13b25e0087410f099879"
+        }
+      },
+      "digest": "20f85448bc0f7e53e5dc0ccad3dd12aabeed9a894f1a0af6909294463581c1af",
+      "status": "eligible"
+    },
+    "warehouse_management": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 10,
+          "sha256": "60808447dccd42947df7fada4a11bf8dbb1ae6667400487f7af9841e1bcc367f"
+        },
+        "events": {
+          "count": 13,
+          "sha256": "3da912713a1f636f0ebf700dec9ac199c82c625304b94a274f7da511bca78429"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "7ded091235b8e55e8507db222680fdecfa214371ef0d9177a4e60b1ab602cef4"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "6e3d8d6d18f94bbeabf8855ad3b6f10a032800b0061e1597e60e497e96c76ff3"
+        }
+      },
+      "digest": "60994ec12548bac8246c94942fcaf363944e2f060042df1efad99fb65234be76",
+      "status": "eligible"
+    }
+  },
+  "harness_version": 1,
+  "job_id": "canonical-byte-identity",
+  "source_commit": "47c5b324ed4e428ad097c73308252bec878c6a58",
+  "source_path": "<baseline checkout>/src/sose/__init__.py",
+  "source_uv_lock_sha256": "29a4aab4624000dd7112f0c1f9d28f7b5473fa3d403a70b7abc6f4cfc7e7f96d",
+  "triggers": 12
+}

@@ -9,7 +9,7 @@ description = "Synthetic Operational System Engine"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "python-statemachine[io]>=3.2.1,<4",
+  "python-statemachine[io]>=3.2.2,<4",
   "pydantic>=2.10,<3",
   "PyYAML>=6,<7",
 ]
