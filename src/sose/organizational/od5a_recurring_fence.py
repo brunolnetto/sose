@@ -6,11 +6,11 @@ part of the fencing contract and are unchanged.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from json import dumps
-from typing import Callable
 
 from sose.core.identity import deterministic_id
 from sose.core.resource_reservations import ResourceConflictError
@@ -19,7 +19,6 @@ from sose.jobs.model import SimulationJobState
 from sose.persistence.base import Persistence, UnitOfWork
 
 from .od5a_durable import _KIND, _time
-
 
 _LEASE_KIND = "od5a_runner_lease"
 _DOMAIN = "od5a"
@@ -38,9 +37,8 @@ def _job_transaction(store: Persistence, job_id: str):
     """
     guard = getattr(store, "business_resource_guard", None)
     if callable(guard):
-        with guard("od5a:recurring:" + job_id):
-            with store.transaction() as uow:
-                yield uow
+        with guard("od5a:recurring:" + job_id), store.transaction() as uow:
+            yield uow
     else:
         with store.transaction() as uow:
             yield uow
@@ -143,9 +141,9 @@ def _trusted_now(
         # Test-only deterministic time is available on reference adapters.
         observed = wall_clock()
     else:
-        observed = datetime.now(timezone.utc)
+        observed = datetime.now(UTC)
     _require_wall_clock(observed)
-    return observed.astimezone(timezone.utc)
+    return observed.astimezone(UTC)
 
 
 def _next_trigger_id(job: SimulationJobState) -> str:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,8 +13,7 @@ from sose.organizational.heldout_prediction import (
 from sose.organizational.model_spec import EvidenceClass
 from sose.organizational.observations import ObservedEventKind, ObservedPREvent, ObservedPRTrace
 
-
-BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _event(

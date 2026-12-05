@@ -6,6 +6,11 @@ from sose.core.engine import Engine
 from sose.persistence.base import Persistence
 
 from .entities import Dock, Forklift, Shipment, StockPosition, Truck, WarehouseSite
+from .external_stock import (
+    consume_external_reservation,
+    receive_external_replenishment,
+    reserve_external_stock,
+)
 from .records import (
     ORIGIN,
     REFERENCE_SKU,
@@ -16,14 +21,9 @@ from .records import (
     _save,
     build_runtime,
 )
-from .external_stock import (
-    consume_external_reservation,
-    receive_external_replenishment,
-    reserve_external_stock,
-)
-from .unloading import complete_unload
 from .unloading import (  # noqa: F401 - test seam for test_warehouse_resource_contention_coverage.py
     _release_completed_resources,
+    complete_unload,
 )
 
 __all__ = [

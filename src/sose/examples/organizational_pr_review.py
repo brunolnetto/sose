@@ -12,7 +12,6 @@ from sose.organizational.ledger import ActorCategory, ActorLedger, ItemCategory,
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.projection import AccountingEvent, LedgerProjector
 
-
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 

@@ -5,9 +5,9 @@ definition, the per-component workload and the crash hook.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
-from datetime import datetime, timezone
 import os
+from contextlib import contextmanager
+from datetime import UTC, datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.composition.boundary import BoundaryConsumerRegistry
@@ -16,7 +16,7 @@ from sose.composition.organization_jobs import build_attested_component_jobs
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import builtin_process_manifests
 
-T0 = datetime(2026, 11, 22, 8, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 22, 8, tzinfo=UTC)
 FULFILL, WAREHOUSE = "org:fulfill", "org:warehouse"
 TRIGGERS = 4
 CRASH_EXIT = 97
@@ -47,8 +47,8 @@ def definition() -> OrganizationDefinition:
 
 
 def admission() -> dict:
-    return dict(catalog=builtin_catalog(), manifests=builtin_process_manifests(),
-                consumers=BoundaryConsumerRegistry())
+    return {"catalog": builtin_catalog(), "manifests": builtin_process_manifests(),
+                "consumers": BoundaryConsumerRegistry()}
 
 
 def _backend(origin):

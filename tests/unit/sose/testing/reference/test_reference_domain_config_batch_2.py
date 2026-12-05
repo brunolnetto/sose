@@ -3,7 +3,6 @@ from datetime import timedelta
 from sose.examples.catalog import builtin_catalog
 from sose.persistence.memory import MemoryPersistence
 
-
 BATCH = {
     "aviation",
     "cards_payments",

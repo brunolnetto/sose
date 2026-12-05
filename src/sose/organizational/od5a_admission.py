@@ -7,14 +7,13 @@ generated before the independent source+parameters execution freeze.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from hashlib import sha256
-import json
 from math import isfinite
 
 from .model_spec import InterventionClass, ModelIntervention, ModelSpec
-
 
 TREATMENT_ARMS = (
     "capacity_only", "topology_only", "coordination_only",

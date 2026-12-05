@@ -6,16 +6,15 @@ intended counter-CRN pairing under a later separately frozen runner.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 
 from .experiment import ParameterRange, SamplingDesign
 from .sampling import sample_parameter_space
-
 
 NONLOAD_COORDINATES = frozenset((
     "calendar_availability",

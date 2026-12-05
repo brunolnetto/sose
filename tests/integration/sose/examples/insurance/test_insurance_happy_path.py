@@ -1,4 +1,5 @@
 from sose.backends.simpy import SimPyBackend
+from sose.examples.insurance.foundation import reserve_id
 from sose.examples.insurance.simulation import (
     ORIGIN,
     build_runtime,
@@ -13,7 +14,6 @@ from sose.examples.insurance.simulation import (
     schedule_payment,
     seed_reference,
 )
-from sose.examples.insurance.foundation import reserve_id
 from sose.persistence.memory import MemoryPersistence
 
 

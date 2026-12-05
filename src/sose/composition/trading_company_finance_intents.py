@@ -7,11 +7,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sose.backends.simpy import SimPyBackend
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.cards_payments import simulation as payments
 from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.record_to_report import simulation as r2r
+from sose.persistence.memory import MemoryPersistence
 
 from .trading_company_customer_support import (
     _causal_command_scope,
@@ -161,12 +160,13 @@ def _resume_captured_payment(recovery: _PaymentRecovery) -> None:
 def _resume_payment_stages(recovery: _PaymentRecovery) -> None:
     persistence, engine, backend = recovery.run.persistence, recovery.engine, recovery.backend
     fixtures, payment_id = recovery.run.fixtures, recovery.payment_id
-    if recovery.payment_state() == "authorization_requested":
-        if not payments.reconcile_authorization(
+    if recovery.payment_state() == "authorization_requested" and not (
+        payments.reconcile_authorization(
             persistence, engine, backend,
             entities=fixtures.payments, outcome="authorize",
-        ):
-            raise RuntimeError("composed payment authorization failed")
+        )
+    ):
+        raise RuntimeError("composed payment authorization failed")
     if recovery.payment_state() == "authorized":
         settlement_at = payments.reconcile_capture_and_schedule_settlement(
             persistence, engine, backend, entities=fixtures.payments,

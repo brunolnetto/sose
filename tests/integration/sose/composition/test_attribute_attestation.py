@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
 from hmac import new as hmac_new
 
@@ -42,7 +42,7 @@ from tests.support import organization_workers as org
 
 # ``opener`` is an imported fixture requested by name.
 # ruff: noqa: F811
-NOW = datetime(2026, 11, 22, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 22, tzinfo=UTC)
 ROOT = TransitionAuthority("engine:attributes", "attributes-key:v1", b"0123456789abcdef" * 2)
 CHAIN = ("entity.state_transition", ATTESTATION_EVENT, ATTRIBUTES_EVENT)
 # The seven catalog domains that save attributes outside transitions (#684 sweep).
@@ -143,10 +143,9 @@ def test_rolling_back_a_revision_is_detected():
     with pytest.raises(ValueError, match="contradicts the stored entity"):
         _verify_all(store)
     wrapped = AttributeAttestingPersistence(store, authority=ROOT, owner_id=later.owner_id)
-    with pytest.raises(ValueError, match="replayed"):
-        with wrapped.transaction() as uow:
-            entity = uow.get_entity(*key)
-            uow.save_entity(replace(entity, attributes={**entity.attributes, "x": 1}))
+    with pytest.raises(ValueError, match="replayed"), wrapped.transaction() as uow:
+        entity = uow.get_entity(*key)
+        uow.save_entity(replace(entity, attributes={**entity.attributes, "x": 1}))
 
 
 def test_a_state_change_without_a_transition_is_refused():

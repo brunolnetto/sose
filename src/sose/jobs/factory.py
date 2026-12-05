@@ -1,15 +1,16 @@
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
-from sose.jobs.config import SOSEConfig, DomainWarehouseSection, load_sose_config
+from sose.jobs.config import DomainWarehouseSection, SOSEConfig, load_sose_config
 from sose.jobs.runner import SimulationJob
+from sose.jobs.storage import build_storage_plan
 from sose.persistence.registry import (
     PersistenceRegistry,
     builtin_persistence_registry,
 )
 from sose.sinks.registry import SinkRegistry, builtin_sink_registry
-from sose.jobs.storage import build_storage_plan
 
 
 def _backend_factory(name: str):
@@ -167,10 +168,8 @@ def build_job_from_config(
                 continue
             close = getattr(store, "close", None)
             if callable(close):
-                try:
+                with contextlib.suppress(Exception):
                     close()
-                except Exception:
-                    pass
         raise
 
 

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.events import Command
 from sose.core.scheduler import Scheduler
@@ -9,7 +9,7 @@ def cmd(name: str, at: datetime) -> Command:
 
 
 def test_scheduler_orders_by_time_then_priority():
-    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
     scheduler = Scheduler()
     scheduler.schedule(cmd("later", t0 + timedelta(hours=1)))
     scheduler.schedule(cmd("low-priority", t0), priority=20)

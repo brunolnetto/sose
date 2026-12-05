@@ -3,10 +3,10 @@
 Unlike generic disjoint domain writes, parent publication and child claims must
 not read different revisions and then commit as if they shared a causal order.
 """
-from datetime import datetime, timedelta, timezone
+import os
+from datetime import UTC, datetime, timedelta
 from threading import Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -15,10 +15,9 @@ from sose.composition.model import BoundaryMessage
 from sose.core.events import Command
 from sose.persistence.postgres import PostgresPersistence
 
-
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 
 
 def message(occurrence: str, cause: str | None = None):

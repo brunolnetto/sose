@@ -23,7 +23,6 @@ from .statecharts import (
     SubscriptionOccurrenceChart,
 )
 
-
 TERM_DURATION = timedelta(days=30)
 
 

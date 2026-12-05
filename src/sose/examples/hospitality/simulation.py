@@ -7,7 +7,6 @@ from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Reservation, RoomBooking
-from .scenarios import ORIGIN
 from .foundation import (
     BLOCKING_BOOKING_STATES,
     DEFAULT_HOLD,
@@ -25,6 +24,7 @@ from .foundation import (
     reservation_id,
     seed_reference,
 )
+from .scenarios import ORIGIN
 from .stay import check_in, check_out
 
 

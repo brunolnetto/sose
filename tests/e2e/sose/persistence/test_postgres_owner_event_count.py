@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 
 from sose.core.events import DomainEvent
 from sose.persistence.postgres import PostgresPersistence
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
@@ -24,7 +23,7 @@ def test_postgres_owner_event_count_refreshes_once_and_observes_peer_commit():
     reader = PostgresPersistence(DSN, namespace=namespace)
     writer = PostgresPersistence(DSN, namespace=namespace)
 
-    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
 
     try:
         assert reader.count_events(owner_id="owner-a") == 0

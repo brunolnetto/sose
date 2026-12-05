@@ -15,24 +15,35 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from sose.composition.boundary import (
-    BoundaryLease, BoundaryService, StaleBoundaryClaimError,
+    BoundaryLease,
+    BoundaryService,
+    StaleBoundaryClaimError,
 )
 from sose.composition.model import (
-    BoundaryDelivery, BoundaryMessage, DeliveryStatus,
+    BoundaryDelivery,
+    BoundaryMessage,
+    DeliveryStatus,
 )
 from sose.core.identity import deterministic_id
 from sose.persistence.base import Persistence
 
 from .od5a_boundary import (
-    _CONTRACT, _DESTINATION, _SOURCE, _VERSION, _physical_event,
-    consume_od5a_physical_completion, publish_od5a_physical_completion,
+    _CONTRACT,
+    _DESTINATION,
+    _SOURCE,
+    _VERSION,
+    _physical_event,
+    consume_od5a_physical_completion,
+    publish_od5a_physical_completion,
 )
 from .od5a_observation import (
-    _verified_intent, _verified_observation, _verified_prior_certificate,
-    _verify_receipt, apply_od5a_physical_observation,
+    _verified_intent,
+    _verified_observation,
+    _verified_prior_certificate,
+    _verify_receipt,
+    apply_od5a_physical_observation,
     certify_od5a_physical_observation,
 )
-
 
 Action = Literal[
     "published", "claimed", "acknowledged", "materialized",
@@ -112,7 +123,7 @@ def _plan_one(
         return _Plan("complete" if source.attributes["done"] else "idle")
 
 
-def _plan_candidate(uow, candidate, *, job_id: str, owner_id: str, now: datetime) -> "_Plan | None":
+def _plan_candidate(uow, candidate, *, job_id: str, owner_id: str, now: datetime) -> _Plan | None:
     """The next action for one committed physical event; None when certified."""
     event, physical = _physical_event(
         uow, job_id=job_id, event_id=candidate.event_id,
@@ -166,7 +177,7 @@ def _has_downstream_truth(uow, delivery_id: str, effect_id: str) -> bool:
     )
 
 
-def _plan_pending(uow, delivery, delivery_id, effect_id, event, now, base) -> "_Plan":
+def _plan_pending(uow, delivery, delivery_id, effect_id, event, now, base) -> _Plan:
     if delivery.attempts != delivery.claim_epoch:
         raise ValueError("OD-5a pending delivery has inconsistent fencing counters")
     if _has_downstream_truth(uow, delivery_id, effect_id):
@@ -188,7 +199,7 @@ def _claim_fence_invalid(delivery, event) -> bool:
     )
 
 
-def _plan_claimed(uow, delivery, delivery_id, effect_id, event, owner_id, now, base) -> "_Plan":
+def _plan_claimed(uow, delivery, delivery_id, effect_id, event, owner_id, now, base) -> _Plan:
     # The downstream reads stay last in the original `or` chain: they run
     # only when every attribute fence check has passed.
     if _claim_fence_invalid(delivery, event) or _has_downstream_truth(uow, delivery_id, effect_id):
@@ -213,7 +224,7 @@ def _plan_claimed(uow, delivery, delivery_id, effect_id, event, owner_id, now, b
     )
 
 
-def _plan_consumed(uow, message, effect_id, now, base) -> "_Plan | None":
+def _plan_consumed(uow, message, effect_id, now, base) -> _Plan | None:
     # A durable ACK must be a real consumed and fenced delivery, not
     # an arbitrary stored transition or a newly fabricated event.
     _verify_receipt(
@@ -302,7 +313,6 @@ def _execute_published(store, plan, *, job_id, owner_id, now, lease_duration):
     )
     if receipt.message_id != plan.message_id:
         raise RuntimeError("OD-5a publication did not preserve expected causal identity")
-    return None
 
 
 def _execute_claimed(store, plan, *, job_id, owner_id, now, lease_duration):
@@ -343,7 +353,6 @@ def _execute_materialized(store, plan, *, job_id, owner_id, now, lease_duration)
     )
     if observation.id != plan.event_id:
         raise RuntimeError("OD-5a observation changed physical event identity")
-    return None
 
 
 def _execute_certified(store, plan, *, job_id, owner_id, now, lease_duration):
@@ -355,7 +364,6 @@ def _execute_certified(store, plan, *, job_id, owner_id, now, lease_duration):
         or certificate.effect_id != plan.effect_id
     ):
         raise RuntimeError("OD-5a certification changed physical event identity")
-    return None
 
 
 _ACTIONS = {

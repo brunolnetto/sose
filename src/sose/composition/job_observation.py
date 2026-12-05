@@ -48,7 +48,7 @@ class OrganizationJobCheckpointEvidence:
 
 def observe_organization_jobs(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     catalog,
     manifests,

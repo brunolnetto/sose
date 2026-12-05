@@ -1,16 +1,19 @@
 """Deterministic OD-3 queue semantics independent of unimplemented A1 enums."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.organizational.queue_decisions import (
-    QueuedWork, OD3Policy, decide_od3, persist_od3_decision,
+    OD3Policy,
+    QueuedWork,
+    decide_od3,
+    persist_od3_decision,
 )
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2026, 10, 20, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 20, 12, tzinfo=UTC)
 OWNER = "org:od3"
 
 
@@ -20,8 +23,8 @@ def item(name, elapsed_us, service_us, *, blocked=False):
 
 
 def policy(name, **updates):
-    values = dict(name=name, delay_threshold_us=5, cooldown_us=10,
-                  decision_cost_us=3, starvation_bound_us=20)
+    values = {"name": name, "delay_threshold_us": 5, "cooldown_us": 10,
+                  "decision_cost_us": 3, "starvation_bound_us": 20}
     return OD3Policy(**{**values, **updates})
 
 

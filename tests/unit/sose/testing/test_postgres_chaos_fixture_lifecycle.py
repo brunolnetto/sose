@@ -5,9 +5,9 @@ database. The separate e2e tests certify genuine postmaster stop/start.
 """
 from __future__ import annotations
 
-from pathlib import Path
 import os
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest

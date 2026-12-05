@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 from collections import deque
 from datetime import datetime
 from typing import Annotated
@@ -9,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from .dataset import ObservedPRDataset
 from .observations import ObservedEventKind, ObservedPREvent, ObservedPRTrace
 from .validation import DistributionSummary, summarize_distribution
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -52,7 +52,7 @@ def calibrate_observed_item_flow(dataset: ObservedPRDataset) -> ObservedItemFlow
     lead_times = tuple(_lead_time(trace) for trace in dataset.traces)
     interarrivals = tuple(
         (later - earlier).total_seconds()
-        for earlier, later in zip(opened, opened[1:])
+        for earlier, later in itertools.pairwise(opened)
     )
     arrival_rate = _arrival_rate(opened)
     review_latencies = _review_latencies(dataset.traces)

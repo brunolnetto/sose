@@ -7,6 +7,7 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.cards_payments import simulation as cards_simulation
+from sose.examples.cards_payments.paths import run_dispute_path, run_refund_path, run_retry_path
 from sose.examples.cards_payments.scenarios import ORIGIN
 from sose.examples.cards_payments.simulation import (
     _payment,
@@ -21,7 +22,6 @@ from sose.examples.cards_payments.simulation import (
     seed_reference,
     start_dispute,
 )
-from sose.examples.cards_payments.paths import run_dispute_path, run_refund_path, run_retry_path
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "cards-payments-reference-organization"
@@ -339,7 +339,7 @@ def test_start_dispute_requires_open_dispute():
 
 
 def test_dispute_reconciliation_rejects_unknown_outcome():
-    persistence, entities, engine, backend = _runtime()
+    persistence, _entities, engine, backend = _runtime()
 
     with pytest.raises(ValueError, match="unsupported dispute outcome"):
         reconcile_dispute(

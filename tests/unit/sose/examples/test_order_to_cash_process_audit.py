@@ -7,7 +7,6 @@ from sose.examples.process_manifest import (
     builtin_process_manifests,
 )
 
-
 PC5_REQUIREMENTS = PROCESS_MATURITY_REQUIREMENTS[ProcessMaturity.PC5_OBSERVABLE]
 PC6_GAPS = PROCESS_MATURITY_REQUIREMENTS[ProcessMaturity.PC6_COMPOSABLE]
 

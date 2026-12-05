@@ -3,8 +3,8 @@
 PostgreSQL policy-mode port of the deprecated SQLite recovery (#634); restart
 is a fresh PostgresPersistence connection on the same namespace.
 """
-from datetime import datetime, timedelta, timezone
 import os
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -27,7 +27,7 @@ NEUTRAL_POLICY = {
 }
 
 
-START = datetime(2026, 10, 10, 12, tzinfo=timezone.utc)
+START = datetime(2026, 10, 10, 12, tzinfo=UTC)
 
 
 def _schedule(store, organization):

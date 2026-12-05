@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from math import log1p
 
 from sose.core.randomness import CounterRandomSource
+
 # Re-exported: the Jackson network solver lives in sose.testing._jackson.
-from sose.testing._jackson import _solve_linear_system as _solve_linear_system
-from sose.testing._jackson import jackson_visit_rates as jackson_visit_rates
+from sose.testing._jackson import _solve_linear_system as _solve_linear_system  # noqa: PLC0414
+from sose.testing._jackson import jackson_visit_rates as jackson_visit_rates  # noqa: PLC0414
 
 
 def little_law_wip(throughput: float, cycle_time: float) -> float:

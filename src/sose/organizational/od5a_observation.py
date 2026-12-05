@@ -14,7 +14,10 @@ from typing import Any
 
 from sose.composition.effects import BusinessEffectApplied
 from sose.composition.model import (
-    BoundaryConsumption, BoundaryDelivery, BoundaryMessage, DeliveryStatus,
+    BoundaryConsumption,
+    BoundaryDelivery,
+    BoundaryMessage,
+    DeliveryStatus,
 )
 from sose.core.events import Command, DomainEvent
 from sose.core.identity import deterministic_id
@@ -22,7 +25,6 @@ from sose.domain.entity import Entity
 from sose.persistence.base import Persistence, UnitOfWork
 
 from .od5a_boundary import _physical_event
-
 
 _OBSERVATION_TYPE = "od5a_physical_observation"
 _TERMINAL_STATE = "observed"

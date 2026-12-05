@@ -4,9 +4,9 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.manufacturing import simulation as manufacturing
-from sose.persistence.memory import MemoryPersistence
 from sose.examples.manufacturing.simulation_output import reconcile_rework
 from sose.examples.manufacturing.simulation_resources import reconcile_breakdown
+from sose.persistence.memory import MemoryPersistence
 
 ORGANIZATION_ID = "manufacturing-reference-organization"
 

@@ -1,8 +1,8 @@
-from contextlib import closing
 import sqlite3
 import subprocess
 import sys
-from datetime import datetime, timezone
+from contextlib import closing
+from datetime import UTC, datetime
 
 import pytest
 
@@ -23,8 +23,7 @@ from sose.persistence.sqlite_incremental import (
     StaleWriterError,
 )
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class SQLiteIncrementalHarness:

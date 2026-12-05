@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,7 +24,7 @@ class StateConfiguration:
         object.__setattr__(self, "states", normalized)
 
     @classmethod
-    def from_values(cls, values) -> "StateConfiguration":
+    def from_values(cls, values) -> StateConfiguration:
         if isinstance(values, str):
             return cls((values,))
         return cls(tuple(str(value) for value in values))

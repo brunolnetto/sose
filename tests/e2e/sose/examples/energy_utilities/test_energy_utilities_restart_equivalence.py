@@ -25,7 +25,7 @@ def test_demand_response_window_survives_runtime_rebuild():
     backend = SimPyBackend(origin=ORIGIN)
     engine.rebuild_backend(backend)
 
-    event, participation, start_at, end_at = schedule_demand_response(
+    event, _participation, start_at, end_at = schedule_demand_response(
         persistence,
         engine,
         backend,

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -42,7 +42,7 @@ from tests.integration.sose.examples.warehouse_fulfillment import (
 )
 
 OWNER = "warehouse:w2-mutants"
-NOW = datetime(2026, 11, 26, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 26, 10, tzinfo=UTC)
 ROOT = TransitionAuthority("engine:w2", "w2:v1", b"0123456789abcdef" * 2)
 ORDER_TYPE = "warehouse_fulfillment_order"
 ORDER = "order:w2"
@@ -266,6 +266,5 @@ RED_BECAUSE = {
 @pytest.mark.parametrize("row", list(MATRIX))
 def test_the_oracle_is_red_on_its_mutant(row, monkeypatch):
     oracle, mutant = MATRIX[row]
-    with mutant(monkeypatch):
-        with pytest.raises(AssertionError, match=RED_BECAUSE[row]):
-            oracle()
+    with mutant(monkeypatch), pytest.raises(AssertionError, match=RED_BECAUSE[row]):
+        oracle()

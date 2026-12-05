@@ -1,11 +1,11 @@
+import pytest
+
 from sose.domain.delivery import DomainDelivery
 from sose.domain.entity import Entity
 from sose.domain.sqlite import SQLiteDomainWarehouse
 from sose.domain.storage import DomainPersistence
 from sose.domain.warehouse import DomainMutation, MemoryDomainWarehouse
 from sose.persistence.memory import MemoryPersistence
-
-import pytest
 
 
 def test_sqlite_domain_memory_path_reaches_wal_failure_contract():

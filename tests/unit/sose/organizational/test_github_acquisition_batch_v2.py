@@ -6,11 +6,10 @@ from pathlib import Path
 import pytest
 
 from sose.organizational.github_acquisition_batch_v2 import (
-    acquire_github_pr_batch_v2,
     acquire_and_publish_github_pr_batch_v2,
+    acquire_github_pr_batch_v2,
 )
 from sose.organizational.github_acquisition_v2 import GitHubJsonPage
-
 
 REPOSITORY = "brunolnetto/sose"
 CAPTURED_AT = datetime(2026, 10, 6, 18, 30, tzinfo=UTC)

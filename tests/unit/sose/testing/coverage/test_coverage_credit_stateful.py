@@ -4,10 +4,10 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.credit_loans import simulation as credit
-from sose.persistence.memory import MemoryPersistence
 from sose.examples.credit_loans.simulation_delinquency import default_loan, ensure_delinquency
 from sose.examples.credit_loans.simulation_restructure import apply_restructure
 from sose.examples.credit_loans.simulation_runtime import collection_case_id, delinquency_case_id
+from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "credit-reference-organization"
 

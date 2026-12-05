@@ -1,10 +1,10 @@
 """Ground-truth claim models and canonical JSON helpers (split from domain_reference)."""
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from enum import StrEnum
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 from typing import Annotated
@@ -18,7 +18,6 @@ from pydantic import (
     field_serializer,
     model_validator,
 )
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -63,7 +62,7 @@ class GroundTruthComparisonRule(BaseModel):
     tolerance: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def validate_tolerance(self) -> "GroundTruthComparisonRule":
+    def validate_tolerance(self) -> GroundTruthComparisonRule:
         tolerance_kinds = {
             GroundTruthComparisonKind.ABSOLUTE_TOLERANCE,
             GroundTruthComparisonKind.RELATIVE_TOLERANCE,
@@ -100,7 +99,7 @@ class GroundTruthClaim(BaseModel):
     provenance: tuple[NonBlankString, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "GroundTruthClaim":
+    def validate_and_freeze(self) -> GroundTruthClaim:
         _validate_json(self.expected, path="/expected")
         if self.comparison_rule.kind is not GroundTruthComparisonKind.EXACT:
             if not _is_finite_number(self.expected):

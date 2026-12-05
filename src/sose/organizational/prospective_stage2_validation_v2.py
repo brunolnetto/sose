@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
-from math import ceil
 import os
-from pathlib import Path
 import tempfile
+from hashlib import sha256
+from math import ceil
+from pathlib import Path
 from statistics import fmean, median
 from typing import Annotated, Literal
 
@@ -13,8 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from .prospective_cohort_v2 import ProspectiveCohortStatus
 from .prospective_model_freeze_v2 import (
-    ProspectiveModelFreezeArtifactV2,
     REQUIRED_TAIL_METRICS_V2,
+    ProspectiveModelFreezeArtifactV2,
 )
 from .prospective_stage1_fit_v2 import (
     PRReviewV2Case,
@@ -32,7 +32,6 @@ from .validation import (
     assess_lead_time_validation,
     compare_lead_time_distributions,
 )
-
 
 STAGE2_VALIDATION_VERSION_V2 = "pr-review-prospective-stage2-validation/v2"
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -71,7 +70,7 @@ class ProspectiveStage2ValidationArtifactV2(BaseModel):
     passed: bool
 
     @model_validator(mode="after")
-    def validate_derivations(self) -> "ProspectiveStage2ValidationArtifactV2":
+    def validate_derivations(self) -> ProspectiveStage2ValidationArtifactV2:
         if self.reported_metrics != REQUIRED_TAIL_METRICS_V2:
             raise ValueError("reported metrics must exactly match prospective v2 requirements")
         if self.passed is not self.assessment.passed:

@@ -115,7 +115,7 @@ def _report(scheduled, state, status, current, epoch) -> ReattestReport:
 
 def reattest_component_jobs(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     expected_previous: tuple[str, int],
     catalog,

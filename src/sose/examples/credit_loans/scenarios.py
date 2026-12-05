@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.scenarios import AttributeEffect, Scenario, ScheduledTrigger
 
-
-ORIGIN = datetime(2027, 1, 5, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2027, 1, 5, 8, tzinfo=UTC)
 
 
 def macroeconomic_stress_scenario() -> Scenario:

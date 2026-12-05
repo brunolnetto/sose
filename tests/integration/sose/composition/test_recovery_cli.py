@@ -2,7 +2,7 @@
 import json
 import os
 import warnings
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -10,8 +10,7 @@ import pytest
 from sose.cli import run_cli
 from sose.jobs.runner import scheduled_trigger_id
 
-
-START = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+START = datetime(2026, 10, 9, 12, tzinfo=UTC)
 
 
 def test_composition_recovery_cli_rejects_naive_anchor(tmp_path, capsys):

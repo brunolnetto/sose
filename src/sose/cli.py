@@ -3,9 +3,6 @@ from __future__ import annotations
 import argparse
 import sys
 
-# Names that lived here before the split stay importable from ``sose.cli``.
-
-from sose.cli_recovery import add_composition_recovery_parser
 from sose.cli_commands import (
     _cmd_apply,
     _cmd_composition_recovery,
@@ -29,6 +26,9 @@ from sose.cli_commands import (
     _cmd_trigger,
     _cmd_validate,
 )
+
+# Names that lived here before the split stay importable from ``sose.cli``.
+from sose.cli_recovery import add_composition_recovery_parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -283,7 +283,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.handler(args))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - CLI boundary reports any failure as exit 2
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

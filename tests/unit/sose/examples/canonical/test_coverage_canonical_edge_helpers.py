@@ -2,14 +2,16 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from sose.core.stores import DurableStoreManager
 from sose.core.runtime import StoreDefinition
+from sose.core.stores import DurableStoreManager
 from sose.examples.canonical import common as canonical_common
-from sose.examples.canonical import dining_philosophers
-from sose.examples.canonical import job_shop
-from sose.examples.canonical import producer_consumer
-from sose.examples.canonical import readers_writers
-from sose.examples.canonical import sleeping_barber
+from sose.examples.canonical import (
+    dining_philosophers,
+    job_shop,
+    producer_consumer,
+    readers_writers,
+    sleeping_barber,
+)
 from sose.persistence.memory import MemoryPersistence
 
 

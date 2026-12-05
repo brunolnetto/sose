@@ -14,7 +14,6 @@ from sose.core.resource_reservations import ResourceConflictError, TemporalReser
 from sose.organizational.od5a_durable import _ORIGIN
 from sose.organizational.od5a_shared_wait_alignment import _aligned_physical_start
 
-
 POOL = ResourcePoolContract(
     resource_type="technician", pool_id="shared-site",
     scope="shared", capacity=2, instance_ids=("tech-a", "tech-b"),

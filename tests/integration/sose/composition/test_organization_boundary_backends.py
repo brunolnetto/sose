@@ -36,7 +36,6 @@ from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import ProcessEvidence, builtin_process_manifests
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
-
 from tests.unit.sose.composition.test_organization_boundary_runtime import NOW
 
 REQUEST = "warehouse.inventory_reservation_requested"
@@ -145,7 +144,7 @@ def _manifests():
     return manifests
 
 
-def ShipmentChart():  # noqa: N802 - named like the StateChart factory it stands for
+def ShipmentChart():
     raise AssertionError("admission must never build a StateChart")
 
 

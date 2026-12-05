@@ -14,7 +14,6 @@ from sose.examples.logistics.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 ORGANIZATION_ID = "logistics-backpressure-organization"
 
 

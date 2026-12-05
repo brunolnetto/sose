@@ -1,9 +1,9 @@
 
+from sose.examples.itsm.foundation import escalation_id
 from sose.examples.itsm.simulation import (
     run_escalation_path,
     run_happy_path,
 )
-from sose.examples.itsm.foundation import escalation_id
 
 REFERENCE_OWNER_ID = "itsm-integration-reference"
 

@@ -21,7 +21,6 @@ from sose.composition.organization_runtime import (
 from sose.core.events import DomainEvent
 from sose.examples.catalog import builtin_catalog
 from sose.persistence.memory import MemoryPersistence
-
 from tests.unit.sose.composition.test_organization_boundary_runtime import (
     CONTRACT,
     NOW,
@@ -33,15 +32,15 @@ from tests.unit.sose.composition.test_organization_boundary_runtime import (
 
 
 def _event(**changes) -> DomainEvent:
-    values = dict(
-        event_id="event:fulfillment:42",
-        name="fulfillment.reservation_requested",
-        entity_type="warehouse_fulfillment_order",
-        entity_id="42",
-        occurred_at=NOW,
-        correlation_id="flow:42",
-        owner_id="owner:fulfillment",
-    )
+    values = {
+        "event_id": "event:fulfillment:42",
+        "name": "fulfillment.reservation_requested",
+        "entity_type": "warehouse_fulfillment_order",
+        "entity_id": "42",
+        "occurred_at": NOW,
+        "correlation_id": "flow:42",
+        "owner_id": "owner:fulfillment",
+    }
     values.update(changes)
     return DomainEvent(**values)
 
@@ -131,13 +130,13 @@ def test_registry_delegates_audited_domain_contract_queries():
 )
 def test_registry_rejects_invalid_registration(changes, error, reason):
     _contracts, registry = _unregistered_registry()
-    request = dict(
-        producer_component_id="fulfillment",
-        consumer_component_id="warehouse",
-        contract_name=CONTRACT,
-        contract_version=1,
-        handler=lambda _message, _uow: "ok",
-    )
+    request = {
+        "producer_component_id": "fulfillment",
+        "consumer_component_id": "warehouse",
+        "contract_name": CONTRACT,
+        "contract_version": 1,
+        "handler": lambda _message, _uow: "ok",
+    }
     request.update(changes)
     with pytest.raises(error, match=reason):
         registry.register(**request)

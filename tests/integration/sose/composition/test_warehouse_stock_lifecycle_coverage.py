@@ -12,7 +12,6 @@ from sose.examples.warehouse_management import simulation as wm
 from sose.examples.warehouse_management.kpis import shipment_kpis
 from sose.persistence.memory import MemoryPersistence
 
-
 OWNER = "org:wm-coverage"
 SKU = wm.REFERENCE_SKU
 
@@ -33,29 +32,29 @@ def _stock(store, entities):
 
 
 def _reserve(store, entities, engine, **changes):
-    args = dict(
-        stock_id=entities.origin_stock_id, quantity=5.0,
-        sku=SKU, reservation_reference="reservation:immutable",
-    )
+    args = {
+        "stock_id": entities.origin_stock_id, "quantity": 5.0,
+        "sku": SKU, "reservation_reference": "reservation:immutable",
+    }
     args.update(changes)
     return wm.reserve_external_stock(store, engine, **args)
 
 
 def _consume(store, entities, engine, **changes):
-    args = dict(
-        stock_id=entities.origin_stock_id, quantity=5.0,
-        sku=SKU, reservation_reference="reservation:immutable",
-        consumption_reference="consumption:immutable",
-    )
+    args = {
+        "stock_id": entities.origin_stock_id, "quantity": 5.0,
+        "sku": SKU, "reservation_reference": "reservation:immutable",
+        "consumption_reference": "consumption:immutable",
+    }
     args.update(changes)
     return wm.consume_external_reservation(store, engine, **args)
 
 
 def _receipt(store, entities, engine, **changes):
-    args = dict(
-        stock_id=entities.origin_stock_id, quantity=4.0,
-        sku=SKU, receipt_reference="receipt:immutable",
-    )
+    args = {
+        "stock_id": entities.origin_stock_id, "quantity": 4.0,
+        "sku": SKU, "receipt_reference": "receipt:immutable",
+    }
     args.update(changes)
     return wm.receive_external_replenishment(store, engine, **args)
 

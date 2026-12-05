@@ -14,7 +14,6 @@ from sose.jobs.config import (
     SOSECatalogConfig,
 )
 
-
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
 pytestmark = pytest.mark.skipif(

@@ -5,10 +5,10 @@ from sose.examples.order_to_cash.simulation import (
     collection_case_id,
     ensure_collection_case,
     flow_correlation_id,
+    receivable_id,
     reconcile_collection,
     reconcile_credit,
     reconcile_fulfillment,
-    receivable_id,
     schedule_due,
     schedule_overdue,
     seed_reference,
@@ -135,7 +135,7 @@ def test_overdue_receivable_recovers_missing_collection_case_after_restart():
 
 
 def _prepare_promised_followup(persistence):
-    entities, engine, backend, receivable = _prepare_overdue(persistence)
+    entities, engine, backend, _receivable = _prepare_overdue(persistence)
     case = ensure_collection_case(
         persistence,
         engine,
@@ -157,13 +157,13 @@ def _prepare_promised_followup(persistence):
 
 def test_collection_followup_is_restart_equivalent():
     continuous = MemoryPersistence()
-    c_entities, c_engine, c_backend, c_case, c_due = _prepare_promised_followup(
+    _c_entities, _c_engine, c_backend, c_case, c_due = _prepare_promised_followup(
         continuous
     )
     c_backend.run_until(c_due)
 
     restarted = MemoryPersistence()
-    r_entities, _, r_backend_before, r_case, r_due = _prepare_promised_followup(
+    _r_entities, _, r_backend_before, r_case, r_due = _prepare_promised_followup(
         restarted
     )
     rebuilt = restart_reference_runtime(
@@ -251,7 +251,7 @@ def test_pending_fulfillment_capacity_survives_restart():
 
 def test_pending_collection_capacity_survives_restart():
     persistence = MemoryPersistence()
-    entities, engine, backend, receivable = _prepare_overdue(persistence)
+    entities, engine, backend, _receivable = _prepare_overdue(persistence)
     case = ensure_collection_case(
         persistence,
         engine,

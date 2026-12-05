@@ -8,7 +8,6 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -34,7 +33,7 @@ class A1Policy(BaseModel):
     parameters: dict[str, object] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_and_freeze_parameters(self) -> "A1Policy":
+    def validate_and_freeze_parameters(self) -> A1Policy:
         _validate_json(self.parameters, path="/parameters")
         object.__setattr__(self, "parameters", _freeze(self.parameters))
         return self
@@ -76,7 +75,7 @@ class AgencySpec(BaseModel):
     a2_observation: A2ObservationModel | None = None
 
     @model_validator(mode="after")
-    def validate_level_contract(self) -> "AgencySpec":
+    def validate_level_contract(self) -> AgencySpec:
         if self.level is AgencyLevel.A3:
             raise ValueError("A3 is outside the organizational simulation model")
         if self.level is AgencyLevel.A1:

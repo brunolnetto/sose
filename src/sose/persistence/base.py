@@ -5,36 +5,36 @@ from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from sose.composition.bindings import CustomerSettlementBinding
+from sose.composition.effects import BusinessEffectApplied
+from sose.composition.model import BoundaryConsumption, BoundaryDelivery, BoundaryMessage
 from sose.core.events import Command, DomainEvent
 from sose.core.runtime import (
-    ResourceDefinition,
-    ResourceDemand,
-    ResourceReleaseIntent,
-    ResourceReservation,
-    StoreDefinition,
-    DurableStoreItem,
-    StorePutIntent,
-    StoreGetRequest,
-    StoreGetResult,
     ContainerDefinition,
-    ContainerState,
     ContainerOperationIntent,
     ContainerOperationResult,
+    ContainerState,
+    DurableStoreItem,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
-    PreemptiveResourceReservation,
     PreemptiveResourceReleaseIntent,
+    PreemptiveResourceReservation,
+    ResourceDefinition,
+    ResourceDemand,
     ResourcePreemptionResult,
+    ResourceReleaseIntent,
+    ResourceReservation,
     ScheduledWork,
     SimulationPosition,
+    StoreDefinition,
+    StoreGetRequest,
+    StoreGetResult,
+    StorePutIntent,
 )
-from sose.domain.entity import Entity
 from sose.domain.delivery import DomainDelivery
-from sose.composition.model import BoundaryConsumption, BoundaryDelivery, BoundaryMessage
-from sose.composition.effects import BusinessEffectApplied
-from sose.composition.bindings import CustomerSettlementBinding
-from sose.scenarios.model import ScenarioRuntimeState
+from sose.domain.entity import Entity
 from sose.jobs.model import SimulationJobState
+from sose.scenarios.model import ScenarioRuntimeState
 from sose.sinks.model import SinkCheckpoint, SinkDelivery
 
 

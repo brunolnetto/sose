@@ -11,7 +11,6 @@ from sose.examples.credit_loans.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 CREDIT_OWNER_ID = "credit-loans-happy-path-organization"
 
 def test_approved_loan_generates_recurring_installments_and_pays_off():

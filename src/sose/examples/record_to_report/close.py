@@ -8,7 +8,6 @@ from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
-from .identity import flow_correlation_id
 from .entities import (
     CloseTask,
 )
@@ -20,6 +19,7 @@ from .foundation import (
     _period,
     _reconciliation,
 )
+from .identity import flow_correlation_id
 
 
 def _dispatch(*args, **kwargs):

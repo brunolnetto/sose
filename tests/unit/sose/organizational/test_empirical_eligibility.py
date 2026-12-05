@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -13,8 +13,6 @@ from sose.organizational.empirical_pilot import (
     evaluate_empirical_eligibility,
 )
 
-
-UTC = timezone.utc
 REPOSITORY = "brunolnetto/sose"
 
 

@@ -10,11 +10,13 @@ from datetime import datetime, timedelta
 import pytest
 
 from sose.composition.boundary import (
-    BoundaryConsumerRegistry, BoundaryMessage, BoundaryService, DeliveryStatus,
+    BoundaryConsumerRegistry,
+    BoundaryMessage,
+    BoundaryService,
+    DeliveryStatus,
 )
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
-
 
 NOW = datetime(2026, 10, 9, 11, 0, 0)
 

@@ -3,15 +3,17 @@ from __future__ import annotations
 from collections.abc import Iterable
 from copy import deepcopy
 
+from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity
+from sose.domain.entity_store import WarehouseBackedEntityStore
 from sose.domain.registry import DomainRegistry
 from sose.domain.warehouse import DomainMutation, DomainWarehouse
-from sose.domain.entity_store import WarehouseBackedEntityStore
-from sose.core.identity import deterministic_id
 from sose.persistence.base import Persistence
 from sose.scenarios.model import Scenario
 
+from .containers import DurableContainerManager
 from .context import SimulationContext
+from .diagnostics import RuntimeDiagnostics, collect_runtime_diagnostics
 from .durable import (
     DurableScheduledItem,
     DurableScheduler,
@@ -19,13 +21,11 @@ from .durable import (
     RuntimeRebuilder,
 )
 from .events import Command
-from .transition_authority import ReceiptAuthority
-from .resources import DurableResourceManager
-from .stores import DurableStoreManager
 from .preemption import DurablePreemptiveResourceManager
-from .containers import DurableContainerManager
-from .diagnostics import RuntimeDiagnostics, collect_runtime_diagnostics
+from .resources import DurableResourceManager
 from .runtime import SimulationPosition
+from .stores import DurableStoreManager
+from .transition_authority import ReceiptAuthority
 
 
 class Engine:

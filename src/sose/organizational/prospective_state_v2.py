@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 from .prospective_cohort_v2 import ProspectivePRCohortV2, select_prospective_pr_cohort_v2
 from .prospective_protocol_v2 import ProspectiveStudyProtocolV2
 from .source_evidence_v2 import GitHubPREvidenceRecordV2, GitHubPREvidenceSnapshotV2
-
 
 PROSPECTIVE_STATE_VERSION = "pr-review-prospective-state/v2"
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -32,7 +31,7 @@ class ProspectiveEvidenceStateV2(BaseModel):
     previous_state_hash: Sha256Hex | None = None
 
     @model_validator(mode="after")
-    def validate_binding(self) -> "ProspectiveEvidenceStateV2":
+    def validate_binding(self) -> ProspectiveEvidenceStateV2:
         if not self._cohort_matches_protocol():
             raise ValueError("cohort configuration must match bound protocol")
         self._validate_source_records()

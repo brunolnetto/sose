@@ -8,8 +8,8 @@ import pytest
 
 from sose.composition.organization import (
     BoundaryBinding,
-    OrganizationDefinition,
     OperationalConfigReference,
+    OrganizationDefinition,
     PhysicalPoolRef,
     ProcessComponent,
     ScheduledJob,

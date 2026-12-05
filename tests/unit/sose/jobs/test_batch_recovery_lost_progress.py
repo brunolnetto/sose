@@ -7,7 +7,7 @@ next_tick (e.g. 3->3 for a one-tick batch that ran 2->3).
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -16,7 +16,7 @@ from sose.examples.catalog import builtin_catalog
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
-T0 = datetime(2026, 11, 22, 8, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 22, 8, tzinfo=UTC)
 
 
 def _job(persistence):

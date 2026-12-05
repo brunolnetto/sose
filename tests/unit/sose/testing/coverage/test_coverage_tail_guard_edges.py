@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -81,7 +81,7 @@ def test_canonical_action_resolution_reuses_pending_put_intent():
         canonical="job_shop",
         logical_tick=7,
         candidate="ready",
-        requested_at=datetime.now(timezone.utc),
+        requested_at=datetime.now(UTC),
     )
 
     assert action == "active:finish"
@@ -95,7 +95,7 @@ def test_job_shop_reconcile_ignores_active_action_when_case_is_not_active(monkey
     engine = SimpleNamespace(
         resources=SimpleNamespace(),
         context=SimpleNamespace(
-            clock=SimpleNamespace(now=datetime.now(timezone.utc), tick=3),
+            clock=SimpleNamespace(now=datetime.now(UTC), tick=3),
         ),
     )
     monkeypatch.setattr(job_shop, "_candidate_state", lambda **_kwargs: "ready")

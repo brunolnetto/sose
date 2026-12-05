@@ -6,6 +6,8 @@ from datetime import timedelta
 from sose.backends.simpy import SimPyBackend
 from sose.core.identity import deterministic_id
 from sose.core.runtime import ResourceReleaseIntent
+from sose.examples.warehouse_fulfillment.handling import pick_allocation
+from sose.examples.warehouse_fulfillment.records import service_task_id
 from sose.examples.warehouse_fulfillment.scenarios import ORIGIN
 from sose.examples.warehouse_fulfillment.simulation import (
     allocate_order,
@@ -13,11 +15,8 @@ from sose.examples.warehouse_fulfillment.simulation import (
     reconcile_fulfillment_services,
     seed_reference,
 )
-from sose.examples.warehouse_fulfillment.records import service_task_id
-from sose.examples.warehouse_fulfillment.handling import pick_allocation
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
-
 
 REFERENCE_OWNER_ID = "warehouse-fulfillment-reference-organization"
 

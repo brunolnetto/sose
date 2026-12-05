@@ -1,35 +1,30 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Mapping
-from time import monotonic  # noqa: F401 - patch seam for test_legacy_durable_resource_wait.py
-from time import sleep  # noqa: F401 - read via this module by trading_company_customer_run.py
+from dataclasses import dataclass
+from time import monotonic, sleep  # noqa: F401 - seams (see module note)
 
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
-from sose.core.resource_reservations import ResourceConflictError, TemporalReservation, authoritative_effect_reservation_id
+from sose.core.resource_reservations import (
+    ResourceConflictError,
+    TemporalReservation,
+    authoritative_effect_reservation_id,
+)
+from sose.examples.cards_payments import simulation as payments  # noqa: F401 - seam
+from sose.examples.logistics import simulation as logistics  # noqa: F401 - seam
+from sose.examples.order_to_cash import simulation as o2c
+from sose.examples.record_to_report import simulation as r2r  # noqa: F401 - seam
+from sose.examples.warehouse_fulfillment import simulation as fulfillment  # noqa: F401 - seam
 from sose.persistence.memory import MemoryPersistence
 
-from sose.examples.order_to_cash import simulation as o2c
-from sose.examples.warehouse_fulfillment import (  # noqa: F401 - patch seam: tests patch this domain module via it
-    simulation as fulfillment,
-)
-from sose.examples.logistics import (  # noqa: F401 - patch seam: tests patch this domain module via it
-    simulation as logistics,
-)
-from sose.examples.cards_payments import (  # noqa: F401 - patch seam: tests patch this domain module via it
-    simulation as payments,
-)
-from sose.examples.record_to_report import (  # noqa: F401 - patch seam: tests patch this domain module via it
-    simulation as r2r,
-)
-
-from .boundary import BoundaryConsumerRegistry
+from .bindings import CustomerSettlementBinding, SettlementBindingService
 from .boundary import (  # noqa: F401 - read via this module by trading_company_customer_run.py
+    BoundaryConsumerRegistry,
     BoundaryService,
 )
-from .bindings import CustomerSettlementBinding, SettlementBindingService
 from .model import BoundaryMessage
+from .trading_company_customer_run import _DemandPathRun
 from .trading_company_customer_stages import (
     _delivery_completed_stage,
     _demand_origin,
@@ -42,24 +37,19 @@ from .trading_company_customer_stages import (
     _reservation_requested_stage,
     _seed_customer_fixtures,
 )
-from .trading_company_customer_run import _DemandPathRun
-from .trading_company_customer_support import (
+from .trading_company_customer_support import (  # noqa: F401 - seams (see module note)
     DurableResourceWait,
-    _CustomerFixtures,
-    _IntentExecution,
-    _complete_intent,
-    _intent_handler,
-    _publish,
-)
-from .trading_company_customer_support import (  # noqa: F401 - test seam for test_customer_causal_guard_coverage.py
     _causal_command_scope,
+    _complete_intent,
+    _consume_next,
+    _CustomerFixtures,
+    _intent_handler,
+    _IntentExecution,
     _next_logical_time,
     _operational_owner,
+    _publish,
     _raise_delivery_dispatch_failure_or_wait,
     _recovery_time,
-)
-from .trading_company_customer_support import (  # noqa: F401 - patch seam for test_postgres_pc6_full_real_domain_recovery.py
-    _consume_next,
 )
 from .trading_company_delivery_intent import _execute_deliver_shipment, pickup_resource_due_at
 from .trading_company_finance_intents import (
@@ -79,6 +69,12 @@ from .trading_company_settlement_egress import (
     reconcile_invoiced_o2c_egress,
     reconcile_settled_payment_egress,
 )
+
+# Module note on seams. Tests patch the domain simulation modules, time.monotonic
+# and helpers of trading_company_customer_support through this module
+# (test_legacy_durable_resource_wait.py, test_customer_causal_guard_coverage.py,
+# test_postgres_pc6_full_real_domain_recovery.py); trading_company_customer_run.py
+# reads sleep and BoundaryService from it. Those imports are kept on purpose.
 
 
 @dataclass(frozen=True, slots=True)

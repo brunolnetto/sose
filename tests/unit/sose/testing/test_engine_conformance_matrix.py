@@ -1,7 +1,9 @@
 from sose.persistence.conformance_matrix import engine_conformance_matrix
 from sose.persistence.qualification import (
-    ConcurrencyEnvelope, PersistenceQualification, PersistenceTier,
     REQUIRED_AUTHORITATIVE_TESTS,
+    ConcurrencyEnvelope,
+    PersistenceQualification,
+    PersistenceTier,
 )
 from sose.persistence.registry import builtin_persistence_registry
 

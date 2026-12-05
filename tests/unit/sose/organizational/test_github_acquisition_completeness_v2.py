@@ -6,7 +6,6 @@ import pytest
 
 from sose.organizational.github_acquisition_v2 import GitHubJsonPage, acquire_github_pr_v2
 
-
 REPOSITORY = "brunolnetto/sose"
 
 

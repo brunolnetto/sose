@@ -8,8 +8,8 @@ The output directory must not exist: official evidence is immutable once written
 from __future__ import annotations
 
 import argparse
-from hashlib import sha1, sha256
 import json
+from hashlib import sha1, sha256
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -18,7 +18,6 @@ from .domain_experiment_analysis import analyze_domain_experiment
 from .domain_experiment_runtime import evidence_hash, run_domain_experiment
 from .manufacturing_protocol import build_manufacturing_official_plan_v1
 from .manufacturing_reference import ManufacturingReferenceDomain
-
 
 FREEZE_DIR = Path("docs/organizational/preregistration")
 FREEZE_MANIFEST = FREEZE_DIR / "manufacturing-experiment-v1-freeze-manifest.json"
@@ -96,7 +95,7 @@ def execute_official(*, root: Path, output_dir: Path) -> dict[str, object]:
             json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8"
         )
         staging.rename(output_dir)
-    except BaseException:
+    except BaseException:  # noqa: TRY203 - documents that staging is kept
         # Incomplete evidence is never promoted. Preserve staging for investigation.
         raise
     return manifest

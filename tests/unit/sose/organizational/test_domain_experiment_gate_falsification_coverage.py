@@ -120,7 +120,7 @@ def test_real_reference_with_nondeterministic_evidence_digest_is_rejected():
                 "evidence_hash": ("a" if self.calls % 2 else "b") * 64,
             })
 
-    reference, plan, worlds = _worlds()
+    _reference, plan, worlds = _worlds()
     check = _deterministic_execution(AlteredDigest(), plan, _first_design(worlds))
     assert check.name == "deterministic-execution"
     assert not check.passed
@@ -133,7 +133,7 @@ def test_observation_gate_refuses_missing_metrics_after_real_execution():
             # Corrupted serialized observation from a faulty adapter.
             return observation.model_copy(update={"metrics": {}})
 
-    reference, plan, worlds = _worlds()
+    _reference, plan, worlds = _worlds()
     check = _observation_completeness(
         EmptyObservation(), plan, _first_design(worlds),
     )
@@ -168,7 +168,7 @@ def test_ground_truth_gate_refuses_corrupt_eligibility_or_duplicate_claims(viola
                 })
             return (poisoned, *claims[1:])
 
-    reference, plan, worlds = _worlds()
+    _reference, plan, worlds = _worlds()
     check = _ground_truth_integrity(
         CorruptedClaims(), plan, _first_design(worlds),
     )

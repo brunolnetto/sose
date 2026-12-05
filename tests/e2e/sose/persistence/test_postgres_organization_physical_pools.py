@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -24,7 +24,7 @@ from tests.support import organization_workers as org
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 11, 26, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 26, 9, tzinfo=UTC)
 H = timedelta(hours=1)
 ORGANIZATION = org.definition().organization_id
 FULFILL, WAREHOUSE = org.FULFILL, org.WAREHOUSE        # component owner ids
@@ -188,9 +188,8 @@ def test_without_pools_the_ledger_is_not_read():
 def test_a_pool_snapshot_refuses_an_outer_read_snapshot():
     pool = _pool()
     store, _ledger = _store(pool)
-    with store, store.read_snapshot():
-        with pytest.raises(RuntimeError, match="outer read snapshot"):
-            _snapshot(_definition(), store, physical_ledger=True)
+    with store, store.read_snapshot(), pytest.raises(RuntimeError, match="outer read snapshot"):
+        _snapshot(_definition(), store, physical_ledger=True)
 
 
 def _run_jobs(definition, store, **kwargs):
@@ -256,8 +255,8 @@ def test_the_organization_consumer_registry_admits_pools_from_a_ledger_view():
     pool = _pool()
     store, _ledger = _store(pool)
     admission = org.admission()
-    arguments = dict(catalog=admission["catalog"], manifests=admission["manifests"],
-                     contracts=admission["consumers"])
+    arguments = {"catalog": admission["catalog"], "manifests": admission["manifests"],
+                     "contracts": admission["consumers"]}
     with store:
         with pytest.raises(ValueError, match="require authoritative resource admission"):
             OrganizationRuntime(_definition(), **arguments)

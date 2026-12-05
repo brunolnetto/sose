@@ -4,9 +4,9 @@ Advisory guards represent multi-transaction exclusivity. Pool capacity > 1
 requires separate transactional reservation accounting; this gate intentionally
 does not claim that a single advisory mutex implements capacity N.
 """
+import os
 from threading import Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 

@@ -1,9 +1,12 @@
 """Persistence scaling and command-existence microbenchmarks."""
 from __future__ import annotations
-from datetime import datetime, timezone
+
 import os
+from datetime import UTC, datetime
 from pathlib import Path
+
 import pytest
+
 from sose.core.events import Command
 from sose.domain.entity import Entity
 from sose.persistence.duckdb import DuckDBPersistence
@@ -23,7 +26,7 @@ SINKS = (
     pytest.param(JSONLJournalPersistence, ".jsonl", id="jsonl-journal"),
     pytest.param(DuckDBPersistence, ".duckdb", id="duckdb"),
 )
-NOW = datetime(2026, 9, 28, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 28, 12, tzinfo=UTC)
 
 def _entity(i):
     return Entity(id=f"entity-{i:06d}", entity_type="scaling", state="ready",
@@ -44,7 +47,7 @@ def _update_one(persistence, target, iteration):
         uow.save_entity(entity)
 
 def _seed_commands(persistence, count):
-    due = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    due = datetime(2026, 1, 1, tzinfo=UTC)
     with persistence.transaction() as uow:
         for i in range(count):
             uow.save_command(Command(command_id=f"command-{i}", name="benchmark",

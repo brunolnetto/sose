@@ -5,10 +5,12 @@ from datetime import timedelta
 import pytest
 
 from sose.backends.simpy import SimPyBackend
+from sose.examples.logistics.delivery import ensure_delivery_attempt
 from sose.examples.logistics.simulation import (
     ORIGIN,
     PICKUP_DUE,
     _shipment,
+    build_runtime,
     delivery_attempt_id,
     reconcile_delivery_dispatch,
     reconcile_delivery_failure,
@@ -17,9 +19,7 @@ from sose.examples.logistics.simulation import (
     reconcile_pickup,
     reconcile_transfer,
     seed_reference,
-    build_runtime,
 )
-from sose.examples.logistics.delivery import ensure_delivery_attempt
 from sose.persistence.memory import MemoryPersistence
 
 ORGANIZATION_ID = "logistics-reference-organization"
@@ -230,7 +230,7 @@ def test_transfer_waits_when_destination_dock_is_contended():
 
 
 def test_ensure_delivery_attempt_is_idempotent():
-    persistence, entities, engine, _ = _runtime()
+    persistence, _entities, engine, _ = _runtime()
 
     first = ensure_delivery_attempt(persistence, engine, ordinal=1)
     second = ensure_delivery_attempt(persistence, engine, ordinal=1)

@@ -14,23 +14,25 @@ the step budget, before any resource coordination.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
+from sose.composition import recovery
 from sose.composition.effects import BusinessEffectApplied
 from sose.composition.model import (
-    BoundaryConsumption, BoundaryDelivery, BoundaryMessage, DeliveryStatus,
+    BoundaryConsumption,
+    BoundaryDelivery,
+    BoundaryMessage,
+    DeliveryStatus,
 )
-from sose.composition import recovery
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.core.events import Command
 from sose.core.resource_identity import ResourcePoolContract
 from sose.jobs.model import SimulationJobState
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 JOB = "recover:causality:audit"
 OWNER = "worker:recovery-audit"
 EFFECT = "effect:accepted"

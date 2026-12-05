@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 from collections import defaultdict
 from math import isclose, isfinite
 
@@ -37,7 +38,7 @@ class ItemLedgerInterval(BaseModel):
     model_spec_hash: str | None = None
 
     @model_validator(mode="after")
-    def validate_interval(self) -> "ItemLedgerInterval":
+    def validate_interval(self) -> ItemLedgerInterval:
         if not isfinite(self.start) or not isfinite(self.end):
             raise ValueError("ledger interval endpoints must be finite")
         if self.end <= self.start:
@@ -61,9 +62,9 @@ class ItemLedger(BaseModel):
     intervals: tuple[ItemLedgerInterval, ...] = ()
 
     @model_validator(mode="after")
-    def validate_intervals(self) -> "ItemLedger":
+    def validate_intervals(self) -> ItemLedger:
         ordered = tuple(sorted(self.intervals, key=lambda interval: (interval.start, interval.end)))
-        for previous, current in zip(ordered, ordered[1:], strict=False):
+        for previous, current in itertools.pairwise(ordered):
             if not _time_equal(previous.end, current.start):
                 raise ValueError("item ledger contains a gap or overlap")
             if (previous.config_epoch is not None and current.config_epoch is not None
@@ -120,7 +121,7 @@ class ActorLedgerInterval(BaseModel):
     model_spec_hash: str | None = None
 
     @model_validator(mode="after")
-    def validate_interval(self) -> "ActorLedgerInterval":
+    def validate_interval(self) -> ActorLedgerInterval:
         if not isfinite(self.start) or not isfinite(self.end):
             raise ValueError("ledger interval endpoints must be finite")
         if not isfinite(self.allocation):
@@ -157,7 +158,7 @@ class ActorLedger(BaseModel):
     fractional_multitasking: bool = False
 
     @model_validator(mode="after")
-    def validate_capacity(self) -> "ActorLedger":
+    def validate_capacity(self) -> ActorLedger:
         ordered = tuple(sorted(self.intervals, key=lambda interval: (interval.start, interval.end)))
         object.__setattr__(self, "intervals", ordered)
         # Fractionally allocated actor intervals may nest: comparing only
@@ -167,7 +168,7 @@ class ActorLedger(BaseModel):
         if self.fractional_multitasking:
             self._validate_fractional_capacity()
         else:
-            for previous, current in zip(ordered, ordered[1:], strict=False):
+            for previous, current in itertools.pairwise(ordered):
                 if current.start < previous.end:
                     raise ValueError("overlapping actor capacity is not allowed in serial mode")
         return self
@@ -176,7 +177,7 @@ class ActorLedger(BaseModel):
         boundaries = sorted(
             {point for interval in self.intervals for point in (interval.start, interval.end)}
         )
-        for start, end in zip(boundaries, boundaries[1:], strict=False):
+        for start, end in itertools.pairwise(boundaries):
             if start == end:
                 continue
             _check_segment_capacity([

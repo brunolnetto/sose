@@ -6,7 +6,6 @@ from typing import Any
 
 from .observations import ObservedEventKind, ObservedPREvent, ObservedPRTrace
 
-
 JsonMapping = Mapping[str, Any]
 
 

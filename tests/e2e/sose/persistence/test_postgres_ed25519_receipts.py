@@ -16,15 +16,15 @@ import pytest
 
 pytest.importorskip("cryptography")
 
-from sose.core.ed25519_authority import (  # noqa: E402
+from sose.core.ed25519_authority import (
     Ed25519TransitionAuthority,
     Ed25519TransitionVerifier,
 )
-from sose.core.events import Command  # noqa: E402
-from sose.core.transition_authority import ATTESTATION_EVENT  # noqa: E402
-from sose.examples.warehouse_fulfillment.entities import FulfillmentOrder  # noqa: E402
-from sose.persistence.postgres import PostgresPersistence  # noqa: E402
-from tests.e2e.sose.persistence.test_postgres_trusted_transition_receipts import (  # noqa: E402
+from sose.core.events import Command
+from sose.core.transition_authority import ATTESTATION_EVENT
+from sose.examples.warehouse_fulfillment.entities import FulfillmentOrder
+from sose.persistence.postgres import PostgresPersistence
+from tests.e2e.sose.persistence.test_postgres_trusted_transition_receipts import (
     NOW,
     OWNER,
     _runtime,

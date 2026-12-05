@@ -3,16 +3,16 @@
 PostgreSQL policy-mode port of the deprecated SQLite recovery (#634); restart
 is a fresh PostgresPersistence connection on the same namespace.
 """
-from datetime import datetime, timedelta, timezone
 import os
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.composition.scheduler import RecoverySchedule
-from sose.jobs.runner import scheduled_trigger_id
 from sose.core.resource_identity import ResourcePoolContract
+from sose.jobs.runner import scheduled_trigger_id
 from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
@@ -28,7 +28,7 @@ NEUTRAL_POLICY = {
 }
 
 
-START = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+START = datetime(2026, 10, 9, 12, tzinfo=UTC)
 # Explicit fixture binding; no flow exists on these empty ledgers.
 FIXTURE_ORGANIZATIONS = {"recovery-schedule-fixture": "test-org-recovery-schedule"}
 

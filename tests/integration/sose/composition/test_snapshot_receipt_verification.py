@@ -12,7 +12,7 @@ drive the order chart directly; the job plumbing is covered with ``tutorial_job`
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -37,7 +37,7 @@ from tests.support import organization_workers as org
 
 # ``opener`` is an imported fixture requested by name.
 # ruff: noqa: F811
-NOW = datetime(2026, 11, 22, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 22, 8, tzinfo=UTC)
 SECRET = b"0123456789abcdef0123456789abcdef"
 ROOT = TransitionAuthority("engine:fulfillment", "fulfillment-key:v1", SECRET)
 ORDER = "warehouse_fulfillment_order"

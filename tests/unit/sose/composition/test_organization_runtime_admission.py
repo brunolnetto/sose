@@ -5,14 +5,15 @@ These tests deliberately require the real DomainCatalog, process manifests, and
 BoundaryConsumerRegistry; unsanctioned edges and StateCharts fail closed.
 """
 from dataclasses import replace
+from datetime import UTC
 
 import pytest
 
 from sose.composition.boundary import BoundaryConsumerRegistry
 from sose.composition.organization import (
     BoundaryBinding,
-    OrganizationDefinition,
     OperationalConfigReference,
+    OrganizationDefinition,
     PhysicalPoolRef,
     ProcessComponent,
     validate_organization_admission,
@@ -248,7 +249,8 @@ def test_complete_pc6_manifest_provenance_covers_every_declared_contract_version
 
 def test_registry_dispatches_distinct_producers_to_distinct_handlers():
     from dataclasses import replace
-    from datetime import datetime, timezone
+    from datetime import datetime
+
     from sose.composition.boundary import BoundaryMessage, UnsupportedBoundaryContractError
 
     registry = BoundaryConsumerRegistry()
@@ -277,7 +279,7 @@ def test_registry_dispatches_distinct_producers_to_distinct_handlers():
         source_domain="cards_payments", source_identity="card:1",
         destination_domain="record_to_report", occurrence_key="1",
         correlation_id="corr:1", causation_id=None,
-        produced_at=datetime(2026, 10, 1, tzinfo=timezone.utc),
+        produced_at=datetime(2026, 10, 1, tzinfo=UTC),
         payload={"kind": "card"},
     )
     assert registry.resolve(msg) is card_payment_handler

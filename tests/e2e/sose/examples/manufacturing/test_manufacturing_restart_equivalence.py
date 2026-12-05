@@ -152,7 +152,7 @@ def _run_with_restarts():
     assert context2.scenarios.attribute("manufacturing.restart.window", False) is True
     _establish_setup(store, ids, engine2, backend2)
 
-    context3, engine3, backend3 = _rebuild(store, scenario)
+    _context3, engine3, backend3 = _rebuild(store, scenario)
     assert backend3.preemptive_resource_snapshot("machine").in_use == 1
     assert backend3.resource_snapshot("operator").in_use == 1
     _establish_breakdown(store, ids, engine3, backend3)

@@ -1,5 +1,5 @@
-from sose.examples.credit_loans.entities import Payment
 from sose.backends.simpy import SimPyBackend
+from sose.examples.credit_loans.entities import Payment
 from sose.examples.credit_loans.simulation import (
     ORIGIN,
     build_runtime,
@@ -50,7 +50,7 @@ def _prepare_overdue():
 
 
 def test_overdue_installment_enters_collection_and_can_default():
-    persistence, entities, engine, backend, lid, iid = _prepare_overdue()
+    persistence, _entities, engine, backend, lid, iid = _prepare_overdue()
     delinquency = ensure_delinquency(
         persistence, engine, installment_id_value=iid
     )
@@ -86,7 +86,7 @@ def test_overdue_installment_enters_collection_and_can_default():
 
 
 def test_restructure_preserves_old_delinquency_and_creates_new_obligation():
-    persistence, entities, engine, backend, lid, iid = _prepare_overdue()
+    persistence, _entities, engine, backend, lid, iid = _prepare_overdue()
     delinquency = ensure_delinquency(
         persistence, engine, installment_id_value=iid
     )
@@ -122,7 +122,7 @@ def test_restructure_preserves_old_delinquency_and_creates_new_obligation():
 
 
 def test_restructured_installment_rejects_new_payment():
-    persistence, entities, engine, backend, lid, iid = _prepare_overdue()
+    persistence, _entities, engine, backend, lid, iid = _prepare_overdue()
     ensure_delinquency(persistence, engine, installment_id_value=iid)
     replacement = apply_restructure(
         persistence,

@@ -8,7 +8,6 @@ from sose.organizational.diagnostics import diagnose_pr_review_validation
 from sose.organizational.empirical_pilot import GitHubPRObservationSnapshot
 from sose.organizational.preregistration import PRReviewPreregisteredPilotResult
 
-
 ROOT = Path(__file__).resolve().parents[4]
 DOCS = ROOT / "docs" / "organizational"
 SNAPSHOT = DOCS / "pr-review-validation-source-v1.json"

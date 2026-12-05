@@ -46,7 +46,7 @@ def test_yield_scenario_changes_finished_goods_without_changing_input_issue():
 def test_machine_downtime_scenario_routes_through_durable_breakdown():
     persistence = MemoryPersistence()
     ids = seed_happy_path(persistence, quantity=5.0, owner_id=REFERENCE_OWNER_ID)
-    context, engine = build_runtime(
+    _context, engine = build_runtime(
         persistence, scenarios=(machine_downtime_scenario(),),
         owner_id=REFERENCE_OWNER_ID,
     )

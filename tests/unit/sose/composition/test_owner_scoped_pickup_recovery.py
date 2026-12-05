@@ -1,5 +1,5 @@
 """Pickup admission must use the organization's own durable recovery clock."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -8,8 +8,7 @@ from sose.composition.trading_company_customer import pickup_resource_due_at
 from sose.core.events import Command
 from sose.core.runtime import SimulationPosition
 
-
-ORIGIN = datetime(2026, 3, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 3, 1, 8, tzinfo=UTC)
 
 
 class _TwoOrganizationStore:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from sose.core.randomness import CounterRandomSource, RNGMode, RandomSource, make_random_source
+from sose.core.randomness import CounterRandomSource, RandomSource, RNGMode, make_random_source
 
 
 def test_counter_draw_is_stable_for_same_logical_key() -> None:

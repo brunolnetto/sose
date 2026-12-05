@@ -6,22 +6,25 @@ contention observable and prevents a busy-loop on subsequent recovery ticks.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
 from contextlib import nullcontext
+from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Mapping
 
 from psycopg import sql
 
-from sose.core.resource_identity import ResourcePoolContract
 from sose.composition.resource_intent_validation import (
     _require_admission_identity,
     _require_link_certificate,
     _require_same_reservation,
     validate_coordinator_arguments,
 )
+from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import (
-    ResourceCapacityError, ResourceConflictError, TemporalReservation, authoritative_effect_reservation_id,
+    ResourceCapacityError,
+    ResourceConflictError,
+    TemporalReservation,
+    authoritative_effect_reservation_id,
 )
 
 
@@ -347,7 +350,7 @@ class IntentResourceCoordinator:
     def _reconcile_link(self, store, organizations: Mapping[str, str], pool_keys: set[str],
                         link: tuple, trigger_id: str | None) -> bool:
         """True when this link's certified effect counts toward the slot budget."""
-        (resource_id, effect_id, organization_id, resource_key,
+        (_resource_id, effect_id, organization_id, resource_key,
          causation_id, correlation_id, admitted_trigger_id) = link
         reservation = self._linked_reservation(
             organizations, pool_keys, link, released_ok=(

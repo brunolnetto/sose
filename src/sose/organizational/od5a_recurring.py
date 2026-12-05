@@ -14,10 +14,10 @@ No SimPy Environment, Process, Event or callback is persisted.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
 from json import dumps
-from typing import Callable
 
 from sose.domain.entity import Entity
 from sose.jobs.model import SimulationJobState
@@ -27,12 +27,21 @@ from sose.persistence.base import Persistence, UnitOfWork
 from .od5a_admission import OD5aCompiledArm
 from .od5a_durable import _KIND, _time, initialize_od5a_durable
 from .od5a_mechanisms import OD5aWorkItem
+
+# Former module-level internals, kept importable from their historical home after
+# the split: tests reach them through this module, and od5a_integrated imports
+# _assert_active_claimed_lease from here.
+from .od5a_native_arbiter import (  # noqa: F401 - test seam (test_od5a_wait_fence_coverage.py, postgres OD-5a physical tests)
+    _PhysicalStepPreview,
+    _RecurringNativePhysicalArbiter,
+)
 from .od5a_recurring_execution import OD5aRecurringStep, execute_od5a_claimed_tick
-from .od5a_recurring_fence import (
+from .od5a_recurring_fence import (  # noqa: F401 - seam for od5a_integrated.py and test_od5a_wait_fence_coverage.py
     _DOMAIN,
     _LEASE_KIND,
     OD5aRunnerClaim,
     StaleOD5aRunnerClaimError,
+    _assert_active_claimed_lease,
     _assert_completed_released_lease,
     _config,
     _job_transaction,
@@ -47,27 +56,15 @@ from .od5a_shared_authority import (
     SharedPhysicalPoolBinding,
     _assert_shared_binding,
 )
-from .od5a_shared_wait import (
+from .od5a_shared_wait import (  # noqa: F401 - test seam for test_od5a_wait_fence_coverage.py
     SharedPhysicalAlignedWaitAdvice,
     SharedPhysicalWaitSlotAdvice,
+    _require_shared_wait_marker,
+    _validate_shared_wait_record,
     suggest_od5a_aligned_wait_start,
     suggest_od5a_shared_wait_slots,
 )
 
-# Former module-level internals, kept importable from their historical home after
-# the split: tests reach them through this module, and od5a_integrated imports
-# _assert_active_claimed_lease from here.
-from .od5a_native_arbiter import (  # noqa: F401 - test seam (test_od5a_wait_fence_coverage.py, postgres OD-5a physical tests)
-    _PhysicalStepPreview,
-    _RecurringNativePhysicalArbiter,
-)
-from .od5a_recurring_fence import (  # noqa: F401 - seam for od5a_integrated.py and test_od5a_wait_fence_coverage.py
-    _assert_active_claimed_lease,
-)
-from .od5a_shared_wait import (  # noqa: F401 - test seam for test_od5a_wait_fence_coverage.py
-    _require_shared_wait_marker,
-    _validate_shared_wait_record,
-)
 
 def initialize_od5a_recurring_job(
     store: Persistence, *, job_id: str, arm: OD5aCompiledArm,
@@ -306,10 +303,17 @@ def run_od5a_recurring_tick(
 
 
 __all__ = [
-    "SharedPhysicalPoolBinding", "SharedPhysicalGrantAuthority",
-    "SharedPhysicalWaitSlotAdvice", "suggest_od5a_shared_wait_slots",
-    "SharedPhysicalAlignedWaitAdvice", "suggest_od5a_aligned_wait_start",
-    "OD5aRunnerClaim", "OD5aRecurringStep", "StaleOD5aRunnerClaimError",
-    "initialize_od5a_recurring_job", "claim_od5a_recurring_tick",
-    "execute_od5a_claimed_tick", "run_od5a_recurring_tick",
+    "OD5aRecurringStep",
+    "OD5aRunnerClaim",
+    "SharedPhysicalAlignedWaitAdvice",
+    "SharedPhysicalGrantAuthority",
+    "SharedPhysicalPoolBinding",
+    "SharedPhysicalWaitSlotAdvice",
+    "StaleOD5aRunnerClaimError",
+    "claim_od5a_recurring_tick",
+    "execute_od5a_claimed_tick",
+    "initialize_od5a_recurring_job",
+    "run_od5a_recurring_tick",
+    "suggest_od5a_aligned_wait_start",
+    "suggest_od5a_shared_wait_slots",
 ]

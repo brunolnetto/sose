@@ -8,8 +8,15 @@ import pytest
 
 from sose.organizational.experiment import ParameterRange
 from sose.organizational.od5a_design import (
-    ARMS, LOAD_GRID, N_REPLICATIONS, N_RUN_KEYS, N_STRATA, N_WORLDS,
-    NONLOAD_COORDINATES, build_od5a_configured_worlds, iter_od5a_run_keys,
+    ARMS,
+    LOAD_GRID,
+    N_REPLICATIONS,
+    N_RUN_KEYS,
+    N_STRATA,
+    N_WORLDS,
+    NONLOAD_COORDINATES,
+    build_od5a_configured_worlds,
+    iter_od5a_run_keys,
 )
 
 

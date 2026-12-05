@@ -7,12 +7,9 @@ still require separate domain worker ownership.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Mapping
-
-from sose.core.resource_identity import ResourcePoolContract
-from sose.composition.resource_intents import IntentResourceCoordinator
 
 from sose.composition.boundary import BoundaryService
 from sose.composition.recovery_boundary import execute_pending, pending_effects, registry_for
@@ -25,6 +22,8 @@ from sose.composition.recovery_trigger import (
     trigger_config_json,
 )
 from sose.composition.recovery_validation import validate_recovery_runner
+from sose.composition.resource_intents import IntentResourceCoordinator
+from sose.core.resource_identity import ResourcePoolContract
 from sose.jobs.registration import job_registration_guard
 from sose.persistence.base import Persistence
 from sose.persistence.ownership import FencedEnginePersistence

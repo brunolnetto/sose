@@ -1,7 +1,8 @@
 """Regression tests for causal order across durable boundary messages."""
-from datetime import datetime, timedelta
-import pytest
 from dataclasses import replace
+from datetime import datetime, timedelta
+
+import pytest
 
 from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryMessage, BoundaryService
 from sose.composition.model import BoundaryDelivery

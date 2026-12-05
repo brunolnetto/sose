@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sose.core.resource_identity import ResourceAddress
 from sose.core.identity import deterministic_id
+from sose.core.resource_identity import ResourceAddress
 
 ReservationStatus = Literal["reserved", "released", "preempted", "failed"]
 

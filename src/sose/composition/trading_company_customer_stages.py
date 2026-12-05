@@ -5,14 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.identity import deterministic_id
-from sose.persistence.memory import MemoryPersistence
-
-from sose.examples.order_to_cash import simulation as o2c
-from sose.examples.warehouse_fulfillment import simulation as fulfillment
-from sose.examples.logistics import simulation as logistics
 from sose.examples.cards_payments import simulation as payments
+from sose.examples.logistics import simulation as logistics
+from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.record_to_report import simulation as r2r
+from sose.examples.warehouse_fulfillment import simulation as fulfillment
 from sose.examples.warehouse_management import simulation as wm
+from sose.persistence.memory import MemoryPersistence
 
 from .trading_company_customer_support import _CustomerFixtures
 
@@ -110,15 +109,15 @@ def _seed_customer_fixtures(
 def _fulfillment_requested_stage(
     fixtures: _CustomerFixtures, *, requested_quantity: float, instance_key: str | None,
 ) -> dict[str, object]:
-    return dict(
-        contract_name="o2c.fulfillment_requested",
-        contract_version=2 if instance_key is not None else 1,
-        source_domain="order_to_cash",
-        source_identity=fixtures.o2c.order_id,
-        destination_domain="warehouse_fulfillment",
-        occurrence_key="fulfillment-requested",
-        owner_id="warehouse-fulfillment-worker",
-        payload={
+    return {
+        "contract_name": "o2c.fulfillment_requested",
+        "contract_version": 2 if instance_key is not None else 1,
+        "source_domain": "order_to_cash",
+        "source_identity": fixtures.o2c.order_id,
+        "destination_domain": "warehouse_fulfillment",
+        "occurrence_key": "fulfillment-requested",
+        "owner_id": "warehouse-fulfillment-worker",
+        "payload": {
             "order_id": fixtures.o2c.order_id,
             "fulfillment_order_id": fixtures.fulfillment.order_id,
             "requested_quantity": requested_quantity,
@@ -126,97 +125,97 @@ def _fulfillment_requested_stage(
             **({"shipment_id": fixtures.logistics.shipment_id}
                if instance_key is not None else {}),
         },
-    )
+    }
 
 
 def _reservation_requested_stage(
     fixtures: _CustomerFixtures, *, reservation_reference: str, requested_quantity: float,
 ) -> dict[str, object]:
-    return dict(
-        contract_name="warehouse.inventory_reservation_requested",
-        source_domain="warehouse_fulfillment",
-        source_identity=fixtures.fulfillment.order_id,
-        destination_domain="warehouse_management",
-        occurrence_key="inventory-reservation-requested",
-        owner_id="warehouse-management-worker",
-        payload={
+    return {
+        "contract_name": "warehouse.inventory_reservation_requested",
+        "source_domain": "warehouse_fulfillment",
+        "source_identity": fixtures.fulfillment.order_id,
+        "destination_domain": "warehouse_management",
+        "occurrence_key": "inventory-reservation-requested",
+        "owner_id": "warehouse-management-worker",
+        "payload": {
             "fulfillment_order_id": fixtures.fulfillment.order_id,
             "stock_id": fixtures.warehouse.origin_stock_id,
             "reservation_reference": reservation_reference,
             "sku": fulfillment.PRIMARY_SKU,
             "quantity": requested_quantity,
         },
-    )
+    }
 
 
 def _inventory_reserved_stage(
     fixtures: _CustomerFixtures, *, reservation_reference: str, requested_quantity: float,
 ) -> dict[str, object]:
-    return dict(
-        contract_name="warehouse.inventory_reserved",
-        source_domain="warehouse_management",
-        source_identity=fixtures.warehouse.origin_stock_id,
-        destination_domain="warehouse_fulfillment",
-        occurrence_key="inventory-reserved",
-        owner_id="warehouse-fulfillment-worker",
-        payload={
+    return {
+        "contract_name": "warehouse.inventory_reserved",
+        "source_domain": "warehouse_management",
+        "source_identity": fixtures.warehouse.origin_stock_id,
+        "destination_domain": "warehouse_fulfillment",
+        "occurrence_key": "inventory-reserved",
+        "owner_id": "warehouse-fulfillment-worker",
+        "payload": {
             "fulfillment_order_id": fixtures.fulfillment.order_id,
             "stock_id": fixtures.warehouse.origin_stock_id,
             "reservation_reference": reservation_reference,
             "sku": fulfillment.PRIMARY_SKU,
             "quantity": requested_quantity,
         },
-    )
+    }
 
 
 def _delivery_completed_stage(fixtures: _CustomerFixtures) -> dict[str, object]:
-    return dict(
-        contract_name="logistics.delivery_completed",
-        source_domain="logistics",
-        source_identity=fixtures.logistics.shipment_id,
-        destination_domain="order_to_cash",
-        occurrence_key="delivery-completed",
-        owner_id="o2c-worker",
-        payload={
+    return {
+        "contract_name": "logistics.delivery_completed",
+        "source_domain": "logistics",
+        "source_identity": fixtures.logistics.shipment_id,
+        "destination_domain": "order_to_cash",
+        "occurrence_key": "delivery-completed",
+        "owner_id": "o2c-worker",
+        "payload": {
             "shipment_id": fixtures.logistics.shipment_id,
             "order_id": fixtures.o2c.order_id,
         },
-    )
+    }
 
 
 def _payment_requested_stage(
     fixtures: _CustomerFixtures, *, amount: float, currency: str,
 ) -> dict[str, object]:
-    return dict(
-        contract_name="o2c.payment_requested",
-        source_domain="order_to_cash",
-        source_identity=fixtures.o2c.order_id,
-        destination_domain="cards_payments",
-        occurrence_key="payment-requested",
-        owner_id="payments-worker",
-        payload={
+    return {
+        "contract_name": "o2c.payment_requested",
+        "source_domain": "order_to_cash",
+        "source_identity": fixtures.o2c.order_id,
+        "destination_domain": "cards_payments",
+        "occurrence_key": "payment-requested",
+        "owner_id": "payments-worker",
+        "payload": {
             "order_id": fixtures.o2c.order_id,
             "payment_id": fixtures.payments.payment_id,
             "amount": amount,
             "currency": currency,
         },
-    )
+    }
 
 
 def _journal_requested_stage(
     fixtures: _CustomerFixtures, *, amount: float, currency: str,
 ) -> dict[str, object]:
-    return dict(
-        contract_name="accounting.entry_requested",
-        source_domain="cards_payments",
-        source_identity=fixtures.payments.payment_id,
-        destination_domain="record_to_report",
-        occurrence_key="customer-settlement-entry",
-        owner_id="r2r-worker",
-        payload={
+    return {
+        "contract_name": "accounting.entry_requested",
+        "source_domain": "cards_payments",
+        "source_identity": fixtures.payments.payment_id,
+        "destination_domain": "record_to_report",
+        "occurrence_key": "customer-settlement-entry",
+        "owner_id": "r2r-worker",
+        "payload": {
             "payment_id": fixtures.payments.payment_id,
             "journal_id": fixtures.r2r.journal_id,
             "amount": amount,
             "currency": currency,
         },
-    )
+    }

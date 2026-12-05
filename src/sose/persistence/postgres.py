@@ -8,17 +8,18 @@ queries (postgres_reads).
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from datetime import datetime, timezone
 import re
-from typing import Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from typing import Self
 
 import psycopg
 from psycopg import sql
 
 from sose.core.resource_identity import ResourceAddress
 
-from .memory import tracked_transaction_depth, MemoryUnitOfWork, _State, fork_state
+from .memory import MemoryUnitOfWork, _State, fork_state, tracked_transaction_depth
 from .postgres_fencing import PostgresWriterFencingMixin
 from .postgres_leases import ScopedWriterLease, StaleWriterError, WriterLease
 from .postgres_reads import PostgresFreshReadsMixin
@@ -103,7 +104,7 @@ class PostgresPersistence(
         record = self._connection.execute("SELECT clock_timestamp()").fetchone()
         if record is None or not isinstance(record[0], datetime):
             raise RuntimeError("PostgreSQL trusted clock unavailable")
-        return record[0].astimezone(timezone.utc)
+        return record[0].astimezone(UTC)
 
     @contextmanager
     def business_resource_guard(
@@ -150,7 +151,7 @@ class PostgresPersistence(
     def close(self) -> None:
         self._connection.close()
 
-    def __enter__(self) -> "PostgresPersistence":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

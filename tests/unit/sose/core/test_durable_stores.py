@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
-from datetime import timedelta
 
 from sose.backends.base import StoreItem
 from sose.backends.simpy import SimPyBackend
@@ -12,8 +10,6 @@ from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.core.randomness import RandomSource
-from sose.core.scheduler import Scheduler
-from sose.domain.registry import DomainRegistry
 from sose.core.runtime import (
     DurableStoreItem,
     StoreDefinition,
@@ -21,12 +17,14 @@ from sose.core.runtime import (
     StoreGetResult,
     StorePutIntent,
 )
+from sose.core.scheduler import Scheduler
 from sose.core.stores import DurableStoreManager
+from sose.domain.registry import DomainRegistry
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "store-reference-organization"
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def test_put_is_persisted_before_backend_acceptance_and_committed_after_callback():
@@ -497,9 +495,8 @@ def test_store_get_result_is_terminal_identity_in_persistence():
         uow.save_store_get_result(result)
         uow.delete_store_get_request("terminal")
 
-    with pytest.raises(ValueError, match="already completed"):
-        with store.transaction() as uow:
-            uow.save_store_get_request(request)
+    with pytest.raises(ValueError, match="already completed"), store.transaction() as uow:
+        uow.save_store_get_request(request)
 
     assert store.store_get_requests() == ()
     assert store.store_get_results() == (result,)

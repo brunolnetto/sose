@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -29,7 +29,7 @@ from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-T0 = datetime(2026, 11, 26, 8, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 26, 8, tzinfo=UTC)
 POOL = "dock"
 # (request id, priority): lower priority values are served first.
 WAITERS = (("a", 100), ("b", 100), ("c", 50), ("d", 100), ("e", 50))

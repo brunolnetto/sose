@@ -14,7 +14,6 @@ from sose.core.scheduler import Scheduler
 from sose.domain.registry import DomainRegistry, EntityType
 from sose.persistence.memory import MemoryPersistence
 
-from .identity import adjustment_id
 from .entities import (
     AccountingPeriod,
     Adjustment,
@@ -22,6 +21,7 @@ from .entities import (
     JournalEntry,
     ReconciliationItem,
 )
+from .identity import adjustment_id
 from .scenarios import ORIGIN
 from .statecharts import (
     AccountingPeriodChart,
@@ -30,7 +30,6 @@ from .statecharts import (
     JournalEntryChart,
     ReconciliationItemChart,
 )
-
 
 CLOSE_DELAY = timedelta(hours=4)
 REOPEN_CLOSE_DELAY = timedelta(hours=2)

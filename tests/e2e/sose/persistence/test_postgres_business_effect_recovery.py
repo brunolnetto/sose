@@ -5,8 +5,8 @@ uses a neutral resource policy: it maps only the certified replenishment
 journal intent, which the customer path never issues, so every customer effect
 keeps its historical (unmapped) admission semantics.
 """
-from datetime import timedelta
 import os
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest

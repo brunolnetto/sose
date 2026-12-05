@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from sose.core.runtime import StoreDefinition
-from sose.domain.config import DomainDefinition
 from sose.core.stores import DurableStoreManager
+from sose.domain.config import DomainDefinition
 
 from .common import CanonicalConfig, build_runtime, resolve_tick_action, seed_case, transition
 

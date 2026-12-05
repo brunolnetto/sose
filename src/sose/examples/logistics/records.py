@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -17,8 +17,7 @@ from sose.persistence.memory import MemoryPersistence
 from .entities import DeliveryAttempt, Shipment
 from .statecharts import DeliveryAttemptChart, ShipmentChart
 
-
-ORIGIN = datetime(2026, 3, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 3, 1, 8, tzinfo=UTC)
 PICKUP_DUE = ORIGIN + timedelta(hours=1)
 RETRY_DELAY = timedelta(hours=2)
 

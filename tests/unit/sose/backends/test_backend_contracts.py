@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sose.backends import (
     ContainerBackend,
@@ -11,7 +11,7 @@ from sose.backends.simpy import SimPyBackend
 
 
 def test_simpy_backend_satisfies_all_public_backend_protocols():
-    backend = SimPyBackend(origin=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    backend = SimPyBackend(origin=datetime(2026, 1, 1, tzinfo=UTC))
 
     assert isinstance(backend, TemporalBackend)
     assert isinstance(backend, ResourceBackend)
@@ -21,7 +21,7 @@ def test_simpy_backend_satisfies_all_public_backend_protocols():
 
 
 def test_public_backend_surface_exposes_implemented_methods():
-    backend = SimPyBackend(origin=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    backend = SimPyBackend(origin=datetime(2026, 1, 1, tzinfo=UTC))
 
     expected = {
         "create_resource",

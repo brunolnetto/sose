@@ -9,11 +9,11 @@ from .base import (
     ResourceRequest,
     ResourceSnapshot,
     ScheduledCall,
+    SimulationBackend,
     StoreBackend,
     StoreItem,
     StoreRequest,
     StoreSnapshot,
-    SimulationBackend,
     TemporalBackend,
 )
 
@@ -28,10 +28,10 @@ __all__ = [
     "ResourceRequest",
     "ResourceSnapshot",
     "ScheduledCall",
+    "SimulationBackend",
     "StoreBackend",
     "StoreItem",
     "StoreRequest",
     "StoreSnapshot",
-    "SimulationBackend",
     "TemporalBackend",
 ]

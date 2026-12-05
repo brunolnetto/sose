@@ -47,7 +47,7 @@ class SelectedBoundaryProtocolEvidence:
 
 def inspect_selected_boundary_protocol(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     message_ids: tuple[str, ...],
     catalog,

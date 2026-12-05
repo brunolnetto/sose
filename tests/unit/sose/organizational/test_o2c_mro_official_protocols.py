@@ -1,16 +1,17 @@
 """Prospective protocols must not silently drift from audited Gate-A adapters."""
 from __future__ import annotations
 
-import pytest
 from math import ceil
-from sose.organizational.domain_experiment import build_experiment_worlds
+
+import pytest
 
 from sose.organizational.agency import AgencyLevel
+from sose.organizational.domain_experiment import build_experiment_worlds
 from sose.organizational.experiment import ExperimentProtocol
-from sose.organizational.o2c_protocol import build_o2c_official_plan_v1
 from sose.organizational.mro_protocol import build_mro_official_plan_v1
-from sose.organizational.o2c_reference import O2CReferenceDomain
 from sose.organizational.mro_reference import MROReferenceDomain
+from sose.organizational.o2c_protocol import build_o2c_official_plan_v1
+from sose.organizational.o2c_reference import O2CReferenceDomain
 
 
 @pytest.mark.parametrize(

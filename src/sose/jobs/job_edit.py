@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 from sose.jobs.config import JobSection, load_sose_config
 from sose.jobs.scaffold import _toml_value

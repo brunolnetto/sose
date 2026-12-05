@@ -11,7 +11,6 @@ from sose.testing.conformance import (
 from tests.support.paths import repo_root_from
 from tests.support.reference_catalog import REFERENCE_CATALOG
 
-
 REPO_ROOT = repo_root_from(__file__)
 
 

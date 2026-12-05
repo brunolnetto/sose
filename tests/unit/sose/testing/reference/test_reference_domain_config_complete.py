@@ -1,7 +1,6 @@
 from sose.examples.catalog import builtin_catalog
 from sose.persistence.memory import MemoryPersistence
 
-
 EXPECTED = {
     "airports",
     "aviation",

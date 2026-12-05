@@ -227,7 +227,7 @@ def test_a_cancel_without_the_owner_lock_is_caught_as_a_ghost(tmp_path):
     _seed_packed_with_pending_ship(namespace)
     blocked, results = _race(namespace, tmp_path, holder="dispatch", mutant=True)
     assert not blocked
-    entity, ships, receipts, _pending, _events = _outcome(namespace)
+    entity, _ships, receipts, _pending, _events = _outcome(namespace)
     # The withdraw was acknowledged although the claim shipped: a ghost cancel.
     assert results["cancel"] == {"result": True}
     assert results["dispatch"] == {"result": True}

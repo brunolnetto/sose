@@ -1,9 +1,9 @@
 """#504: forced PostgreSQL overlap of same-owner fencing and foreign progress."""
+import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -12,7 +12,7 @@ from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL required")
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def position(tick: int) -> SimulationPosition:

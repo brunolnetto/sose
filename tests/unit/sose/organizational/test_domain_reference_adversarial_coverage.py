@@ -6,6 +6,7 @@ validation rather than becoming a numerically plausible scientific report.
 from __future__ import annotations
 
 import math
+
 import pytest
 
 from sose.organizational.agency import AgencyLevel
@@ -13,17 +14,17 @@ from sose.organizational.domain_reference import (
     AgencyCapabilitySpec,
     DomainReferenceDescriptor,
     GroundTruthClaim,
+    GroundTruthComparisonKind,
+    GroundTruthComparisonRule,
     GroundTruthKind,
     GroundTruthTargetKind,
-    GroundTruthComparisonRule,
-    GroundTruthComparisonKind,
     _is_repository_relative,
 )
 from sose.organizational.domain_reference_ground_truth import (
-    _validate_json,
     _freeze_json,
-    _thaw_json,
     _is_finite_number,
+    _thaw_json,
+    _validate_json,
 )
 from sose.organizational.synthetic_queue_reference import QueueReferenceDomain
 

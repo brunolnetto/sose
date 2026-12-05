@@ -8,10 +8,12 @@ import subprocess
 import pytest
 
 from scripts.verify_od5a_477_attestation import (
-    main, public_key_fingerprint, statement, verify_attestation,
+    main,
+    public_key_fingerprint,
+    statement,
+    verify_attestation,
 )
 from tests.unit.sose.organizational.test_od5a_477_recovery_evidence import _bundle
-
 
 ISSUER = "od5a:operational-validation-issuer"
 

@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
-from .identity import flow_correlation_id
 from .entities import (
     Adjustment,
 )
@@ -16,6 +14,7 @@ from .foundation import (
     _adjustment,
     _reconciliation,
 )
+from .identity import flow_correlation_id
 
 
 def _dispatch(*args, **kwargs):

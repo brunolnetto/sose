@@ -6,10 +6,9 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.mro import simulation as mro
-from sose.persistence.memory import MemoryPersistence
 from sose.examples.mro.simulation_capacity import _discard_granted_capacity_if_terminal
 from sose.examples.mro.simulation_closeout import reconcile_cancel
-
+from sose.persistence.memory import MemoryPersistence
 
 MRO_REFERENCE_OWNER = "mro-coverage-reference"
 
@@ -43,7 +42,7 @@ def test_seed_reference_rejects_quantity_outside_spare_part_capacity(quantity):
 
 @pytest.mark.parametrize("quantity", [0.0, -1.0, mro.PART_CAPACITY + 1.0])
 def test_seed_spare_parts_rejects_quantity_outside_capacity(quantity):
-    persistence, _, engine, backend = _released_runtime()
+    _persistence, _, engine, backend = _released_runtime()
     with pytest.raises(ValueError, match="quantity must fit spare-parts capacity"):
         mro.seed_spare_parts(engine, backend, quantity=quantity)
 

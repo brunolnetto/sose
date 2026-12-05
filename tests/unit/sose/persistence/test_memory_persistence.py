@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence
@@ -6,7 +6,7 @@ from sose.persistence.memory import MemoryPersistence
 
 def test_transaction_commits_entity_and_tick():
     store = MemoryPersistence()
-    entity = Entity("1", "demo", created_at=datetime.now(timezone.utc))
+    entity = Entity("1", "demo", created_at=datetime.now(UTC))
 
     with store.transaction() as uow:
         uow.save_entity(entity)

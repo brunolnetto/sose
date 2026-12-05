@@ -1,12 +1,11 @@
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence, MemoryUnitOfWork
 from sose.persistence.records import changes_for_dirty_records
 
-
-NOW = datetime(2026, 9, 28, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 28, 12, tzinfo=UTC)
 
 
 def test_unit_of_work_records_only_touched_semantic_identities():

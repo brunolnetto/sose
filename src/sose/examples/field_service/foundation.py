@@ -25,7 +25,6 @@ from .statecharts import (
     WorkOrderChart,
 )
 
-
 REQUIRED_SKILL = "fiber-installation"
 REQUIRED_TERRITORY = "west"
 REQUIRED_PART = "ont-router"

@@ -1,15 +1,23 @@
 """End-to-end runtime workloads measured through pytest-benchmark."""
 from __future__ import annotations
-from datetime import timedelta
+
 import os
-from pathlib import Path
 import tempfile
+from datetime import timedelta
+from pathlib import Path
+
 import pytest
+
 from sose.backends.simpy import SimPyBackend
 from sose.core.resources import DurableResourceManager
 from sose.core.runtime import ResourceDefinition, StoreDefinition
 from sose.core.stores import DurableStoreManager
-from sose.examples.tutorial_job.simulation import ORIGIN, build_runtime, seed_job, start_and_schedule_completion
+from sose.examples.tutorial_job.simulation import (
+    ORIGIN,
+    build_runtime,
+    seed_job,
+    start_and_schedule_completion,
+)
 from sose.persistence.duckdb import DuckDBPersistence
 from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence

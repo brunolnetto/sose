@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
 from .acquisition_union_v2 import merge_acquisition_snapshots_v2
 from .acquisition_v2 import GitHubPRAcquisitionSnapshotV2

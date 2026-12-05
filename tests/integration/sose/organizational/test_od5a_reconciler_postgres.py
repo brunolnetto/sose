@@ -9,27 +9,28 @@ from __future__ import annotations
 import os
 import queue
 from contextlib import contextmanager
-from time import monotonic, sleep
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
+from time import monotonic, sleep
 from uuid import uuid4
 
 import pytest
 
+from sose.composition.boundary import BoundaryLease, StaleBoundaryClaimError
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
+from sose.organizational.od5a_boundary import consume_od5a_physical_completion
 from sose.organizational.od5a_durable import (
-    advance_od5a_durable, initialize_od5a_durable,
+    advance_od5a_durable,
+    initialize_od5a_durable,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
-from sose.organizational.od5a_boundary import consume_od5a_physical_completion
-from sose.composition.boundary import BoundaryLease, StaleBoundaryClaimError
 from sose.organizational.od5a_reconciler import reconcile_od5a_boundary_step
 from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real SOSE_TEST_POSTGRES_DSN required")
-NOW = datetime(2010, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2010, 1, 1, tzinfo=UTC)
 LEASE = timedelta(minutes=5)
 PHASES = ("published", "claimed", "acknowledged", "materialized", "certified")
 PHYSICAL = frozenset({"od5a.execution.v1", "od5a.coordination.v1"})
@@ -318,12 +319,11 @@ def test_two_postgres_processes_compete_for_same_fenced_claim():
     winners = [owner for owner, action in outcomes if action == "claimed"]
     assert len(winners) == 1, outcomes
     assert sorted(action for _, action in outcomes) == ["blocked", "claimed"]
-    with PostgresPersistence(DSN, namespace=contended) as store:
-        with store.transaction() as uow:
-            delivery = next(iter(uow.boundary_deliveries()))
-            assert delivery.claim_epoch == delivery.attempts == 1
-            assert delivery.claim_owner_id == winners[0]
-            assert uow.get_boundary_consumption(delivery.delivery_id) is None
+    with PostgresPersistence(DSN, namespace=contended) as store, store.transaction() as uow:
+        delivery = next(iter(uow.boundary_deliveries()))
+        assert delivery.claim_epoch == delivery.attempts == 1
+        assert delivery.claim_owner_id == winners[0]
+        assert uow.get_boundary_consumption(delivery.delivery_id) is None
     assert _drain(DSN, contended, owner=winners[0])[-1] == "complete"
     assert _drain(DSN, reference, owner=winners[0])[-1] == "complete"
     assert _truth(DSN, contended, jobs) == _truth(DSN, reference, jobs)
@@ -404,15 +404,14 @@ def test_killed_postgres_claim_requires_new_epoch_and_rejects_stale_owner():
         child.join()
         pytest.fail("claiming PostgreSQL worker deadlocked")
     assert child.exitcode == 84
-    with PostgresPersistence(DSN, namespace=interrupted) as store:
-        with store.transaction() as uow:
-            d = next(iter(uow.boundary_deliveries()))
-            stale = BoundaryLease(
-                delivery_id=d.delivery_id, message_id=d.message_id,
-                owner_id=d.claim_owner_id, epoch=d.claim_epoch,
-                lease_expires_at=d.lease_expires_at,
-            )
-            assert stale.epoch == 1
+    with PostgresPersistence(DSN, namespace=interrupted) as store, store.transaction() as uow:
+        d = next(iter(uow.boundary_deliveries()))
+        stale = BoundaryLease(
+            delivery_id=d.delivery_id, message_id=d.message_id,
+            owner_id=d.claim_owner_id, epoch=d.claim_epoch,
+            lease_expires_at=d.lease_expires_at,
+        )
+        assert stale.epoch == 1
     now = NOW + LEASE
     assert _step(DSN, reference, owner="worker-B", now=now).action == "claimed"
     assert _step(DSN, interrupted, owner="worker-B", now=now).action == "claimed"

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -15,18 +15,19 @@ import pytest
 from sose.core.identity import deterministic_id
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
+from sose.organizational.od5a_durable import od5a_durable_events, od5a_durable_state
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
-from sose.organizational.od5a_durable import od5a_durable_state, od5a_durable_events
 from sose.organizational.od5a_recurring import (
-    initialize_od5a_recurring_job,
+    _read_job,
     claim_od5a_recurring_tick,
     execute_od5a_claimed_tick,
-    run_od5a_recurring_tick, _read_job,
+    initialize_od5a_recurring_job,
+    run_od5a_recurring_tick,
 )
 from sose.persistence.postgres import PostgresPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 LEASE = timedelta(minutes=15)
 JOB = "org:trigger-history"
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
@@ -127,9 +128,8 @@ def test_idle_completed_history_cannot_be_laundered_by_replay(store, forged):
     before = _facts(store)
     # The shared reader must reject corruption even when a later lease check
     # would happen to reject this specific call by another route.
-    with store.transaction() as uow:
-        with pytest.raises(ValueError, match="checkpoint contradicts"):
-            _read_job(uow, JOB)
+    with store.transaction() as uow, pytest.raises(ValueError, match="checkpoint contradicts"):
+        _read_job(uow, JOB)
     if forged == "replaced":
         # Forging both sides of the released-lease comparison previously
         # authorized a false idempotent replay without validating run_count.

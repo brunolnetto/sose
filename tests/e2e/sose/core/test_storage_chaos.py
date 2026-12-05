@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import sqlite3
 import stat
+from pathlib import Path
 
 import pytest
 
 from sose.domain.entity import Entity
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-
 
 # One explicitly identified runtime owns checkpoints in this storage fault harness.
 STORAGE_CHAOS_OWNER = "storage-chaos-runtime"

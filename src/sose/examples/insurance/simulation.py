@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-
-
 from .entities import Assessment, DocumentRequest
-from .scenarios import ORIGIN
 from .foundation import (
     DOCUMENT_DEADLINE,
     _claim,
@@ -19,6 +16,7 @@ from .foundation import (
 )
 from .fraud import reconcile_fraud
 from .payments import ensure_reserve, reconcile_payment, schedule_payment
+from .scenarios import ORIGIN
 
 __all__ = [
     "ORIGIN", "assessment_id", "build_runtime", "claim_next_for_assessment", "complete_assessment",

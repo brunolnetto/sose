@@ -1,9 +1,9 @@
 """The bounded work loop of one PC6 recovery occurrence (split from recovery.py)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from sose.composition import trading_company_customer as customer

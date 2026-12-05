@@ -3,7 +3,6 @@ from sose.examples.catalog import builtin_catalog
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
-
 BASE_RUNTIME_FIELDS = {"tick_step", "random_seed"}
 
 

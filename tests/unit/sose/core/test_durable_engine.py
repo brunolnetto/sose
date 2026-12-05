@@ -1,5 +1,5 @@
-from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -14,12 +14,11 @@ from sose.examples.mro.simulation import build_demo
 from sose.examples.mro.statecharts import WorkOrderChart
 from sose.persistence.memory import MemoryPersistence
 
-
 OWNER_ID = "durable-engine-reference"
 
 
 def build_runtime():
-    now = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, 8, tzinfo=UTC)
     context = SimulationContext(
         clock=SimulationClock(now=now, step=timedelta(hours=1)),
         random=RandomSource(root_seed=42),
@@ -172,7 +171,7 @@ def test_stale_callback_cannot_consume_rescheduled_replacement():
 
 
 def test_engine_binds_schedule_factory_to_durable_scheduler():
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, persistence, _engine, work_order = build_runtime()
     command = context.commands.create(
         "release",
         target=work_order,
@@ -201,7 +200,6 @@ class RecordingTemporalBackend:
 
     def schedule_at(self, at, callback, *, priority=100, key=None):
         self.calls.append((at, priority, key, callback))
-        return None
 
     def create_resource(self, name, *, capacity=1):
         return None
@@ -350,7 +348,7 @@ def test_advance_tick_executes_multiple_between_tick_items_in_time_order():
 
 
 def test_durable_scheduler_finds_unique_pending_command_by_target_and_name():
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, _persistence, engine, work_order = build_runtime()
     command = context.commands.create(
         "release",
         target=work_order,
@@ -423,7 +421,7 @@ def test_backend_callback_after_schedule_cancellation_is_stale_and_harmless():
 
 
 def test_cancel_returns_false_when_work_changes_mid_transaction():
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, _persistence, engine, work_order = build_runtime()
     command = context.commands.create(
         "release",
         target=work_order,
@@ -459,7 +457,7 @@ def test_cancel_returns_false_when_work_changes_mid_transaction():
 
 def test_pending_reads_work_and_command_from_one_transaction(monkeypatch):
     """A rival commit between separate persistence reads must not fabricate an orphan."""
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, persistence, _engine, work_order = build_runtime()
     command = context.commands.create(
         "release", target=work_order, due_at=now,
         key=("atomic-schedule-pending", work_order.id),
@@ -477,7 +475,7 @@ def test_pending_reads_work_and_command_from_one_transaction(monkeypatch):
 
 
 def test_cancel_reads_work_and_command_from_one_transaction(monkeypatch):
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, persistence, _engine, work_order = build_runtime()
     command = context.commands.create(
         "release", target=work_order, due_at=now,
         key=("atomic-schedule-cancel", work_order.id),
@@ -499,7 +497,7 @@ def test_cancel_reads_work_and_command_from_one_transaction(monkeypatch):
 def test_real_orphan_within_atomic_schedule_snapshot_is_rejected():
     import pytest
 
-    now, context, persistence, engine, work_order = build_runtime()
+    now, context, persistence, _engine, work_order = build_runtime()
     command = context.commands.create(
         "release", target=work_order, due_at=now,
         key=("atomic-schedule-orphan", work_order.id),
@@ -519,7 +517,7 @@ def test_pending_reuses_active_sqlite_transaction_without_nested_begin(tmp_path)
     from sose.persistence.sqlite import SQLitePersistence
     from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
     for adapter in (SQLitePersistence, SQLiteIncrementalPersistence):
         with adapter(tmp_path / f"{adapter.__name__}.sqlite") as store:
             command = Command(

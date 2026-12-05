@@ -8,11 +8,12 @@ be supplied through OD5aCompiledArm.
 """
 from __future__ import annotations
 
+import itertools
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import partial
-from datetime import datetime, timedelta, timezone
 from math import isfinite
 
 from sose.backends.simpy import SimPyBackend
@@ -20,11 +21,10 @@ from sose.core.identity import deterministic_id
 
 from .od5a_admission import ALL_ARMS, OD5aCompiledArm
 
+_ORIGIN = datetime(2000, 1, 1, tzinfo=UTC)
 
-_ORIGIN = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
-
-def _require_microsecond_time(value: float | int, *, name: str) -> None:
+def _require_microsecond_time(value: float, *, name: str) -> None:
     """Reject silently rounded intervals at the datetime-backed SimPy boundary."""
     ticks = Decimal(str(value)) * 1_000_000
     if ticks != ticks.to_integral_value():
@@ -321,7 +321,7 @@ def _ordered_checked_events(
             raise RuntimeError("negative actor-time allocation")
         intervals[event.resource_instance].append((event.start, event.end))
     for occupancy in intervals.values():
-        for left, right in zip(occupancy, occupancy[1:]):
+        for left, right in itertools.pairwise(occupancy):
             if left[1] > right[0]:
                 raise RuntimeError("double allocation of a physical resource")
     return ordered_events

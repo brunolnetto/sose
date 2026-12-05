@@ -5,7 +5,7 @@ which full happy-path physical executions do not deliberately violate.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -13,8 +13,7 @@ import pytest
 import sose.organizational.od5a_reconciler as rec
 from sose.composition.boundary import StaleBoundaryClaimError
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 LEASE = timedelta(minutes=2)
 
 

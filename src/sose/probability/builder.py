@@ -24,7 +24,7 @@ class TransitionGraphBuilder:
         *additional_targets: str,
         edge_id: str | None = None,
         **metadata: Any,
-    ) -> "TransitionGraphBuilder":
+    ) -> TransitionGraphBuilder:
         targets = (() if target is None else (target,)) + additional_targets
         resolved = edge_id or deterministic_id(
             "transition-edge",

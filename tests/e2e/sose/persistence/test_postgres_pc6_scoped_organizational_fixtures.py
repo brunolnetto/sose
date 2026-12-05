@@ -8,9 +8,9 @@ from uuid import uuid4
 import pytest
 
 from sose.composition.bindings import CustomerSettlementBinding, SettlementBindingService
-from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.cards_payments import simulation as payments
 from sose.examples.logistics import simulation as logistics
+from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.record_to_report import simulation as r2r
 from sose.examples.warehouse_management import simulation as warehouse
 from sose.persistence.postgres import PostgresPersistence

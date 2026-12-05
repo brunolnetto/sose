@@ -5,16 +5,16 @@ The live manifest intentionally remains unsealed until all #461 gates pass.
 """
 from __future__ import annotations
 
-from hashlib import sha1, sha256
 import json
+import os
+import re
+import stat
+import subprocess
+from collections.abc import Mapping
+from hashlib import sha1, sha256
 from math import isfinite
 from pathlib import Path
-import os
-import stat
-import re
-import subprocess
-from typing import Any, Mapping
-
+from typing import Any
 
 ARMS = (
     "baseline", "capacity_only", "topology_only",

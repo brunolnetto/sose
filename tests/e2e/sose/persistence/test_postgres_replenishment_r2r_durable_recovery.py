@@ -3,16 +3,16 @@
 PostgreSQL policy-mode port of the deprecated SQLite recovery (#634); restart
 is a fresh PostgresPersistence connection on the same namespace.
 """
-from datetime import timedelta
 import os
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
 
 from sose.composition import trading_company_replenishment as replenishment
 from sose.composition.recovery import TradingCustomerRecoveryRunner
-from sose.examples.p2p import simulation as p2p
 from sose.core.resource_identity import ResourcePoolContract
+from sose.examples.p2p import simulation as p2p
 from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")

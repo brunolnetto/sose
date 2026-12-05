@@ -1,15 +1,21 @@
 from __future__ import annotations
 
+import json
 from collections import defaultdict, deque
 from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
-import json
 from types import MappingProxyType
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
-
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -50,7 +56,7 @@ class ObservedPREvent(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def freeze_metadata(self) -> "ObservedPREvent":
+    def freeze_metadata(self) -> ObservedPREvent:
         try:
             encoded = json.dumps(
                 _thaw_json(self.metadata),
@@ -84,7 +90,7 @@ class ObservedPRTrace(BaseModel):
     events: tuple[ObservedPREvent, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_trace(self) -> "ObservedPRTrace":
+    def validate_trace(self) -> ObservedPRTrace:
         ids = [event.source_event_id for event in self.events]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate source_event_id in observed trace")

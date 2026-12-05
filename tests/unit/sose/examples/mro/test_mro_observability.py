@@ -10,7 +10,6 @@ from sose.examples.mro.simulation import run_happy_path, seed_reference
 from sose.examples.process_manifest import ProcessEvidence, ProcessMaturity
 from sose.persistence.memory import MemoryPersistence
 
-
 MRO_REFERENCE_OWNER = "mro-observability-reference"
 
 

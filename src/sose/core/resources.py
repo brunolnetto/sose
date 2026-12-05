@@ -131,7 +131,7 @@ class DurableResourceManager:
             changed = self.release(backend, reservation.reservation_id) or changed
         run_until = getattr(backend, "run_until", None)
         if callable(run_until):
-            run_until(getattr(backend, "now"))
+            run_until(backend.now)
         return changed
 
     def request(

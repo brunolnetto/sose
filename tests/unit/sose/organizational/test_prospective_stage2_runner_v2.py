@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from sose.examples.organizational_pr_review import PullRequestFlowConfig, build_model_spec
 from sose.organizational.acquisition_v2 import (
     GitHubEndpointCaptureV2,
     GitHubPRAcquisitionArtifactV2,
@@ -11,8 +12,8 @@ from sose.organizational.acquisition_v2 import (
     GitHubPRAcquisitionSnapshotV2,
 )
 from sose.organizational.prospective_model_freeze_v2 import (
-    ProspectiveModelFreezeArtifactV2,
     REQUIRED_TAIL_METRICS_V2,
+    ProspectiveModelFreezeArtifactV2,
 )
 from sose.organizational.prospective_protocol_v2 import ProspectiveStudyProtocolV2
 from sose.organizational.prospective_stage2_runner_v2 import (
@@ -22,8 +23,6 @@ from sose.organizational.prospective_stage2_runner_v2 import (
 from sose.organizational.prospective_state_v2 import advance_prospective_evidence_state_v2
 from sose.organizational.source_evidence_v2 import GitHubPREvidenceRecordV2
 from sose.organizational.validation import LeadTimeValidationCriteria
-from sose.examples.organizational_pr_review import PullRequestFlowConfig, build_model_spec
-
 
 REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 FROZEN_AT = datetime(2026, 10, 7, 0, 21, 36, tzinfo=UTC)

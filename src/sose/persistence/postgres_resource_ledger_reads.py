@@ -5,9 +5,9 @@ Split from ``postgres_resource_ledger.py``: the read-only methods of
 """
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
 from datetime import datetime
-import json
 
 from psycopg import sql
 

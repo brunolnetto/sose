@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from statemachine import State, StateChart
 
@@ -18,11 +18,11 @@ from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.core.events import Command, DomainEvent
 from sose.core.identity import deterministic_id
-from sose.organizational.work_command_lineage import verify_original_management_commands
 from sose.core.randomness import RandomSource
 from sose.core.scheduler import Scheduler
 from sose.domain.entity import Entity
 from sose.domain.registry import DomainRegistry, EntityType
+from sose.organizational.work_command_lineage import verify_original_management_commands
 from sose.probability import probabilistic_transitions
 
 WORK_KIND = "od4_management_work"
@@ -38,7 +38,7 @@ def _identity(value: str, label: str) -> None:
 def _utc(value: datetime) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("OD-4 intervention time must be timezone-aware")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _guard(store, work_id: str):
@@ -269,30 +269,29 @@ def admit_work(store, *, owner_id: str, work_key: str,
     work_id = deterministic_id("od4-work", owner_id, work_key)
     if getattr(store, "transaction_depth", 0):
         raise RuntimeError("OD-4 intake refuses nested transaction")
-    with _guard(store, work_id):
-        with store.transaction(owner_id=owner_id) as uow:
-            if uow.get_entity(WORK_KIND, work_id) is not None:
-                raise ValueError("OD-4 work is already admitted")
-            uow.save_entity(ManagementWork(
-                id=work_id, state="pending", created_at=now, updated_at=now,
-                attributes={
-                    "owner_id": owner_id, "work_key": work_key,
-                    "protocol": protocol.snapshot(), "last_at": now.isoformat(),
-                    "paid_management_us": 0, "applied_causes": {},
-                },
-            ))
-            if uow.get_event(_origin_id(work_id)) is not None:
-                raise ValueError("OD-4 admission event already exists")
-            uow.append_event(DomainEvent(
-                event_id=_origin_id(work_id), name=_ADMISSION_EVENT,
-                entity_type=WORK_KIND, entity_id=work_id,
-                occurred_at=now, owner_id=owner_id,
-                correlation_id=deterministic_id("od4-work-flow", owner_id, work_id),
-                payload={
-                    "owner_id": owner_id, "work_key": work_key,
-                    "protocol": protocol.snapshot(),
-                },
-            ))
+    with _guard(store, work_id), store.transaction(owner_id=owner_id) as uow:
+        if uow.get_entity(WORK_KIND, work_id) is not None:
+            raise ValueError("OD-4 work is already admitted")
+        uow.save_entity(ManagementWork(
+            id=work_id, state="pending", created_at=now, updated_at=now,
+            attributes={
+                "owner_id": owner_id, "work_key": work_key,
+                "protocol": protocol.snapshot(), "last_at": now.isoformat(),
+                "paid_management_us": 0, "applied_causes": {},
+            },
+        ))
+        if uow.get_event(_origin_id(work_id)) is not None:
+            raise ValueError("OD-4 admission event already exists")
+        uow.append_event(DomainEvent(
+            event_id=_origin_id(work_id), name=_ADMISSION_EVENT,
+            entity_type=WORK_KIND, entity_id=work_id,
+            occurred_at=now, owner_id=owner_id,
+            correlation_id=deterministic_id("od4-work-flow", owner_id, work_id),
+            payload={
+                "owner_id": owner_id, "work_key": work_key,
+                "protocol": protocol.snapshot(),
+            },
+        ))
     return work_id
 
 
@@ -327,107 +326,106 @@ def intervene_work(
     )
     if getattr(store, "transaction_depth", 0):
         raise RuntimeError("OD-4 intervention refuses nested transaction")
-    with _guard(store, work_id):
-        with store.transaction(owner_id=owner_id) as uow:
-            work = uow.get_entity(WORK_KIND, work_id)
-            if work is None:
-                raise KeyError(f"OD-4 work not admitted: {work_id}")
-            _check_admission(uow, work, protocol, owner_id, work_key)
-            _verify_decision_ledger(uow, work, protocol, owner_id)
-            recorded = work.attributes["applied_causes"].get(cause_id)
-            original = uow.get_event(decision_id)
-            if recorded is not None:
-                if recorded != list(request):
-                    raise ValueError("OD-4 cause conflicts with committed request")
-                same = tuple(e for e in uow.events() if e.event_id == decision_id)
-                if len(same) != 1 or same[0] != original or original is None:
-                    raise ValueError("OD-4 replay lacks unique causal decision")
-                command = uow.get_command(command_id)
-                if (
-                    command is None
-                    or command.command_id != command_id
-                    or command.name != action
-                    or command.entity_type != WORK_KIND or command.entity_id != work_id
-                    or command.owner_id != owner_id
-                    or command.due_at != now or command.issued_at != now
-                    or command.causation_id is not None
-                    or command.correlation_id != deterministic_id(
-                        "od4-work-flow", owner_id, work_id)
-                    or command.payload.get("request") != list(request)
-                    or command.payload.get("cause_id") != cause_id
-                    or command.payload.get("protocol") != protocol.snapshot()
-                    or original.causation_id != command_id
-                    or original.payload.get("action") != action
-                    or original.payload.get("matched_action") != matched_action
-                    or original.payload.get("cost_us") != protocol.cost_us
-                    or original.payload.get("config_epoch") != protocol.config_epoch
-                    or original.owner_id != owner_id or original.entity_id != work_id
-                    or original.occurred_at != now
-                ):
-                    raise ValueError("OD-4 replay lacks corresponding command")
-                return original
-            # #464: every earlier paid decision must still match its original Command.
-            verify_original_management_commands(uow, owner_id, work.id, protocol)
-            if original is not None or uow.get_command(command_id) is not None:
-                raise ValueError("OD-4 cause identity already used")
-            if work.state != "pending":
-                raise ValueError("OD-4 cannot manage terminal work")
-            if work.created_at is None or now < _utc(work.created_at):
-                raise ValueError("OD-4 intervention predates admission")
-            previous_at = _utc(datetime.fromisoformat(work.attributes["last_at"]))
-            if now < previous_at:
-                raise ValueError("OD-4 intervention time regressed")
-            before = work.state
-            command = Command(
-                command_id=command_id, name=action,
-                entity_type=WORK_KIND, entity_id=work_id,
-                due_at=now, issued_at=now, owner_id=owner_id,
-                correlation_id=deterministic_id("od4-work-flow", owner_id, work_id),
-                payload={
-                    "request": list(request), "cause_id": cause_id,
-                    "protocol": protocol.snapshot(),
-                },
-            )
-            source_event_id = None
-            if action != "sham":
-                runtime = _engine(store, owner_id=owner_id, at=now)
-                try:
-                    chart = runtime.context.statecharts.bind(work, caused_by=command)
-                    chart.send(action)
-                    emitted = runtime.context.drain_events()
-                    if len(emitted) != 1:
-                        raise RuntimeError("OD-4 intervention requires one native transition")
-                    source = emitted[0]
-                    source_event_id = source.event_id
-                    if source.name != "entity.state_transition":
-                        raise RuntimeError("OD-4 transition lacks canonical source event")
-                    uow.append_event(source)
-                finally:
-                    runtime.context.drain_events()
-            else:
-                work.touch(now)
-            work.attributes["last_at"] = now.isoformat()
-            work.attributes["paid_management_us"] += protocol.cost_us
-            work.attributes["applied_causes"][cause_id] = list(request)
-            effect = DomainEvent(
-                event_id=decision_id, name=_DECISION_EVENT,
-                entity_type=WORK_KIND, entity_id=work_id,
-                occurred_at=now, owner_id=owner_id,
-                causation_id=command_id,
-                correlation_id=command.correlation_id,
-                payload={
-                    "cause_id": cause_id, "action": action,
-                    "matched_action": matched_action, "before": before,
-                    "after": work.state, "cost_us": protocol.cost_us,
-                    "paid_management_us": work.attributes["paid_management_us"],
-                    "config_epoch": protocol.config_epoch,
-                    "protocol_id": protocol.protocol_id,
-                    "model_spec_hash": protocol.model_spec_hash,
-                    "source_event_id": source_event_id,
-                    "work_version": work.version,
-                },
-            )
-            uow.save_entity(work)
-            uow.save_command(command)
-            uow.append_event(effect)
-            return effect
+    with _guard(store, work_id), store.transaction(owner_id=owner_id) as uow:
+        work = uow.get_entity(WORK_KIND, work_id)
+        if work is None:
+            raise KeyError(f"OD-4 work not admitted: {work_id}")
+        _check_admission(uow, work, protocol, owner_id, work_key)
+        _verify_decision_ledger(uow, work, protocol, owner_id)
+        recorded = work.attributes["applied_causes"].get(cause_id)
+        original = uow.get_event(decision_id)
+        if recorded is not None:
+            if recorded != list(request):
+                raise ValueError("OD-4 cause conflicts with committed request")
+            same = tuple(e for e in uow.events() if e.event_id == decision_id)
+            if len(same) != 1 or same[0] != original or original is None:
+                raise ValueError("OD-4 replay lacks unique causal decision")
+            command = uow.get_command(command_id)
+            if (
+                command is None
+                or command.command_id != command_id
+                or command.name != action
+                or command.entity_type != WORK_KIND or command.entity_id != work_id
+                or command.owner_id != owner_id
+                or command.due_at != now or command.issued_at != now
+                or command.causation_id is not None
+                or command.correlation_id != deterministic_id(
+                    "od4-work-flow", owner_id, work_id)
+                or command.payload.get("request") != list(request)
+                or command.payload.get("cause_id") != cause_id
+                or command.payload.get("protocol") != protocol.snapshot()
+                or original.causation_id != command_id
+                or original.payload.get("action") != action
+                or original.payload.get("matched_action") != matched_action
+                or original.payload.get("cost_us") != protocol.cost_us
+                or original.payload.get("config_epoch") != protocol.config_epoch
+                or original.owner_id != owner_id or original.entity_id != work_id
+                or original.occurred_at != now
+            ):
+                raise ValueError("OD-4 replay lacks corresponding command")
+            return original
+        # #464: every earlier paid decision must still match its original Command.
+        verify_original_management_commands(uow, owner_id, work.id, protocol)
+        if original is not None or uow.get_command(command_id) is not None:
+            raise ValueError("OD-4 cause identity already used")
+        if work.state != "pending":
+            raise ValueError("OD-4 cannot manage terminal work")
+        if work.created_at is None or now < _utc(work.created_at):
+            raise ValueError("OD-4 intervention predates admission")
+        previous_at = _utc(datetime.fromisoformat(work.attributes["last_at"]))
+        if now < previous_at:
+            raise ValueError("OD-4 intervention time regressed")
+        before = work.state
+        command = Command(
+            command_id=command_id, name=action,
+            entity_type=WORK_KIND, entity_id=work_id,
+            due_at=now, issued_at=now, owner_id=owner_id,
+            correlation_id=deterministic_id("od4-work-flow", owner_id, work_id),
+            payload={
+                "request": list(request), "cause_id": cause_id,
+                "protocol": protocol.snapshot(),
+            },
+        )
+        source_event_id = None
+        if action != "sham":
+            runtime = _engine(store, owner_id=owner_id, at=now)
+            try:
+                chart = runtime.context.statecharts.bind(work, caused_by=command)
+                chart.send(action)
+                emitted = runtime.context.drain_events()
+                if len(emitted) != 1:
+                    raise RuntimeError("OD-4 intervention requires one native transition")
+                source = emitted[0]
+                source_event_id = source.event_id
+                if source.name != "entity.state_transition":
+                    raise RuntimeError("OD-4 transition lacks canonical source event")
+                uow.append_event(source)
+            finally:
+                runtime.context.drain_events()
+        else:
+            work.touch(now)
+        work.attributes["last_at"] = now.isoformat()
+        work.attributes["paid_management_us"] += protocol.cost_us
+        work.attributes["applied_causes"][cause_id] = list(request)
+        effect = DomainEvent(
+            event_id=decision_id, name=_DECISION_EVENT,
+            entity_type=WORK_KIND, entity_id=work_id,
+            occurred_at=now, owner_id=owner_id,
+            causation_id=command_id,
+            correlation_id=command.correlation_id,
+            payload={
+                "cause_id": cause_id, "action": action,
+                "matched_action": matched_action, "before": before,
+                "after": work.state, "cost_us": protocol.cost_us,
+                "paid_management_us": work.attributes["paid_management_us"],
+                "config_epoch": protocol.config_epoch,
+                "protocol_id": protocol.protocol_id,
+                "model_spec_hash": protocol.model_spec_hash,
+                "source_event_id": source_event_id,
+                "work_version": work.version,
+            },
+        )
+        uow.save_entity(work)
+        uow.save_command(command)
+        uow.append_event(effect)
+        return effect

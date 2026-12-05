@@ -10,8 +10,8 @@ runtime from the proposed edges.
 from __future__ import annotations
 
 import ast
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -177,12 +177,11 @@ def _observed_boundary_contract_assertions(test: ast.FunctionDef | ast.AsyncFunc
     def literal_values(node: ast.AST) -> set[str]:
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             return {node.value}
-        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
-            if all(
-                isinstance(item, ast.Constant) and isinstance(item.value, str)
-                for item in node.elts
-            ):
-                return {item.value for item in node.elts}
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)) and all(
+            isinstance(item, ast.Constant) and isinstance(item.value, str)
+            for item in node.elts
+        ):
+            return {item.value for item in node.elts}
         return set()
 
     contracts = set()

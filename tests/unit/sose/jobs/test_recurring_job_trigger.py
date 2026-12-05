@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -410,7 +410,7 @@ def test_tick_rechecks_batch_ownership_inside_claim_transaction(monkeypatch):
 
 
 def test_scheduled_trigger_id_normalizes_same_instant_to_utc():
-    utc = datetime(2026, 9, 29, 12, tzinfo=timezone.utc)
+    utc = datetime(2026, 9, 29, 12, tzinfo=UTC)
     offset = datetime.fromisoformat("2026-09-29T09:00:00-03:00")
 
     assert scheduled_trigger_id("job-a", utc) == scheduled_trigger_id(
@@ -441,7 +441,7 @@ def test_same_scheduled_occurrence_is_idempotent():
         ticks_per_trigger=2,
     )
     job.initialize({"complete_after": timedelta(hours=5)})
-    occurrence = datetime(2026, 9, 29, 12, tzinfo=timezone.utc)
+    occurrence = datetime(2026, 9, 29, 12, tzinfo=UTC)
 
     first = job.run_scheduled_trigger(scheduled_for=occurrence)
     repeated = job.run_scheduled_trigger(
@@ -468,10 +468,10 @@ def test_distinct_scheduled_occurrences_advance_distinct_batches():
     job.initialize({"complete_after": timedelta(hours=5)})
 
     first = job.run_scheduled_trigger(
-        scheduled_for=datetime(2026, 9, 29, 12, tzinfo=timezone.utc)
+        scheduled_for=datetime(2026, 9, 29, 12, tzinfo=UTC)
     )
     second = job.run_scheduled_trigger(
-        scheduled_for=datetime(2026, 9, 29, 13, tzinfo=timezone.utc)
+        scheduled_for=datetime(2026, 9, 29, 13, tzinfo=UTC)
     )
 
     assert first.end_tick == 1

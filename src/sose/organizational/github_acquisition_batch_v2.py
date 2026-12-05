@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
 import os
-from pathlib import Path
 import tempfile
+from datetime import datetime
+from pathlib import Path
 
 from .acquisition_v2 import GitHubPRAcquisitionSnapshotV2
 from .github_acquisition_v2 import GitHubJsonClient, acquire_github_pr_v2

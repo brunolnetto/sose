@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from functools import reduce
 from operator import mul
-from typing import Any, Callable
+from typing import Any
 
 from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
@@ -15,10 +16,10 @@ from .model import (
     ScenarioActivation,
     ScenarioDecision,
     ScenarioEvaluation,
+    ScenarioRuntimeState,
     ScenarioSignal,
     ScenarioSignalKind,
     TransitionWeightEffect,
-    ScenarioRuntimeState,
     iter_leaf_effects,
 )
 
@@ -298,7 +299,7 @@ class ScenarioEngine:
 
         priority_matches = self._lowest_priority_matches(matches)
         latest_matches = self._latest_activation_matches(priority_matches)
-        activation, effect = min(
+        _activation, effect = min(
             latest_matches,
             key=lambda item: item[0].activation_id,
         )

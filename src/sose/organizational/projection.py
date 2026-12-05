@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 from math import isfinite
 from typing import Literal
 
@@ -13,7 +14,6 @@ from .ledger import (
     ItemLedger,
     ItemLedgerInterval,
 )
-
 
 _ACTIVE_PRECEDENCE = {
     ItemCategory.REWORK: 0,
@@ -51,7 +51,7 @@ class AccountingEvent(BaseModel):
     model_spec_hash: str | None = None
 
     @model_validator(mode="after")
-    def validate_tagged_event(self) -> "AccountingEvent":
+    def validate_tagged_event(self) -> AccountingEvent:
         if not isfinite(self.start) or not isfinite(self.end) or self.end <= self.start:
             raise ValueError("accounting event requires finite start < end")
         if not isfinite(self.allocation) or not 0.0 < self.allocation <= 1.0:
@@ -91,7 +91,7 @@ class AccountingEvent(BaseModel):
         model_spec_hash: str | None = None,
         cause: str | None = None,
         config_epoch: int | None = None,
-    ) -> "AccountingEvent":
+    ) -> AccountingEvent:
         return cls(
             event_id=event_id,
             kind="item",
@@ -121,7 +121,7 @@ class AccountingEvent(BaseModel):
         model_spec_hash: str | None = None,
         cause: str | None = None,
         config_epoch: int | None = None,
-    ) -> "AccountingEvent":
+    ) -> AccountingEvent:
         return cls(
             event_id=event_id,
             kind="actor",
@@ -149,7 +149,7 @@ def _single_value(values: set, message: str):
     return next(iter(values), None)
 
 
-def _item_interval(start: float, end: float, active: list) -> "ItemLedgerInterval":
+def _item_interval(start: float, end: float, active: list) -> ItemLedgerInterval:
     category = resolve_item_primary(*(_require_item_category(event) for event in active))
     model_spec_hash = _single_value(
         {event.model_spec_hash for event in active if event.model_spec_hash is not None},
@@ -195,7 +195,7 @@ class LedgerProjector:
         ]
         boundaries = sorted({point for event in events for point in (event.start, event.end)})
         intervals: list[ItemLedgerInterval] = []
-        for start, end in zip(boundaries, boundaries[1:], strict=False):
+        for start, end in itertools.pairwise(boundaries):
             active = _overlapping(events, start, end)
             if active:
                 intervals.append(_item_interval(start, end, active))
@@ -237,7 +237,7 @@ class LedgerProjector:
         ]
 
     @classmethod
-    def from_state(cls, state: list[dict[str, object]]) -> "LedgerProjector":
+    def from_state(cls, state: list[dict[str, object]]) -> LedgerProjector:
         projector = cls()
         for payload in state:
             projector.apply(AccountingEvent.model_validate(payload))

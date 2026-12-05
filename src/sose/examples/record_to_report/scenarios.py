@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.scenarios import AttributeEffect, Scenario, ScheduledTrigger
 
-
-ORIGIN = datetime(2026, 9, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def close_team_shortage_scenario() -> Scenario:

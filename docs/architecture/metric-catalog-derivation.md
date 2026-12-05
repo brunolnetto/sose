@@ -21,7 +21,7 @@ metric's entity and formula.
 
 1. **No volume and no variation.** Every domain reference runs one configured case,
    with paths chosen by configuration, so a rate over a population is 0 or 1. This
-   is deliberate for exact ground truth and frozen evidence. ADR-0012 proposes an
+   is deliberate for exact ground truth and frozen evidence. ADR-0012 (accepted) specifies an
    opt-in, seeded workload mode to fix it.
 2. **No monetary or cost model.** Only order-to-cash, cards, insurance,
    record-to-report and credit carry `amount`. No domain has prices, costs, COGS or

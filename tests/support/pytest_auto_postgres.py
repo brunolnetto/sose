@@ -5,7 +5,6 @@ import socket
 import subprocess
 import time
 
-
 _CANDIDATE_DSNS = [
     "postgresql://postgres@127.0.0.1/postgres",
     "postgresql://postgres@localhost/postgres",

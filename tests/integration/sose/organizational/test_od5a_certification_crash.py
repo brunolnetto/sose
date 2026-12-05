@@ -5,12 +5,12 @@ COMMIT. A new process rebuilds from SQLite, not SimPy memory or live handles.
 """
 from __future__ import annotations
 
-from collections import Counter
-from datetime import datetime, timedelta, timezone
-from multiprocessing import get_context
 import os
-from contextlib import closing
 import sqlite3
+from collections import Counter
+from contextlib import closing
+from datetime import UTC, datetime, timedelta
+from multiprocessing import get_context
 
 import pytest
 
@@ -25,7 +25,7 @@ from sose.organizational.od5a_reference_runner import advance_od5a_reference_occ
 from sose.persistence.sqlite import SQLitePersistence
 from tests.support.causal_certificate import capture_causal_certificate
 
-NOW = datetime(2030, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2030, 1, 1, tzinfo=UTC)
 LEASE = timedelta(seconds=30)
 BOUNDARY_PHASES = frozenset({
     "published", "claimed", "acknowledged", "materialized", "certified",
@@ -402,7 +402,7 @@ def test_certificate_falsifies_extra_correlated_observation(tmp_path):
 
 def test_certificate_falsifies_extra_receipt_without_matching_delivery(tmp_path):
     """A valid org message can have an unpaired ACK row with a forged delivery."""
-    from sose.composition.model import BoundaryMessage, BoundaryConsumption
+    from sose.composition.model import BoundaryConsumption, BoundaryMessage
 
     org = "org:extra-consumption"
     with SQLitePersistence(tmp_path / "extra-consumption.db") as store:

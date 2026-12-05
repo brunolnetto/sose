@@ -7,7 +7,6 @@ from sose.testing.restart import (
     restart_reference_runtime_repeated,
 )
 
-
 RESTART_OWNER = "restart-edge-case"
 
 

@@ -1,23 +1,25 @@
 from __future__ import annotations
 
+import contextlib
+import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-import sqlite3
-from typing import Iterator
+from typing import Self
 
 from .codec import dumps, loads
 from .memory import (
-    tracked_transaction_depth,
     MemoryPersistence,
     MemoryUnitOfWork,
     _State,
     fork_state,
+    tracked_transaction_depth,
 )
 from .sqlite_migrations import (
     CURRENT_CODEC_VERSION,
     CURRENT_SCHEMA_VERSION,
-    SQLiteSchemaInfo,
     LegacyUnownedSnapshotError,
+    SQLiteSchemaInfo,
     ensure_schema,
     read_schema_info,
     stamp_owner_qualified_codec,
@@ -78,16 +80,14 @@ class SQLitePersistence(MemoryPersistence):
             conn.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
     def schema_info(self) -> SQLiteSchemaInfo:
         """Return the durable SQLite schema/codec versions currently stored."""
         return read_schema_info(self._connection)
 
-    def __enter__(self) -> "SQLitePersistence":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

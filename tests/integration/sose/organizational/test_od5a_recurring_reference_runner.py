@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 
 import pytest
@@ -11,13 +11,15 @@ from sose.core.identity import deterministic_id
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
 from sose.organizational.od5a_durable import (
-    initialize_od5a_durable, od5a_durable_events, od5a_durable_state,
+    initialize_od5a_durable,
+    od5a_durable_events,
+    od5a_durable_state,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem, run_od5a_pilot
 from sose.organizational.od5a_reference_runner import advance_od5a_reference_occurrence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2010, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2010, 1, 1, tzinfo=UTC)
 LEASE = timedelta(seconds=30)
 
 
@@ -67,13 +69,13 @@ def _drain(path, jobs, *, reopen_each=False):
     actions = {job: [] for job in jobs if job != "__store__"}
     for _ in range(500):
         advanced = False
-        for job in actions:
+        for job, job_actions in actions.items():
             if reopen_each:
                 with SQLitePersistence(path) as store:
                     result = _advance(store, job)
             else:
                 result = _advance(jobs["__store__"], job)
-            actions[job].append(result.action)
+            job_actions.append(result.action)
             if result.action != "complete":
                 advanced = True
         if not advanced:
@@ -82,72 +84,71 @@ def _drain(path, jobs, *, reopen_each=False):
 
 
 def _truth(path, jobs):
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            return {
-                job: (
-                    od5a_durable_state(store, job_id=job),
-                    tuple(od5a_durable_events(store, job_id=job)),
-                    tuple(sorted(
-                        (m for d in uow.boundary_deliveries()
-                         if (m := uow.get_boundary_message(d.message_id)) is not None
-                         and m.correlation_id == job), key=lambda x: x.message_id,
-                    )),
-                    tuple(sorted(
-                        (d for d in uow.boundary_deliveries()
-                         if (m := uow.get_boundary_message(d.message_id)) is not None
-                         and m.correlation_id == job), key=lambda x: x.delivery_id,
-                    )),
-                    # Include missing receipts explicitly while the worker is
-                    # killed between publish, claim and ACK. Sorting by a
-                    # nullable consumption's fields would mask this window.
-                    tuple(sorted(
-                        (
-                            d.delivery_id,
-                            uow.get_boundary_consumption(d.delivery_id),
-                        )
-                        for d in uow.boundary_deliveries()
-                        if (m := uow.get_boundary_message(d.message_id)) is not None
-                        and m.correlation_id == job
-                    )),
-                    # Pending certificates are part of the audit as None,
-                    # including the ACK -> materialization -> cert gap.
-                    tuple(sorted(
-                        (
-                            effect_id,
-                            uow.get_business_effect(effect_id),
-                        )
-                        for d in uow.boundary_deliveries()
-                        if (m := uow.get_boundary_message(d.message_id)) is not None
-                        and m.correlation_id == job
-                        for effect_id in (
-                            deterministic_id("od5a-physical-command", m.message_id),
-                        )
-                    )),
-                    # A certificate is not sufficient: assert the independent
-                    # terminal entity survives restart with its exact attributes.
-                    tuple(sorted(
-                        (e.event_id, uow.get_entity("od5a_physical_observation", e.event_id))
-                        for e in uow.events()
-                        if e.entity_type == "od5a_durable_pilot"
-                        and e.entity_id == job
-                        and e.name in ("od5a.execution.v1", "od5a.coordination.v1")
-                    )),
-                    # Include pending Commands *and their absence after ACK ->
-                    # observation -> certificate*, keyed by every message.
-                    tuple(sorted(
-                        (
-                            m.message_id,
-                            uow.get_command(deterministic_id(
-                                "od5a-physical-command", m.message_id,
-                            )),
-                        )
-                        for d in uow.boundary_deliveries()
-                        if (m := uow.get_boundary_message(d.message_id)) is not None
-                        and m.correlation_id == job
-                    )),
-                ) for job in jobs
-            }, tuple(store.resource_reservations()), tuple(store.resource_definitions())
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        return {
+            job: (
+                od5a_durable_state(store, job_id=job),
+                tuple(od5a_durable_events(store, job_id=job)),
+                tuple(sorted(
+                    (m for d in uow.boundary_deliveries()
+                     if (m := uow.get_boundary_message(d.message_id)) is not None
+                     and m.correlation_id == job), key=lambda x: x.message_id,
+                )),
+                tuple(sorted(
+                    (d for d in uow.boundary_deliveries()
+                     if (m := uow.get_boundary_message(d.message_id)) is not None
+                     and m.correlation_id == job), key=lambda x: x.delivery_id,
+                )),
+                # Include missing receipts explicitly while the worker is
+                # killed between publish, claim and ACK. Sorting by a
+                # nullable consumption's fields would mask this window.
+                tuple(sorted(
+                    (
+                        d.delivery_id,
+                        uow.get_boundary_consumption(d.delivery_id),
+                    )
+                    for d in uow.boundary_deliveries()
+                    if (m := uow.get_boundary_message(d.message_id)) is not None
+                    and m.correlation_id == job
+                )),
+                # Pending certificates are part of the audit as None,
+                # including the ACK -> materialization -> cert gap.
+                tuple(sorted(
+                    (
+                        effect_id,
+                        uow.get_business_effect(effect_id),
+                    )
+                    for d in uow.boundary_deliveries()
+                    if (m := uow.get_boundary_message(d.message_id)) is not None
+                    and m.correlation_id == job
+                    for effect_id in (
+                        deterministic_id("od5a-physical-command", m.message_id),
+                    )
+                )),
+                # A certificate is not sufficient: assert the independent
+                # terminal entity survives restart with its exact attributes.
+                tuple(sorted(
+                    (e.event_id, uow.get_entity("od5a_physical_observation", e.event_id))
+                    for e in uow.events()
+                    if e.entity_type == "od5a_durable_pilot"
+                    and e.entity_id == job
+                    and e.name in ("od5a.execution.v1", "od5a.coordination.v1")
+                )),
+                # Include pending Commands *and their absence after ACK ->
+                # observation -> certificate*, keyed by every message.
+                tuple(sorted(
+                    (
+                        m.message_id,
+                        uow.get_command(deterministic_id(
+                            "od5a-physical-command", m.message_id,
+                        )),
+                    )
+                    for d in uow.boundary_deliveries()
+                    if (m := uow.get_boundary_message(d.message_id)) is not None
+                    and m.correlation_id == job
+                )),
+            ) for job in jobs
+        }, tuple(store.resource_reservations()), tuple(store.resource_definitions())
 
 
 @pytest.mark.parametrize("arm", [
@@ -279,8 +280,8 @@ def test_shared_db_keeps_each_organization_local_when_interleaved(tmp_path):
     _seed(control, jobs)
     _seed(mixed, jobs)
     with SQLitePersistence(control) as store:
-        for job in jobs:
-            _drain(control, {job: jobs[job], "__store__": store})
+        for job, spec in jobs.items():
+            _drain(control, {job: spec, "__store__": store})
     _drain(mixed, jobs, reopen_each=True)
     assert _truth(mixed, jobs) == _truth(control, jobs)
     with SQLitePersistence(mixed) as store:

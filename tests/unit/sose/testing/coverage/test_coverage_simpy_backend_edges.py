@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import math
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -9,8 +9,7 @@ pytest.importorskip("simpy")
 
 from sose.backends.simpy import SimPyBackend
 
-
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def _backend():
@@ -367,7 +366,7 @@ def test_naive_backend_rejects_aware_datetime_and_preserves_naive_now():
 
     with pytest.raises(ValueError, match="timezone awareness"):
         runtime.schedule_at(
-            datetime(2026, 1, 1, 9, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, 9, tzinfo=UTC),
             lambda: None,
         )
 

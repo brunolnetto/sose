@@ -44,7 +44,7 @@ def _prepare_servicing():
 
 
 def test_pending_installment_schedule_survives_restart():
-    persistence, entities, _, backend, loan, due_dates = _prepare_servicing()
+    persistence, _entities, _, backend, loan, due_dates = _prepare_servicing()
 
     rebuilt = restart_reference_runtime(
         persistence,
@@ -261,7 +261,7 @@ def test_approved_application_reconciles_missing_credit_decision_after_restart()
 
 
 def test_initiated_payment_is_posted_then_applied_once_after_restart():
-    persistence, entities, engine, backend, loan, due_dates = _prepare_servicing()
+    persistence, _entities, engine, backend, loan, due_dates = _prepare_servicing()
     iid = installment_id(loan.id, 1)
     backend.run_until(due_dates[0])
 

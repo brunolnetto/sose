@@ -1,12 +1,12 @@
 """PC6: durable resource wait and distinct organization clocks under restart."""
-from datetime import datetime, timedelta, timezone
-from uuid import uuid4
 import os
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 
-from sose.composition.model import BoundaryMessage
 from sose.composition.effects import BusinessEffectApplied
+from sose.composition.model import BoundaryMessage
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.composition.resource_intents import IntentResourceCoordinator
 from sose.core.events import Command
@@ -16,7 +16,7 @@ from sose.persistence.postgres import PostgresPersistence, StaleWriterError
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 10, 10, 10, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 10, 10, tzinfo=UTC)
 SLOT = timedelta(minutes=5)
 POLICY_NAME = "composition.deliver_shipment"
 

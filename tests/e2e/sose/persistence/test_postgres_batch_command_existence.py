@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 
 from sose.core.events import Command
 from sose.persistence.postgres import PostgresPersistence
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
@@ -43,7 +42,7 @@ def test_batch_command_lookup_refreshes_once_and_observes_peer_commit():
             name="peer_write",
             entity_type="test",
             entity_id="entity-1",
-            due_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            due_at=datetime(2026, 1, 1, tzinfo=UTC),
             owner_id="test-owner",
         )
         with writer.transaction() as uow:

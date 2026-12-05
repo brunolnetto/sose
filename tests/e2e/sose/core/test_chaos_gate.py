@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import os
-from pathlib import Path
 import shutil
-from typing import Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
@@ -18,7 +18,6 @@ from sose.jobs.runner import SimulationJob
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 from tests.support.behavioral_conformance import operational_snapshot
 from tests.support.chaos import chaos_canonical_names
-
 
 CANONICALS = chaos_canonical_names()
 TICKS = 3
@@ -82,7 +81,7 @@ def _run_clean(definition, path: Path):
     transaction_count = persistence.transaction_count
     checkpoints = {
         index: persistence.checkpoint_for(index)
-        for index in range(0, transaction_count + 1)
+        for index in range(transaction_count + 1)
     }
     persistence.close()
     return snapshot, transaction_count, checkpoints

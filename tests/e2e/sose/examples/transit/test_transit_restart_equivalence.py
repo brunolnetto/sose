@@ -9,9 +9,9 @@ from sose.examples.transit.scenarios import ORIGIN
 from sose.examples.transit.simulation import (
     TRIP_A_START,
     build_runtime,
+    reconcile_vehicle_for_trip,
     record_trip_update,
     record_vehicle_position,
-    reconcile_vehicle_for_trip,
     schedule_reference_block,
     seed_reference,
     trip_update_id,
@@ -19,7 +19,6 @@ from sose.examples.transit.simulation import (
 from sose.examples.transit.simulation_runtime import vehicle_position_id
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
-
 
 OWNER_ID = "transit-reference"
 

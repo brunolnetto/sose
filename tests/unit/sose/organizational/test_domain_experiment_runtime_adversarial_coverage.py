@@ -6,23 +6,28 @@ protocol, evidence binding or non-finite metric with an experimental finding.
 from __future__ import annotations
 
 from math import inf, nan
+
 import pytest
 
+from sose.organizational.domain_experiment_records import _freeze_json, _thaw_json
 from sose.organizational.domain_experiment_runtime import (
-    DomainExperimentPlan,
     DomainExecutionRequest,
+    DomainExperimentPlan,
     ExperimentObservation,
     RegimeReference,
     _assess_claim,
     evidence_hash,
 )
-from sose.organizational.domain_experiment_records import _freeze_json, _thaw_json
 from sose.organizational.domain_reference import (
-    GroundTruthClaim, GroundTruthKind, GroundTruthTargetKind,
-    GroundTruthComparisonRule, GroundTruthComparisonKind,
+    GroundTruthClaim,
+    GroundTruthComparisonKind,
+    GroundTruthComparisonRule,
+    GroundTruthKind,
+    GroundTruthTargetKind,
 )
 from sose.organizational.synthetic_queue_reference import (
-    QueueReferenceDomain, build_queue_reference_plan_v1,
+    QueueReferenceDomain,
+    build_queue_reference_plan_v1,
 )
 
 

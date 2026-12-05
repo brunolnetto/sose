@@ -7,12 +7,10 @@ are never claimed to be legitimate domain transitions or PostgreSQL proofs.
 """
 from __future__ import annotations
 
-
 import pytest
 
 from sose.examples.warehouse_management import simulation as wm
 from sose.persistence.memory import MemoryPersistence
-
 
 OWNER = "org:warehouse-capacity-coverage"
 

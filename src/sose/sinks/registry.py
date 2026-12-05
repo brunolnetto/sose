@@ -7,7 +7,6 @@ from pathlib import Path
 from .base import AnalyticalSink
 from .jsonl import JSONLAnalyticalSink
 
-
 SinkFactory = Callable[[dict[str, object], Path], AnalyticalSink]
 
 

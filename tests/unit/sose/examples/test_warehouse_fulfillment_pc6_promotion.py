@@ -9,7 +9,6 @@ from sose.examples.process_manifest import (
     builtin_process_manifests,
 )
 
-
 ROOT = Path(__file__).resolve().parents[4]
 
 

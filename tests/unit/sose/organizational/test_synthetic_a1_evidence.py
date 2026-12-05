@@ -6,7 +6,6 @@ from pathlib import Path
 
 from sose.organizational.synthetic_a1_report import A1ScientificReportV1
 
-
 ROOT = Path("docs/organizational/evidence/synthetic-a1-reference-v1")
 
 

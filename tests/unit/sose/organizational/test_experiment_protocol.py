@@ -19,7 +19,6 @@ from sose.organizational.experiment import (
     SurrogateModel,
 )
 
-
 BASELINE_HASH = "a" * 64
 
 

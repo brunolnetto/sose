@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -31,8 +31,7 @@ from sose.scenarios.engine import ScenarioEngine
 from sose.scenarios.model import ScenarioActivation, TransitionWeightEffect
 from sose.sinks.jsonl import JSONLAnalyticalSink
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _command() -> Command:

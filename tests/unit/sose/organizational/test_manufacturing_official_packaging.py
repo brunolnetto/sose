@@ -6,8 +6,8 @@ typed synthetic stubs; they do not certify Manufacturing v1 scientific results.
 """
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 

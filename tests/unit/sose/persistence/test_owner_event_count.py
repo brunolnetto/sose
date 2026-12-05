@@ -1,16 +1,15 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 from sose.core.events import DomainEvent
+from sose.persistence.duckdb import DuckDBPersistence
+from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-from sose.persistence.duckdb import DuckDBPersistence
-from sose.persistence.jsonl_journal import JSONLJournalPersistence
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 ADAPTERS = (
     pytest.param(SQLitePersistence, "_fresh", ".sqlite", id="sqlite-snapshot"),

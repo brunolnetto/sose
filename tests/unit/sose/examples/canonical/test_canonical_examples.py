@@ -2,16 +2,21 @@ from __future__ import annotations
 
 import pytest
 
-from sose.examples.catalog import builtin_catalog
+from sose.backends.simpy import SimPyBackend
 from sose.examples.canonical import producer_consumer
 from sose.examples.canonical.readers_writers import ReadersWritersConfig
-from sose.jobs.scaffold import render_sose_toml
+from sose.examples.catalog import builtin_catalog
 from sose.jobs.runner import SimulationJob
-from sose.backends.simpy import SimPyBackend
-from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
+from sose.jobs.scaffold import render_sose_toml
 from sose.persistence.memory import MemoryPersistence
-from tests.support.behavioral_conformance import assert_conservation, assert_precedence, assert_resource_exclusive, assert_store_capacity, assert_unique_consumption
-
+from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
+from tests.support.behavioral_conformance import (
+    assert_conservation,
+    assert_precedence,
+    assert_resource_exclusive,
+    assert_store_capacity,
+    assert_unique_consumption,
+)
 
 CANONICALS = (
     "producer_consumer",

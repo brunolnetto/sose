@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -26,7 +26,7 @@ class FakeChart:
 def build_context(seed: int = 42):
     return SimulationContext(
         clock=SimulationClock(
-            datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, 8, tzinfo=UTC),
             timedelta(hours=1),
         ),
         random=RandomSource(seed),

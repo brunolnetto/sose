@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Callable, Protocol, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Protocol
 
 from sose.core.events import DomainEvent
 
@@ -62,9 +63,7 @@ class EventTrigger:
             return False
         if self.event is not None and signal.event.name != self.event:
             return False
-        if self.entity_type is not None and signal.event.entity_type != self.entity_type:
-            return False
-        return True
+        return not (self.entity_type is not None and signal.event.entity_type != self.entity_type)
 
     def key(self, signal: ScenarioSignal) -> tuple[object, ...]:
         if signal.event is None:

@@ -17,7 +17,6 @@ from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-
 NOW = datetime(2026, 10, 8, 12, 0, 0)
 
 

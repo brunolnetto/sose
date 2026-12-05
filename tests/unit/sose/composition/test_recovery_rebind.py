@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from argparse import Namespace
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -28,7 +28,7 @@ from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence, St
 from tests.support.global_lease_job import seed_global_lease_job
 
 JOB = "trading-company-customer-recovery"
-T0 = datetime(2026, 11, 20, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 20, 12, tzinfo=UTC)
 POLICY = {"composition.post_replenishment_journal": ResourcePoolContract(
     resource_type="journal_clerk", pool_id="rebind-neutral", scope="shared", capacity=1,
 )}
@@ -59,10 +59,10 @@ def _schedule(store, *, owner: str = "worker") -> RecoverySchedule:
 
 
 def _rebind(store, **overrides):
-    arguments = dict(
-        job_id=JOB, owner_id="operator", correlation_id="flow",
-        organization_id="org", now=T0 + timedelta(hours=1),
-    )
+    arguments = {
+        "job_id": JOB, "owner_id": "operator", "correlation_id": "flow",
+        "organization_id": "org", "now": T0 + timedelta(hours=1),
+    }
     return rebind_recovery_job_to_scope(store, **{**arguments, **overrides})
 
 

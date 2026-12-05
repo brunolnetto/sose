@@ -4,9 +4,9 @@ Runs on memory, SQLite incremental and (with ``SOSE_TEST_POSTGRES_DSN``) Postgre
 """
 from __future__ import annotations
 
-from dataclasses import replace
-from datetime import datetime, timezone
 import os
+from dataclasses import replace
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -27,7 +27,7 @@ from sose.persistence.ownership import FencedEnginePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
-T0 = datetime(2026, 11, 22, 8, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 22, 8, tzinfo=UTC)
 FULFILL, WAREHOUSE = "org:fulfill", "org:warehouse"
 
 

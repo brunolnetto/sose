@@ -1,8 +1,8 @@
 """Component benchmarks for durable scheduled-work queries and cancellation."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import os
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -11,11 +11,10 @@ from sose.core.events import Command
 from sose.core.runtime import ScheduledWork
 from sose.persistence.memory import MemoryPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 ROUNDS = 1 if QUICK else 5
 SIZES = [10, 100] if QUICK else [100, 1_000, 10_000]
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 OWNER_ID = "benchmark-durable-scheduler"
 
 

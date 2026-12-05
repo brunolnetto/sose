@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from threading import Barrier
-from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -17,26 +17,29 @@ import pytest
 from sose.core.identity import deterministic_id
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import (
-    ResourceConflictError, TemporalOutage, authoritative_effect_reservation_id,
+    ResourceConflictError,
+    TemporalOutage,
+    authoritative_effect_reservation_id,
 )
 from sose.core.runtime import ResourceReservation
-from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational import od5a_recurring
+from sose.organizational.od5a_durable import _ORIGIN, od5a_durable_state
+from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_recurring import (
-    SharedPhysicalGrantAuthority, SharedPhysicalPoolBinding,
-    initialize_od5a_recurring_job, run_od5a_recurring_tick,
+    SharedPhysicalGrantAuthority,
+    SharedPhysicalPoolBinding,
+    initialize_od5a_recurring_job,
+    run_od5a_recurring_tick,
     suggest_od5a_shared_wait_slots,
 )
-from sose.organizational.od5a_durable import _ORIGIN, od5a_durable_state
-from sose.persistence.postgres import PostgresPersistence
-from sose.persistence.memory import MemoryPersistence
-from tests.integration.sose.organizational.test_od5a_recurring_postgres import _arm
 from sose.organizational.od5a_shared_wait_alignment import _aligned_physical_start
-
+from sose.persistence.memory import MemoryPersistence
+from sose.persistence.postgres import PostgresPersistence
+from tests.integration.sose.organizational.test_od5a_recurring_postgres import _arm
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="live SOSE_TEST_POSTGRES_DSN required")
-NOW = datetime(2026, 10, 17, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 17, 12, tzinfo=UTC)
 
 
 def _namespace() -> str:
@@ -305,24 +308,23 @@ def test_pg_authority_rejects_unowned_physical_address_and_invalid_causes():
             resource_name="org:a/execution:0", acquired_at=_ORIGIN,
             sequence=0,
         )
-        with store.transaction() as uow:
-            with authority.guarded_pool():
-                with pytest.raises(ResourceConflictError, match="missing active source work"):
-                    authority.apply(
-                        before=(), releases=(), grants=(local,),
-                        after_state={"active": {}, "actions": []}, at=0.0, uow=uow,
-                    )
-                with pytest.raises(ResourceConflictError, match="missing source causal parents"):
-                    authority.apply(
-                        before=(), releases=(), grants=(local,),
-                        after_state={
-                            "active": {"execution:0": {
-                                "reservation_id": "untrusted", "causes": ["missing:event"],
-                            }},
-                            "actions": [{"kind": "execution_done",
-                                         "resource": "execution:0", "at": 0.2}],
-                        }, at=0.0, uow=uow,
-                    )
+        with store.transaction() as uow, authority.guarded_pool():
+            with pytest.raises(ResourceConflictError, match="missing active source work"):
+                authority.apply(
+                    before=(), releases=(), grants=(local,),
+                    after_state={"active": {}, "actions": []}, at=0.0, uow=uow,
+                )
+            with pytest.raises(ResourceConflictError, match="missing source causal parents"):
+                authority.apply(
+                    before=(), releases=(), grants=(local,),
+                    after_state={
+                        "active": {"execution:0": {
+                            "reservation_id": "untrusted", "causes": ["missing:event"],
+                        }},
+                        "actions": [{"kind": "execution_done",
+                                     "resource": "execution:0", "at": 0.2}],
+                    }, at=0.0, uow=uow,
+                )
         assert store.temporal_resources().reservations() == ()
 
 
@@ -914,7 +916,7 @@ def test_pg_aligned_start_intersects_exact_intervals_not_individual_earliest_sta
 
 
 def test_pg_aligned_advice_is_stale_not_a_physical_grant():
-    from sose.core.resource_reservations import TemporalReservation, ResourceCapacityError
+    from sose.core.resource_reservations import ResourceCapacityError, TemporalReservation
     assert DSN
     ns = _namespace()
     org, binding = "org:aligned-stale", _binding("unit-1")

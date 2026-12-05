@@ -8,7 +8,6 @@ from sose.core.runtime import ResourceDefinition, StoreDefinition
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Escalation, Incident
-from .scenarios import ORIGIN
 from .foundation import (
     ITSMEntities,
     _dispatch,
@@ -20,6 +19,7 @@ from .foundation import (
     release_incident_owner,
 )
 from .queueing import claim_next_incident, triage_and_queue
+from .scenarios import ORIGIN
 
 
 def seed_reference(

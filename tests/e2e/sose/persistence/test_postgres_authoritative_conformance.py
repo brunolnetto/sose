@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import psycopg
@@ -17,9 +17,6 @@ from sose.core.runtime import (
     StoreGetRequest,
     StoreGetResult,
 )
-from sose.persistence.authoritative_conformance import AuthoritativePersistenceConformanceSuite
-from sose.persistence.postgres import PostgresPersistence, StaleWriterError
-from sose.persistence.qualification import ConcurrencyEnvelope
 from sose.jobs.catalog import build_job_catalog_from_config
 from sose.jobs.config import (
     CatalogJobSection,
@@ -28,9 +25,12 @@ from sose.jobs.config import (
     PersistenceSection,
     SOSECatalogConfig,
 )
+from sose.persistence.authoritative_conformance import AuthoritativePersistenceConformanceSuite
+from sose.persistence.postgres import PostgresPersistence, StaleWriterError
+from sose.persistence.qualification import ConcurrencyEnvelope
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
 
 
@@ -53,10 +53,9 @@ class PostgresAuthoritativeHarness:
         try:
             with p.transaction() as u:
                 u.set_committed_tick(1, owner_id="test-test_postgres_authoritative_conformance")
-            with pytest.raises(RuntimeError):
-                with p.transaction() as u:
-                    u.set_committed_tick(2, owner_id="test-test_postgres_authoritative_conformance")
-                    raise RuntimeError("fault")
+            with pytest.raises(RuntimeError), p.transaction() as u:
+                u.set_committed_tick(2, owner_id="test-test_postgres_authoritative_conformance")
+                raise RuntimeError("fault")
             assert p.committed_tick(owner_id="test-test_postgres_authoritative_conformance") == 1
         finally:
             p.close()
@@ -96,11 +95,10 @@ class PostgresAuthoritativeHarness:
             with pytest.raises(StaleWriterError):
                 with a.transaction(owner_epoch=la.epoch) as u:
                     u.set_committed_tick(9, owner_id="test-test_postgres_authoritative_conformance")
-            with pytest.raises(StaleWriterError):
-                with a.transaction() as u:
-                    u.set_committed_tick(
-                        10, owner_id="test-test_postgres_authoritative_conformance"
-                    )
+            with pytest.raises(StaleWriterError), a.transaction() as u:
+                u.set_committed_tick(
+                    10, owner_id="test-test_postgres_authoritative_conformance"
+                )
             with b.transaction(owner_epoch=lb.epoch) as u:
                 u.set_committed_tick(11, owner_id="test-test_postgres_authoritative_conformance")
             assert a.committed_tick(owner_id="test-test_postgres_authoritative_conformance") == 11

@@ -1,7 +1,6 @@
 from sose.domain.config import DomainConfig
 from sose.examples.catalog import builtin_catalog
 
-
 BASE_FIELDS = set(DomainConfig.model_fields)
 
 

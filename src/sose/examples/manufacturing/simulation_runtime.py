@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -15,7 +15,7 @@ from sose.persistence.memory import MemoryPersistence
 
 from .statecharts import OperationChart, ProductionOrderChart
 
-ORIGIN = datetime(2026, 2, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 2, 1, 8, tzinfo=UTC)
 SKU = "finished-widget-a"
 RAW_SKU = "steel-lot-a"
 MATERIAL_CAPACITY = 1_000.0

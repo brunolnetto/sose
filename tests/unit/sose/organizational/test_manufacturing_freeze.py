@@ -10,7 +10,6 @@ from sose.organizational.manufacturing_protocol import (
     build_manufacturing_protocol_v1,
 )
 
-
 HISTORICAL_SOURCE_SHA = "125fb707e5cbed05ac19e6d43bcd0736bd4b14f6"
 ROOT = Path("docs/organizational/preregistration")
 PROTOCOL_PATH = ROOT / "manufacturing-experiment-v1-protocol.json"

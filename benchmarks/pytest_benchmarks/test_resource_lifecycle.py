@@ -6,9 +6,9 @@ holders and pending waiters independently of the operation being measured.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from itertools import count
 import os
+from datetime import UTC, datetime
+from itertools import count
 
 import pytest
 
@@ -18,7 +18,6 @@ from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 # Every ensure_requested still scans the durable reservations, so seeding grows
 # quadratically, but since the committed reads stopped deep-copying the immutable
@@ -27,7 +26,7 @@ QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 SIZES = [10, 50] if QUICK else [10, 100, 1_000]
 # Three rounds even in quick mode, so the hand-over assertions cover several hand-overs.
 ROUNDS = 3 if QUICK else 7
-NOW = datetime(2026, 11, 21, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 21, 8, tzinfo=UTC)
 
 ADAPTERS = (
     pytest.param(None, id="memory"),

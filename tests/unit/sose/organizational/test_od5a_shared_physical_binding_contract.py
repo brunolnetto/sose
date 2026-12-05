@@ -8,7 +8,8 @@ import pytest
 from sose.core.resource_identity import ResourcePoolContract
 from sose.domain.entity import Entity
 from sose.organizational.od5a_recurring import (
-    SharedPhysicalPoolBinding, _assert_shared_binding,
+    SharedPhysicalPoolBinding,
+    _assert_shared_binding,
 )
 
 

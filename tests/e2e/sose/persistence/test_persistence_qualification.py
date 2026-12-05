@@ -1,10 +1,10 @@
 import pytest
 
 from sose.persistence.qualification import (
+    REQUIRED_AUTHORITATIVE_TESTS,
     ConcurrencyEnvelope,
     PersistenceQualification,
     PersistenceTier,
-    REQUIRED_AUTHORITATIVE_TESTS,
 )
 
 

@@ -1,23 +1,25 @@
 from __future__ import annotations
 
+import contextlib
+import re
+import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-import re
-import sqlite3
 from time import monotonic, sleep
-from typing import Iterator
+from typing import Self
 
 from .memory import (
-    tracked_transaction_depth,
     MemoryPersistence,
     MemoryUnitOfWork,
     _State,
     fork_state,
+    tracked_transaction_depth,
 )
 from .records import StateRecord, changes_for_dirty_records, records_to_state
-from .sqlite_incremental_reads import SQLiteIncrementalFreshReadsMixin
 from .sqlite_incremental_fencing import ScopedWriterLease, SQLiteIncrementalWriterFencingMixin
+from .sqlite_incremental_reads import SQLiteIncrementalFreshReadsMixin
 from .sqlite_incremental_schema import (
     SQLiteIncrementalSchemaMixin,
 )
@@ -115,12 +117,10 @@ class SQLiteIncrementalPersistence(
             conn.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
-    def __enter__(self) -> "SQLiteIncrementalPersistence":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

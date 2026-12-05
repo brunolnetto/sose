@@ -55,7 +55,7 @@ class PersistentJobRunner:
                 return persistence.claim_scoped_writer(
                     scope, self.owner_id, expected_epoch=expected,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - retry claim; last error re-raised
                 last_error = exc
         assert last_error is not None
         raise last_error

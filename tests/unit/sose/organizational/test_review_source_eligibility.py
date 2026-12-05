@@ -1,7 +1,7 @@
 """#564 O2: offline GitHub-shaped fixtures; not verified empirical observations."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -14,8 +14,6 @@ from sose.organizational.review_source_eligibility import (
     has_source_paired_review,
 )
 
-
-UTC = timezone.utc
 DAY0 = datetime(2026, 10, 10, tzinfo=UTC)
 
 

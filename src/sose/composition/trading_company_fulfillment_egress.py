@@ -6,9 +6,8 @@ from collections.abc import Callable, Mapping
 from datetime import datetime
 
 from sose.core.identity import deterministic_id
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.warehouse_fulfillment import simulation as fulfillment
+from sose.persistence.memory import MemoryPersistence
 
 from .boundary import BoundaryService
 from .causality import matches_durable_message
@@ -200,13 +199,7 @@ def _pick_is_committed(
         "warehouse_inventory_occurrence",
         fulfillment.occurrence_id("pick", allocation.id, 1),
     )
-    if (
-        pick_occurrence is None
-        or pick_occurrence.state != "committed"
-        or pick_occurrence.attributes.get("reservation_reference") != reservation_reference
-    ):
-        return False
-    return True
+    return not (pick_occurrence is None or pick_occurrence.state != "committed" or pick_occurrence.attributes.get("reservation_reference") != reservation_reference)
 
 
 def _publish_dispatch_if_consumed(

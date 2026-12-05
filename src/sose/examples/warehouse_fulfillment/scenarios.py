@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-
-ORIGIN = datetime(2027, 2, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2027, 2, 1, 8, tzinfo=UTC)

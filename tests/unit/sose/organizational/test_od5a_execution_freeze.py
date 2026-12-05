@@ -107,8 +107,8 @@ def test_draft_cannot_be_misrepresented_as_approved_execution_freeze():
 @pytest.mark.parametrize("mutation", ["tracked", "staged", "untracked", "ignored", "assume_unchanged"])
 def test_freeze_refuses_dirty_source_even_if_git_head_tree_matches(tmp_path, mutation):
     """git rev-parse HEAD:src/sose alone ignores the code actually executed."""
-    from hashlib import sha256
     import subprocess
+    from hashlib import sha256
 
     root = tmp_path
     (root / "src/sose").mkdir(parents=True)
@@ -154,12 +154,12 @@ def test_fresh_checkout_cli_does_not_dirty_itself_with_python_bytecode(
     tmp_path, foreign_first, unfrozen_src_sibling,
 ):
     """Cold-start verifier uses isolated interpreter from a fresh checkout."""
-    from hashlib import sha256
     import json
     import os
-    from pathlib import Path
     import subprocess
     import sys
+    from hashlib import sha256
+    from pathlib import Path
 
     checkout = Path(tmp_path)
     repository = Path(__file__).resolve().parents[4]
@@ -229,8 +229,8 @@ def test_fresh_checkout_cli_does_not_dirty_itself_with_python_bytecode(
 
 def test_execution_freeze_rejects_any_tracked_source_symlink(tmp_path):
     """A symlink target outside frozen src can change while Git-tree OID stays fixed."""
-    from hashlib import sha256
     import subprocess
+    from hashlib import sha256
 
     root = tmp_path
     (root / "src/sose").mkdir(parents=True)
@@ -327,8 +327,9 @@ def test_execution_freeze_json_rejects_duplicate_keys_or_non_object(tmp_path):
 
 @pytest.mark.parametrize("field", ["uv.lock", "preregistration"])
 def test_checkout_refuses_lockfile_or_registered_protocol_byte_drift(tmp_path, field):
-    from hashlib import sha256
     import subprocess
+    from hashlib import sha256
+
     from sose.organizational.od5a_execution_freeze import verify_od5a_checkout_identity
 
     root = tmp_path
@@ -359,11 +360,11 @@ def test_checkout_refuses_lockfile_or_registered_protocol_byte_drift(tmp_path, f
 
 def test_cold_start_rejects_assume_unchanged_code_before_import(tmp_path):
     """No untrusted SOSE byte executes until a stdlib bootstrap proves HEAD bytes."""
-    from hashlib import sha256
     import json
     import os
     import subprocess
     import sys
+    from hashlib import sha256
     from pathlib import Path
 
     root = Path(tmp_path)
@@ -424,9 +425,9 @@ def test_cold_start_rejects_assume_unchanged_code_before_import(tmp_path):
 def test_bootstrap_refuses_nonisolated_python_before_shadowed_stdlib_import(tmp_path):
     """PYTHONPATH-provided argparse.py must never execute inside bootstrap."""
     import os
-    from pathlib import Path
     import subprocess
     import sys
+    from pathlib import Path
 
     repo = Path(__file__).resolve().parents[4]
     foreign = tmp_path / "untrusted"

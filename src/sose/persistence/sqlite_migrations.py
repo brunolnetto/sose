@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import sqlite3
-from typing import Callable
-
+from collections.abc import Callable
+from dataclasses import dataclass
 
 CURRENT_SCHEMA_VERSION = 2
 # Codec 2: the owner-qualified durable snapshot (ADR-0009). Codec 1 covers both the
@@ -146,7 +145,7 @@ def stamp_owner_qualified_codec(connection: sqlite3.Connection) -> None:
     ).fetchone()
     if row is None or int(row[0]) >= OWNER_QUALIFIED_CODEC_VERSION:
         return
-    fields = set((json.loads(str(row[1])).get("fields") or {}))
+    fields = set(json.loads(str(row[1])).get("fields") or {})
     legacy = sorted(fields & LEGACY_UNOWNED_SNAPSHOT_FIELDS)
     if legacy:
         raise LegacyUnownedSnapshotError(

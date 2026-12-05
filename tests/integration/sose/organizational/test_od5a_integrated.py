@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from contextlib import ExitStack
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -17,15 +17,14 @@ from sose.core.identity import deterministic_id
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
 from sose.organizational.od5a_durable import initialize_od5a_durable
+from sose.organizational.od5a_integrated import advance_od5a_integrated_occurrence
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_recurring import initialize_od5a_recurring_job
 from sose.organizational.od5a_reference_runner import advance_od5a_reference_occurrence
-from sose.organizational.od5a_integrated import advance_od5a_integrated_occurrence
-from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.postgres import PostgresPersistence
+from sose.persistence.sqlite import SQLitePersistence
 
-
-NOW = datetime(2030, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2030, 1, 1, tzinfo=UTC)
 LEASE = timedelta(minutes=5)
 PHYSICAL = frozenset({"od5a.execution.v1", "od5a.coordination.v1"})
 PHASES = ("published", "claimed", "acknowledged", "materialized", "certified")
@@ -453,7 +452,7 @@ def test_postgres_integrated_boundary_uses_job_scoped_writer_epoch(tmp_path, mon
             pytest.fail("integrated source did not publish a physical event")
     assert captured
     assert all(epoch is not None and epoch > 0 for epoch, scope in captured)
-    assert set(scope for _, scope in captured) == {"od5a:boundary:" + org}
+    assert {scope for _, scope in captured} == {"od5a:boundary:" + org}
 
 
 @pytest.mark.parametrize("adapter", ["sqlite", "postgres"])
@@ -464,6 +463,7 @@ def test_terminal_source_rejects_forged_active_claim_before_publication(
     if adapter == "postgres" and not DSN:
         pytest.skip("live PostgreSQL DSN required")
     from dataclasses import replace
+
     from sose.organizational.od5a_recurring import run_od5a_recurring_tick
 
     with (

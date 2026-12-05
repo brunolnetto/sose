@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 from uuid import uuid4
 
@@ -15,7 +15,10 @@ import pytest
 
 from sose.core.identity import deterministic_id
 from sose.organizational.work_intake import (
-    WORK_KIND, IntakeProtocol, admit_work, intervene_work,
+    WORK_KIND,
+    IntakeProtocol,
+    admit_work,
+    intervene_work,
 )
 from sose.persistence.postgres import PostgresPersistence
 
@@ -23,7 +26,7 @@ DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
 OWNER = "od4-pg-contested"
 PEER = "od4-pg-independent"
-T0 = datetime(2026, 10, 22, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 22, 12, tzinfo=UTC)
 PROTOCOL = IntakeProtocol(
     model_spec_hash="od4-pg-actor-intake-v1", config_epoch=1,
     cost_us=7, protocol_id="od4-pg-matched-management",

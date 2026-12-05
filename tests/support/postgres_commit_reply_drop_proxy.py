@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from pathlib import Path
 import signal
+from pathlib import Path
 
 
 def _query_has_commit(data: bytes) -> bool:

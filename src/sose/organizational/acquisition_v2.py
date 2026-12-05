@@ -1,16 +1,15 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from hashlib import sha256
-import json
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .source_builder_v2 import build_github_pr_evidence_v2
 from .source_evidence_v2 import GitHubPREvidenceRecordV2, GitHubPREvidenceSnapshotV2
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 EndpointName = Literal[
@@ -40,7 +39,7 @@ class GitHubEndpointCaptureV2(BaseModel):
     next_page_url: NonBlankString | None = None
 
     @model_validator(mode="after")
-    def validate_pagination(self) -> "GitHubEndpointCaptureV2":
+    def validate_pagination(self) -> GitHubEndpointCaptureV2:
         canonical_urls = tuple(sorted(set(self.source_urls)))
         if self.pages_fetched == 0:
             if not self._is_complete_empty_workflow_jobs(canonical_urls):
@@ -94,7 +93,7 @@ class GitHubPRAcquisitionManifestV2(BaseModel):
     workflow_jobs: GitHubEndpointCaptureV2
 
     @model_validator(mode="after")
-    def validate_manifest(self) -> "GitHubPRAcquisitionManifestV2":
+    def validate_manifest(self) -> GitHubPRAcquisitionManifestV2:
         if self.captured_at.tzinfo is None or self.captured_at.utcoffset() is None:
             raise ValueError("captured_at must be timezone-aware")
         expected = {
@@ -107,11 +106,12 @@ class GitHubPRAcquisitionManifestV2(BaseModel):
         for name, capture in expected.items():
             if capture.endpoint != name:
                 raise ValueError(f"{name} capture must declare endpoint={name}")
-        if self.workflow_jobs.pages_fetched == 0:
-            if not self.workflow_runs.complete or self.workflow_runs.record_count != 0:
-                raise ValueError(
-                    "zero-page workflow_jobs requires complete zero-record workflow_runs"
-                )
+        if self.workflow_jobs.pages_fetched == 0 and (
+            not self.workflow_runs.complete or self.workflow_runs.record_count != 0
+        ):
+            raise ValueError(
+                "zero-page workflow_jobs requires complete zero-record workflow_runs"
+            )
         return self
 
     @property
@@ -160,7 +160,7 @@ class GitHubPRAcquisitionArtifactV2(BaseModel):
     evidence: GitHubPREvidenceRecordV2
 
     @model_validator(mode="after")
-    def validate_identity(self) -> "GitHubPRAcquisitionArtifactV2":
+    def validate_identity(self) -> GitHubPRAcquisitionArtifactV2:
         if (
             self.manifest.repository != self.evidence.repository
             or self.manifest.pr_number != self.evidence.pr_number
@@ -198,7 +198,7 @@ class GitHubPRAcquisitionSnapshotV2(BaseModel):
     artifacts: tuple[GitHubPRAcquisitionArtifactV2, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def canonicalize_and_validate(self) -> "GitHubPRAcquisitionSnapshotV2":
+    def canonicalize_and_validate(self) -> GitHubPRAcquisitionSnapshotV2:
         keys = tuple(
             (artifact.evidence.repository, artifact.evidence.pr_number)
             for artifact in self.artifacts

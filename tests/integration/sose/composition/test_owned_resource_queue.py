@@ -8,7 +8,7 @@ are unchanged. The snapshot lists each component's stamped records.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.composition.organization_jobs import build_attested_component_jobs
@@ -19,7 +19,7 @@ from sose.persistence.codec import dumps
 from sose.persistence.memory import MemoryPersistence
 from tests.support import organization_workers as org
 
-T0 = datetime(2026, 11, 26, 8, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 26, 8, tzinfo=UTC)
 
 
 def _run_attested(store):

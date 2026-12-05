@@ -2,26 +2,28 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.organizational.queue_decisions import OD3Policy, QueuedWork
 from sose.organizational.queue_policy_runtime import (
-    QUEUE_KIND, apply_od3_queue_policy, seed_od3_queue,
+    QUEUE_KIND,
+    apply_od3_queue_policy,
+    seed_od3_queue,
 )
 from sose.persistence.memory import MemoryPersistence, MemoryUnitOfWork
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2026, 10, 22, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 22, 10, tzinfo=UTC)
 OWNER = "org:od3"
 KEY = "workstream:orders"
 
 
 def policy(name, **overrides):
     return OD3Policy(**{
-        **dict(name=name, delay_threshold_us=5, cooldown_us=10,
-               decision_cost_us=3, starvation_bound_us=20),
+        "name": name, "delay_threshold_us": 5, "cooldown_us": 10,
+               "decision_cost_us": 3, "starvation_bound_us": 20,
         **overrides,
     })
 
@@ -278,7 +280,8 @@ def test_distinct_identical_queues_and_diagnostic_observations_cannot_collide(
     adapter, tmp_path,
 ):
     from sose.organizational.queue_decisions import (
-        decide_od3, persist_od3_decision,
+        decide_od3,
+        persist_od3_decision,
     )
 
     store = store_for(adapter, tmp_path)
@@ -342,10 +345,9 @@ def test_memory_nested_transaction_rejected_before_any_queue_mutation(tmp_path):
         assert outer.get_entity(QUEUE_KIND, qid).attributes["paid_policy_us"] == 0
     assert store.transaction_depth == 0
     assert snapshot(store, qid) == before
-    with pytest.raises(OSError, match="outer rollback"):
-        with store.transaction(owner_id=OWNER):
-            assert store.transaction_depth == 1
-            raise OSError("outer rollback")
+    with pytest.raises(OSError, match="outer rollback"), store.transaction(owner_id=OWNER):
+        assert store.transaction_depth == 1
+        raise OSError("outer rollback")
     assert store.transaction_depth == 0
     effect = apply_od3_queue_policy(
         store, owner_id=OWNER, queue_key=KEY, observation_id="no-nesting",
@@ -359,8 +361,8 @@ def test_every_memory_derived_adapter_rejects_nested_queue_mutation(
     adapter, tmp_path,
 ):
     from sose.core.events import DomainEvent
-    from sose.persistence.jsonl_journal import JSONLJournalPersistence
     from sose.persistence.duckdb import DuckDBPersistence
+    from sose.persistence.jsonl_journal import JSONLJournalPersistence
 
     constructors = {
         "memory": lambda: MemoryPersistence(),
@@ -430,6 +432,7 @@ def test_invalid_work_identity_is_rejected_before_any_queue_is_admitted(bad_id):
 @pytest.mark.parametrize("adapter", ("memory", "jsonl"))
 def test_inherited_async_transaction_context_expires_after_parent_exit(adapter, tmp_path):
     import asyncio
+
     from sose.persistence.jsonl_journal import JSONLJournalPersistence
 
     store = (MemoryPersistence() if adapter == "memory"

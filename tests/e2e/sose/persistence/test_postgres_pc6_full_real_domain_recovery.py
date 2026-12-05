@@ -14,8 +14,8 @@ from dataclasses import asdict
 from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
-from uuid import uuid4
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 
@@ -27,8 +27,8 @@ from sose.composition.scheduler import RecoverySchedule
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import authoritative_effect_reservation_id
 from sose.examples.order_to_cash import simulation as o2c
-from sose.persistence.postgres import PostgresPersistence
 from sose.persistence.ownership import FencedEnginePersistence
+from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
@@ -961,10 +961,10 @@ def test_pg_real_downstream_boundary_oskill_preserves_canonical_recovery(
 ):
     """No synthetic statecharts, no new trigger, no loss of the physical ledger."""
     assert DSN is not None
-    options = dict(
-        destination=destination, contract=contract,
-        predecessor_type=predecessor_type, publisher=publisher,
-    )
+    options = {
+        "destination": destination, "contract": contract,
+        "predecessor_type": predecessor_type, "publisher": publisher,
+    }
     baseline = _run_later_boundary_cut(DSN, **options, cut=cut)
     recovered = _run_later_boundary_cut(DSN, **options, cut=cut, killed=True)
     assert recovered == baseline, (destination, cut)

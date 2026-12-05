@@ -14,8 +14,6 @@ from sose.examples.airports.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
-
 REFERENCE_OWNER_ID = "airports-crash-recovery-reference"
 def _arrived_at_gate():
     persistence = MemoryPersistence()

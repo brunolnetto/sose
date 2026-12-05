@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from sose.core.engine import Engine
-from sose.persistence.base import Persistence
 from sose.examples.warehouse_management.reservations import (
     matching_reservation,
     validated_consumption_request,
 )
+from sose.persistence.base import Persistence
 
 from .records import _entity
 

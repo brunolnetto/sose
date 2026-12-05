@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from enum import StrEnum
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 from typing import Any
@@ -56,7 +56,7 @@ class ModelSpec(BaseModel):
     parameter_evidence: dict[str, EvidenceClass] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "ModelSpec":
+    def validate_and_freeze(self) -> ModelSpec:
         missing = sorted(set(self.parameters) - set(self.parameter_evidence))
         if missing:
             raise ValueError(
@@ -103,7 +103,7 @@ class ModelSpec(BaseModel):
     def model_spec_hash(self) -> str:
         return sha256(self.canonical_json().encode("utf-8")).hexdigest()
 
-    def diff(self, other: "ModelSpec") -> StructuralDiff:
+    def diff(self, other: ModelSpec) -> StructuralDiff:
         added: dict[str, object] = {}
         removed: dict[str, object] = {}
         changed: dict[str, tuple[object, object]] = {}

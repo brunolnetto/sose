@@ -57,7 +57,6 @@ from .experiment import (
 )
 from .model_spec import EvidenceClass, InterventionClass, ModelIntervention, ModelSpec
 
-
 _QUANTITY_MIN: Final = 1.0
 _QUANTITY_MAX: Final = 20.0
 _DEFAULT_QUANTITY: Final = 2.0

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.clock import SimulationClock
+from sose.core.containers import DurableContainerManager
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.core.randomness import RandomSource
@@ -16,13 +17,12 @@ from sose.core.runtime import (
     ContainerState,
 )
 from sose.core.scheduler import Scheduler
-from sose.core.containers import DurableContainerManager
 from sose.domain.registry import DomainRegistry
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "container-reference-organization"
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def test_define_persists_definition_and_initial_level_atomically():

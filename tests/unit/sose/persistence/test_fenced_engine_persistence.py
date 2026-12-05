@@ -1,6 +1,5 @@
 from contextlib import contextmanager
 
-
 from sose.persistence.ownership import FencedEnginePersistence
 
 

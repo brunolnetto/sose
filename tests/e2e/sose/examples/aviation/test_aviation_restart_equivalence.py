@@ -18,8 +18,6 @@ from sose.examples.aviation.simulation_departures import schedule_rotation
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
-
 REFERENCE_OWNER_ID = "aviation-restart-equivalence-reference"
 def test_departure_schedule_survives_restart():
     persistence = MemoryPersistence()

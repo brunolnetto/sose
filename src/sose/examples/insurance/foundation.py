@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import math
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -27,7 +27,6 @@ from .statecharts import (
     PolicyChart,
     ReserveChart,
 )
-
 
 DOCUMENT_DEADLINE = timedelta(hours=4)
 PAYMENT_DELAY = timedelta(hours=2)

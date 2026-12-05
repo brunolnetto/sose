@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,7 +23,6 @@ from sose.organizational.source_evidence_v2 import (
     GitHubPREvidenceRecordV2,
     GitHubPREvidenceSnapshotV2,
 )
-
 
 REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 REPOSITORY = "brunolnetto/sose"

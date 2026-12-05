@@ -6,9 +6,9 @@ validation, victim selection and candidate enumeration of ``reserve``, ``fail`` 
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import datetime
-from typing import Callable, Iterable
 
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import (
@@ -45,11 +45,11 @@ def _outage_blocks(
         # interval, even when the requested service spans that instant.
         if outage.effective_end <= outage.start_at:
             continue
-        if (outage.address.instance_id is None or
-            outage.address.instance_id == requested.address.instance_id):
-            if overlaps(requested.start_at, requested.end_at,
-                        outage.start_at, outage.effective_end):
-                return True
+        applies = (outage.address.instance_id is None
+                   or outage.address.instance_id == requested.address.instance_id)
+        if applies and overlaps(requested.start_at, requested.end_at,
+                                outage.start_at, outage.effective_end):
+            return True
     return False
 
 
@@ -166,12 +166,7 @@ def outage_interrupts(
     if (outage.address.instance_id is not None and
         item.address.instance_id != outage.address.instance_id):
         return False
-    if item.status != "reserved" or not overlaps(
-        item.start_at, item.effective_end,
-        outage.start_at, outage.end_at,
-    ):
-        return False
-    return True
+    return not (item.status != "reserved" or not overlaps(item.start_at, item.effective_end, outage.start_at, outage.end_at))
 
 
 def check_advice_request(
@@ -206,13 +201,13 @@ def advice_candidates(
     """Start instants at which capacity can have improved inside the advice window."""
     candidates = {not_before}
     for booking in bookings:
-        if (not pool.instance_ids
-                or booking.address.instance_id == request.address.instance_id):
-            if not_before < booking.effective_end <= latest_start:
-                candidates.add(booking.effective_end)
+        competes = (not pool.instance_ids
+                    or booking.address.instance_id == request.address.instance_id)
+        if competes and not_before < booking.effective_end <= latest_start:
+            candidates.add(booking.effective_end)
     for outage in outages:
-        if (outage.address.instance_id is None
-                or outage.address.instance_id == request.address.instance_id):
-            if not_before < outage.effective_end <= latest_start:
-                candidates.add(outage.effective_end)
+        applies = (outage.address.instance_id is None
+                   or outage.address.instance_id == request.address.instance_id)
+        if applies and not_before < outage.effective_end <= latest_start:
+            candidates.add(outage.effective_end)
     return candidates

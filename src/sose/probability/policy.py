@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from collections.abc import Iterable
-from typing import Callable, Mapping, Protocol, TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from sose.domain.entity import Entity
 
@@ -20,7 +20,7 @@ class TransitionEvaluation:
     configuration: StateConfiguration
     edges: tuple[TransitionEdge, ...]
     entity: Entity
-    context: "SimulationContext"
+    context: SimulationContext
 
 
 class WeightPolicy(Protocol):

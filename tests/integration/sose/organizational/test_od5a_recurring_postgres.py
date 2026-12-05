@@ -7,31 +7,31 @@ arbitration and the boundary reconciler remain subsequent gates.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
-from multiprocessing import get_context
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta, timezone
+from multiprocessing import get_context
 from threading import Barrier
 from time import sleep
 from uuid import uuid4
 
 import pytest
 
+from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
 from sose.core.resource_identity import ResourcePoolContract
-from sose.core.events import DomainEvent
-from dataclasses import replace
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
+from sose.organizational.od5a_durable import od5a_durable_events
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_recurring import (
-    initialize_od5a_recurring_job,
-    claim_od5a_recurring_tick, execute_od5a_claimed_tick,
     StaleOD5aRunnerClaimError,
+    claim_od5a_recurring_tick,
+    execute_od5a_claimed_tick,
+    initialize_od5a_recurring_job,
 )
-from sose.organizational.od5a_durable import od5a_durable_events
-from sose.persistence.postgres import PostgresPersistence
 from sose.persistence.memory import MemoryUnitOfWork
-
+from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
@@ -53,7 +53,7 @@ def _recovery_policy_mode(correlation, organization):
         "resource_organizations": {correlation: organization},
     }
 pytestmark = pytest.mark.skipif(not DSN, reason="real SOSE_TEST_POSTGRES_DSN required")
-NOW = datetime(2026, 10, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 12, tzinfo=UTC)
 LEASE = timedelta(seconds=10)
 
 
@@ -294,6 +294,7 @@ def _domain_registration_worker(dsn, namespace, domain, started, finished, resul
                 )
             elif domain == "composition":
                 from unittest.mock import patch
+
                 from sose.composition.recovery import TradingCustomerRecoveryRunner
                 runner = TradingCustomerRecoveryRunner(
                     persistence=store, owner_id="worker:composition",
@@ -373,6 +374,7 @@ def _competing_domain_registrar(dsn, namespace, domain, barrier, results):
                 )
             elif domain == "composition":
                 from unittest.mock import patch
+
                 from sose.composition.recovery import TradingCustomerRecoveryRunner
                 runner = TradingCustomerRecoveryRunner(
                     persistence=store, owner_id="worker:composition",
@@ -452,6 +454,7 @@ def test_postgres_cross_domain_registration_has_one_authoritative_owner(opponent
 
 def test_composition_recovery_rejects_foreign_job_with_matching_config():
     from unittest.mock import patch
+
     from sose.composition.recovery import TradingCustomerRecoveryRunner
     from sose.jobs.model import SimulationJobState
 
@@ -537,6 +540,7 @@ def _die_after_postgres_atomic_recovery_registration(dsn, namespace):
 
 def test_postgres_death_after_atomic_writer_claim_keeps_recoverable_domain_identity():
     from unittest.mock import patch
+
     from sose.composition.recovery import TradingCustomerRecoveryRunner
 
     namespace = _namespace()
@@ -576,7 +580,7 @@ def test_server_clock_controls_pg_lease_even_when_worker_clock_is_far_ahead():
     namespace = _namespace()
     _init(namespace)
     trigger = deterministic_id("od5a-recurring-tick", "org:race", 1)
-    fake_future = datetime.now(timezone.utc) + timedelta(days=365)
+    fake_future = datetime.now(UTC) + timedelta(days=365)
     with PostgresPersistence(DSN, namespace=namespace) as store:
         server_before = store.trusted_utc_now()
         original = claim_od5a_recurring_tick(
@@ -698,6 +702,7 @@ def test_postgres_repeated_identical_domain_event_is_idempotent_but_conflicts_fa
 def test_postgres_legacy_duplicate_event_identity_conflicts_fail_closed():
     """Every old numeric-key row must agree before replay is considered safe."""
     from psycopg import sql
+
     from sose.persistence.codec import dumps
 
     namespace = _namespace()
@@ -732,7 +737,7 @@ def test_postgres_concurrent_equal_events_with_distinct_codec_bytes_are_idempote
     monkeypatch,
 ):
     """An identity race compares decoded event truth, not JSON byte order."""
-    from datetime import timezone, timedelta
+    from datetime import timedelta
     namespace = _namespace()
     event = DomainEvent(
         owner_id="od5a-postgres-audit-organization",

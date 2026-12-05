@@ -18,7 +18,6 @@ from .entities import Dispute, Payment
 from .scenarios import ORIGIN
 from .statecharts import DisputeChart, PaymentChart
 
-
 SETTLEMENT_DELAY = timedelta(hours=2)
 RETRY_DELAY = timedelta(hours=2)
 EVIDENCE_DELAY = timedelta(hours=1)

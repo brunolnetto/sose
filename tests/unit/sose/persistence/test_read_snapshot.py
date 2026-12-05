@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -9,8 +9,7 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 ADAPTERS = (
     pytest.param(SQLitePersistence, ".sqlite", id="sqlite-snapshot"),
@@ -41,10 +40,9 @@ def _append_event(store, event_id: str) -> None:
 def test_memory_read_snapshot_rejects_opening_inside_write_transaction():
     store = MemoryPersistence()
 
-    with store.transaction():
-        with pytest.raises(RuntimeError, match="inside a write transaction"):
-            with store.read_snapshot():
-                pass
+    with store.transaction(), pytest.raises(RuntimeError, match="inside a write transaction"):
+        with store.read_snapshot():
+            pass
 
 
 def test_memory_read_snapshot_is_detached_and_read_only():

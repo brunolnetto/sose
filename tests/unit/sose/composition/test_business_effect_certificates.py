@@ -1,6 +1,6 @@
 """Red-first proof: ACK is not application, and certification is atomic."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -12,7 +12,7 @@ from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 
 
 def accepted(store):
@@ -52,7 +52,7 @@ def accepted(store):
 
 def test_ack_is_not_business_effect_and_unapplied_state_cannot_be_certified():
     store = MemoryPersistence()
-    message, consumption = accepted(store)
+    _message, consumption = accepted(store)
     assert BusinessEffectService(store).get(consumption.consumer_effect_id) is None
     with pytest.raises(ValueError, match="terminal state"):
         BusinessEffectService(store).complete(
@@ -125,7 +125,7 @@ def test_receipt_rolls_back_together_with_command_deletion_on_commit_failure(mon
 def test_certificate_survives_sqlite_restart_without_redelivery(tmp_path):
     path = tmp_path / "business-effect.sqlite"
     with SQLiteIncrementalPersistence(path) as store:
-        msg, receipt = accepted(store)
+        _msg, receipt = accepted(store)
         with store.transaction() as uow:
             uow.save_entity(Entity(
                 id="shipment-1", entity_type="shipment", state="delivered", version=8,
@@ -147,7 +147,7 @@ def test_certificate_survives_sqlite_restart_without_redelivery(tmp_path):
 
 def test_corrupted_receipt_or_command_identity_is_rejected():
     store = MemoryPersistence()
-    msg, receipt = accepted(store)
+    _msg, receipt = accepted(store)
     with store.transaction() as uow:
         uow.save_entity(Entity(id="shipment-1", entity_type="shipment", state="delivered"))
         cmd = uow.get_command(receipt.consumer_effect_id)
@@ -166,14 +166,13 @@ def test_conflicting_recertificate_is_rejected_even_after_command_deletion():
     with store.transaction() as uow:
         uow.save_entity(Entity(id="shipment-1", entity_type="shipment", state="delivered"))
     proof = BusinessEffectService(store).complete(effect_id=receipt.consumer_effect_id, completed_at=NOW)
-    with pytest.raises(ValueError, match="conflicts"):
-        with store.transaction() as uow:
-            uow.save_business_effect(replace(proof, terminal_state="cancelled"))
+    with pytest.raises(ValueError, match="conflicts"), store.transaction() as uow:
+        uow.save_business_effect(replace(proof, terminal_state="cancelled"))
 
 
 def test_certificate_cannot_target_other_delivered_shipment_under_same_correlation():
     store = MemoryPersistence()
-    source, consumed = accepted(store)
+    _source, consumed = accepted(store)
     with store.transaction() as uow:
         uow.save_entity(Entity(id="shipment-1", entity_type="shipment", state="created"))
         uow.save_entity(Entity(id="shipment-2", entity_type="shipment", state="delivered"))

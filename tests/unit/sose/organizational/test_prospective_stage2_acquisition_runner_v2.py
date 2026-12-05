@@ -9,7 +9,6 @@ from sose.organizational.prospective_stage2_acquisition_runner_v2 import (
     run_stage2_acquisition_v2,
 )
 
-
 CAPTURED_AT = datetime(2026, 10, 7, 2, 0, tzinfo=UTC)
 
 

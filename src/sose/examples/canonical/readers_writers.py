@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from pydantic import Field, model_validator
+
 from sose.core.runtime import ResourceDefinition
 from sose.domain.config import DomainDefinition
-from pydantic import Field, model_validator
 
 from .common import CanonicalConfig, build_runtime, resolve_tick_action, seed_case, transition
 
@@ -154,16 +155,15 @@ def reconcile(persistence, engine, backend, config, case):
         transition(engine, current, "advance")
         return
 
-    if action.startswith("active:"):
-        if _reconcile_active_action(
-            persistence,
-            engine,
-            backend,
-            current=current,
-            action=action,
-            resources=resources,
-        ):
-            transition(engine, current, "finish")
+    if action.startswith("active:") and _reconcile_active_action(
+        persistence,
+        engine,
+        backend,
+        current=current,
+        action=action,
+        resources=resources,
+    ):
+        transition(engine, current, "finish")
 
 
 definition = DomainDefinition(

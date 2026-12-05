@@ -18,20 +18,19 @@ from sose.persistence.base import Persistence
 
 from .od5a_durable import _time, _transition
 from .od5a_native_arbiter import _PhysicalStepPreview
-from .od5a_shared_wait_alignment import _aligned_physical_start
 from .od5a_recurring_fence import (
     _LEASE_KIND,
     _SHARED_WAIT_KIND,
     _assert_active_claimed_lease,
     _job_transaction,
     _read_job,
-
 )
 from .od5a_shared_authority import (
     SharedPhysicalGrantAuthority,
     SharedPhysicalPoolBinding,
     _assert_shared_binding,
 )
+from .od5a_shared_wait_alignment import _aligned_physical_start
 
 
 @dataclass(frozen=True, slots=True)

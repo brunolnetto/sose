@@ -8,11 +8,10 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.events import Command
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.p2p import simulation as p2p
-from sose.examples.warehouse_management import simulation as wm
 from sose.examples.record_to_report import simulation as r2r
+from sose.examples.warehouse_management import simulation as wm
+from sose.persistence.memory import MemoryPersistence
 
 from .effects import BusinessEffectService
 
@@ -129,8 +128,7 @@ def _execute_warehouse_receipt(
 ) -> None:
     recovery = _recovery_time(store, intent.due_at, owner_id=owner_id)
     _, engine = wm.build_runtime(store, owner_id=owner_id, now=recovery)
-    if intent.due_at > engine.context.clock.now:
-        engine.context.clock.now = intent.due_at
+    engine.context.clock.now = max(engine.context.clock.now, intent.due_at)
 
     wm.receive_external_replenishment(
         store,

@@ -3,7 +3,7 @@
 A worker lease is not an operational organization; an accepted boundary
 message must persist a Command bound to the explicitly selected organization.
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,8 +13,7 @@ from sose.composition.model import BoundaryMessage
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 10, 15, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 15, 12, tzinfo=UTC)
 
 
 def _message() -> BoundaryMessage:

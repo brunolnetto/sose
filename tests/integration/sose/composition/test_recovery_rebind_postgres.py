@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -27,7 +27,7 @@ from tests.support.global_lease_job import seed_global_lease_job
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
 JOB = "trading-company-customer-recovery"
-START = datetime(2026, 11, 20, 12, tzinfo=timezone.utc)
+START = datetime(2026, 11, 20, 12, tzinfo=UTC)
 POLICIES = {"composition.deliver_shipment": ResourcePoolContract(
     resource_type="pickup_courier", pool_id="rebind-couriers", scope="shared", capacity=1,
 )}
@@ -122,10 +122,10 @@ def test_cli_rebinds_global_job_and_scoped_worker_continues(cli):
 
 
 def _rebind(store, **overrides):
-    arguments = dict(
-        job_id=JOB, owner_id="operator", correlation_id="flow",
-        organization_id="org", now=START + timedelta(hours=1),
-    )
+    arguments = {
+        "job_id": JOB, "owner_id": "operator", "correlation_id": "flow",
+        "organization_id": "org", "now": START + timedelta(hours=1),
+    }
     return rebind_recovery_job_to_scope(store, **{**arguments, **overrides})
 
 

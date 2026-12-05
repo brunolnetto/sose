@@ -1,42 +1,41 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, fields
-from typing import Iterator
 
+from sose.composition.bindings import CustomerSettlementBinding
+from sose.composition.effects import BusinessEffectApplied
+from sose.composition.model import BoundaryConsumption, BoundaryDelivery, BoundaryMessage
 from sose.core.events import Command, DomainEvent
 from sose.core.runtime import (
-    ResourceDefinition,
-    ResourceDemand,
-    ResourceReleaseIntent,
-    ResourceReservation,
-    StoreDefinition,
-    DurableStoreItem,
-    StorePutIntent,
-    StoreGetRequest,
-    StoreGetResult,
     ContainerDefinition,
-    ContainerState,
     ContainerOperationIntent,
     ContainerOperationResult,
+    ContainerState,
+    DurableStoreItem,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
-    PreemptiveResourceReservation,
     PreemptiveResourceReleaseIntent,
+    PreemptiveResourceReservation,
+    ResourceDefinition,
+    ResourceDemand,
     ResourcePreemptionResult,
+    ResourceReleaseIntent,
+    ResourceReservation,
     ScheduledWork,
     SimulationPosition,
+    StoreDefinition,
+    StoreGetRequest,
+    StoreGetResult,
+    StorePutIntent,
 )
-from sose.domain.entity import Entity
 from sose.domain.delivery import DomainDelivery
-from sose.composition.model import BoundaryConsumption, BoundaryDelivery, BoundaryMessage
-from sose.composition.effects import BusinessEffectApplied
-from sose.composition.bindings import CustomerSettlementBinding
-from sose.scenarios.model import ScenarioRuntimeState
+from sose.domain.entity import Entity
 from sose.jobs.model import SimulationJobState
+from sose.scenarios.model import ScenarioRuntimeState
 from sose.sinks.model import SinkCheckpoint, SinkDelivery
-
 
 from .memory_fencing import (
     MemoryWriterFencingMixin,
@@ -126,7 +125,7 @@ class MemoryUnitOfWork(
     ResourceRecordsUnitOfWorkMixin,
     StoreContainerRecordsUnitOfWorkMixin,
 ):
-    def __init__(self, working: _State, owner: "MemoryPersistence", *, fence=None) -> None:
+    def __init__(self, working: _State, owner: MemoryPersistence, *, fence=None) -> None:
         self._working = working
         self._owner = owner
         # Set by fenced MemoryPersistence transactions: re-checks the writer epoch
@@ -148,14 +147,14 @@ class MemoryUnitOfWork(
             self._working.store_get_requests.keys() & self._working.store_get_results.keys()
         )
         if store_overlap:
-            request_id = sorted(store_overlap)[0]
+            request_id = min(store_overlap)
             raise ValueError(f"store get identity cannot be pending and completed: {request_id}")
         container_overlap = (
             self._working.container_operation_intents.keys()
             & self._working.container_operation_results.keys()
         )
         if container_overlap:
-            request_id = sorted(container_overlap)[0]
+            request_id = min(container_overlap)
             raise ValueError(
                 f"container operation identity cannot be pending and completed: {request_id}"
             )
@@ -271,7 +270,7 @@ class MemoryPersistence(MemoryWriterFencingMixin, MemoryCommittedReadsMixin):
         return self._state
 
     @staticmethod
-    def _read_view(state: _State) -> "MemoryPersistence":
+    def _read_view(state: _State) -> MemoryPersistence:
         """Build an in-memory read facade without copying the captured state."""
         view = MemoryPersistence()
         view._state = state
@@ -280,7 +279,7 @@ class MemoryPersistence(MemoryWriterFencingMixin, MemoryCommittedReadsMixin):
         return view
 
     @contextmanager
-    def read_snapshot(self) -> Iterator["MemoryPersistence"]:
+    def read_snapshot(self) -> Iterator[MemoryPersistence]:
         """Yield one detached read-only view for this context and nested scopes."""
         active = self._active_read_snapshot.get()
         if active is not None:

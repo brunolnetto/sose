@@ -6,7 +6,7 @@ state-set evolution behavior. Untracked actors must stay unchanged.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -14,14 +14,16 @@ from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
 from sose.organizational import actor_time_ledger as ledger
 from sose.organizational.actor_lifecycle import (
-    ACTOR_KIND, ActorAvailabilityCalendar, ActorAvailabilityInterval, seed_actor,
+    ACTOR_KIND,
+    ActorAvailabilityCalendar,
+    ActorAvailabilityInterval,
+    seed_actor,
     transition_actor,
 )
 from sose.persistence.memory import MemoryPersistence, MemoryUnitOfWork
 from sose.persistence.sqlite import SQLitePersistence
 
-
-T0 = datetime(2026, 10, 17, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 17, 9, tzinfo=UTC)
 OWNER = "org:research-A"
 OTHER = "org:research-B"
 MODEL = "bounded-actor-model-hash"

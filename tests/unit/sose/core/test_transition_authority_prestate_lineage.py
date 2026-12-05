@@ -7,7 +7,7 @@ that the preceding committed entity state was reached by a real StateChart.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -25,9 +25,8 @@ from sose.examples.warehouse_fulfillment.statecharts import FulfillmentOrderChar
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-
 OWNER = "warehouse:attested-prestate"
-NOW = datetime(2026, 10, 24, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 24, 10, tzinfo=UTC)
 KEY = b"0123456789abcdef0123456789abcdef"
 
 
@@ -145,9 +144,10 @@ def test_signed_final_predecessor_cannot_hide_missing_earlier_history(
     older unfenced runtime. The issuer signature is genuine, but cannot
     establish a complete provenance chain retroactively.
     """
+    from dataclasses import replace
+
     from sose.core.events import DomainEvent
     from sose.core.identity import deterministic_id
-    from dataclasses import replace
 
     path = tmp_path / "prestate-incomplete-signed-history.sqlite"
     store = MemoryPersistence() if adapter == "memory" else SQLitePersistence(path)

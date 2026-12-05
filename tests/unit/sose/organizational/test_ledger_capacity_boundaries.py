@@ -5,8 +5,12 @@ import pytest
 from pydantic import ValidationError
 
 from sose.organizational.ledger import (
-    ActorCategory, ActorLedger, ActorLedgerInterval,
-    ItemCategory, ItemLedger, ItemLedgerInterval,
+    ActorCategory,
+    ActorLedger,
+    ActorLedgerInterval,
+    ItemCategory,
+    ItemLedger,
+    ItemLedgerInterval,
 )
 
 

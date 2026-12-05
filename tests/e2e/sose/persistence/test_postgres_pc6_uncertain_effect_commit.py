@@ -16,19 +16,29 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-import pytest
-
 from sose.persistence.postgres import PostgresPersistence
-from tests.e2e.sose.persistence.test_postgres_infrastructure_chaos import (
-    REPO_ROOT, _free_port, _start_proxy,
-)
 from tests.e2e.sose.persistence import test_postgres_pc6_full_real_domain_recovery as full
+from tests.e2e.sose.persistence.test_postgres_infrastructure_chaos import (
+    REPO_ROOT,
+    _free_port,
+    _start_proxy,
+)
 from tests.e2e.sose.persistence.test_postgres_pc6_full_real_domain_recovery import (
-    DOMAINS, ORIGIN, INTERVAL, _canonical_objects, _name,
-    _pending_domain_effect, _proof, _run_real_domain_cut,
-    _schedule, _seed_real_workflow, _terminal, _tick,
+    DOMAINS,
+    INTERVAL,
+    ORIGIN,
+    _canonical_objects,
+    _name,
+    _pending_domain_effect,
+    _proof,
+    _run_real_domain_cut,
+    _schedule,
+    _seed_real_workflow,
+    _terminal,
+    _tick,
 )
 from tests.support.chaos_waits import wait_for_marker_exists, wait_for_process_exit
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -20,7 +20,7 @@ from sose.persistence.memory import MemoryPersistence
 REFERENCE_OWNER_ID = "durable-fault-organization"
 
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def build_engine(store: MemoryPersistence, *, now: datetime = ORIGIN):

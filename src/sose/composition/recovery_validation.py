@@ -36,10 +36,9 @@ def _validate_scoped_writer(runner: TradingCustomerRecoveryRunner) -> None:
 
 
 def _validate_resource_persistence(runner: TradingCustomerRecoveryRunner) -> None:
-    if runner.resource_persistence is not None:
-        if (not hasattr(runner.persistence, "dsn")
-            or runner.persistence.dsn != getattr(runner.resource_persistence, "dsn", None)):
-            raise ValueError("domain and physical resource ledgers must share PostgreSQL")
+    if runner.resource_persistence is not None and (not hasattr(runner.persistence, "dsn")
+        or runner.persistence.dsn != getattr(runner.resource_persistence, "dsn", None)):
+        raise ValueError("domain and physical resource ledgers must share PostgreSQL")
 
 
 def _validate_organization_owners(runner: TradingCustomerRecoveryRunner) -> None:
@@ -72,9 +71,9 @@ def _validate_resource_policies(runner: TradingCustomerRecoveryRunner) -> None:
 
 
 def _validate_owned_correlation(runner: TradingCustomerRecoveryRunner) -> None:
-    if runner.correlation_id is not None:
-        if runner.correlation_id not in runner.resource_organizations:
-            raise ValueError("resource mapping lacks the owned correlation_id")
+    if (runner.correlation_id is not None
+            and runner.correlation_id not in runner.resource_organizations):
+        raise ValueError("resource mapping lacks the owned correlation_id")
 
 
 def validate_recovery_runner(runner: TradingCustomerRecoveryRunner) -> None:

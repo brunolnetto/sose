@@ -5,11 +5,10 @@ The legacy default fixtures remain byte-identical to the frozen v1 inputs.
 import pytest
 
 from sose.composition.bindings import CustomerSettlementBinding, SettlementBindingService
-from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.cards_payments import simulation as cards
+from sose.examples.order_to_cash import simulation as o2c
 from sose.examples.record_to_report import simulation as r2r
 from sose.persistence.memory import MemoryPersistence
-
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
 REFERENCE_OWNER_ID = "pc6-reference-identity-organization"

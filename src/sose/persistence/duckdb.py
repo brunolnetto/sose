@@ -1,20 +1,20 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Self
 
 import duckdb
 
 from .memory import (
-    tracked_transaction_depth,
     MemoryPersistence,
     MemoryUnitOfWork,
     _State,
     fork_state,
+    tracked_transaction_depth,
 )
 from .records import StateRecord, changes_for_dirty_records, records_to_state
-
 
 _SCHEMA_VERSION = 1
 
@@ -63,7 +63,7 @@ class DuckDBPersistence(MemoryPersistence):
     def close(self) -> None:
         self._connection.close()
 
-    def __enter__(self) -> "DuckDBPersistence":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

@@ -1,15 +1,17 @@
 """Contracts: half-open finite resource time intervals and indivisible instances."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from sose.core.resource_identity import ResourceAddress
 from sose.core.resource_reservations import (
-    TemporalReservation, TemporalOutage, ResourceCapacityError,
+    ResourceCapacityError,
+    TemporalOutage,
+    TemporalReservation,
 )
 
-
-T0 = datetime(2026, 10, 10, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 10, 9, tzinfo=UTC)
 POOL = ResourceAddress("forklift", "yard", "organization", organization_id="factory-a")
 
 
@@ -39,8 +41,8 @@ def test_resource_interval_is_half_open_and_recoverable():
     {"status": "preempted", "stopped_at": T0 + timedelta(days=1)},
 ])
 def test_invalid_bookings_rejected(kwargs):
-    values = dict(reservation_id="job-1", address=POOL, owner_id="org-a",
-                  start_at=T0, end_at=T0 + timedelta(hours=2))
+    values = {"reservation_id": "job-1", "address": POOL, "owner_id": "org-a",
+                  "start_at": T0, "end_at": T0 + timedelta(hours=2)}
     values.update(kwargs)
     with pytest.raises((ValueError, TypeError)):
         TemporalReservation(**values)

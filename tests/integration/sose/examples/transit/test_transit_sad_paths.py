@@ -7,9 +7,9 @@ from sose.examples.transit.scenarios import ORIGIN
 from sose.examples.transit.simulation import (
     TRIP_A_START,
     build_runtime,
+    reconcile_vehicle_for_trip,
     record_trip_update,
     record_vehicle_position,
-    reconcile_vehicle_for_trip,
     schedule_reference_block,
     seed_reference,
     trip_update_id,
@@ -156,7 +156,7 @@ def test_trip_update_identity_is_idempotent_but_conflict_is_rejected():
 
 
 def test_position_requires_running_trip_and_vehicle_ownership():
-    persistence, entities, engine, backend = _runtime()
+    persistence, entities, engine, _backend = _runtime()
 
     with pytest.raises(RuntimeError, match="running trip"):
         record_vehicle_position(
@@ -232,7 +232,7 @@ def test_direct_downstream_delay_is_not_erased_by_upstream_block_update():
 
 
 def test_service_alert_replay_rejects_conflicting_time_range():
-    persistence, entities, engine, backend = _runtime()
+    persistence, entities, engine, _backend = _runtime()
     start_at = ORIGIN + timedelta(minutes=30)
     end_at = ORIGIN + timedelta(hours=2)
     first = schedule_service_alert(
@@ -327,7 +327,7 @@ def test_cancel_trip_removes_boundaries_and_releases_vehicle():
 def test_cancel_service_alert_removes_future_boundaries():
     from sose.examples.transit.simulation_alerts import cancel_service_alert
 
-    persistence, entities, engine, backend = _runtime()
+    persistence, entities, engine, _backend = _runtime()
     start_at = ORIGIN + timedelta(minutes=30)
     end_at = ORIGIN + timedelta(hours=2)
     alert = schedule_service_alert(

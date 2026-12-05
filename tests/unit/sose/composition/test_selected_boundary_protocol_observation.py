@@ -4,20 +4,20 @@ The isolated fixture explicitly extends one WM ingress manifest. This is a
 TEST fixture, not a promotion of the builtin WM manifest or runtime admission.
 """
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
-from sose.composition.model import BoundaryMessage, BoundaryDelivery, DeliveryStatus
 from sose.composition.boundary_observation import inspect_selected_boundary_protocol
+from sose.composition.model import BoundaryDelivery, BoundaryMessage, DeliveryStatus
 from sose.composition.organization import BoundaryBinding, OrganizationDefinition, ProcessComponent
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import ProcessEvidence, builtin_process_manifests
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2026, 10, 19, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 19, 12, tzinfo=UTC)
 CONTRACT = "warehouse.inventory_reservation_requested"
 
 
@@ -199,7 +199,7 @@ def test_protocol_integrity_rejects_corrupt_durable_ledger(violation):
 
 
 def test_invalid_admission_does_not_read_protocol_tables():
-    spec, manifests, consumers = configuration()
+    spec, _manifests, consumers = configuration()
     # The real unmodified builtin WM ingress is not audited.
     class NeverRead:
         def transaction(self):
@@ -535,7 +535,7 @@ def test_consume_rejects_nonstr_effect_without_persisting_an_ack(
     """A truthy bool/int or whitespace identity cannot escape the writer."""
     path = tmp_path / "bad-handler-effect.sqlite"
     store = MemoryPersistence() if adapter == "memory" else SQLitePersistence(path)
-    spec, manifests, _ = configuration()
+    _spec, _manifests, _ = configuration()
     source = message()
     registry = BoundaryConsumerRegistry()
     registry.register(
@@ -687,8 +687,8 @@ def test_durable_snapshot_refreshes_after_independent_writer_commits(
     adapter, tmp_path,
 ):
     """Long-lived readers cannot present an obsolete state as durable truth."""
-    from sose.persistence.jsonl_journal import JSONLJournalPersistence
     from sose.persistence.duckdb import DuckDBPersistence
+    from sose.persistence.jsonl_journal import JSONLJournalPersistence
 
     factory = JSONLJournalPersistence if adapter == "jsonl" else DuckDBPersistence
     path = tmp_path / ("observer-stale-writer" + (".jsonl" if adapter == "jsonl" else ".duckdb"))

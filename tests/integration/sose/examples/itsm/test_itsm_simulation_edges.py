@@ -5,8 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import sose.examples.itsm.simulation as simulation
 from sose.backends.simpy import SimPyBackend
+from sose.examples.itsm import simulation
+from sose.examples.itsm.queueing import reopen_incident
 from sose.examples.itsm.scenarios import ORIGIN, staff_shortage_scenario
 from sose.examples.itsm.simulation import (
     _incident,
@@ -18,7 +19,6 @@ from sose.examples.itsm.simulation import (
     seed_reference,
     triage_and_queue,
 )
-from sose.examples.itsm.queueing import reopen_incident
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "itsm-reference-organization"

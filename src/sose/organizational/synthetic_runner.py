@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from math import log
 from typing import Annotated
 
@@ -16,7 +16,6 @@ from .synthetic_mechanics import (
     _throughput_and_wip,
 )
 from .synthetic_study import SyntheticWorldSpec
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 

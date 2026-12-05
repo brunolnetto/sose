@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import timedelta
 import math
+from datetime import timedelta
 
 import pytest
 
@@ -11,9 +11,9 @@ from sose.examples.transit.simulation import (
     TRIP_A_START,
     _entity,
     build_runtime,
+    reconcile_vehicle_for_trip,
     record_trip_update,
     record_vehicle_position,
-    reconcile_vehicle_for_trip,
     seed_reference,
 )
 from sose.examples.transit.simulation_alerts import (
@@ -205,17 +205,17 @@ def test_vehicle_position_replay_is_idempotent_and_conflict_is_rejected():
     persistence, entities, engine, backend = _runtime()
     _start_trip_a(persistence, entities, engine, backend)
 
-    kwargs = dict(
-        persistence=persistence,
-        engine=engine,
-        entities=entities,
-        trip_id=entities.trip_a_id,
-        sequence=3,
-        observed_at=TRIP_A_START + timedelta(minutes=5),
-        stop_sequence=2,
-        latitude=-16.68,
-        longitude=-49.25,
-    )
+    kwargs = {
+        "persistence": persistence,
+        "engine": engine,
+        "entities": entities,
+        "trip_id": entities.trip_a_id,
+        "sequence": 3,
+        "observed_at": TRIP_A_START + timedelta(minutes=5),
+        "stop_sequence": 2,
+        "latitude": -16.68,
+        "longitude": -49.25,
+    }
     first = record_vehicle_position(**kwargs)
     second = record_vehicle_position(**kwargs)
     assert first is not None and second is not None and first.id == second.id

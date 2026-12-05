@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -7,8 +7,7 @@ from sose.core.events import Command
 from sose.core.runtime import SimulationPosition
 from sose.persistence.memory import MemoryPersistence
 
-
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 OWNER_ID = "reference-rebuilder"
 FOREIGN_OWNER_ID = "independent-organization"
 
@@ -20,7 +19,6 @@ class RecordingBackend:
 
     def schedule_at(self, at, callback, *, priority=100, key=None):
         self.calls.append((at, priority, key, callback))
-        return None
 
 
 def command(command_id: str, due_at: datetime) -> Command:
@@ -453,7 +451,6 @@ def test_recovery_participant_validate_and_rebuild_normalize_return_type():
 
         def rebuild_backend(self, backend):
             self.rebuilt.append(backend)
-            return None
 
     manager = Manager()
     participant = RecoveryParticipant("demo", manager)

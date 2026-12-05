@@ -7,7 +7,6 @@ from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ServiceOrder, SubscriptionService
-from .scenarios import ORIGIN
 from .foundation import (
     ACTIVATION_DELAY,
     TelecomEntities,
@@ -21,6 +20,7 @@ from .foundation import (
     seed_reference,
 )
 from .operations import record_usage
+from .scenarios import ORIGIN
 
 
 def ensure_fulfillment_entities(

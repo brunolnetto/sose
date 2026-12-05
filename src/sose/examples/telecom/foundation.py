@@ -30,7 +30,6 @@ from .statecharts import (
     UsageRecordChart,
 )
 
-
 ACTIVATION_DELAY = timedelta(hours=2)
 
 

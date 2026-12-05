@@ -10,7 +10,6 @@ from sose.examples.aviation.simulation import (
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
 AVIATION_OWNER_ID = "aviation-reference-restart"
 
 

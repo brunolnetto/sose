@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,7 +13,7 @@ from sose.composition.model import BoundaryDelivery, BoundaryMessage
 from sose.composition.trading_company_customer import run_customer_demand_path
 from sose.persistence.memory import MemoryPersistence
 
-T0 = datetime(2026, 11, 18, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 18, tzinfo=UTC)
 
 
 def _message(label, *, cause=None, kind=None, at=T0):

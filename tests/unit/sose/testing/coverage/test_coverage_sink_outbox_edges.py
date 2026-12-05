@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,8 +13,7 @@ from sose.sinks.base import SinkBinding
 from sose.sinks.model import AnalyticalBatch, SinkCheckpoint, SinkDelivery
 from sose.sinks.outbox import SinkOutbox
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _state() -> SimulationJobState:

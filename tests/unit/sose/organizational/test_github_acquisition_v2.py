@@ -10,7 +10,6 @@ from sose.organizational.github_acquisition_v2 import (
     acquire_github_pr_v2,
 )
 
-
 REPOSITORY = "brunolnetto/sose"
 CAPTURED_AT = datetime(2026, 10, 6, 18, 0, tzinfo=UTC)
 

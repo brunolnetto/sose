@@ -7,8 +7,8 @@ field (a list, a dict, a mutable object) is ever added to one of them.
 from __future__ import annotations
 
 import dataclasses
-from datetime import datetime, timezone
 import typing
+from datetime import UTC, datetime
 
 import pytest
 
@@ -21,9 +21,9 @@ from sose.core.runtime import (
 from sose.persistence.memory import MemoryPersistence
 
 # ``str | None``: the optional owner of a resource queue record (#496) is immutable too.
-IMMUTABLE_FIELD_TYPES = {str, int, datetime, str | None, typing.Optional[str]}
+IMMUTABLE_FIELD_TYPES = {str, int, datetime, str | None, typing.Optional[str]}  # noqa: UP045
 RECORDS = (ResourceDefinition, ResourceDemand, ResourceReservation, ResourceReleaseIntent)
-NOW = datetime(2026, 11, 21, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 21, 8, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("record", RECORDS, ids=lambda record: record.__name__)
@@ -48,10 +48,9 @@ def test_reads_share_records_and_cannot_change_committed_state():
         read.request_id = "changed"                     # type: ignore[misc]
     assert store.resource_reservations() == (reservation,)
     # A rolled-back transaction leaves the committed records untouched.
-    with pytest.raises(RuntimeError):
-        with store.transaction() as uow:
-            uow.delete_resource_reservation("reservation-1")
-            uow.delete_resource_demand("request-2")
-            raise RuntimeError("roll back")
+    with pytest.raises(RuntimeError), store.transaction() as uow:
+        uow.delete_resource_reservation("reservation-1")
+        uow.delete_resource_demand("request-2")
+        raise RuntimeError("roll back")
     assert store.resource_reservations() == (reservation,)
     assert [demand.request_id for demand in store.resource_demands()] == ["request-2"]

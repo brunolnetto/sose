@@ -10,7 +10,6 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 PersistenceFactory = Callable[[dict[str, object], Path], Persistence]
 
 

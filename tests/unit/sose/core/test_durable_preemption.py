@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -24,7 +24,7 @@ from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "preemption-reference-organization"
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def test_preemption_atomically_replaces_holder_and_persists_terminal_result():

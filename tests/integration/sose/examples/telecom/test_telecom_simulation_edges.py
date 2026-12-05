@@ -6,6 +6,13 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.telecom import simulation as telecom_simulation
+from sose.examples.telecom.foundation import service_order_id, subscription_service_id
+from sose.examples.telecom.operations import (
+    _drop_open_incident_if_resolved,
+    acknowledge_incident,
+    raise_service_alarm,
+    restore_service,
+)
 from sose.examples.telecom.simulation import (
     ORIGIN,
     _entity,
@@ -16,14 +23,7 @@ from sose.examples.telecom.simulation import (
     schedule_activation,
     seed_reference,
 )
-from sose.examples.telecom.foundation import service_order_id, subscription_service_id
-from sose.examples.telecom.operations import (
-    acknowledge_incident,
-    raise_service_alarm,
-    restore_service,
-)
 from sose.persistence.memory import MemoryPersistence
-from sose.examples.telecom.operations import _drop_open_incident_if_resolved
 
 ORGANIZATION_ID = "telecom-reference-organization"
 

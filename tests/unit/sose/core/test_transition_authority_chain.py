@@ -7,7 +7,7 @@ and next receipt by deterministic id, so it never scans the event log.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -27,10 +27,9 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.memory_uow_core import CoreRecordsUnitOfWorkMixin
 from sose.persistence.sqlite import SQLitePersistence
 
-
 OWNER = "warehouse:attested-chain"
 FOREIGN = "warehouse:foreign-owner"
-NOW = datetime(2026, 10, 24, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 24, 10, tzinfo=UTC)
 KEY = b"0123456789abcdef0123456789abcdef"
 ROOT = TransitionAuthority("warehouse:issuer", "key:v1", KEY)
 

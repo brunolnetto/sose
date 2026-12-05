@@ -1,7 +1,9 @@
 from sose.persistence.base import Persistence, UnitOfWork
 from sose.persistence.engine import (
-    EnginePersistence, EnginePersistenceCapabilities,
-    EnginePersistenceRegistry, EngineUnitOfWork,
+    EnginePersistence,
+    EnginePersistenceCapabilities,
+    EnginePersistenceRegistry,
+    EngineUnitOfWork,
 )
 from sose.persistence.registry import PersistenceCapabilities, PersistenceRegistry
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -15,7 +15,6 @@ from sose.organizational.prospective_stage1_v2 import (
 )
 from sose.organizational.prospective_state_v2 import advance_prospective_evidence_state_v2
 from sose.organizational.source_evidence_v2 import GitHubPREvidenceRecordV2
-
 
 REGISTERED_AT = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 

@@ -1,10 +1,11 @@
 """Logistics attempts and warehouse facilities must not alias across instances."""
+import pytest
+
 from sose.examples.logistics import simulation as logistics
+from sose.examples.logistics.delivery import ensure_delivery_attempt
 from sose.examples.warehouse_management import simulation as warehouse
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-import pytest
-from sose.examples.logistics.delivery import ensure_delivery_attempt
 
 
 @pytest.mark.parametrize("adapter", ["memory", "sqlite"])

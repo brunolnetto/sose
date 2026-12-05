@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -15,8 +15,6 @@ from sose.organizational.heldout_prediction import PRReviewAssumptions
 from sose.organizational.model_spec import EvidenceClass
 from sose.organizational.validation import LeadTimeValidationCriteria
 
-
-UTC = timezone.utc
 REPOSITORY = "brunolnetto/sose"
 
 

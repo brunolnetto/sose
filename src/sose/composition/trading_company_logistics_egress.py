@@ -8,8 +8,8 @@ from sose.core.identity import deterministic_id
 from sose.persistence.memory import MemoryPersistence
 
 from .boundary import BoundaryService
-from .model import BoundaryMessage
 from .causality import matches_durable_message
+from .model import BoundaryMessage
 from .trading_company_customer_support import (
     _consumer_effect_is_pending,
     _is_foreign_or_unconsumed,

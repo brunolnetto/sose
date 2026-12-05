@@ -9,9 +9,14 @@ from pydantic import ValidationError
 
 from sose.organizational.agency import AgencyLevel
 from sose.organizational.domain_reference import (
-    DomainReference, DomainReferenceIdentity, DomainReferenceDescriptor,
-    ParameterDefinition, ParameterSpaceSpec, ExperimentObservation,
-    AgencyCapabilitySpec, GroundTruthKind,
+    AgencyCapabilitySpec,
+    DomainReference,
+    DomainReferenceDescriptor,
+    DomainReferenceIdentity,
+    ExperimentObservation,
+    GroundTruthKind,
+    ParameterDefinition,
+    ParameterSpaceSpec,
 )
 from sose.organizational.experiment import ParameterRange
 from sose.organizational.model_spec import EvidenceClass
@@ -93,4 +98,4 @@ def test_protocol_is_structural_and_does_not_authorize_unsupported_policy():
 
     assert isinstance(Reference(), DomainReference)
     assert not isinstance(object(), DomainReference)
-    assert set(c.level for c in Reference().agency_capabilities()) == {AgencyLevel.A0}
+    assert {c.level for c in Reference().agency_capabilities()} == {AgencyLevel.A0}

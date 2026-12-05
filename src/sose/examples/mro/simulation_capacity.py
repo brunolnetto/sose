@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 def _discard_granted_capacity_if_terminal(
     persistence: MemoryPersistence,
     engine: Engine,
-    backend: "SimPyBackend",
+    backend: SimPyBackend,
     *,
     work_order_id: str,
     reservation,

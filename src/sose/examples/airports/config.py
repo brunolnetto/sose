@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta
+
 from pydantic import Field
+
 from sose.domain.config import DomainConfig
+
 from .simulation import ORIGIN
+
 
 class AirportsConfig(DomainConfig):
     start_at: datetime = ORIGIN

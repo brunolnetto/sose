@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -18,7 +18,7 @@ from sose.probability import (
 def context(seed: int = 42) -> SimulationContext:
     return SimulationContext(
         clock=SimulationClock(
-            now=datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+            now=datetime(2026, 1, 1, 8, tzinfo=UTC),
             step=timedelta(hours=1),
         ),
         random=RandomSource(seed),

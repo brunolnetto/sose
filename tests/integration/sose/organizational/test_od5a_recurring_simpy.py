@@ -6,32 +6,35 @@ SimPy object may be serialized. Boundary reconciliation remains independent.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 
 import pytest
 
 from sose.backends.simpy import SimPyBackend
+from sose.core.identity import deterministic_id
+from sose.core.runtime import ResourceDefinition, ResourceReservation
+from sose.domain.entity import Entity
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
 from sose.organizational.od5a_durable import (
-    initialize_od5a_durable, advance_od5a_durable, od5a_durable_events,
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
     od5a_durable_state,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_recurring import (
-    initialize_od5a_recurring_job, claim_od5a_recurring_tick,
-    execute_od5a_claimed_tick, run_od5a_recurring_tick,
     StaleOD5aRunnerClaimError,
+    claim_od5a_recurring_tick,
+    execute_od5a_claimed_tick,
+    initialize_od5a_recurring_job,
+    run_od5a_recurring_tick,
 )
-from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.memory import MemoryUnitOfWork
-from sose.core.identity import deterministic_id
-from sose.core.runtime import ResourceDefinition, ResourceReservation
-from sose.domain.entity import Entity
+from sose.persistence.sqlite import SQLitePersistence
 
-
-CLOCK = datetime(2026, 10, 12, tzinfo=timezone.utc)
+CLOCK = datetime(2026, 10, 12, tzinfo=UTC)
 LEASE = timedelta(seconds=5)
 
 
@@ -99,7 +102,7 @@ def _drain(path, *, job_id="org:A", owner="worker:A", start_tick=0):
                 store, job_id=job_id, owner_id=owner,
                 now=CLOCK + timedelta(seconds=tick),
                 lease_duration=LEASE, trigger_id=_trigger(store, job_id),
-                _wall_clock=lambda: CLOCK + timedelta(seconds=tick),
+                _wall_clock=lambda tick=tick: CLOCK + timedelta(seconds=tick),
             )
             actions.append(result.action)
             if result.action == "complete":
@@ -112,7 +115,7 @@ def _drain(path, *, job_id="org:A", owner="worker:A", start_tick=0):
         assert current.status == "ready" and current.phase == "idle"
         assert current.active_trigger_id is None
         assert current.logical_time == datetime(
-            2000, 1, 1, tzinfo=timezone.utc
+            2000, 1, 1, tzinfo=UTC
         ) + timedelta(microseconds=round(source["clock"] * 1000000))
         assert current.next_tick == source["step"]
         assert source["done"]
@@ -738,7 +741,7 @@ def test_two_organizations_advance_local_clocks_and_fences_in_one_store(tmp_path
                     store, job_id=job, owner_id="worker:" + job,
                     now=CLOCK + timedelta(seconds=tick),
                     lease_duration=LEASE, trigger_id=_trigger(store, job),
-                    _wall_clock=lambda: CLOCK + timedelta(seconds=tick),
+                    _wall_clock=lambda tick=tick: CLOCK + timedelta(seconds=tick),
                 )
                 assert result.organization_id == job
             if all(od5a_durable_state(store, job_id=j)["done"]
@@ -857,12 +860,12 @@ def test_new_job_rejects_forged_released_lease_without_completed_history(
             uow.save_entity(lease)
 
         def claim_or_run():
-            kwargs = dict(
-                job_id="org:A", owner_id="worker:new",
-                now=CLOCK + timedelta(seconds=1),
-                lease_duration=LEASE, trigger_id=_trigger(store),
-                _wall_clock=lambda: CLOCK + timedelta(seconds=1),
-            )
+            kwargs = {
+                "job_id": "org:A", "owner_id": "worker:new",
+                "now": CLOCK + timedelta(seconds=1),
+                "lease_duration": LEASE, "trigger_id": _trigger(store),
+                "_wall_clock": lambda: CLOCK + timedelta(seconds=1),
+            }
             if entrypoint == "claim":
                 return claim_od5a_recurring_tick(store, **kwargs)
             return run_od5a_recurring_tick(store, **kwargs)
@@ -1506,7 +1509,7 @@ def test_source_grant_and_stage_identity_are_authoritative(tmp_path, conflict, e
                 uow.save_resource_reservation(ResourceReservation(
                     reservation_id="external", request_id="foreign-request",
                     resource_name="org:A/execution:0",
-                    acquired_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
+                    acquired_at=datetime(2000, 1, 1, tzinfo=UTC),
                     sequence=0,
                 ))
             else:
@@ -1679,15 +1682,14 @@ def test_native_callback_source_swap_is_rejected_before_commit(
     def foreign_source_swap(self, at):
         invocations.append(at)
         if len(invocations) == interception:
-            with SQLitePersistence(path) as writer:
-                with writer.transaction() as uow:
-                    source = uow.get_entity("od5a_durable_pilot", "org:A")
-                    upcoming = min(
-                        source.attributes["actions"],
-                        key=lambda action: (action["at"], action["seq"]),
-                    )
-                    upcoming["item"] = "item:B"
-                    uow.save_entity(source)
+            with SQLitePersistence(path) as writer, writer.transaction() as uow:
+                source = uow.get_entity("od5a_durable_pilot", "org:A")
+                upcoming = min(
+                    source.attributes["actions"],
+                    key=lambda action: (action["at"], action["seq"]),
+                )
+                upcoming["item"] = "item:B"
+                uow.save_entity(source)
         return original_run_until(self, at)
 
     with SQLitePersistence(path) as store:
@@ -1717,18 +1719,17 @@ def test_unrelated_owner_physical_commit_does_not_stale_native_source(
     def commit_independent_physical_work(self, at):
         calls.append(at)
         if len(calls) == interception:
-            with SQLitePersistence(path) as unrelated:
-                with unrelated.transaction() as uow:
-                    uow.save_resource_definition(
-                        ResourceDefinition("org:unrelated/execution:0", 1)
-                    )
-                    uow.save_resource_reservation(ResourceReservation(
-                        reservation_id="unrelated-native-lease",
-                        request_id="unrelated-native-request",
-                        resource_name="org:unrelated/execution:0",
-                        acquired_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
-                        sequence=0,
-                    ))
+            with SQLitePersistence(path) as unrelated, unrelated.transaction() as uow:
+                uow.save_resource_definition(
+                    ResourceDefinition("org:unrelated/execution:0", 1)
+                )
+                uow.save_resource_reservation(ResourceReservation(
+                    reservation_id="unrelated-native-lease",
+                    request_id="unrelated-native-request",
+                    resource_name="org:unrelated/execution:0",
+                    acquired_at=datetime(2000, 1, 1, tzinfo=UTC),
+                    sequence=0,
+                ))
         return original_run_until(self, at)
 
     with monkeypatch.context() as patch:
@@ -1763,16 +1764,15 @@ def test_full_scheduled_action_identity_is_rechecked_inside_simpy_callback(
 
     def swap_after_preflight(self, end):
         if not injected:
-            with SQLitePersistence(path) as writer:
-                with writer.transaction() as uow:
-                    source = uow.get_entity("od5a_durable_pilot", "org:A")
-                    action = min(
-                        source.attributes["actions"],
-                        key=lambda item: (item["at"], item["seq"]),
-                    )
-                    assert action["kind"] == "arrival"
-                    action["item"] = "item:B"
-                    uow.save_entity(source)
+            with SQLitePersistence(path) as writer, writer.transaction() as uow:
+                source = uow.get_entity("od5a_durable_pilot", "org:A")
+                action = min(
+                    source.attributes["actions"],
+                    key=lambda item: (item["at"], item["seq"]),
+                )
+                assert action["kind"] == "arrival"
+                action["item"] = "item:B"
+                uow.save_entity(source)
             injected.append(True)
         return original_run_until(self, end)
 

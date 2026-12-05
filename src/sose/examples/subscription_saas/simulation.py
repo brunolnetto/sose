@@ -7,7 +7,6 @@ from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Entitlement, Subscription, SubscriptionOccurrence
-from .scenarios import ORIGIN
 from .foundation import (
     SubscriptionEntities,
     _change_entity,
@@ -22,6 +21,7 @@ from .foundation import (
     seed_reference,
 )
 from .plan_changes import request_plan_change
+from .scenarios import ORIGIN
 
 
 def reconcile_plan_change(

@@ -17,7 +17,6 @@ from .model_spec import EvidenceClass
 from .observations import ObservedEventKind
 from .validation import LeadTimeValidation, compare_lead_time_distributions
 
-
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 

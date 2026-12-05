@@ -10,7 +10,6 @@ from sose.composition.model import BoundaryMessage
 from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence
 
-
 NOW = datetime(2026, 10, 9, 12)
 
 
@@ -131,7 +130,7 @@ def test_egress_is_bounded_retry_idempotent_and_correlation_scoped():
 
 
 def test_existing_egress_identity_conflicting_with_durable_facts_is_rejected():
-    store, dispatch = scenario()
+    store, _dispatch = scenario()
     outgoing = _owner_scoped_reconcile_completed_logistics_egress(store)[0]
     with store.transaction() as uow:
         # Simulate a corrupted historical egress identity from another writer.

@@ -6,8 +6,16 @@ from sose.core.engine import Engine
 from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 
+from .allocation import allocate_order
+from .composed import allocate_composed_order, pick_composed_order, seed_composed_reference
 from .entities import FulfillmentOrder, InventoryLot
-from .scenarios import ORIGIN
+from .handling import (  # noqa: F401 - test seam for test_recovery_warehouse_guard_coverage.py
+    _append_occurrence_id,
+    _validate_occurrence_identity,
+    pack_order,
+    pick_order,
+    ship_order,
+)
 from .records import (
     PACKING_RESOURCE,
     PICKER_RESOURCE,
@@ -23,20 +31,12 @@ from .records import (
     flow_correlation_id,
     occurrence_id,
 )
-from .allocation import allocate_order
-from .handling import pack_order, pick_order, ship_order
-from .handling import (  # noqa: F401 - test seam for test_recovery_warehouse_guard_coverage.py
-    _append_occurrence_id,
-    _validate_occurrence_identity,
-)
-from .composed import allocate_composed_order, pick_composed_order, seed_composed_reference
-from .service_tasks import (
+from .scenarios import ORIGIN
+from .service_tasks import (  # noqa: F401 - test seam for test_recovery_warehouse_guard_coverage.py
     _apply_completed_service_task,
+    _ensure_service_task,
     _reconcile_service_task,
     _service_task_entity,
-)
-from .service_tasks import (  # noqa: F401 - test seam for test_recovery_warehouse_guard_coverage.py
-    _ensure_service_task,
 )
 
 __all__ = [

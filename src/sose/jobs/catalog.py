@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
 
 from sose.jobs.config import (
     JobSection,
@@ -39,13 +41,13 @@ class SimulationJobCatalog:
         for job in self.jobs():
             try:
                 job.close()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - close every job, re-raise the first error
                 if first_error is None:
                     first_error = exc
         if first_error is not None:
             raise first_error
 
-    def __enter__(self) -> "SimulationJobCatalog":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -90,10 +92,8 @@ def build_job_catalog_from_config(
         return SimulationJobCatalog(jobs)
     except Exception:
         for job in jobs.values():
-            try:
+            with contextlib.suppress(Exception):
                 job.close()
-            except Exception:
-                pass
         raise
 
 

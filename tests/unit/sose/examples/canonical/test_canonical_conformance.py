@@ -5,7 +5,6 @@ import pytest
 from sose.examples.catalog import builtin_catalog
 from tests.support.behavioral_conformance import assert_restart_equivalent
 
-
 CANONICALS = builtin_catalog().names(kind="canonical")
 
 

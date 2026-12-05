@@ -123,6 +123,7 @@ max_ticks_per_trigger = 7
 
 def test_job_section_rejects_ticks_per_trigger_above_max(tmp_path):
     from pydantic import ValidationError
+
     from sose.jobs.config import load_sose_config
 
     path = tmp_path / "invalid-trigger.toml"

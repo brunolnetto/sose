@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[4]
 PROTOCOL = ROOT / "docs" / "organizational" / "pr-review-validation-preregistration-v2.json"
 

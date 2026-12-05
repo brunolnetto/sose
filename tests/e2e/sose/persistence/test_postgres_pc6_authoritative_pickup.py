@@ -3,19 +3,19 @@
 The legacy SimPy resource ledger must not book the same physical courier a
 second time when an opt-in PostgreSQL temporal reservation owns capacity.
 """
+import os
 from dataclasses import replace
 from datetime import timedelta
 from threading import Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.composition.resource_intents import IntentResourceCoordinator
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.composition.recovery import TradingCustomerRecoveryRunner
+from sose.composition.resource_intents import IntentResourceCoordinator
 from sose.core.events import Command
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import ResourceConflictError, TemporalReservation

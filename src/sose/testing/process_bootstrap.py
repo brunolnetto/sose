@@ -1,11 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 from sose.examples.process_manifest import EvidenceSources, ProcessEvidence
 from sose.testing.conformance import ReferenceCapability, ReferenceContract
-
 
 # The reference-conformance vocabulary predates process-canonical maturity.
 # Only direct semantic equivalents are translated automatically.

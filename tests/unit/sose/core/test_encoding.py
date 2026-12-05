@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
 from uuid import UUID
 
@@ -22,7 +22,7 @@ def test_encoding_is_type_stable_and_order_independent_for_mappings():
         "text",
         b"bytes",
         UUID("12345678-1234-5678-1234-567812345678"),
-        datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+        datetime(2026, 1, 1, 8, tzinfo=UTC),
         date(2026, 1, 2),
         Color.RED,
         ("nested", 1),
@@ -37,7 +37,7 @@ def test_encoding_is_type_stable_and_order_independent_for_mappings():
         "text",
         b"bytes",
         UUID("12345678-1234-5678-1234-567812345678"),
-        datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+        datetime(2026, 1, 1, 8, tzinfo=UTC),
         date(2026, 1, 2),
         Color.RED,
         ("nested", 1),

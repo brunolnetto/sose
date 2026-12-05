@@ -5,19 +5,18 @@ from datetime import datetime, timedelta
 
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.p2p import simulation as p2p
-from sose.examples.warehouse_management import simulation as wm
 from sose.examples.record_to_report import simulation as r2r
+from sose.examples.warehouse_management import simulation as wm
+from sose.persistence.memory import MemoryPersistence
 
 from .boundary import BoundaryConsumerRegistry, BoundaryService
 from .model import BoundaryMessage
 from .trading_company_replenishment_effects import (
-    _Fixtures,
     _execute_accounting,
     _execute_procurement,
     _execute_warehouse_receipt,
+    _Fixtures,
     _release_p2p_staging,
 )
 

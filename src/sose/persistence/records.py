@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
 import json
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass, fields
 
 from .codec import dumps, loads
 from .memory import _State

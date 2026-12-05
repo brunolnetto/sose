@@ -14,12 +14,12 @@ from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.core.resource_identity import ResourcePoolContract
 from sose.domain.entity import Entity
 from sose.examples.warehouse_fulfillment import simulation as warehouse
-from sose.examples.warehouse_fulfillment.records import service_task_id
 from sose.examples.warehouse_fulfillment.entities import (
-    FulfillmentServiceTask, InventoryOccurrence,
+    FulfillmentServiceTask,
+    InventoryOccurrence,
 )
+from sose.examples.warehouse_fulfillment.records import service_task_id
 from sose.persistence.memory import MemoryPersistence
-
 
 OWNER = "worker:recovery-coverage"
 ORG = "organization:operational-coverage"
@@ -171,12 +171,12 @@ def _composed():
 
 
 def _allocate(store, entities, engine, **changes):
-    data = dict(
-        stock_reference="wm:stock:original",
-        reservation_reference="wm:reservation:original",
-        supplied_sku=warehouse.PRIMARY_SKU,
-        quantity=10.0,
-    )
+    data = {
+        "stock_reference": "wm:stock:original",
+        "reservation_reference": "wm:reservation:original",
+        "supplied_sku": warehouse.PRIMARY_SKU,
+        "quantity": 10.0,
+    }
     data.update(changes)
     return warehouse.allocate_composed_order(
         store, engine, entities=entities, **data
@@ -315,11 +315,11 @@ def test_durable_service_task_cannot_change_resource_identity_or_duration(
     )
     with store.transaction() as uow:
         uow.save_entity(prior)
-    kwargs = dict(
-        stage=stage, subject_id=subject_id,
-        order_id=entities.order_id, resource_name="original:picker",
-        service_duration=timedelta(seconds=120),
-    )
+    kwargs = {
+        "stage": stage, "subject_id": subject_id,
+        "order_id": entities.order_id, "resource_name": "original:picker",
+        "service_duration": timedelta(seconds=120),
+    }
     saved = warehouse._ensure_service_task(store, engine, **kwargs)
     assert saved.id == task_id
     if stage == "pick":

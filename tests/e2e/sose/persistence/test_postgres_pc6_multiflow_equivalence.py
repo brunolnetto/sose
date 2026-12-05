@@ -3,21 +3,23 @@
 This is a PC6 boundary/business-effect protocol experiment, not an assertion
 that arbitrary domain engines or external payment processors are exactly-once.
 """
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
-from datetime import datetime, timedelta, timezone
-from threading import Barrier
-from uuid import uuid4
-from pathlib import Path
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from threading import Barrier
+from uuid import uuid4
 
 import pytest
 
 from sose.composition.audit import audit_causal_history
 from sose.composition.bindings import CustomerSettlementBinding, SettlementBindingService
 from sose.composition.boundary import (
-    BoundaryConsumerRegistry, BoundaryService, StaleBoundaryClaimError,
+    BoundaryConsumerRegistry,
+    BoundaryService,
+    StaleBoundaryClaimError,
 )
 from sose.composition.effects import BusinessEffectService
 from sose.composition.model import BoundaryMessage, DeliveryStatus
@@ -28,7 +30,7 @@ from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
-ORIGIN = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 10, 9, 12, tzinfo=UTC)
 FLOWS = ("a", "b")
 STAGES = (
     ("warehouse.dispatch_ready", "warehouse_fulfillment", "logistics",
@@ -255,7 +257,7 @@ def _execute(namespace, *, inject_faults):
                 # Worker A dies after CLAIM; worker B ACKs and applies state,
                 # but dies before certifying. The two failures leave distinct
                 # authoritative recovery predicates in the same namespace.
-                a_index, a_lease = next(
+                _a_index, a_lease = next(
                     (i, lease) for i, lease in claims
                     if by_flow[lease.message_id] == "a"
                 )

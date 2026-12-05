@@ -18,7 +18,6 @@ from sose.organizational.source_evidence_v2 import (
     GitHubWorkflowJobSourceRecordV2,
 )
 
-
 REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 
 

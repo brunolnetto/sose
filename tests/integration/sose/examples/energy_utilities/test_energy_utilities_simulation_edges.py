@@ -348,7 +348,7 @@ def test_cancelled_demand_response_is_idempotent():
 
 def test_cancel_demand_response_skips_terminal_participation_states(monkeypatch):
     persistence, entities, engine, backend = _runtime()
-    event, participation, _, _ = schedule_demand_response(
+    _event, participation, _, _ = schedule_demand_response(
         persistence,
         engine,
         backend,
@@ -423,7 +423,7 @@ def test_run_happy_path_raises_when_demand_response_cannot_begin(monkeypatch):
 
 def test_opt_out_is_idempotent_after_terminal_participation():
     persistence, entities, engine, backend = _runtime()
-    event, participation, _, _ = schedule_demand_response(
+    _event, participation, _, _ = schedule_demand_response(
         persistence,
         engine,
         backend,

@@ -3,11 +3,11 @@ from __future__ import annotations
 from dataclasses import asdict
 from pathlib import Path
 
+from sose.backends.simpy import SimPyBackend
 from sose.examples.logistics.config import LogisticsConfig
 from sose.examples.logistics.definition import definition
 from sose.examples.logistics.observability import logistics_kpis, logistics_projection
 from sose.examples.logistics.process_audit import process_manifest
-from sose.backends.simpy import SimPyBackend
 from sose.examples.logistics.simulation import (
     ORIGIN,
     PICKUP_DUE,
@@ -19,7 +19,6 @@ from sose.examples.logistics.simulation import (
 )
 from sose.examples.process_manifest import ProcessEvidence, ProcessMaturity
 from sose.persistence.memory import MemoryPersistence
-
 
 LOGISTICS_OWNER_ID = "logistics-observability-reference"
 

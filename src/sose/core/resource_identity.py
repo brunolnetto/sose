@@ -6,9 +6,10 @@ ResourceDefinition/ResourceReservation lifecycle.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
-from typing import Iterable, Literal
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Literal
 
 ResourceScope = Literal["organization", "shared"]
 
@@ -98,9 +99,10 @@ class ResourcePoolContract:
             raise ValueError("enumerated instances must equal declared capacity")
 
     def address(self, *, instance_id: str | None = None) -> ResourceAddress:
-        if instance_id is not None:
-            if not self.instance_ids or instance_id not in self.instance_ids:
-                raise ValueError("resource instance is not a member of this pool")
+        if instance_id is not None and (
+            not self.instance_ids or instance_id not in self.instance_ids
+        ):
+            raise ValueError("resource instance is not a member of this pool")
         return ResourceAddress(
             resource_type=self.resource_type,
             pool_id=self.pool_id,

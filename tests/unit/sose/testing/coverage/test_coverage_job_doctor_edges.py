@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from sose.core.runtime import SimulationPosition
@@ -8,8 +8,7 @@ from sose.jobs.config import SOSEConfig
 from sose.jobs.doctor import inspect_open_job_health
 from sose.jobs.model import SimulationJobState
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _config() -> SOSEConfig:
@@ -23,16 +22,16 @@ def _config() -> SOSEConfig:
 
 
 def _state(**overrides) -> SimulationJobState:
-    values = dict(
-        job_id="doctor-edge",
-        domain_name="tutorial_job",
-        config_json='{"random_seed": 1}',
-        config_revision=1,
-        status="ready",
-        initialized=True,
-        logical_time=NOW,
-        next_tick=2,
-    )
+    values = {
+        "job_id": "doctor-edge",
+        "domain_name": "tutorial_job",
+        "config_json": '{"random_seed": 1}',
+        "config_revision": 1,
+        "status": "ready",
+        "initialized": True,
+        "logical_time": NOW,
+        "next_tick": 2,
+    }
     values.update(overrides)
     return SimulationJobState(**values)
 
@@ -75,7 +74,6 @@ def test_inspect_open_job_health_reports_pending_sink_and_missing_position(
 
         def simulation_position(self, *, owner_id):
             assert owner_id == "doctor-edge"
-            return None
 
     report = inspect_open_job_health(
         _config(),
@@ -108,7 +106,7 @@ def test_inspect_open_job_health_reports_tick_and_time_mismatch(monkeypatch):
         def simulation_position(self, *, owner_id):
             assert owner_id == "doctor-edge"
             return SimulationPosition(
-                logical_time=datetime(2026, 1, 2, tzinfo=timezone.utc),
+                logical_time=datetime(2026, 1, 2, tzinfo=UTC),
                 execution_sequence=3,
                 committed_sequence=3,
                 logical_tick=2,

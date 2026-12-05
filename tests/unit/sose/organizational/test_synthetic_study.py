@@ -169,7 +169,7 @@ def test_synthetic_world_design_is_deterministic_and_hash_addressed() -> None:
 
     assert left == right
     assert tuple(world.world_hash for world in left) == tuple(world.world_hash for world in right)
-    assert len(set(world.world_hash for world in left)) == len(left)
+    assert len({world.world_hash for world in left}) == len(left)
 
 
 def test_design_is_cartesian_over_points_arms_and_agency_with_shared_crn_groups() -> None:

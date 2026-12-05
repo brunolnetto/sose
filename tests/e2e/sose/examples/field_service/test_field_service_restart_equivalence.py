@@ -6,8 +6,8 @@ from sose.examples.field_service.simulation import (
     build_runtime,
     confirm_appointment,
     propose_appointment,
-    record_visit,
     reconcile_work_start,
+    record_visit,
     seed_part_inventory,
     seed_reference,
 )

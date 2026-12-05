@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
 
 from sose.core.events import DomainEvent
 from sose.persistence.postgres import PostgresPersistence
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(
@@ -22,7 +21,7 @@ def test_postgres_read_snapshot_uses_one_repeatable_read_observation():
     namespace = f"read_snap_{uuid4().hex[:16]}"
     reader = PostgresPersistence(DSN, namespace=namespace)
     writer = PostgresPersistence(DSN, namespace=namespace)
-    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
 
     def append_event(event_id: str) -> None:
         with writer.transaction() as uow:

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
 from enum import StrEnum
+from hashlib import sha256
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -10,7 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from .experiment import ExperimentProtocol
 from .synthetic_runner import SyntheticExperimentDataset
 from .synthetic_study import SyntheticWorldSpec
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 

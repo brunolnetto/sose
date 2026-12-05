@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
-import json
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -18,7 +18,6 @@ from .prospective_state_v2 import (
     advance_prospective_evidence_state_v2,
 )
 from .validation import LeadTimeValidationCriteria
-
 
 MODEL_FREEZE_VERSION_V2 = "pr-review-prospective-model-freeze/v2"
 SEED_POLICY_V2 = "counter_keyed_item_mechanism"
@@ -66,7 +65,7 @@ class ProspectiveModelFreezeArtifactV2(BaseModel):
     fitting_rule: NonBlankString
 
     @model_validator(mode="after")
-    def validate_derivations(self) -> "ProspectiveModelFreezeArtifactV2":
+    def validate_derivations(self) -> ProspectiveModelFreezeArtifactV2:
         if self.frozen_at.tzinfo is None or self.frozen_at.utcoffset() is None:
             raise ValueError("frozen_at must be timezone-aware")
         if self.model_spec_hash != self.model_spec.model_spec_hash:

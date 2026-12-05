@@ -6,7 +6,6 @@ from pathlib import Path
 from tests.support.paths import repo_root_from
 from tests.support.reference_catalog import REFERENCE_CATALOG
 
-
 REPO_ROOT = repo_root_from(__file__)
 
 FORBIDDEN_HELPER_NAMES = {
@@ -70,11 +69,11 @@ def test_reference_domains_use_promoted_durable_lifecycle_apis():
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(relative))
 
         for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if node.name in FORBIDDEN_HELPER_NAMES:
-                    violations.append(
-                        f"{relative}:{node.lineno}: local lifecycle helper {node.name}"
-                    )
+            if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and node.name in FORBIDDEN_HELPER_NAMES):
+                violations.append(
+                    f"{relative}:{node.lineno}: local lifecycle helper {node.name}"
+                )
 
             if not isinstance(node, ast.Call):
                 continue

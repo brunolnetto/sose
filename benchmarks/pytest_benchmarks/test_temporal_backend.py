@@ -1,8 +1,8 @@
 """Microbenchmarks for SimPy temporal operations and integrated backend rebuild."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 import os
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from statemachine import State, StateChart
@@ -18,12 +18,11 @@ from sose.core.scheduler import Scheduler
 from sose.domain.registry import DomainRegistry, EntityType
 from sose.persistence.memory import MemoryPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 ROUNDS = 1 if QUICK else 5
 QUEUE_SIZES = [10, 100] if QUICK else [100, 1_000, 10_000]
 RUN_UNTIL_BATCHES = [1, 10] if QUICK else [10, 100, 1_000]
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 OWNER_ID = "benchmark-temporal-backend"
 
 

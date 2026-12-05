@@ -6,26 +6,28 @@ publication/claim/ACK/Command/observation/certificate phase per call.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 
 import pytest
 
 from sose.composition.boundary import (
-    BoundaryLease, StaleBoundaryClaimError,
+    BoundaryLease,
+    StaleBoundaryClaimError,
 )
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
+from sose.organizational.od5a_boundary import consume_od5a_physical_completion
 from sose.organizational.od5a_durable import (
-    advance_od5a_durable, initialize_od5a_durable, od5a_durable_events,
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_reconciler import reconcile_od5a_boundary_step
-from sose.organizational.od5a_boundary import consume_od5a_physical_completion
 from sose.persistence.sqlite import SQLitePersistence
 
-
-NOW = datetime(2010, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2010, 1, 1, tzinfo=UTC)
 LEASE = timedelta(minutes=5)
 PHASES = ("published", "claimed", "acknowledged", "materialized", "certified")
 
@@ -98,36 +100,35 @@ def _drain(path, job="org:alpha", owner="worker-A", now=NOW):
 
 
 def _snapshot(path, jobs):
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            deliveries = tuple(sorted(
-                uow.boundary_deliveries(), key=lambda d: d.delivery_id,
-            ))
-            messages = tuple(
-                uow.get_boundary_message(d.message_id) for d in deliveries
-            )
-            observations = tuple(sorted(
-                (uow.get_entity("od5a_physical_observation", e.event_id)
-                 for e in store.events()
-                 if e.correlation_id in jobs
-                 and e.name in {"od5a.execution.v1", "od5a.coordination.v1"}),
-                key=lambda x: x.id if x else "",
-            ))
-            return (
-                tuple(sorted(store.events(), key=lambda x: x.event_id)),
-                tuple(uow.get_entity("od5a_durable_pilot", j) for j in sorted(jobs)),
-                tuple(sorted(store.resource_reservations(),
-                             key=lambda x: x.reservation_id)),
-                tuple(sorted(store.resource_definitions(),
-                             key=lambda x: x.name)),
-                messages,
-                deliveries,
-                tuple(uow.get_boundary_consumption(d.delivery_id) for d in deliveries),
-                observations,
-                tuple(uow.get_command(d.consumer_effect_id)
-                      for d in deliveries if d.consumer_effect_id),
-                tuple(sorted(store.business_effects(), key=lambda x: x.effect_id)),
-            )
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        deliveries = tuple(sorted(
+            uow.boundary_deliveries(), key=lambda d: d.delivery_id,
+        ))
+        messages = tuple(
+            uow.get_boundary_message(d.message_id) for d in deliveries
+        )
+        observations = tuple(sorted(
+            (uow.get_entity("od5a_physical_observation", e.event_id)
+             for e in store.events()
+             if e.correlation_id in jobs
+             and e.name in {"od5a.execution.v1", "od5a.coordination.v1"}),
+            key=lambda x: x.id if x else "",
+        ))
+        return (
+            tuple(sorted(store.events(), key=lambda x: x.event_id)),
+            tuple(uow.get_entity("od5a_durable_pilot", j) for j in sorted(jobs)),
+            tuple(sorted(store.resource_reservations(),
+                         key=lambda x: x.reservation_id)),
+            tuple(sorted(store.resource_definitions(),
+                         key=lambda x: x.name)),
+            messages,
+            deliveries,
+            tuple(uow.get_boundary_consumption(d.delivery_id) for d in deliveries),
+            observations,
+            tuple(uow.get_command(d.consumer_effect_id)
+                  for d in deliveries if d.consumer_effect_id),
+            tuple(sorted(store.business_effects(), key=lambda x: x.effect_id)),
+        )
 
 
 @pytest.mark.parametrize("arm", [
@@ -198,16 +199,15 @@ def test_orphaned_fenced_claim_waits_then_reclaims_without_duplicating_effect(tm
     first = _step(path, owner="worker-A")
     assert first.action == "claimed"
     assert first.event_id is not None
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            delivery = next(iter(uow.boundary_deliveries()))
-            stale = BoundaryLease(
-                delivery_id=delivery.delivery_id,
-                message_id=delivery.message_id,
-                owner_id=delivery.claim_owner_id,
-                epoch=delivery.claim_epoch,
-                lease_expires_at=delivery.lease_expires_at,
-            )
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        delivery = next(iter(uow.boundary_deliveries()))
+        stale = BoundaryLease(
+            delivery_id=delivery.delivery_id,
+            message_id=delivery.message_id,
+            owner_id=delivery.claim_owner_id,
+            epoch=delivery.claim_epoch,
+            lease_expires_at=delivery.lease_expires_at,
+        )
     blocked = _step(path, owner="worker-B")
     assert blocked.action == "blocked"
     reclaimed = _step(path, owner="worker-B", now=NOW + LEASE)
@@ -350,15 +350,14 @@ def test_future_dated_physical_event_waits_without_persisting_invalid_claim(tmp_
 
     path = tmp_path / "future-event.db"
     _seed(path, {"org:alpha": "baseline"})
-    before_event = datetime(1999, 12, 31, tzinfo=timezone.utc)
+    before_event = datetime(1999, 12, 31, tzinfo=UTC)
     assert _step(path, now=before_event).action == "published"
     blocked = _step(path, now=before_event)
     assert blocked.action == "blocked" and blocked.retry_at is not None
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            delivery = next(iter(uow.boundary_deliveries()))
-            assert delivery.status is DeliveryStatus.PENDING
-            assert delivery.attempts == 0 and delivery.claim_epoch == 0
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        delivery = next(iter(uow.boundary_deliveries()))
+        assert delivery.status is DeliveryStatus.PENDING
+        assert delivery.attempts == 0 and delivery.claim_epoch == 0
     assert _drain(path)[-1] == "complete"
 
 
@@ -372,10 +371,9 @@ def test_regressed_worker_clock_cannot_ack_before_its_actual_claim(tmp_path):
     rejected = _step(path, now=NOW - timedelta(seconds=1))
     assert rejected.action == "blocked"
     assert rejected.retry_at == NOW
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            delivery = next(iter(uow.boundary_deliveries()))
-            assert delivery.status is DeliveryStatus.CLAIMED
-            assert uow.get_boundary_consumption(delivery.delivery_id) is None
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        delivery = next(iter(uow.boundary_deliveries()))
+        assert delivery.status is DeliveryStatus.CLAIMED
+        assert uow.get_boundary_consumption(delivery.delivery_id) is None
     assert _step(path).action == "acknowledged"
     assert _drain(path)[-1] == "complete"

@@ -4,19 +4,19 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.field_service.scenarios import ORIGIN
+from sose.examples.field_service.scheduling import select_technician
 from sose.examples.field_service.simulation import (
     REQUIRED_PART,
     build_runtime,
     confirm_appointment,
     propose_appointment,
-    record_visit,
     reconcile_work_start,
+    record_visit,
     reserve_required_part,
     seed_part_inventory,
     seed_reference,
     visit_id,
 )
-from sose.examples.field_service.scheduling import select_technician
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "field-service-reference-organization"

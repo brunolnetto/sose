@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Callable
 
-from sose.persistence.base import Persistence
+from sose.persistence.base import Persistence, UnitOfWork
 
 from .boundary_causation import _BoundaryCausationMixin, _require_typed_cause
-from .causality import matches_durable_message
 from .boundary_claims import (
     charge_recovery_publication,
     delivery_claimable,
@@ -19,9 +18,10 @@ from .boundary_scope import (
     OrganizationClaimScope,
     ScopedPublicationValidator,
     message_in_claim_scope,
-    require_scoped_publication,
     reject_organization_scoped,
+    require_scoped_publication,
 )
+from .causality import matches_durable_message
 from .model import (
     BoundaryConsumption,
     BoundaryDelivery,
@@ -29,9 +29,6 @@ from .model import (
     BoundaryMessage,
     DeliveryStatus,
 )
-
-if TYPE_CHECKING:
-    from sose.persistence.base import UnitOfWork
 
 
 class StaleBoundaryClaimError(RuntimeError):
@@ -284,7 +281,7 @@ class BoundaryService(_BoundaryCausationMixin):
             return self._apply_claimed(uow, current, message, existing, registry, now)
 
     def _apply_claimed(
-        self, uow: "UnitOfWork", current: BoundaryDelivery, message: BoundaryMessage,
+        self, uow: UnitOfWork, current: BoundaryDelivery, message: BoundaryMessage,
         existing: BoundaryConsumption | None, registry: BoundaryConsumerRegistry,
         now: datetime,
     ) -> BoundaryConsumption:
@@ -324,7 +321,7 @@ class BoundaryService(_BoundaryCausationMixin):
         return consumption
 
     @staticmethod
-    def _causal_predecessor_applied(message: BoundaryMessage, uow: "UnitOfWork") -> bool:
+    def _causal_predecessor_applied(message: BoundaryMessage, uow: UnitOfWork) -> bool:
         """Prevent causal overtaking when predecessors are known or explicitly typed.
 
         Untyped IDs without indexed parents remain opaque external causes.

@@ -5,19 +5,23 @@ causal effect of agency on OD-5a/OD-5b.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.core.identity import deterministic_id
 from sose.organizational.actor_lifecycle import (
-    ACTOR_KIND, ACTOR_STATES, ActorAvailabilityCalendar, ActorAvailabilityInterval, seed_actor, transition_actor,
+    ACTOR_KIND,
+    ACTOR_STATES,
+    ActorAvailabilityCalendar,
+    ActorAvailabilityInterval,
+    seed_actor,
+    transition_actor,
 )
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-
-T0 = datetime(2026, 10, 17, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 17, 9, tzinfo=UTC)
 OWNER = "org:research-A"
 MODEL = "bounded-actor-model-hash"
 

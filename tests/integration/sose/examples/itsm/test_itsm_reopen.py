@@ -1,4 +1,5 @@
 from sose.backends.simpy import SimPyBackend
+from sose.examples.itsm.queueing import reopen_incident
 from sose.examples.itsm.simulation import (
     ORIGIN,
     build_runtime,
@@ -7,7 +8,6 @@ from sose.examples.itsm.simulation import (
     seed_reference,
     triage_and_queue,
 )
-from sose.examples.itsm.queueing import reopen_incident
 from sose.persistence.memory import MemoryPersistence
 
 

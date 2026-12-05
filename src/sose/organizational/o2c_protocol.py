@@ -5,9 +5,15 @@ from .agency import AgencyLevel
 from .domain_experiment import AgencyConfiguration
 from .domain_experiment_runtime import DomainExperimentPlan
 from .experiment import (
-    ExperimentProtocol, FalsificationRule, MetricDirection,
-    MultipleComparisonMethod, OutcomeMetric, ParameterRange,
-    ReplicationPlan, SamplingDesign, StatisticalPlan,
+    ExperimentProtocol,
+    FalsificationRule,
+    MetricDirection,
+    MultipleComparisonMethod,
+    OutcomeMetric,
+    ParameterRange,
+    ReplicationPlan,
+    SamplingDesign,
+    StatisticalPlan,
 )
 from .o2c_reference import O2CReferenceDomain
 

@@ -7,10 +7,10 @@ from sose.persistence.base import Persistence
 
 from .config import WarehouseManagementConfig
 from .simulation import (
+    REGISTERED_ENTITY_TYPES,
     arrive_truck,
     assign_forklift,
     build_runtime,
-    REGISTERED_ENTITY_TYPES,
     complete_unload,
     seed_reference,
     start_transfer,

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-from pathlib import Path
+import contextlib
 import sqlite3
+from pathlib import Path
 from time import monotonic, sleep
+from typing import Self
 
 from sose.persistence.codec import dumps, loads
 
@@ -64,17 +66,15 @@ class SQLiteDomainWarehouse:
         if conn is not None:
             conn.close()
 
-    def __enter__(self) -> "SQLiteDomainWarehouse":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
 
     def __del__(self) -> None:
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
     def entity(self, entity_type: str, entity_id: str) -> Entity | None:
         row = self._connection.execute(

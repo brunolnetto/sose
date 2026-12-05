@@ -8,9 +8,8 @@ from datetime import datetime, timedelta
 from sose.backends.simpy import SimPyBackend
 from sose.core.events import Command
 from sose.core.resource_reservations import ResourceConflictError
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.logistics import simulation as logistics
+from sose.persistence.memory import MemoryPersistence
 
 from .trading_company_customer_support import (
     DurableResourceWait,

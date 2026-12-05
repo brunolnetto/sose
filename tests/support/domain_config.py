@@ -5,7 +5,6 @@ from enum import Enum
 
 import pytest
 
-
 BASE_RUNTIME_FIELDS = {"tick_step", "random_seed"}
 
 

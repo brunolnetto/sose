@@ -4,15 +4,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from sose.organizational.acquisition_union_v2 import merge_acquisition_snapshots_v2
 from sose.organizational.acquisition_v2 import (
     GitHubEndpointCaptureV2,
     GitHubPRAcquisitionArtifactV2,
     GitHubPRAcquisitionManifestV2,
     GitHubPRAcquisitionSnapshotV2,
 )
-from sose.organizational.acquisition_union_v2 import merge_acquisition_snapshots_v2
 from sose.organizational.source_evidence_v2 import GitHubPREvidenceRecordV2
-
 
 REPOSITORY = "brunolnetto/sose"
 BASE = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)

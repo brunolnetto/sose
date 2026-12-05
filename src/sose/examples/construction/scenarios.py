@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.scenarios import AttributeEffect, Scenario, ScheduledTrigger
 
-
-ORIGIN = datetime(2026, 7, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 7, 1, 8, tzinfo=UTC)
 
 
 def weather_delay_scenario() -> Scenario:

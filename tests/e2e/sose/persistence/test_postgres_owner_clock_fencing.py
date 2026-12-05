@@ -3,11 +3,11 @@
 Both workers must observe the same pre-tick position *before either may enter
 its transaction*. The test detects lost updates, not stochastic throughput.
 """
+import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from threading import Barrier
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -22,7 +22,7 @@ from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.getenv("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL required")
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _position(tick):
@@ -93,10 +93,9 @@ def test_postgres_different_owners_forced_overlap_advance_independently():
     assert DSN
     namespace = "pc6_owner_independent_" + uuid4().hex[:12]
     owners = ("organization-one", "organization-two")
-    with PostgresPersistence(DSN, namespace=namespace) as store:
-        with store.transaction() as uow:
-            for owner in owners:
-                uow.set_simulation_position(_position(0), owner_id=owner)
+    with PostgresPersistence(DSN, namespace=namespace) as store, store.transaction() as uow:
+        for owner in owners:
+            uow.set_simulation_position(_position(0), owner_id=owner)
 
     barrier = Barrier(2)
     with ThreadPoolExecutor(max_workers=2) as pool:

@@ -6,18 +6,18 @@ upsert while an identical save must remain a no-op.
 """
 from __future__ import annotations
 
-from copy import deepcopy
 from contextlib import nullcontext
+from copy import deepcopy
 
 import pytest
 
 from sose.domain.entity import Entity
 from sose.persistence.codec import dumps
+from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence, MemoryUnitOfWork, _State
 from sose.persistence.records import changes_for_dirty_records
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-from sose.persistence.jsonl_journal import JSONLJournalPersistence
 
 
 @pytest.mark.parametrize(

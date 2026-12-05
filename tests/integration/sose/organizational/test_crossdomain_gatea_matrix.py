@@ -7,15 +7,15 @@ from __future__ import annotations
 
 import pytest
 
+from sose.organizational.domain_experiment_analysis import analyze_domain_experiment
 from sose.organizational.domain_experiment_conformance import run_domain_experiment_conformance
 from sose.organizational.domain_experiment_runtime import run_domain_experiment
-from sose.organizational.domain_experiment_analysis import analyze_domain_experiment
 from sose.organizational.manufacturing_reference import (
-    ManufacturingReferenceDomain, build_manufacturing_preflight_plan_v1,
+    ManufacturingReferenceDomain,
+    build_manufacturing_preflight_plan_v1,
 )
-from sose.organizational.o2c_reference import O2CReferenceDomain, build_o2c_preflight_plan_v1
 from sose.organizational.mro_reference import MROReferenceDomain, build_mro_preflight_plan_v1
-
+from sose.organizational.o2c_reference import O2CReferenceDomain, build_o2c_preflight_plan_v1
 
 REFERENCES = (
     ("manufacturing", ManufacturingReferenceDomain, build_manufacturing_preflight_plan_v1),

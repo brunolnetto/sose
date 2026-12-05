@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from math import ceil
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .observations import ObservedPRTrace
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 ObservedPRKey = tuple[str, int]
@@ -23,7 +22,7 @@ class ObservedPRDataset(BaseModel):
     traces: tuple[ObservedPRTrace, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def canonicalize_and_validate(self) -> "ObservedPRDataset":
+    def canonicalize_and_validate(self) -> ObservedPRDataset:
         keys = [(trace.repository, trace.pr_number) for trace in self.traces]
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate observed pull request identity")
@@ -40,13 +39,13 @@ class ObservedPRDataset(BaseModel):
     def keys(self) -> tuple[ObservedPRKey, ...]:
         return tuple((trace.repository, trace.pr_number) for trace in self.traces)
 
-    def terminal_only(self) -> "ObservedPRDataset":
+    def terminal_only(self) -> ObservedPRDataset:
         terminal = tuple(trace for trace in self.traces if trace.terminal_at is not None)
         if not terminal:
             raise ValueError("terminal-only dataset would be empty")
         return ObservedPRDataset(dataset_version=self.dataset_version, traces=terminal)
 
-    def chronological_holdout(self, *, holdout_fraction: float) -> "ObservedPRSplit":
+    def chronological_holdout(self, *, holdout_fraction: float) -> ObservedPRSplit:
         if not 0.0 < holdout_fraction < 1.0:
             raise ValueError("holdout split requires 0 < holdout_fraction < 1")
         if len(self.traces) < 2:
@@ -99,7 +98,7 @@ class ObservedPRSplit(BaseModel):
     purged_keys: tuple[ObservedPRKey, ...] = ()
 
     @model_validator(mode="after")
-    def validate_partition(self) -> "ObservedPRSplit":
+    def validate_partition(self) -> ObservedPRSplit:
         train_keys = set(self.train.keys)
         holdout_keys = set(self.holdout.keys)
         purged_keys = set(self.purged_keys)

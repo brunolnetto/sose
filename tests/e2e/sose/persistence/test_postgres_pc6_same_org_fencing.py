@@ -16,7 +16,10 @@ import pytest
 
 from sose.persistence.postgres import PostgresPersistence
 from tests.e2e.sose.persistence.test_postgres_pc6_full_real_domain_recovery import (
-    _seed_before_logistics_ack, _proof, _terminal, _tick,
+    _proof,
+    _seed_before_logistics_ack,
+    _terminal,
+    _tick,
 )
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")

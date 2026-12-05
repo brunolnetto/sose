@@ -8,9 +8,10 @@ This is NOT the confirmatory OD-5a execution engine or independent freeze.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import contextmanager
 from copy import deepcopy
-from typing import Any, Callable
+from typing import Any
 
 from sose.core.events import DomainEvent
 from sose.core.runtime import ResourceDefinition
@@ -159,9 +160,8 @@ def _source_transaction(store: Persistence, job_id: str):
     """
     guard = getattr(store, "business_resource_guard", None)
     if callable(guard):
-        with guard("od5a:recurring:" + job_id):
-            with store.transaction() as uow:
-                yield uow
+        with guard("od5a:recurring:" + job_id), store.transaction() as uow:
+            yield uow
     else:
         with store.transaction() as uow:
             yield uow
