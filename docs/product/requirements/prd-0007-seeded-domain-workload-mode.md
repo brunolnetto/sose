@@ -76,7 +76,7 @@ to provide.
 - **QR-2:** A job without a workload produces the same persisted bytes as before
   this change, on every authoritative adapter.
 - **QR-3:** Restart equivalence: a run restarted after every trigger, and a run
-  with a crash between the arrival commit and case materialization, equal a
+  with a crash between scheduling a tick's arrivals and advancing it, equal a
   continuous run.
 - **QR-4:** Per-tick cost is proportional to the arrivals in that tick, not to the
   arrivals so far.
@@ -107,15 +107,15 @@ to provide.
 sequenceDiagram
   participant Op as Operator
   participant Job as Recurring job
-  participant WL as Workload source
+  participant WL as Workload driver
   participant Dom as Domain
   Op->>Job: sose apply (sose.toml with [domain.workload])
-  Job->>WL: seed source, schedule arrivals of the first tick
+  Job->>WL: seed the workload cursor
   loop one trigger = one logical tick
-    Job->>WL: due arrivals fire at their logical times (durable events)
-    Job->>Dom: reconcile: materialize arrived cases via the case constructor
-    Job->>WL: schedule arrivals of the next tick, until the horizon
-    Job->>Dom: domain reconcile advances its cases
+    Job->>WL: compute this tick's arrivals, until the horizon
+    WL->>Dom: create each case (case constructor) and schedule its arrival
+    Job->>Dom: tick advance: each arrival fires at its logical time
+    Job->>Dom: domain reconcile advances the arrived cases
   end
 ```
 
@@ -129,8 +129,8 @@ sequenceDiagram
       and the expected count for an explicit schedule.
 - [ ] Same seed and configuration produce identical stored data on memory,
       SQLite and PostgreSQL.
-- [ ] Restart after every trigger, and a crash between arrival and
-      materialization, equal a continuous run.
+- [ ] Restart after every trigger, and a crash between scheduling and advancing
+      a tick, equal a continuous run.
 - [ ] Jobs without a workload keep their persisted bytes.
 - [ ] The workload specification cannot be changed after initialization.
 
@@ -144,7 +144,7 @@ final compatibility statement for ADR-0012 is the byte-identity gate (#702).
 
 | Item | Impact | Resolution / owner |
 |---|---|---|
-| Cases are materialized at the end of the tick that contains their arrival | Up to one `tick_step` between arrival and first domain action | TRD-0007 §3.4: `arrived_at` is recorded exactly; domains schedule from it; the lag bound is documented and testable |
+| Domain reconcilers act at tick boundaries | Durations from arrival to a reconciler action are quantized by `tick_step` | TRD-0007 §3.4: the arrival is exact; choose `tick_step` below the measured durations or schedule follow-ups exactly; #699 tolerances account for it |
 | Order-dependent RNG consumption | Breaks replay | Counter-keyed draws (TRD-0007 §6) |
 | Case-identity collisions between jobs sharing a store | Corrupt data | Identity includes the job's owner ID (TRD-0007 §6) |
 | Large workloads on PostgreSQL | Slower ticks | Benchmarks under #610; QR-4 bounds per-tick work |

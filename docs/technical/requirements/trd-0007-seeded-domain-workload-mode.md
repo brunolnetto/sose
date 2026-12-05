@@ -1,4 +1,4 @@
-# TRD-0007 — Seeded workload mode: WorkloadSpec, arrivals and case materialization
+# TRD-0007 — Seeded workload mode: WorkloadSpec, arrivals and case creation
 
 - **Status:** Draft
 - **Owner:** SOSE maintainers
@@ -30,15 +30,15 @@
 | Requirement | Design response | Verification |
 |---|---|---|
 | FR-1 | `sose.workload.WorkloadSpec` (pydantic, frozen, `extra="forbid"`, `version: 1`) | unit: validation matrix |
-| FR-2 | One durable `ScheduledWork` per arrival on the job's *workload source* entity; its `arrive` transition is the arrival event (§3.2) | integration: events and due times |
+| FR-2 | One durable `ScheduledWork` per arrival, targeting the case; its first transition is the arrival event (§3.2) | integration: events and due times |
 | FR-3 | `WorkloadSupport.create_case()` on the `DomainDefinition`; identity from `deterministic_id` (§6) | integration: case IDs stable across restart |
 | FR-4 | Counter-keyed draws scoped by seed, domain, stream and case index (§6) | unit: permutation of evaluation order gives identical draws |
 | FR-5 | `SOSEConfig` validation consults `definition.workload` before `apply` writes | unit + CLI test |
 | FR-6 | Spec persisted with the job state and compared on every load | integration: changed spec is refused |
 | FR-7 | `describe_workload()` on the definition; `sose domains <name>` prints it | CLI test |
-| QR-1 | Arrivals are scheduled one tick ahead; no loop beyond the tick window | test: trigger count = tick count |
+| QR-1 | Arrivals are scheduled only up to the end of the tick about to run (§3.3) | test: trigger count = tick count |
 | QR-2 | No new field is serialized when the workload is absent | byte-identity test over canonical jobs (#702 extends it) |
-| QR-3 | Atomic materialization with a durable cursor (§7) | restart-per-trigger and crash-window tests |
+| QR-3 | Atomic top-up with a durable cursor (§7) | restart-per-trigger and crash-window tests |
 | QR-4 | Persisted cursor; per tick, only that tick's arrivals are computed | complexity test with a counting draw source |
 
 ## 3. Proposed design
@@ -48,62 +48,72 @@
 - `sose/workload/spec.py`: `WorkloadSpec`, arrival processes, horizon, attribute
   distributions.
 - `sose/workload/arrivals.py`: pure arrival computation from a cursor.
-- `sose/workload/source.py`: the workload source entity type, its StateChart and
-  the driver used by the job runner.
+- `sose/workload/driver.py`: the per-job workload cursor entity and the driver
+  called by the job runner.
 - `DomainDefinition.workload: WorkloadSupport | None = None`: the domain's opt-in.
   `None` (every domain today) means no workload support.
 
-### 3.2 Arrival as durable scheduled work
+### 3.2 The arrival is the case's own first transition
 
-Each workload job owns one **workload source** entity
-(`entity_type="sose.workload_source"`, deterministic ID per job). Its StateChart
-has one state, `open`, and a self-transition `arrive`, plus `open → exhausted` on
-`exhaust`. The transition is excluded from probabilistic sampling.
+Each arrival *k* with logical time *tₖ* is one durable `ScheduledWork` whose
+command targets **the case itself**: the driver creates the case in the
+pre-arrival state declared by the domain, and schedules the domain's declared
+arrival command on it at `due_at = tₖ`. `Engine.advance_tick()` dispatches it at
+its exact logical time, like any other scheduled work. The resulting
+`entity.state_transition` event is the first event in the case's history and is
+its arrival record. The kernel's dispatch contract is unchanged.
 
-An arrival with index *k* and logical time *tₖ* is a `Command("arrive",
-payload={"index": k})` on the source entity, scheduled through the existing
-`DurableScheduler` at `due_at = tₖ`. When the tick that contains *tₖ* runs,
-`Engine.advance_tick()` dispatches it at its exact logical time. The
-`entity.state_transition` event it records is the arrival's causal anchor. The
-command and work IDs are deterministic in (job, k).
+### 3.3 Top-up before each advance
 
-### 3.3 Scheduling window
+In the *advance* phase of a trigger, before `engine.advance_tick()`, the driver
+tops the schedule up to the end of the tick about to run:
 
-Arrivals are scheduled one tick ahead, so no due time is ever in the past:
+1. read the cursor entity; compute every arrival with
+   `tₖ ∈ (cursor time, now + tick_step]` (the first tick includes `start_at`);
+2. in **one owner transaction**: for each arrival, draw the attributes (§6), call
+   `support.create_case(...)`, save the returned entities, save the arrival
+   `Command` and `ScheduledWork`, then advance the cursor.
 
-- `seed`: schedule every arrival with `tₖ ∈ [start_at, start_at + tick_step]`;
-- after the tick that ends at *T*, during reconcile: schedule every arrival with
-  `tₖ ∈ (T, T + tick_step]`.
+`tick_step` is read at the trigger that uses it, so a runtime change of
+`tick_step` can neither skip arrivals nor schedule work in the past (the engine
+rejects past-due work). At the end of every completed trigger, every created case
+has arrived: no case that is still in the future is visible at a trigger boundary.
+When the horizon is reached the cursor is marked exhausted and the driver does
+nothing more.
 
-`tick_step` is read from the job's current config, so a runtime change of
-`tick_step` (already a mutable field) widens or narrows the next window only.
-When the horizon is reached, the driver schedules `exhaust` instead.
+Scheduling inside a caller's transaction needs one additive helper on
+`DurableScheduler` (today `schedule()` opens its own transaction and scans all
+pending work to assign a sequence). The helper assigns sequences for a batch from
+one read.
 
-### 3.4 Case materialization
+### 3.4 What the domain does after arrival
 
-In the reconcile phase, before the domain's `reconcile_tick()`, the driver reads
-the arrival events recorded since its cursor. For each arrival, in index order and
-in **one transaction per tick**, it:
+After arrival a case behaves like any case of that domain: the domain's
+`reconcile_tick()` acts on it at the end of the tick. A domain declares workload
+support only when its reconciler handles many cases. To keep per-tick cost
+bounded, the reconciler receives the cases that arrived in this tick from the
+driver; it must not scan all entities.
 
-1. draws the case's declared attributes (§6);
-2. calls `support.create_case(context, index=k, arrived_at=tₖ,
-   attributes=…, causation_id=<arrival event id>)`, which returns the entities
-   to save; the domain does not open a transaction;
-3. saves those entities and advances the cursor on the source entity
-   (`materialized_through = k`).
+**Time resolution.** The arrival time is exact. Actions a domain takes in
+`reconcile_tick()` happen at the tick boundary, as they do today for every
+domain. Durations that start at arrival and end at a reconciler action are
+therefore quantized by `tick_step`. A workload configuration should choose a
+`tick_step` well below the durations it wants to measure, or the domain should
+schedule its follow-up work at exact times. Ground-truth tolerances (#699) must
+account for this resolution.
 
-The case starts in its chart's initial state; `arrived_at` is an attribute. Its
-first domain action happens in the domain's own `reconcile_tick()` of the same
-trigger. The domain schedules from `arrived_at` where its process needs the exact
-time. **Bound:** a case is materialized at most one `tick_step` after its arrival.
-Population metrics must measure from `arrived_at`. This bound is a documented
-property of workload mode, tested explicitly.
+### 3.5 Rejected alternatives
 
-Why not create the case inside the arrival transaction: `ScheduledWork` only runs
-transitions on existing entities, and an engine hook that creates entities from
-scheduled work would change the kernel's dispatch contract for every domain. The
-two-step design keeps the kernel unchanged. It can be revisited by a later ADR if
-the one-tick bound proves too coarse.
+- **Arrival events on a separate source entity, cases materialized in reconcile**
+  (the first draft of this TRD). Rejected: it needs a read of the arrival events
+  since a cursor, and the persistence port only exposes the whole event log; it
+  adds a crash window between arrival and materialization; a `tick_step` increase
+  leaves arrivals unscheduled or past-due; and the case would have no arrival
+  event of its own (saving an entity records no event).
+- **An engine hook that creates entities from scheduled work.** Rejected: it
+  changes the kernel dispatch contract for every domain.
+- **No scheduled work, cases created directly at reconcile.** Rejected: ADR-0012
+  requires arrivals to be durable scheduled work at their logical time.
 
 ## 4. Interfaces and contracts
 
@@ -149,8 +159,9 @@ field of `DomainConfig`, so no domain's config schema, discovery output or store
 ```python
 @dataclass(frozen=True, slots=True)
 class WorkloadSupport:
-    create_case: Callable[..., tuple[Entity, ...]]
-    attributes: Mapping[str, AttributeContract]   # name -> accepted kinds and domain
+    create_case: Callable[..., tuple[Entity, ...]]  # case in its pre-arrival state
+    arrival_command: str                            # transition out of that state
+    attributes: Mapping[str, AttributeContract]     # name -> accepted kinds and domain
     case_entity_type: str
 ```
 
@@ -167,22 +178,26 @@ after the contract is accepted; until then it is provisional under ADR-0011.
 
 ## 5. Data model and ownership
 
-- **Workload source entity** (engine store, owned by the job): attributes
-  `scheduled_through`, `next_offset_us`, `materialized_through`, `exhausted`.
-  It is simulator bookkeeping in the sense of kernel invariant 9; whether it is
-  exported to the data product is decided by the export contract (#750).
-- **Arrival commands and events**: ordinary commands, `ScheduledWork` and
-  `entity.state_transition` events, with `correlation_id` = the job's workload ID.
-- **Cases**: domain entities with `arrived_at` and `workload_index` attributes;
-  their creation event's `causation_id` is the arrival event ID.
+- **Workload cursor entity** (engine store, owned by the job): attributes
+  `next_index`, `next_offset_us`, `exhausted`. It has a registered single-state
+  chart and takes no transitions. It is simulator bookkeeping in the sense of
+  kernel invariant 9; whether it is exported to the data product is decided by the
+  export contract (#750).
+- **Arrival commands**: ordinary `Command` and `ScheduledWork` records targeting
+  the case, with `payload={"index": k}` and `correlation_id` = the case ID.
+- **Cases**: domain entities with `arrived_at` and `workload_index` attributes,
+  created in the domain's pre-arrival state. The arrival is their first
+  `entity.state_transition` event.
 - **Job state**: `SimulationJobState.workload_json: str | None = None`, the
-  canonical JSON of the spec at initialization. The codec omits the field when it
-  is `None` (QR-2).
+  canonical JSON of the spec at initialization, including the resolved seed (§6).
+  The codec omits the field when it is `None` (QR-2).
 
 ## 6. Determinism and reproducibility
 
-- Root seed: the domain config's `random_seed` (already persisted).
-- Inter-arrival draw *k*: `CounterRandomSource(root_seed).uniform(stream="workload/"
+- Root seed: the domain config's `random_seed` **as it is at initialization**,
+  stored in `workload_json`. Some domains allow `random_seed` to change at runtime
+  (`tutorial_job` does); such a change does not affect the workload's draws.
+- Inter-arrival draw *k*: `CounterRandomSource(seed).uniform(stream="workload/"
   + spec.stream, entity_id=(domain, k), mechanism="interarrival", draw_index=0)`;
   `Δₖ = −ln(1 − u) / rate`. Attribute draws use `mechanism="attribute:" + name`.
   No draw depends on evaluation order or worker count; the job ID is not part of
@@ -197,24 +212,24 @@ after the contract is accepted; until then it is provisional under ADR-0011.
 
 ## 7. Failure, recovery, and concurrency semantics
 
-- **Arrival**: committed with the tick (same transaction as every due item).
-- **Materialization**: one transaction per tick saves the cases and advances
-  `materialized_through`. A crash before commit leaves the cursor behind and the
-  next reconcile redoes it with the same IDs; a crash after commit finds the cursor
-  advanced. Existing case IDs are a hard error if the cursor says they are not
-  materialized (detects corruption rather than skipping).
-- **Scheduling the next window**: idempotent through `scheduled_through` and
-  deterministic work IDs; `find_pending` guards a duplicate schedule.
+- **Top-up**: one owner transaction saves the cases, their arrival work and the
+  cursor. A crash before commit leaves nothing; the retried trigger redoes it with
+  the same IDs. A crash after commit and before the tick advance leaves the job in
+  its `advance` phase; the retry finds the cursor already at the tick end and
+  schedules nothing. A case ID that already exists beyond the cursor is a hard
+  error (it detects corruption instead of skipping).
+- **Arrival**: committed with the tick, in the same transaction as every due item.
 - **Fencing and leases**: unchanged; every write goes through the job's owner
   transaction, so the existing writer fences apply.
 - **Spec changes**: a different `workload_json` at load is refused (FR-6).
 
 ## 8. Performance and scalability
 
-Per tick: O(arrivals in the next window) draws and schedules, O(arrivals in the
-current tick) materializations. The cursor makes Poisson generation O(1) per
-arrival. Larger runs make PostgreSQL's per-transaction cost visible (ADR-0012);
-benchmarks belong to #610.
+Per tick: O(arrivals in that tick) draws, case saves and schedules, in one
+transaction. The cursor makes Poisson generation O(1) per arrival. Two existing
+costs remain and are outside #697: the PostgreSQL adapter's per-transaction cost
+grows with state (ADR-0012), and a reconciler that scans all entities is O(cases)
+(§3.4 avoids it for new arrivals). Benchmarks belong to #610.
 
 ## 9. Security and privacy
 
@@ -222,9 +237,8 @@ Not applicable: no new trust boundary, credential or external data.
 
 ## 10. Observability
 
-The source entity's attributes give the cursor positions; arrival events carry
-the index; `sose inspect` gains a workload line (scheduled, arrived,
-materialized, exhausted). Validation errors name the domain and the offending
+The cursor entity's attributes give the position; arrival events carry the
+index; `sose inspect` gains a workload line (created, arrived, exhausted). Validation errors name the domain and the offending
 field.
 
 ## 11. Testing and conformance
@@ -233,7 +247,7 @@ field.
   independence of draws; integer-time accumulation; attribute contracts.
 - Integration (memory, SQLite, PostgreSQL): N cases created with stable IDs;
   identical stored data across adapters; restart after every trigger equals a
-  continuous run; crash between arrival commit and materialization; spec change
+  continuous run; crash between top-up and tick advance; `tick_step` changed between triggers; spec change
   refused; unsupported domain refused before writing.
 - Byte identity: canonical jobs of every builtin domain keep their persisted bytes
   (seed of the #702 gate).
@@ -242,14 +256,14 @@ field.
 
 ## 12. Rollout
 
-The reference vehicle is `tutorial_job` (its chart and reconcile already handle
-one queued → running → completed case and extend to many). ITSM (#700) and
+The reference vehicle is `tutorial_job` (queued → running → completed), which
+gains a pre-arrival state and a many-case reconciler. ITSM (#700) and
 Operations (#742–#744) adopt `WorkloadSupport` in their own PRs.
 
 ## 13. Open questions
 
 | Question | Proposed answer |
 |---|---|
-| Should the one-tick materialization bound be removed by an engine hook? | Not in #697; revisit with evidence from #700. |
-| Does the workload source entity belong in the exported data product? | Decided by the export contract (#750). |
-| With a domain warehouse, where does the source entity live? | In the authoritative engine store, like commands and scheduled work; verified by a test with a warehouse configured. |
+| Does adding a pre-arrival state to an existing chart change canonical bytes or frozen digests? | Verified per domain by the byte-identity gate; if it does, the domain uses a separate workload chart. |
+| Does the workload cursor entity belong in the exported data product? | Decided by the export contract (#750). |
+| With a domain warehouse, where does the cursor entity live? | In the authoritative engine store, like commands and scheduled work; verified by a test with a warehouse configured. |
