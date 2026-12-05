@@ -35,6 +35,17 @@
   sample are reported as ineligible. `pool_results` counts outcomes per claim
   across seeds.
 
+  ITSM workload mode (#700, PR 1): `itsm` accepts a `[domain.workload]`. Each
+  workload incident (`itsm_workload_incident`, its own chart) is triaged, queues
+  for a finite `support_agent` resource, is worked for its `handle_minutes` (an
+  exact scheduled transition), and is then resolved or escalated (`outcome`
+  decision, resolve 0.8 / escalate 0.2). An escalated incident waits for an
+  `escalation_manager` and is resolved `escalation_minutes` later. A resolved
+  incident is closed or reopened (`closure` decision, close 0.9 / reopen 0.1); a
+  reopened one queues for an agent again. The canonical `itsm_incident` reference
+  is unchanged. Decision visits may be any non-negative integer below the case's
+  version; ITSM keys them by the case version at the decision.
+
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.

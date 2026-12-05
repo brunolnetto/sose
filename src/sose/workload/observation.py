@@ -82,15 +82,22 @@ def observe_workload(
     )
 
 
+def _visit_bound(case) -> int:
+    version = 0 if case.entity is None else case.entity.version
+    return max(version, len(case.transitions)) + 1
+
+
 def _decisions(cases, support, by_cause, owner_id) -> dict[str, dict[str, int]]:
     counts: dict[str, dict[str, int]] = {}
     for name, point in support.decision_points.items():
         chosen: dict[str, int] = dict.fromkeys(sorted(point.candidates), 0)
         for case in cases:
-            visit = 0
-            while (event := by_cause.get(decision_command_id(owner_id, case.case_id, name, visit))):
-                trigger = event.payload.get("trigger")
-                chosen[trigger] = chosen.get(trigger, 0) + 1
-                visit += 1
+            # Visits need not be consecutive (a domain may key them by the case's
+            # version at the decision), but each is below the case's current version.
+            for visit in range(_visit_bound(case)):
+                event = by_cause.get(decision_command_id(owner_id, case.case_id, name, visit))
+                if event is not None:
+                    trigger = event.payload.get("trigger")
+                    chosen[trigger] = chosen.get(trigger, 0) + 1
         counts[name] = chosen
     return counts

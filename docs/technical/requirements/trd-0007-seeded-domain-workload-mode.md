@@ -295,6 +295,10 @@ the engine's dispatch path:
   existing `Engine.choose_transition()` keys its draw by tick and uses the domain's
   mutable seed, which a `tick_step` or `random_seed` change would alter.
 - The tutorial reference samples `admission` (start 0.9, cancel 0.1).
+- `visit` distinguishes repeated decisions of one case at one point. It may be
+  any non-negative integer below the case's current version; a domain whose
+  cases loop (ITSM reopen, #700) keys it by the case version at the decision, so
+  a retried decision reuses its key and a later round never does.
 
 Domain decision points belong to #700 and #742–#744; aggregate frequency claims
 to #699.
