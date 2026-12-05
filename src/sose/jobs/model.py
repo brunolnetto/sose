@@ -124,6 +124,9 @@ class SimulationJobState:
     # start from it: next_tick alone already counts a child tick that advanced and
     # then died. None for checkpoints written before it existed; the codec omits it.
     active_batch_start_tick: int | None = None
+    # Canonical JSON of the job's WorkloadSpec (ADR-0012, TRD-0007), fixed at
+    # initialization. None for canonical jobs; the codec omits None.
+    workload_json: str | None = None
 
     def __post_init__(self) -> None:
         self._validate_identity()

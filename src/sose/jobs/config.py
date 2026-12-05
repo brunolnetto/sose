@@ -7,6 +7,8 @@ from pathlib import Path
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
+from sose.workload.spec import WorkloadSpec
+
 _ENGINE_NAMESPACE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,39}$")
 
 
@@ -28,6 +30,9 @@ class DomainSection(BaseModel):
 
     name: str
     parameters: dict[str, object] = Field(default_factory=dict)
+    # Opt-in workload mode (ADR-0012, TRD-0007); a sibling of parameters, not a
+    # field of the domain's DomainConfig.
+    workload: WorkloadSpec | None = None
 
 
 class PersistenceSection(BaseModel):

@@ -6,7 +6,7 @@
 - **Last updated:** 2026-12-05
 - **Satisfies PRD(s):** [PRD-0007](../../product/requirements/prd-0007-seeded-domain-workload-mode.md)
 - **Related ADRs:** [ADR-0012](../../architecture/decisions/adr-0012-seeded-domain-workload-generation.md), [ADR-0003](../../architecture/decisions/adr-0003-ground-truth-taxonomy.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md)
-- **Implementation PRs:** TBD (#697)
+- **Implementation PRs:** #697 (first delivery: spec, driver, tutorial reference)
 
 ## 1. Technical context
 
@@ -71,7 +71,7 @@ tops the schedule up to the end of the tick about to run:
 1. read the cursor entity; compute every arrival with
    `tₖ ∈ (cursor time, now + tick_step]` (the first tick includes `start_at`);
 2. in **one owner transaction**: for each arrival, draw the attributes (§6), call
-   `support.create_case(...)`, save the returned entities, save the arrival
+   `support.create_case(...)`, save the case, save the arrival
    `Command` and `ScheduledWork`, then advance the cursor.
 
 `tick_step` is read at the trigger that uses it, so a runtime change of
@@ -159,28 +159,43 @@ field of `DomainConfig`, so no domain's config schema, discovery output or store
 ```python
 @dataclass(frozen=True, slots=True)
 class WorkloadSupport:
-    create_case: Callable[..., tuple[Entity, ...]]  # case in its pre-arrival state
-    arrival_command: str                            # transition out of that state
-    attributes: Mapping[str, AttributeContract]     # name -> accepted kinds and domain
-    case_entity_type: str
+    case_entity_type: EntityType        # chart with a pre-arrival initial state
+    arrival_command: str                # transition out of that state
+    create_case: CreateCase             # (context, *, key, index, arrived_at, attributes) -> Entity
+    reconcile_cases: ReconcileCases     # (persistence, engine, backend, config, case_ids) -> None
+    attributes: Mapping[str, frozenset[str]] = {}   # name -> accepted distribution kinds
+    seed: Callable[..., object] | None = None
 ```
 
-`DomainDefinition.workload: WorkloadSupport | None = None`. With a workload
-configured, `seed()` of the domain still runs (it may create shared fixtures such
-as resource definitions) but the domain must not depend on a single seeded case:
-a domain declares support only when its `reconcile_tick()` handles many cases.
+`DomainDefinition.workload: WorkloadSupport | None = None`. In workload mode
+the job uses `support.seed` (or no seed) and `support.reconcile_cases` instead
+of the domain's canonical `seed` and `reconcile_tick`, so a workload job holds
+only workload cases. `reconcile_cases` receives the IDs of the cases scheduled
+for the tick that just ran (from the cursor), so its cost does not grow with the
+cases so far. The case entity type and the cursor type are registered into the
+engine's registry only for workload jobs: canonical jobs keep their registry and
+their bytes. `create_case` must create the declared type with the given key; the
+driver checks it and adds the `workload_index` and `arrived_at` attributes.
+
+**Not supported in #697** (refused at initialization, before any write): a
+domain warehouse (its delivery outbox is keyed by entity version, and the cursor
+changes attributes within one version) and attested jobs (organization or
+transition authority). Each is a follow-up.
 
 ### 4.3 Public Python API
 
-`sose.workload`: `WorkloadSpec`, `WorkloadSupport`, `arrival_times(spec, *,
-root_seed, domain, start_at, cursor, until)`. Re-exported through `sose.api` only
-after the contract is accepted; until then it is provisional under ADR-0011.
+`sose.workload`: `WorkloadSpec` and its parts, `WorkloadSupport` and
+`arrival_offset_us(spec, *, domain, index, previous_us)`. Provisional under
+ADR-0011 until it is re-exported through `sose.api`.
+`DurableScheduler.schedule_in(uow, commands, *, priority)` is the additive
+scheduler helper of §3.3.
 
 ## 5. Data model and ownership
 
 - **Workload cursor entity** (engine store, owned by the job): attributes
-  `next_index`, `next_offset_us`, `exhausted`. It has a registered single-state
-  chart and takes no transitions. It is simulator bookkeeping in the sense of
+  `next_index`, `last_offset_us`, `exhausted`, and the case range of the last
+  topped-up tick (`tick`, `tick_first`, `tick_last`). Its chart has an `open`
+  state and it takes no transitions while the job runs. It is simulator bookkeeping in the sense of
   kernel invariant 9; whether it is exported to the data product is decided by the
   export contract (#750).
 - **Arrival commands**: ordinary `Command` and `ScheduledWork` records targeting
@@ -237,9 +252,10 @@ Not applicable: no new trust boundary, credential or external data.
 
 ## 10. Observability
 
-The cursor entity's attributes give the position; arrival events carry the
-index; `sose inspect` gains a workload line (created, arrived, exhausted). Validation errors name the domain and the offending
-field.
+The cursor entity's attributes give the position; arrival commands carry the
+case index. `sose validate`, `sose plan` and `sose domains --name` report the
+workload and the domain's support. Validation errors name the domain and the
+offending field. A workload line in `sose inspect` is a follow-up.
 
 ## 11. Testing and conformance
 
@@ -252,18 +268,19 @@ field.
 - Byte identity: canonical jobs of every builtin domain keep their persisted bytes
   (seed of the #702 gate).
 - Statistical: Poisson counts over a seed sample within a pre-declared tolerance
-  (a two-sided 99% interval of the Poisson count), as an early #699 case.
+  (about 4.5 standard deviations of the mean count), as an early #699 case.
 
 ## 12. Rollout
 
-The reference vehicle is `tutorial_job` (queued → running → completed), which
-gains a pre-arrival state and a many-case reconciler. ITSM (#700) and
+The reference vehicle is `tutorial_job`. Its workload cases use a separate
+entity type and chart (`tutorial_workload_job`: pending → queued → running →
+completed), so the canonical `tutorial_job` chart is unchanged. ITSM (#700) and
 Operations (#742–#744) adopt `WorkloadSupport` in their own PRs.
 
 ## 13. Open questions
 
 | Question | Proposed answer |
 |---|---|
-| Does adding a pre-arrival state to an existing chart change canonical bytes or frozen digests? | Verified per domain by the byte-identity gate; if it does, the domain uses a separate workload chart. |
+| Does adding a pre-arrival state to an existing chart change canonical bytes or frozen digests? | Avoided in the reference: workload cases use a separate type and chart. Each adopting domain decides, checked by the byte-identity gate (#702). |
 | Does the workload cursor entity belong in the exported data product? | Decided by the export contract (#750). |
-| With a domain warehouse, where does the cursor entity live? | In the authoritative engine store, like commands and scheduled work; verified by a test with a warehouse configured. |
+| With a domain warehouse, where does the cursor entity live? | Not supported yet (§4.2); a follow-up keeps it in the authoritative engine store. |

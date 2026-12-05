@@ -133,7 +133,7 @@ _LEGACY_OMITTED_BOUNDARY_FIELDS = frozenset({
 _LEGACY_OMITTED_NONE_FIELDS = {
     "sose.composition.model:BoundaryMessage": _LEGACY_OMITTED_BOUNDARY_FIELDS,
     "sose.jobs.model:SimulationJobState": frozenset(
-        {"organization_attestation", "active_batch_start_tick"}
+        {"organization_attestation", "active_batch_start_tick", "workload_json"}
     ),
     # The resource queue's owner (#496) is set only for organization-attested jobs.
     "sose.core.runtime:ResourceDemand": frozenset({"owner_id"}),

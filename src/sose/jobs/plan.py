@@ -4,6 +4,7 @@ from pathlib import Path
 
 from sose.jobs.config import SOSEConfig, load_sose_config
 from sose.jobs.storage import build_storage_plan
+from sose.workload.support import require_workload_support
 
 
 def build_execution_plan(
@@ -14,8 +15,11 @@ def build_execution_plan(
     definition = builtin_catalog().get(config.domain.name)
     resolved = definition.parse_config(config.domain.parameters)
     storage = build_storage_plan(config)
+    workload = config.domain.workload
+    if workload is not None:
+        require_workload_support(definition, workload)
 
-    return {
+    plan = {
         "domain": {
             "name": definition.name,
             "description": definition.description,
@@ -37,6 +41,9 @@ def build_execution_plan(
             "external_scheduler_owned": True,
         },
     }
+    if workload is not None:
+        plan["domain"]["workload"] = workload.model_dump(mode="json")
+    return plan
 
 
 def build_execution_plan_from_file(

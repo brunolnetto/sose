@@ -199,6 +199,7 @@ class _TickExecutionMixin:
         if engine.owner_id != self.job_id:
             raise RuntimeError("domain runtime owner does not match configured job_id")
         self._attach_domain_warehouse(engine)
+        self._register_tick_workload(engine)
         if self.organization_attestation is not None:
             # The organization snapshot attributes this job's resource queue (#496).
             engine.resources.owner_id = self.job_id
@@ -221,6 +222,7 @@ class _TickExecutionMixin:
         claimed: SimulationJobState,
         effective_trigger_id: str,
     ):
+        self._load_tick_workload(claimed)
         position = self.persistence.simulation_position(owner_id=self.job_id)
         running = self._recover_reconcile_state(
             claimed=claimed,
@@ -260,6 +262,7 @@ class _TickExecutionMixin:
             logical_time,
             logical_tick,
         )
+        self._top_up_workload(engine, config)
         engine.advance_tick()
         if callable(run_until):
             run_until(context.clock.now)
@@ -306,6 +309,10 @@ class _TickExecutionMixin:
         config,
         run_until,
     ) -> None:
+        if self._reconcile_workload(engine=engine, backend=backend, config=config):
+            if callable(run_until):
+                run_until(context.clock.now)
+            return
         if self.definition.reconcile_tick is None:
             return
         self.definition.reconcile_tick(

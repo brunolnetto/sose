@@ -64,6 +64,10 @@ def _validate_config(path: str | Path) -> dict[str, object]:
     domains = builtin_catalog()
     definition = domains.get(config.domain.name)
     resolved = definition.parse_config(config.domain.parameters)
+    if config.domain.workload is not None:
+        from sose.workload.support import require_workload_support
+
+        require_workload_support(definition, config.domain.workload)
 
     persistence_registry = builtin_persistence_registry()
     sink_registry = builtin_sink_registry()
@@ -84,6 +88,8 @@ def _validate_config(path: str | Path) -> dict[str, object]:
         "job_id": config.job.id,
         "domain": definition.name,
         "domain_parameters": resolved.model_dump(mode="json"),
+        **({} if config.domain.workload is None
+           else {"workload": config.domain.workload.model_dump(mode="json")}),
         "storage": storage_plan.describe(),
         "persistence": config.persistence.adapter,
         "persistence_require": list(config.persistence.require),

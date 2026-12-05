@@ -74,14 +74,14 @@ class PersistentJobRunner:
             transition_authority=self.job.transition_authority,
         )
 
-    def initialize(self, config):
+    def initialize(self, config, **kwargs):
         """Register (or resume initializing) the job through a fenced transaction.
 
         The first registration commits the job's identity, including any
         organizational attestation, under this worker's job-scoped lease.
         """
         lease = self._claim()
-        return self._fenced_job(lease).initialize(config)
+        return self._fenced_job(lease).initialize(config, **kwargs)
 
     def run_tick(self, **kwargs) -> PersistentRunResult:
         lease = self._claim()

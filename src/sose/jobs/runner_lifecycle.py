@@ -7,6 +7,7 @@ from dataclasses import replace
 from sose.domain.config import ConfigT, DomainDefinition
 from sose.jobs.model import SimulationJobState
 from sose.jobs.registration import job_registration_guard
+from sose.jobs.runner_workload import UNSET
 from sose.persistence.base import Persistence
 
 
@@ -41,6 +42,8 @@ class _JobLifecycleMixin:
     def initialize(
         self,
         config: ConfigT | dict[str, object] | None = None,
+        *,
+        workload=UNSET,
     ) -> SimulationJobState:
         # A domain-specific OD-5a source and an ordinary SimulationJobState
         # cannot independently claim the same identity. Hold the SAME
@@ -54,11 +57,13 @@ class _JobLifecycleMixin:
                         f"job {self.job_id} already belongs to "
                         f"{existing.domain_name!r}"
                     )
+                self._require_same_workload(existing, workload)
                 if not existing.initialized:
                     return self._finish_initialization(existing)
                 return existing
 
             resolved = self.definition.parse_config(config)
+            workload_json = self._resolve_workload(workload, resolved)
             pending = SimulationJobState(
                 job_id=self.job_id,
                 domain_name=self.definition.name,
@@ -69,6 +74,7 @@ class _JobLifecycleMixin:
                 logical_time=resolved.start_at,
                 next_tick=0,
                 organization_attestation=self.organization_attestation,
+                workload_json=workload_json,
             )
             with self.persistence.transaction() as uow:
                 # SQLite callers have no PostgreSQL advisory guard. The
@@ -83,6 +89,7 @@ class _JobLifecycleMixin:
                             f"{concurrent.domain_name!r}"
                         )
                     self._require_attestation(concurrent)
+                    self._require_same_workload(concurrent, workload)
                     pending = concurrent
                 else:
                     uow.save_job_state(pending)
@@ -97,7 +104,10 @@ class _JobLifecycleMixin:
         config = self.definition.config_model.model_validate_json(
             pending.config_json
         )
-        bootstrap_state = self.definition.seed(self.domain_persistence, config, owner_id=self.job_id)
+        seed = self._seed_for(pending)
+        bootstrap_state = None if seed is None else seed(
+            self.domain_persistence, config, owner_id=self.job_id,
+        )
         self.flush_domain_warehouse()
         initialized = replace(
             pending,
@@ -118,6 +128,8 @@ class _JobLifecycleMixin:
     def apply_config(
         self,
         config: ConfigT | dict[str, object],
+        *,
+        workload=UNSET,
     ) -> SimulationJobState:
         """Replace the durable domain configuration only when it changed.
 
@@ -128,7 +140,8 @@ class _JobLifecycleMixin:
 
         current = self.state()
         if current is None:
-            return self.initialize(config)
+            return self.initialize(config, workload=workload)
+        self._require_same_workload(current, workload)
 
         resolved = self.definition.parse_config(config)
         persisted = self.definition.config_model.model_validate_json(

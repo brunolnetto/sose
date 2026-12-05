@@ -4,6 +4,24 @@
 
 ### Added
 
+- Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
+  TRD-0007). A `[domain.workload]` section declares an arrival process
+  (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
+  per-case attribute distributions (`sose.workload.WorkloadSpec`). Before each tick
+  advance, the job creates every case due in that tick through the domain's
+  `WorkloadSupport` and schedules its arrival as durable `ScheduledWork`. The
+  arrival is the case's first recorded transition, at its exact logical time.
+  Every draw is keyed by seed, domain, stream and case index. The seed is fixed at
+  initialization, and the workload is bootstrap-only.
+  `tutorial_job` is the first domain with workload support. A domain without it
+  refuses a workload before anything is written. `sose validate`, `sose plan` and
+  `sose domains --name` report the workload. `SimulationJobState.workload_json` is
+  omitted from the codec when `None`, so canonical jobs keep their bytes.
+
+  Limitations:
+  - Durations that end at a reconciler action are quantized by `tick_step`.
+  - A domain warehouse and attested jobs are not supported in workload mode yet.
+
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
   `ScheduledJob` of an admitted organization as its own `SimulationJob` behind its own
