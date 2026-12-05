@@ -158,7 +158,7 @@ def build_job_from_config(
             sink_bindings=sink_bindings,
             domain_warehouse=warehouse,
         )
-        job.initialize(config.domain.parameters)
+        job.initialize(config.domain.parameters, workload=config.domain.workload)
         return job
     except Exception:
         # Cleanup is best-effort here: never mask the construction error, and

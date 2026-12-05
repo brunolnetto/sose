@@ -96,6 +96,45 @@ class DurableScheduler:
 
         return work
 
+    def schedule_in(
+        self,
+        uow,
+        commands: tuple[Command, ...],
+        *,
+        priority: int = 100,
+    ) -> tuple[ScheduledWork, ...]:
+        """Save commands and their work inside the caller's owner transaction.
+
+        Sequences are assigned from one read of the pending work. The work is not
+        mirrored into an attached backend: callers schedule before
+        ``Engine.advance_tick()``, which reads due work from persistence.
+        """
+        if not commands:
+            return ()
+        sequence = max(
+            (work.sequence for work in uow.scheduled_work() if work.owner_id == self._owner_id),
+            default=0,
+        )
+        scheduled = []
+        for command in commands:
+            if command.owner_id != self._owner_id:
+                raise PermissionError("command belongs to a different or missing owner")
+            if uow.get_command(command.command_id) is not None:
+                raise ValueError(f"command already scheduled: {command.command_id}")
+            sequence += 1
+            work = ScheduledWork(
+                work_id=deterministic_id("scheduled-work", self._owner_id, command.command_id),
+                due_at=command.due_at,
+                priority=priority,
+                sequence=sequence,
+                command_id=command.command_id,
+                owner_id=self._owner_id,
+            )
+            uow.save_command(command)
+            uow.save_scheduled_work(work)
+            scheduled.append(work)
+        return tuple(scheduled)
+
     def find_pending(
         self,
         *,

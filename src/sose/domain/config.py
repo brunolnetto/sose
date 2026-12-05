@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Generic, Literal, TypeVar
+from typing import TYPE_CHECKING, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -11,6 +11,9 @@ from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.domain.registry import EntityType
 from sose.persistence.base import Persistence
+
+if TYPE_CHECKING:
+    from sose.workload.support import WorkloadSupport
 
 
 class DomainConfig(BaseModel):
@@ -63,6 +66,8 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
     runtime_mutable_fields: frozenset[str] = frozenset(
         {"tick_step", "random_seed"}
     )
+    # Opt-in to workload mode (ADR-0012, TRD-0007); None means unsupported.
+    workload: WorkloadSupport | None = None
 
     def __post_init__(self) -> None:
         if type(self.process_version) is not int or self.process_version < 1:
@@ -177,6 +182,7 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
             "defaults": defaults,
             "parameters": parameters,
             "$defs": schema.get("$defs", {}),
+            "workload": None if self.workload is None else self.workload.describe(),
         }
 
 

@@ -78,6 +78,30 @@ A durable job stores the resolved config JSON and a monotonically increasing
 `config_revision`. Editing `sose.toml` has no implicit effect on an existing
 job until `sose apply` explicitly updates the durable configuration.
 
+## Workload mode
+
+A domain that declares `WorkloadSupport` can run many cases per job instead of
+its one canonical case (ADR-0012, TRD-0007). Today that is `tutorial_job`. The
+workload is a sibling of `[domain.parameters]`:
+
+```toml
+[domain]
+name = "tutorial_job"
+
+[domain.workload.arrival]
+kind = "poisson"     # or "deterministic" (interval, offset) or "schedule" (at)
+rate = 6.0           # arrivals per `per`, default one hour
+
+[domain.workload.horizon]
+max_cases = 500      # and/or until = "P7D"
+```
+
+Before each tick advance, the job creates the cases that arrive in that tick
+and schedules each arrival at its exact logical time. Each trigger still
+advances one tick. The workload is bootstrap-only: `sose apply` refuses a
+changed `[domain.workload]` for an initialized job. Its seed is the domain's
+`random_seed` at initialization.
+
 ## Boundary ordering
 
 The important ordering is:

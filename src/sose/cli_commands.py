@@ -84,7 +84,7 @@ def _cmd_apply(args: argparse.Namespace) -> int:
     job = build_job_from_file(args.config)
     try:
         before = job.state()
-        applied = job.apply_config(config.domain.parameters)
+        applied = job.apply_config(config.domain.parameters, workload=config.domain.workload)
         print(
             _json(
                 {

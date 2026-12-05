@@ -20,6 +20,7 @@ from sose.jobs.model import (
 from sose.jobs.runner_batch import _BatchTriggerMixin
 from sose.jobs.runner_lifecycle import _JobLifecycleMixin
 from sose.jobs.runner_tick import _TickExecutionMixin
+from sose.jobs.runner_workload import _WorkloadMixin
 from sose.persistence.base import Persistence
 from sose.sinks.base import SinkBinding
 from sose.sinks.outbox import SinkOutbox
@@ -80,6 +81,7 @@ class SimulationJob(
     _JobLifecycleMixin,
     _BatchTriggerMixin,
     _TickExecutionMixin,
+    _WorkloadMixin,
     Generic[ConfigT, SeedT],
 ):
     """Persistent one-tick-at-a-time simulation orchestration.
@@ -155,8 +157,6 @@ class SimulationJob(
         if first_error is not None:
             raise first_error
 
-
-
     def flush_domain_warehouse(self) -> int:
         """Drain committed business mutations before reading the next domain state."""
 
@@ -205,7 +205,6 @@ class SimulationJob(
                 )
         return tuple(results)
 
-
     def _result_from_state(
         self,
         state: SimulationJobState,
@@ -241,7 +240,6 @@ class SimulationJob(
             triggered_at=scheduled_for,
             recover=recover,
         )
-
 
     def _initialized_state(self) -> SimulationJobState:
         state = self.state()

@@ -11,6 +11,7 @@ from .simulation import (
     seed_job,
     start_and_schedule_completion,
 )
+from .workload import workload_support
 
 
 def _build(
@@ -61,4 +62,5 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step", "random_seed", "auto_complete"]),
+    workload=workload_support,
 )
