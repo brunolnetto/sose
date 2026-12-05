@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from sose.examples.warehouse_fulfillment.handling import correct_lot_balance, pick_allocation
+from sose.examples.warehouse_fulfillment.records import _entity, allocation_id
 from sose.examples.warehouse_fulfillment.simulation import (
     allocate_order,
     build_runtime,
@@ -10,8 +12,6 @@ from sose.examples.warehouse_fulfillment.simulation import (
     seed_reference,
     ship_order,
 )
-from sose.examples.warehouse_fulfillment.handling import correct_lot_balance, pick_allocation
-from sose.examples.warehouse_fulfillment.records import _entity, allocation_id
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "warehouse-fulfillment-reference-organization"

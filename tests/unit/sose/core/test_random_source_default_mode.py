@@ -6,7 +6,10 @@ import warnings
 import pytest
 
 from sose.core.randomness import (
-    CounterRandomSource, RNGMode, RandomSource, make_random_source,
+    CounterRandomSource,
+    RandomSource,
+    RNGMode,
+    make_random_source,
 )
 
 

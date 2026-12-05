@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -13,7 +13,7 @@ from sose.organizational.observations import (
 
 
 def _ts(hour: int) -> datetime:
-    return datetime(2026, 1, 1, hour, tzinfo=timezone.utc)
+    return datetime(2026, 1, 1, hour, tzinfo=UTC)
 
 
 def test_trace_preserves_raw_event_identity_and_orders_by_timestamp() -> None:

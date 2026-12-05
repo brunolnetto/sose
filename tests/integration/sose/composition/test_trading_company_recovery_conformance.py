@@ -5,14 +5,14 @@ from datetime import timedelta
 
 import pytest
 
+from sose.composition import trading_company_customer as customer
+from sose.composition import trading_company_replenishment as replenishment
 from sose.composition.boundary import (
     BoundaryConsumerRegistry,
     BoundaryService,
     DeliveryStatus,
     StaleBoundaryClaimError,
 )
-from sose.composition import trading_company_customer as customer
-from sose.composition import trading_company_replenishment as replenishment
 from sose.core.identity import deterministic_id
 from sose.examples.cards_payments import simulation as payments
 from sose.examples.logistics import simulation as logistics
@@ -22,7 +22,6 @@ from sose.examples.record_to_report import simulation as r2r
 from sose.examples.warehouse_fulfillment import simulation as fulfillment
 from sose.examples.warehouse_management import simulation as wm
 from sose.persistence.sqlite import SQLitePersistence
-
 
 REPLENISHMENT_OWNER_ID = "trading-company-replenishment-reference"
 

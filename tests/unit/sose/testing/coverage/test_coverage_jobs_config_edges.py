@@ -5,9 +5,9 @@ import pytest
 from sose.jobs.config import (
     CatalogJobSection,
     DomainSection,
+    JobSection,
     PersistenceSection,
     SOSECatalogConfig,
-    JobSection,
     engine_namespace_for_job,
     load_sose_config,
 )

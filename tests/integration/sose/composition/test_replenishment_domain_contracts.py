@@ -7,14 +7,24 @@ import pytest
 from sose.core.events import Command
 from sose.examples.p2p.simulation import (
     ORIGIN as P2P_ORIGIN,
+)
+from sose.examples.p2p.simulation import (
     SKU as P2P_SKU,
+)
+from sose.examples.p2p.simulation import (
     build_runtime as build_p2p_runtime,
+)
+from sose.examples.p2p.simulation import (
     schedule_procurement_cycle,
     seed_happy_path,
 )
 from sose.examples.warehouse_management.simulation import (
     ORIGIN as WM_ORIGIN,
+)
+from sose.examples.warehouse_management.simulation import (
     build_runtime as build_wm_runtime,
+)
+from sose.examples.warehouse_management.simulation import (
     receive_external_replenishment,
     seed_reference,
 )

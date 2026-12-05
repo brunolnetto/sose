@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from sose.domain.sqlite import SQLiteDomainWarehouse
 from sose.jobs.config import SOSEConfig
 from sose.jobs.factory import _domain_warehouse
-from sose.domain.sqlite import SQLiteDomainWarehouse
 
 
 def test_dual_store_config_builds_sqlite_domain_warehouse(tmp_path):

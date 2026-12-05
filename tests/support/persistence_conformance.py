@@ -1,16 +1,11 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.core.events import Command, DomainEvent
-from sose.domain.entity import Entity
-from sose.jobs.model import SimulationJobState
-from sose.sinks.model import AnalyticalBatch, SinkCheckpoint, SinkDelivery
-from sose.scenarios import AttributeEffect
-from sose.scenarios.model import ScenarioActivation, ScenarioRuntimeState
 from sose.core.runtime import (
     ContainerDefinition,
     ContainerOperationIntent,
@@ -31,8 +26,13 @@ from sose.core.runtime import (
     StoreGetResult,
     StorePutIntent,
 )
+from sose.domain.entity import Entity
+from sose.jobs.model import SimulationJobState
+from sose.scenarios import AttributeEffect
+from sose.scenarios.model import ScenarioActivation, ScenarioRuntimeState
+from sose.sinks.model import AnalyticalBatch, SinkCheckpoint, SinkDelivery
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 class PersistenceConformanceSuite:
@@ -78,10 +78,9 @@ class PersistenceConformanceSuite:
             run_count=3,
             bootstrap_state={"entity_id": "entity-1"},
         )
-        with pytest.raises(RuntimeError, match="abort job"):
-            with store.transaction() as uow:
-                uow.save_job_state(changed)
-                raise RuntimeError("abort job")
+        with pytest.raises(RuntimeError, match="abort job"), store.transaction() as uow:
+            uow.save_job_state(changed)
+            raise RuntimeError("abort job")
 
         assert store.job_state("job-1") == state
 
@@ -131,17 +130,16 @@ class PersistenceConformanceSuite:
         assert store.sink_checkpoint("job-1", "analytics") == checkpoint
         assert store.sink_checkpoints(job_id="job-1") == (checkpoint,)
 
-        with pytest.raises(RuntimeError, match="abort sink"):
-            with store.transaction() as uow:
-                uow.delete_sink_delivery("delivery-1")
-                uow.save_sink_checkpoint(
-                    SinkCheckpoint(
-                        job_id="job-1",
-                        sink_name="analytics",
-                        event_offset=99,
-                    )
+        with pytest.raises(RuntimeError, match="abort sink"), store.transaction() as uow:
+            uow.delete_sink_delivery("delivery-1")
+            uow.save_sink_checkpoint(
+                SinkCheckpoint(
+                    job_id="job-1",
+                    sink_name="analytics",
+                    event_offset=99,
                 )
-                raise RuntimeError("abort sink")
+            )
+            raise RuntimeError("abort sink")
 
         assert store.sink_delivery("delivery-1") == delivery
         assert store.sink_checkpoint("job-1", "analytics") == checkpoint
@@ -199,11 +197,10 @@ class PersistenceConformanceSuite:
             updated_at=NOW,
             version=2,
         )
-        with pytest.raises(RuntimeError, match="abort entity"):
-            with store.transaction() as uow:
-                uow.save_entity(changed)
-                assert uow.get_entity("demo", "entity-1") == changed
-                raise RuntimeError("abort entity")
+        with pytest.raises(RuntimeError, match="abort entity"), store.transaction() as uow:
+            uow.save_entity(changed)
+            assert uow.get_entity("demo", "entity-1") == changed
+            raise RuntimeError("abort entity")
 
         with store.transaction() as uow:
             assert uow.get_entity("demo", "entity-1") == expected
@@ -220,12 +217,11 @@ class PersistenceConformanceSuite:
             payload={"phase": "before-abort"},
         )
 
-        with pytest.raises(RuntimeError, match="abort"):
-            with store.transaction() as uow:
-                uow.save_resource_definition(ResourceDefinition("bay", capacity=1))
-                uow.save_store_definition(StoreDefinition("inbox"))
-                uow.append_event(event)
-                raise RuntimeError("abort")
+        with pytest.raises(RuntimeError, match="abort"), store.transaction() as uow:
+            uow.save_resource_definition(ResourceDefinition("bay", capacity=1))
+            uow.save_store_definition(StoreDefinition("inbox"))
+            uow.append_event(event)
+            raise RuntimeError("abort")
 
         assert store.resource_definitions() == ()
         assert store.store_definitions() == ()
@@ -365,11 +361,10 @@ class PersistenceConformanceSuite:
         assert store.command(rollback_command.command_id) is None
         assert store.scheduled_work() == (earlier_work, later_work)
 
-        with pytest.raises(RuntimeError, match="abort consume"):
-            with store.transaction() as uow:
-                uow.delete_scheduled_work(earlier_work.work_id)
-                uow.delete_command(earlier_command.command_id)
-                raise RuntimeError("abort consume")
+        with pytest.raises(RuntimeError, match="abort consume"), store.transaction() as uow:
+            uow.delete_scheduled_work(earlier_work.work_id)
+            uow.delete_command(earlier_command.command_id)
+            raise RuntimeError("abort consume")
 
         assert store.command(earlier_command.command_id) == earlier_command
         assert store.scheduled_work() == (earlier_work, later_work)
@@ -587,11 +582,10 @@ class PersistenceConformanceSuite:
             uow.save_resource_definition(definition)
             uow.save_resource_demand(demand)
 
-        with pytest.raises(RuntimeError, match="abort grant"):
-            with store.transaction() as uow:
-                uow.delete_resource_demand(demand.request_id)
-                uow.save_resource_reservation(reservation)
-                raise RuntimeError("abort grant")
+        with pytest.raises(RuntimeError, match="abort grant"), store.transaction() as uow:
+            uow.delete_resource_demand(demand.request_id)
+            uow.save_resource_reservation(reservation)
+            raise RuntimeError("abort grant")
 
         assert store.resource_demands() == (demand,)
         assert store.resource_reservations() == ()
@@ -795,9 +789,8 @@ class PersistenceConformanceSuite:
         with store.transaction() as uow:
             uow.save_store_definition(StoreDefinition("inbox", capacity=1))
 
-        with pytest.raises(ValueError, match="already exists"):
-            with store.transaction() as uow:
-                uow.save_store_definition(StoreDefinition("inbox", capacity=2))
+        with pytest.raises(ValueError, match="already exists"), store.transaction() as uow:
+            uow.save_store_definition(StoreDefinition("inbox", capacity=2))
 
         assert store.store_definitions() == (
             StoreDefinition("inbox", capacity=1),

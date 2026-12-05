@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import heapq
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from datetime import datetime, timedelta, timezone
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -20,7 +20,7 @@ from sose.persistence.memory import MemoryPersistence
 OWNER_ID = "restart-equivalence-organization"
 
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 class ExecutableBackend:
@@ -36,7 +36,6 @@ class ExecutableBackend:
     def schedule_at(self, at, callback, *, priority=100, key=None):
         self._sequence += 1
         heapq.heappush(self._queue, (at, priority, self._sequence, callback))
-        return None
 
     def run_until(self, at: datetime) -> None:
         while self._queue and self._queue[0][0] <= at:

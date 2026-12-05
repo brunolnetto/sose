@@ -8,7 +8,6 @@ from sose.examples.cards_payments.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 REFERENCE_OWNER_ID = "cards-payments-reference-organization"
 
 def test_authorized_payment_can_reverse_before_capture():

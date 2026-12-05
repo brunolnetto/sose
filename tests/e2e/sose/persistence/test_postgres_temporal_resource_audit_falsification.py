@@ -3,20 +3,24 @@
 Direct SQL corruptions are deliberate: the supported allocation API must
 never generate them, but the auditor must detect them after a restart.
 """
-from datetime import datetime, timedelta, timezone
-from uuid import uuid4
 import os
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from psycopg import sql
 
 from sose.core.resource_identity import ResourcePoolContract
-from sose.core.resource_reservations import ResourceConflictError, TemporalOutage, TemporalReservation
+from sose.core.resource_reservations import (
+    ResourceConflictError,
+    TemporalOutage,
+    TemporalReservation,
+)
 from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 10, 10, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 10, tzinfo=UTC)
 H = timedelta(hours=1)
 
 

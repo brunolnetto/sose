@@ -20,7 +20,14 @@ from sose.jobs.persistent import PersistentJobRunner
 from sose.jobs.runner import SimulationJob
 from sose.persistence.ownership import FencedEnginePersistence
 from tests.integration.sose.composition.test_attested_component_jobs import (  # noqa: F401
-    FULFILL, T0, WAREHOUSE, _backend, build, definition, observe, opener,
+    FULFILL,
+    T0,
+    WAREHOUSE,
+    _backend,
+    build,
+    definition,
+    observe,
+    opener,
 )
 
 V0, V1 = definition(), definition(config_epoch=1)
@@ -219,8 +226,8 @@ def test_a_batch_in_flight_between_ticks_is_refused(opener):
 
 def test_a_failure_partway_leaves_a_mixed_state_that_a_rerun_converges(opener, monkeypatch):
     """Review of #680 (N1): the rewrite is per job; re-running is the recovery."""
-    from sose.composition.organization_reattest import _rewrite as real_rewrite
     import sose.composition.organization_reattest as module
+    from sose.composition.organization_reattest import _rewrite as real_rewrite
 
     store = opener()
     started(store, run=False)

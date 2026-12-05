@@ -65,7 +65,7 @@ def select_technician(
             end_at=end_at,
         )
     ]
-    return None if not eligible else sorted(eligible, key=lambda value: value.id)[0]
+    return None if not eligible else min(eligible, key=lambda value: value.id)
 
 
 def propose_appointment(

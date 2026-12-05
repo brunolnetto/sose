@@ -6,13 +6,12 @@ anchored frozen artifacts may authorize official experimental execution.
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
+from hashlib import sha256
 from pathlib import Path
 
-from .o2c_protocol import build_o2c_official_plan_v1
 from .mro_protocol import build_mro_official_plan_v1
-
+from .o2c_protocol import build_o2c_official_plan_v1
 
 DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "o2c": (

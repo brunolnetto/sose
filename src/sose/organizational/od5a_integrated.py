@@ -19,12 +19,14 @@ from sose.core.identity import deterministic_id
 from sose.persistence.base import Persistence
 from sose.persistence.ownership import FencedEnginePersistence, has_durable_writer_fencing
 
-from .od5a_recurring import (
-    _assert_active_claimed_lease, _assert_completed_released_lease,
-    _read_job, _require_wall_clock, run_od5a_recurring_tick,
-)
 from .od5a_reconciler import reconcile_od5a_boundary_step
-
+from .od5a_recurring import (
+    _assert_active_claimed_lease,
+    _assert_completed_released_lease,
+    _read_job,
+    _require_wall_clock,
+    run_od5a_recurring_tick,
+)
 
 IntegratedAction = Literal[
     "source_advanced", "source_complete", "source_replayed",

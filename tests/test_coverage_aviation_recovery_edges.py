@@ -8,14 +8,14 @@ from sose.examples.aviation.simulation import (
     build_runtime,
     complete_aog_maintenance,
     ensure_inspection,
+    land_flight,
+    maintenance_work_order_id,
     reconcile_aog_maintenance,
     reconcile_departure,
     reconcile_inspection,
     reconcile_part_issue,
     seed_reference,
     seed_spare_part,
-    land_flight,
-    maintenance_work_order_id,
 )
 from sose.examples.aviation.simulation_maintenance import ensure_maintenance
 from sose.examples.aviation.simulation_runtime import _entity

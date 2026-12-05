@@ -1,4 +1,5 @@
 from sose.backends.simpy import SimPyBackend
+from sose.examples.itsm.foundation import escalation_id
 from sose.examples.itsm.simulation import (
     ORIGIN,
     build_runtime,
@@ -7,7 +8,6 @@ from sose.examples.itsm.simulation import (
     seed_reference,
     triage_and_queue,
 )
-from sose.examples.itsm.foundation import escalation_id
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 

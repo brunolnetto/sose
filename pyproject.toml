@@ -53,7 +53,7 @@ dev = [
   "pytest-cov>=7,<8",
   "pytest-json-report>=1.5.0,<2",
   "coverage>=7.16,<8",
-  "ruff>=0.11,<1",
+  "ruff==0.16.0",
   "mypy>=2.3,<3",
   "codebase-stats>=0.1,<0.2",
 ]
@@ -81,12 +81,34 @@ baseline = ".codebase-stats-baseline.json"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# The OD-5a freeze verifier is frozen evidence: its freeze manifest records its
+# SHA-256, so it is never edited for style. It must also refuse a non-isolated
+# interpreter (-I -B) before it imports anything.
+extend-exclude = ["scripts/od5a_verify_execution_freeze.py"]
+
+[tool.ruff.lint]
+# Rules from ruff's default set that are not enforced, and why:
+ignore = [
+  # Raising TypeError instead of ValueError changes a public contract; callers and
+  # tests match on ValueError. A change goes through ADR-0011, case by case.
+  "TRY004",
+  # PEP 695 syntax changes runtime objects (TypeAliasType is not callable or usable
+  # in isinstance; Generic subclasses change __orig_bases__). Public aliases and
+  # generics stay as they are until a deliberate migration.
+  "UP040", "UP046", "UP047",
+]
 
 [tool.ruff.lint.per-file-ignores]
-# The OD-5a freeze verifier must refuse a non-isolated interpreter (-I -B) before it
-# imports anything, so its imports deliberately follow that guard. The script is
-# part of frozen evidence; it is not edited for style.
-"scripts/od5a_verify_execution_freeze.py" = ["E402"]
+# Tests inject faults and assert on failure paths on purpose: blind catches in
+# fault threads, naive datetimes as invalid inputs, identity comparisons, bare
+# attribute access to trigger deprecation warnings, exec of import probes.
+"tests/**" = [
+  "BLE001", "S110", "DTZ001", "B017", "B018", "PLR0124", "S102", "PLW1510",
+  "RUF012",
+  # `with pytest.raises(...)` around a transaction reads as two intents; ruff
+  # offers no automatic fix for most of these.
+  "SIM117",
+]
 
 [dependency-groups]
 dev = [

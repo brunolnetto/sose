@@ -6,16 +6,15 @@ Recovery uses fresh database connections and no in-process stage history.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
-import json
 from dataclasses import asdict, is_dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from threading import Event, Thread
-from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -23,13 +22,15 @@ import pytest
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.composition.recovery import TradingCustomerRecoveryRunner
-from sose.composition.scheduler import RecoverySchedule
 from sose.composition.resource_intents import IntentResourceCoordinator
+from sose.composition.scheduler import RecoverySchedule
 from sose.core.resource_identity import ResourcePoolContract
-from sose.core.resource_reservations import authoritative_effect_reservation_id, ResourceConflictError
+from sose.core.resource_reservations import (
+    ResourceConflictError,
+    authoritative_effect_reservation_id,
+)
 from sose.examples.logistics import simulation as logistics
 from sose.persistence.postgres import PostgresPersistence
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
@@ -458,11 +459,11 @@ def test_pg_federated_enrollment_is_immutable_and_survives_a_full_restart():
     """A physical grant belongs to exactly one durable scheduled occurrence."""
     assert DSN
     ns = _namespace("pc6_trigger_link")
-    kwargs = dict(
-        effect_id="local-effect-1", intent_name=POLICY, organization_id="a",
-        due_at=logistics.PICKUP_DUE, now=logistics.ORIGIN,
-        causation_id="boundary-a", correlation_id="a",
-    )
+    kwargs = {
+        "effect_id": "local-effect-1", "intent_name": POLICY, "organization_id": "a",
+        "due_at": logistics.PICKUP_DUE, "now": logistics.ORIGIN,
+        "causation_id": "boundary-a", "correlation_id": "a",
+    }
     with PostgresPersistence(DSN, namespace=ns) as shared:
         coordinator = IntentResourceCoordinator(
             shared, {POLICY: _pool()}, slot_duration=SLOT, retry_delay=SLOT,

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,7 +12,7 @@ from sose.core.stores import DurableStoreManager
 from sose.persistence.memory import MemoryPersistence
 from tests.support.faults import FaultInjector, InjectedCrash
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 class CrashBeforeResourceSubmitBackend:

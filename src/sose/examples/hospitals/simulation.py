@@ -18,7 +18,7 @@ from .procedures import (
     reconcile_preemption_business,
     reconcile_procedure_start,
 )
-from .runtime import HospitalEntities, ORIGIN, build_runtime, seed_reference
+from .runtime import ORIGIN, HospitalEntities, build_runtime, seed_reference
 
 
 def run_happy_path(*, owner_id: str) -> tuple[MemoryPersistence, HospitalEntities]:

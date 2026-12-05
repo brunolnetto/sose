@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -10,12 +10,12 @@ from sose.organizational.observations import ObservedEventKind, ObservedPREvent,
 
 
 def _dt(day: int, hour: int = 0) -> datetime:
-    return datetime(2026, 1, day, hour, tzinfo=timezone.utc)
+    return datetime(2026, 1, day, hour, tzinfo=UTC)
 
 
 def _trace(*, repository: str = "example/repo", number: int, opened_day: int, lead_hours: int = 4) -> ObservedPRTrace:
     opened = _dt(opened_day)
-    closed = datetime.fromtimestamp(opened.timestamp() + lead_hours * 3600, tz=timezone.utc)
+    closed = datetime.fromtimestamp(opened.timestamp() + lead_hours * 3600, tz=UTC)
     return ObservedPRTrace(
         repository=repository,
         pr_number=number,

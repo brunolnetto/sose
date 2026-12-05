@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import os
 import signal
 import subprocess
 import sys
 import time
-from typing import Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import uuid4
 
 import psycopg
@@ -25,7 +25,6 @@ from tests.support.chaos_waits import (
     wait_for_process_exit_or_kill,
 )
 from tests.support.paths import repo_root_from
-
 
 POSTGRES_DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 CANONICALS = chaos_canonical_names()

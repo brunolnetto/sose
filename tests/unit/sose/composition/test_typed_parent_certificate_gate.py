@@ -1,9 +1,13 @@
 """Typed PC6 descendants require durable business certification, not a missing Command."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService, StaleBoundaryClaimError
+from sose.composition.boundary import (
+    BoundaryConsumerRegistry,
+    BoundaryService,
+    StaleBoundaryClaimError,
+)
 from sose.composition.effects import BusinessEffectService
 from sose.composition.model import BoundaryMessage
 from sose.core.events import Command
@@ -11,7 +15,7 @@ from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("adapter", ["memory", "sqlite"])

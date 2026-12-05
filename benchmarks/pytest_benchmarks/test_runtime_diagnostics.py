@@ -24,7 +24,6 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 PERSISTENT_ADAPTERS = (
     pytest.param(
         SQLitePersistence,

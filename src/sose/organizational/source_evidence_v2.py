@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from hashlib import sha256
-import json
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -16,7 +16,6 @@ from pydantic import (
 
 from .dataset import ObservedPRDataset
 from .github_observations import normalize_github_pr_trace
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 SOURCE_EVIDENCE_VERSION = "pr-review-source-evidence/v2"
@@ -46,7 +45,7 @@ class GitHubReviewTimelineSourceRecord(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_timestamp(self) -> "GitHubReviewTimelineSourceRecord":
+    def validate_timestamp(self) -> GitHubReviewTimelineSourceRecord:
         _require_aware(self.occurred_at, field_name="occurred_at")
         return self
 
@@ -86,7 +85,7 @@ class GitHubReviewSourceRecord(BaseModel):
     source_url: NonBlankString
 
     @model_validator(mode="after")
-    def validate_timestamp(self) -> "GitHubReviewSourceRecord":
+    def validate_timestamp(self) -> GitHubReviewSourceRecord:
         _require_aware(self.submitted_at, field_name="submitted_at")
         return self
 
@@ -134,7 +133,7 @@ class GitHubWorkflowJobSourceRecordV2(BaseModel):
     gate_evidence_url: NonBlankString | None = None
 
     @model_validator(mode="after")
-    def validate_interval(self) -> "GitHubWorkflowJobSourceRecordV2":
+    def validate_interval(self) -> GitHubWorkflowJobSourceRecordV2:
         _require_aware(self.started_at, field_name="started_at")
         _require_aware(self.completed_at, field_name="completed_at")
         if self.completed_at < self.started_at:
@@ -196,7 +195,7 @@ class GitHubPREvidenceRecordV2(BaseModel):
     submitted_reviews: tuple[GitHubReviewSourceRecord, ...] = ()
 
     @model_validator(mode="after")
-    def canonicalize_and_validate(self) -> "GitHubPREvidenceRecordV2":
+    def canonicalize_and_validate(self) -> GitHubPREvidenceRecordV2:
         _require_aware(self.opened_at, field_name="opened_at")
         _require_aware(self.merged_at, field_name="merged_at")
         if self.merged_at < self.opened_at:
@@ -284,7 +283,7 @@ class GitHubPREvidenceSnapshotV2(BaseModel):
     records: tuple[GitHubPREvidenceRecordV2, ...] = Field(min_length=2)
 
     @model_validator(mode="after")
-    def canonicalize_and_validate(self) -> "GitHubPREvidenceSnapshotV2":
+    def canonicalize_and_validate(self) -> GitHubPREvidenceSnapshotV2:
         keys = tuple((record.repository, record.pr_number) for record in self.records)
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate GitHub pull request identity")

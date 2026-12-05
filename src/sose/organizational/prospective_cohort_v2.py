@@ -66,9 +66,7 @@ def select_prospective_pr_cohort_v2(
     previous_training, previous_interstitial, previous_holdout, previous_post = (
         _previous_partitions(previous_cohort)
     )
-    persisted_keys = set(
-        (*previous_training, *previous_interstitial, *previous_holdout, *previous_post)
-    )
+    persisted_keys = {*previous_training, *previous_interstitial, *previous_holdout, *previous_post}
     if persisted_keys.difference(by_key):
         raise ValueError("records must retain every previously enrolled pull request")
     new_records = _excluding(by_key.values(), persisted_keys)
@@ -143,7 +141,7 @@ def _excluding(records, keys: set) -> tuple:
     )
 
 
-def _holdout_status(enrolled: int, holdout_count: int) -> "ProspectiveCohortStatus":
+def _holdout_status(enrolled: int, holdout_count: int) -> ProspectiveCohortStatus:
     if enrolled == holdout_count:
         return ProspectiveCohortStatus.COMPLETE
     return ProspectiveCohortStatus.COLLECTING_HOLDOUT
@@ -164,7 +162,7 @@ def _validate_selection_inputs(
 
 
 def _reconciled_model_freeze(
-    previous_cohort: "ProspectivePRCohortV2", model_frozen_at, *,
+    previous_cohort: ProspectivePRCohortV2, model_frozen_at, *,
     repository, registration_merged_at, training_count, holdout_count,
 ):
     """A persisted model freeze time is inherited and can never change."""

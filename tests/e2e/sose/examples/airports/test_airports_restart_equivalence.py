@@ -15,8 +15,6 @@ from sose.examples.airports.simulation import (
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
-
 REFERENCE_OWNER_ID = "airports-restart-equivalence-reference"
 def test_pending_arrival_schedule_survives_restart():
     persistence = MemoryPersistence()

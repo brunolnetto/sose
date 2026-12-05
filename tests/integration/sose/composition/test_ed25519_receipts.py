@@ -7,30 +7,32 @@ verifier cannot issue a receipt anyone accepts.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 pytest.importorskip("cryptography")
 
-from sose.backends.simpy import SimPyBackend  # noqa: E402
-from sose.composition.organization_jobs import build_attested_component_jobs  # noqa: E402
-from sose.composition.organization_snapshot import snapshot_organization  # noqa: E402
-from sose.core.attestation_chain import ATTRIBUTES_EVENT  # noqa: E402
-from sose.core.ed25519_authority import (  # noqa: E402
+from sose.backends.simpy import SimPyBackend
+from sose.composition.organization_jobs import build_attested_component_jobs
+from sose.composition.organization_snapshot import snapshot_organization
+from sose.core.attestation_chain import ATTRIBUTES_EVENT
+from sose.core.ed25519_authority import (
     Ed25519TransitionAuthority,
     Ed25519TransitionVerifier,
 )
-from sose.core.transition_authority import ATTESTATION_EVENT, TransitionAuthority  # noqa: E402
-from sose.examples.catalog import builtin_catalog  # noqa: E402
-from sose.jobs.runner import SimulationJob  # noqa: E402
-from sose.persistence.memory import MemoryPersistence  # noqa: E402
-from tests.integration.sose.composition.test_attested_component_jobs import opener  # noqa: E402,F401
-from tests.support import organization_workers as org  # noqa: E402
+from sose.core.transition_authority import ATTESTATION_EVENT, TransitionAuthority
+from sose.examples.catalog import builtin_catalog
+from sose.jobs.runner import SimulationJob
+from sose.persistence.memory import MemoryPersistence
+from tests.integration.sose.composition.test_attested_component_jobs import (
+    opener,  # noqa: F401
+)
+from tests.support import organization_workers as org
 
 # ``opener`` is an imported fixture requested by name.
 # ruff: noqa: F811
-NOW = datetime(2026, 11, 25, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 25, tzinfo=UTC)
 SIGNER = Ed25519TransitionAuthority("engine:ed25519", "ed25519-key:v1", bytes(range(32)))
 VERIFIER = SIGNER.verifier()
 CHAIN = ("entity.state_transition", ATTESTATION_EVENT, ATTRIBUTES_EVENT)

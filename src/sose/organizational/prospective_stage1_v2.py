@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import tempfile
+from hashlib import sha256
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from .dataset import ObservedPRKey
 from .prospective_cohort_v2 import ProspectiveCohortStatus
 from .prospective_state_v2 import ProspectiveEvidenceStateV2
-
 
 STAGE1_CHECKPOINT_VERSION = "pr-review-prospective-stage1-checkpoint/v2"
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -42,7 +41,7 @@ class ProspectiveStage1ReadinessCheckpointV2(BaseModel):
     holdout_exposed: Literal[False] = False
 
     @model_validator(mode="after")
-    def validate_readiness_derivations(self) -> "ProspectiveStage1ReadinessCheckpointV2":
+    def validate_readiness_derivations(self) -> ProspectiveStage1ReadinessCheckpointV2:
         if len(self.training_keys) != len(set(self.training_keys)):
             raise ValueError("training_keys must be unique")
         if self.training_observed != len(self.training_keys):

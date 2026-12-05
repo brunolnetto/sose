@@ -11,7 +11,6 @@ from sose.organizational.synthetic_reference_experiment import (
     build_reference_synthetic_experiment_v1,
 )
 
-
 _ROOT = Path(__file__).resolve().parents[4]
 _PUBLISHED = _ROOT / "docs/organizational/evidence/synthetic-reference-v1"
 

@@ -6,11 +6,12 @@ and paid transitions with stable owner, model, epoch and causal command IDs.
 """
 from __future__ import annotations
 
+import itertools
 from contextlib import nullcontext
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from json import dumps
-from datetime import datetime, timedelta, timezone
 
 from statemachine import State, StateChart
 
@@ -27,7 +28,6 @@ from sose.domain.registry import DomainRegistry, EntityType
 from sose.organizational import actor_time_ledger as _time_ledger
 from sose.persistence.base import Persistence
 from sose.probability import probabilistic_transitions
-
 
 ACTOR_KIND = "organizational_actor"
 ACTOR_STATES = ("admitted", "eligible", "active", "unavailable", "development", "exited")
@@ -71,7 +71,7 @@ class OrganizationalActorChart(StateChart):
 def _utc(at: datetime) -> datetime:
     if not isinstance(at, datetime) or at.tzinfo is None or at.utcoffset() is None:
         raise ValueError("actor effective time requires timezone-aware datetime")
-    return at.astimezone(timezone.utc)
+    return at.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +109,7 @@ class ActorAvailabilityCalendar:
         ordered = tuple(sorted(self.intervals, key=lambda x: (x.starts_at, x.ends_at)))
         if self.intervals != ordered:
             raise ValueError("actor calendar intervals must be canonically ordered")
-        if any(a.ends_at > b.starts_at for a, b in zip(ordered, ordered[1:])):
+        if any(a.ends_at > b.starts_at for a, b in itertools.pairwise(ordered)):
             raise ValueError("actor calendar intervals overlap")
 
     def snapshot(self) -> dict:
@@ -255,69 +255,68 @@ def seed_actor(
     # A replacement is serialized by the PREDECESSOR resource identity, not
     # by a new actor ID. Otherwise two concurrently proposed successors
     # could both pass a check on the old actor and fork its lineage.
-    with _guard(store, replaces_actor_id or identity):
-        with store.transaction(owner_id=owner_id) as uow:
-            prior = uow.get_entity(ACTOR_KIND, identity)
-            if prior is not None:
-                raise ValueError("actor identity already exists")
-            if replaces_actor_id is not None:
-                replaced = uow.get_entity(ACTOR_KIND, replaces_actor_id)
-                if (
-                    replaced is None or replaced.state != "exited"
-                    or replaced.attributes["owner_id"] != owner_id
-                    or now < datetime.fromisoformat(replaced.attributes["last_at"])
-                ):
-                    raise ValueError("replacement requires prior exited actor in same owner")
-                if replaced.attributes.get("replaced_by_actor_id") is not None:
-                    raise ValueError("predecessor already replaced")
-                if (
-                    replaced.attributes["config_epoch"] != config_epoch
-                    or replaced.attributes["model_spec_hash"] != model_spec_hash
-                ):
-                    # No live admitted migration/config epoch protocol exists
-                    # in this bounded slice. Refuse silent model lineage drift
-                    # rather than treating arbitrary successor input as an
-                    # authoritative configuration update.
-                    raise ValueError("replacement model/epoch requires separate admission")
-                replaced.attributes["replaced_by_actor_id"] = identity
-                replaced.touch(now)
-                uow.save_entity(replaced)
-            uow.save_entity(OrganizationalActor(
-                id=identity, state="admitted", created_at=now, updated_at=now,
-                attributes={
-                    "owner_id": owner_id, "model_spec_hash": model_spec_hash,
-                    "config_epoch": config_epoch, "last_at": now.isoformat(),
-                    "time_us": {state: 0 for state in ACTOR_STATES},
-                    "paid_transition_us": 0,
-                    "assigned_work_id": None, "applied_causes": {},
-                    "replaces_actor_id": replaces_actor_id,
-                    "replaced_by_actor_id": None, **tracked,
-                    **({
-                        "availability_calendar": {
-                            **availability_calendar.snapshot(),
-                            "source_digest": availability_calendar.digest(),
-                        },
-                    } if availability_calendar is not None else {}),
+    with _guard(store, replaces_actor_id or identity), store.transaction(owner_id=owner_id) as uow:
+        prior = uow.get_entity(ACTOR_KIND, identity)
+        if prior is not None:
+            raise ValueError("actor identity already exists")
+        if replaces_actor_id is not None:
+            replaced = uow.get_entity(ACTOR_KIND, replaces_actor_id)
+            if (
+                replaced is None or replaced.state != "exited"
+                or replaced.attributes["owner_id"] != owner_id
+                or now < datetime.fromisoformat(replaced.attributes["last_at"])
+            ):
+                raise ValueError("replacement requires prior exited actor in same owner")
+            if replaced.attributes.get("replaced_by_actor_id") is not None:
+                raise ValueError("predecessor already replaced")
+            if (
+                replaced.attributes["config_epoch"] != config_epoch
+                or replaced.attributes["model_spec_hash"] != model_spec_hash
+            ):
+                # No live admitted migration/config epoch protocol exists
+                # in this bounded slice. Refuse silent model lineage drift
+                # rather than treating arbitrary successor input as an
+                # authoritative configuration update.
+                raise ValueError("replacement model/epoch requires separate admission")
+            replaced.attributes["replaced_by_actor_id"] = identity
+            replaced.touch(now)
+            uow.save_entity(replaced)
+        uow.save_entity(OrganizationalActor(
+            id=identity, state="admitted", created_at=now, updated_at=now,
+            attributes={
+                "owner_id": owner_id, "model_spec_hash": model_spec_hash,
+                "config_epoch": config_epoch, "last_at": now.isoformat(),
+                "time_us": {state: 0 for state in ACTOR_STATES},
+                "paid_transition_us": 0,
+                "assigned_work_id": None, "applied_causes": {},
+                "replaces_actor_id": replaces_actor_id,
+                "replaced_by_actor_id": None, **tracked,
+                **({
+                    "availability_calendar": {
+                        **availability_calendar.snapshot(),
+                        "source_digest": availability_calendar.digest(),
+                    },
+                } if availability_calendar is not None else {}),
+            },
+        ))
+        if availability_calendar is not None:
+            # An independent append-only record is the enrollment source
+            # of truth. The entity's source_digest is only a projection;
+            # changing or deleting it cannot silently remove eligibility.
+            uow.append_event(DomainEvent(
+                event_id=_calendar_origin_event_id(identity),
+                name="od2.actor_calendar_admitted",
+                entity_type=ACTOR_KIND, entity_id=identity,
+                occurred_at=now, owner_id=owner_id,
+                correlation_id=deterministic_id("od2-actor-flow", owner_id, identity),
+                payload={
+                    "calendar_source": availability_calendar.snapshot(),
+                    "calendar_digest": availability_calendar.digest(),
+                    "config_epoch": config_epoch,
+                    "model_spec_hash": model_spec_hash,
                 },
             ))
-            if availability_calendar is not None:
-                # An independent append-only record is the enrollment source
-                # of truth. The entity's source_digest is only a projection;
-                # changing or deleting it cannot silently remove eligibility.
-                uow.append_event(DomainEvent(
-                    event_id=_calendar_origin_event_id(identity),
-                    name="od2.actor_calendar_admitted",
-                    entity_type=ACTOR_KIND, entity_id=identity,
-                    occurred_at=now, owner_id=owner_id,
-                    correlation_id=deterministic_id("od2-actor-flow", owner_id, identity),
-                    payload={
-                        "calendar_source": availability_calendar.snapshot(),
-                        "calendar_digest": availability_calendar.digest(),
-                        "config_epoch": config_epoch,
-                        "model_spec_hash": model_spec_hash,
-                    },
-                ))
-            _time_ledger.record_origin(uow, uow.get_entity(ACTOR_KIND, identity), actor_key)
+        _time_ledger.record_origin(uow, uow.get_entity(ACTOR_KIND, identity), actor_key)
     return identity
 
 
@@ -393,105 +392,104 @@ def transition_actor(
     # The parent's final snapshot would otherwise erase or orphan that evidence.
     if getattr(store, "transaction_depth", 0):
         raise RuntimeError("OD-2 actor transition refuses nested transaction")
-    with _guard(store, actor_id):
-        with store.transaction(owner_id=owner_id) as uow:
-            actor = uow.get_entity(ACTOR_KIND, actor_id)
-            if actor is None:
-                raise KeyError(f"unknown organizational actor: {actor_id}")
-            meta = actor.attributes
-            if meta["owner_id"] != owner_id:
-                raise PermissionError("actor belongs to another operational owner")
-            if meta["model_spec_hash"] != model_spec_hash:
-                raise ValueError("actor model_spec_hash changed")
-            if type(meta.get("config_epoch")) is not int or meta["config_epoch"] != config_epoch:
-                raise ValueError("stale or unadmitted actor config_epoch")
-            _require_actor_calendar_start(uow, actor, now, require_window=False)
-            used = meta["applied_causes"].get(cause_id)
-            if used is not None:
-                if used != list(identity):
-                    raise ValueError("actor cause was replayed with different action")
-                persisted_command = uow.get_command(command.command_id)
-                if persisted_command != command:
-                    raise ValueError(
-                        "actor replay lacks canonical durable Command/work/cost identity"
-                    )
-                matching = tuple(event for event in uow.events() if (
-                    event.causation_id == command.command_id
-                    and event.entity_type == ACTOR_KIND
-                    and event.entity_id == actor_id
-                    and event.owner_id == owner_id
-                ))
-                if (
-                    len(matching) != 1
-                    or matching[0].name != "entity.state_transition"
-                    or matching[0].payload.get("trigger") != action
-                    or matching[0].occurred_at != now
-                    or matching[0].correlation_id != command.correlation_id
-                ):
-                    raise ValueError(
-                        "actor replay lacks matching durable StateChart source event"
-                    )
-                if action in ("assign", "complete"):
-                    expected = _committed_work_event(
-                        command=command, actor_id=actor_id, cause_id=cause_id,
-                        source=matching[0], model_spec_hash=model_spec_hash,
-                        config_epoch=config_epoch, work_id=work_id, cost_us=cost_us,
-                    )
-                    matches = tuple(
-                        event for event in uow.events() if event.event_id == expected.event_id
-                    )
-                    if len(matches) != 1 or matches[0] != expected:
-                        raise ValueError("actor replay lacks immutable work/cost causal evidence")
-                _time_ledger.verify_time_ledger(uow, actor)
-                return actor
-            _time_ledger.verify_time_ledger(uow, actor)  # tracked: O(1) keyed reads
-            prior_at = datetime.fromisoformat(meta["last_at"])
-            if now < prior_at:
-                raise ValueError("actor effective time regressed")
+    with _guard(store, actor_id), store.transaction(owner_id=owner_id) as uow:
+        actor = uow.get_entity(ACTOR_KIND, actor_id)
+        if actor is None:
+            raise KeyError(f"unknown organizational actor: {actor_id}")
+        meta = actor.attributes
+        if meta["owner_id"] != owner_id:
+            raise PermissionError("actor belongs to another operational owner")
+        if meta["model_spec_hash"] != model_spec_hash:
+            raise ValueError("actor model_spec_hash changed")
+        if type(meta.get("config_epoch")) is not int or meta["config_epoch"] != config_epoch:
+            raise ValueError("stale or unadmitted actor config_epoch")
+        _require_actor_calendar_start(uow, actor, now, require_window=False)
+        used = meta["applied_causes"].get(cause_id)
+        if used is not None:
+            if used != list(identity):
+                raise ValueError("actor cause was replayed with different action")
+            persisted_command = uow.get_command(command.command_id)
+            if persisted_command != command:
+                raise ValueError(
+                    "actor replay lacks canonical durable Command/work/cost identity"
+                )
+            matching = tuple(event for event in uow.events() if (
+                event.causation_id == command.command_id
+                and event.entity_type == ACTOR_KIND
+                and event.entity_id == actor_id
+                and event.owner_id == owner_id
+            ))
+            if (
+                len(matching) != 1
+                or matching[0].name != "entity.state_transition"
+                or matching[0].payload.get("trigger") != action
+                or matching[0].occurred_at != now
+                or matching[0].correlation_id != command.correlation_id
+            ):
+                raise ValueError(
+                    "actor replay lacks matching durable StateChart source event"
+                )
+            if action in ("assign", "complete"):
+                expected = _committed_work_event(
+                    command=command, actor_id=actor_id, cause_id=cause_id,
+                    source=matching[0], model_spec_hash=model_spec_hash,
+                    config_epoch=config_epoch, work_id=work_id, cost_us=cost_us,
+                )
+                matches = tuple(
+                    event for event in uow.events() if event.event_id == expected.event_id
+                )
+                if len(matches) != 1 or matches[0] != expected:
+                    raise ValueError("actor replay lacks immutable work/cost causal evidence")
+            _time_ledger.verify_time_ledger(uow, actor)
+            return actor
+        _time_ledger.verify_time_ledger(uow, actor)  # tracked: O(1) keyed reads
+        prior_at = datetime.fromisoformat(meta["last_at"])
+        if now < prior_at:
+            raise ValueError("actor effective time regressed")
+        if action == "assign":
+            _require_actor_calendar_start(uow, actor, now, require_window=True)
+            _identity(work_id, "work_id")
+            if meta["assigned_work_id"] is not None:
+                raise ValueError("actor already assigned")
+        elif action == "complete":
+            if work_id is None or work_id != meta["assigned_work_id"]:
+                raise ValueError("completion requires the matching assigned work")
+        elif work_id is not None:
+            raise ValueError("work identity is only legal for assign/complete")
+        if action == "begin_development" and cost_us == 0:
+            raise ValueError("development must have explicit paid cost")
+        # Tracked actors also append the next immutable ledger step below.
+        engine = _engine(store, owner_id=owner_id, at=now)
+        try:
+            chart = engine.context.statecharts.bind(actor, caused_by=command)
+            chart.send(action)
+            emitted = engine.context.drain_events()
+            if len(emitted) != 1:
+                raise RuntimeError("actor transition must produce exactly one causal event")
+            elapsed_us = (now - prior_at) // timedelta(microseconds=1)
+            from_state = emitted[0].payload["from_state"]
+            meta["time_us"][from_state] = meta["time_us"].get(from_state, 0) + elapsed_us
+            meta["last_at"] = now.isoformat()
+            meta["paid_transition_us"] += cost_us
+            meta["applied_causes"][cause_id] = list(identity)
             if action == "assign":
-                _require_actor_calendar_start(uow, actor, now, require_window=True)
-                _identity(work_id, "work_id")
-                if meta["assigned_work_id"] is not None:
-                    raise ValueError("actor already assigned")
-            elif action == "complete":
-                if work_id is None or work_id != meta["assigned_work_id"]:
-                    raise ValueError("completion requires the matching assigned work")
-            elif work_id is not None:
-                raise ValueError("work identity is only legal for assign/complete")
-            if action == "begin_development" and cost_us == 0:
-                raise ValueError("development must have explicit paid cost")
-            # Tracked actors also append the next immutable ledger step below.
-            engine = _engine(store, owner_id=owner_id, at=now)
-            try:
-                chart = engine.context.statecharts.bind(actor, caused_by=command)
-                chart.send(action)
-                emitted = engine.context.drain_events()
-                if len(emitted) != 1:
-                    raise RuntimeError("actor transition must produce exactly one causal event")
-                elapsed_us = (now - prior_at) // timedelta(microseconds=1)
-                from_state = emitted[0].payload["from_state"]
-                meta["time_us"][from_state] = meta["time_us"].get(from_state, 0) + elapsed_us
-                meta["last_at"] = now.isoformat()
-                meta["paid_transition_us"] += cost_us
-                meta["applied_causes"][cause_id] = list(identity)
-                if action == "assign":
-                    meta["assigned_work_id"] = work_id
-                if action == "complete":
-                    meta["assigned_work_id"] = None
-                uow.save_entity(actor)
-                uow.save_command(command)
-                for event in emitted:
-                    uow.append_event(event)
-                if action in ("assign", "complete"):
-                    work_evidence = _committed_work_event(
-                        command=command, actor_id=actor_id, cause_id=cause_id,
-                        source=emitted[0], model_spec_hash=model_spec_hash,
-                        config_epoch=config_epoch, work_id=work_id, cost_us=cost_us,
-                    )
-                    if uow.get_event(work_evidence.event_id) is not None:
-                        raise ValueError("actor work evidence ID already committed")
-                    uow.append_event(work_evidence)
-                _time_ledger.record_step(uow, actor, command, emitted[0], cause_id)
-                return actor
-            finally:
-                engine.context.drain_events()
+                meta["assigned_work_id"] = work_id
+            if action == "complete":
+                meta["assigned_work_id"] = None
+            uow.save_entity(actor)
+            uow.save_command(command)
+            for event in emitted:
+                uow.append_event(event)
+            if action in ("assign", "complete"):
+                work_evidence = _committed_work_event(
+                    command=command, actor_id=actor_id, cause_id=cause_id,
+                    source=emitted[0], model_spec_hash=model_spec_hash,
+                    config_epoch=config_epoch, work_id=work_id, cost_us=cost_us,
+                )
+                if uow.get_event(work_evidence.event_id) is not None:
+                    raise ValueError("actor work evidence ID already committed")
+                uow.append_event(work_evidence)
+            _time_ledger.record_step(uow, actor, command, emitted[0], cause_id)
+            return actor
+        finally:
+            engine.context.drain_events()

@@ -1,13 +1,12 @@
 """Immutable protocol promotion gate for O2C v1; executes no worlds."""
 from __future__ import annotations
 
-from hashlib import sha256
 import json
 import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 from sose.organizational.o2c_protocol import build_o2c_official_plan_v1
-
 
 HISTORICAL_SOURCE_SHA = "3c356fea6adba2d27f583d3a1469e5df1c0b651b"
 

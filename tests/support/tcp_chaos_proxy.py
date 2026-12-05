@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from pathlib import Path
 import signal
+from pathlib import Path
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

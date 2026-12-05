@@ -12,7 +12,6 @@ from sose.examples.process_manifest import (
     builtin_process_manifests,
 )
 
-
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
 

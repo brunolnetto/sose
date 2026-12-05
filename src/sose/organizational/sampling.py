@@ -7,7 +7,6 @@ from sose.core.randomness import CounterRandomSource
 
 from .experiment import ParameterRange, SamplingDesign
 
-
 # Bratley/Fox-style primitive-polynomial parameters for dimensions 2..10.
 # Each entry is (degree s, polynomial coefficient a, initial odd direction numbers m).
 _SOBOL_PARAMETERS: tuple[tuple[int, int, tuple[int, ...]], ...] = (

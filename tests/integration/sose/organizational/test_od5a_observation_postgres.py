@@ -5,25 +5,28 @@ A generic PostgreSQL smoke gate alone does not establish OD-5a semantics.
 """
 from __future__ import annotations
 
-from datetime import timedelta
 import os
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
 
-from sose.organizational.model_spec import ModelSpec, EvidenceClass
+from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
-from sose.organizational.od5a_mechanisms import OD5aWorkItem
-from sose.organizational.od5a_durable import (
-    initialize_od5a_durable, advance_od5a_durable, od5a_durable_events,
-)
 from sose.organizational.od5a_boundary import (
-    publish_od5a_physical_completion,
     claim_od5a_physical_completion,
     consume_od5a_physical_completion,
+    publish_od5a_physical_completion,
 )
+from sose.organizational.od5a_durable import (
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
+)
+from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_observation import (
-    apply_od5a_physical_observation, certify_od5a_physical_observation,
+    apply_od5a_physical_observation,
+    certify_od5a_physical_observation,
 )
 from sose.persistence.sqlite import SQLitePersistence
 

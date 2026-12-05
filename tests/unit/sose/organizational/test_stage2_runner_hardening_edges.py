@@ -69,10 +69,10 @@ def test_stage2_tranche_publication_is_idempotent_and_detects_tampered_artifact(
 
 
 def test_historical_stage2_first_checkpoint_and_later_checkpoint_validation(staged):
-    paths, freeze, state, acquisition, previous_checkpoint, _ = staged
-    kwargs = dict(model_freeze_path=paths["freeze"],
-                  previous_acquisition_path=paths["previous"],
-                  previous_state_path=paths["state"], previous_checkpoint_path=None)
+    paths, _freeze, state, acquisition, previous_checkpoint, _ = staged
+    kwargs = {"model_freeze_path": paths["freeze"],
+                  "previous_acquisition_path": paths["previous"],
+                  "previous_state_path": paths["state"], "previous_checkpoint_path": None}
     runner._validate_previous_bundle(**kwargs)
     state.snapshot_hash = "later"
     with pytest.raises(ValueError, match="checkpoint is required"):

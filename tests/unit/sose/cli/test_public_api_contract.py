@@ -1,5 +1,4 @@
-import sose.api as api
-
+from sose import api
 
 EXPECTED_PUBLIC_API = {
     "AttributeEffect",

@@ -6,26 +6,32 @@ No post-failure application success is inferred from a client exception.
 """
 from __future__ import annotations
 
-from datetime import timedelta
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from datetime import timedelta
+from hashlib import sha256
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
+
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import DeliveryStatus
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.examples.order_to_cash import simulation as o2c
 from sose.persistence.postgres import PostgresPersistence
-from tests.e2e.sose.persistence.test_postgres_pc6_full_real_domain_recovery import (
-    _seed_before_logistics_ack, _proof, _terminal, _tick,
-)
 from tests.e2e.sose.persistence.test_postgres_infrastructure_chaos import (
-    _docker, _free_port, _start_proxy,
+    _docker,
+    _free_port,
+    _start_proxy,
+)
+from tests.e2e.sose.persistence.test_postgres_pc6_full_real_domain_recovery import (
+    _proof,
+    _seed_before_logistics_ack,
+    _terminal,
+    _tick,
 )
 from tests.support.chaos_waits import wait_for_marker_exists, wait_for_process_exit
 
@@ -85,17 +91,16 @@ with PostgresPersistence(dsn, namespace=namespace) as store:
 
 
 def _boundary_receipt(dsn, ns, delivery_id):
-    with PostgresPersistence(dsn, namespace=ns) as store:
-        with store.boundary_transaction() as uow:
-            delivery = uow.get_boundary_delivery(delivery_id)
-            receipt = uow.get_boundary_consumption(delivery_id)
-            assert delivery is not None
-            if delivery.status is DeliveryStatus.CONSUMED:
-                assert receipt is not None
-                assert uow.get_command(receipt.consumer_effect_id) is not None
-            else:
-                assert receipt is None
-            return delivery.status, receipt is not None
+    with PostgresPersistence(dsn, namespace=ns) as store, store.boundary_transaction() as uow:
+        delivery = uow.get_boundary_delivery(delivery_id)
+        receipt = uow.get_boundary_consumption(delivery_id)
+        assert delivery is not None
+        if delivery.status is DeliveryStatus.CONSUMED:
+            assert receipt is not None
+            assert uow.get_command(receipt.consumer_effect_id) is not None
+        else:
+            assert receipt is None
+        return delivery.status, receipt is not None
 
 
 def _complete(dsn, domains, physical, seeds):

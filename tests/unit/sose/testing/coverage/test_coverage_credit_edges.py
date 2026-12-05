@@ -5,12 +5,12 @@ import math
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.credit_loans.entities import Payment
 from sose.examples.credit_loans import simulation as credit
-from sose.persistence.memory import MemoryPersistence
+from sose.examples.credit_loans.entities import Payment
 from sose.examples.credit_loans.simulation_delinquency import ensure_delinquency
 from sose.examples.credit_loans.simulation_origination import ensure_loan
 from sose.examples.credit_loans.simulation_runtime import _entity, payment_id
+from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "credit-reference-organization"
 

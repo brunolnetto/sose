@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from hashlib import sha256
-import json
-from typing import Any, Mapping
+from typing import Any
 
 from sose.composition.organization_binding import (
     is_organization_scoped,
@@ -97,7 +98,7 @@ class BoundaryMessage:
         source_owner_id: str | None = None,
         destination_component_id: str | None = None,
         destination_owner_id: str | None = None,
-    ) -> "BoundaryMessage":
+    ) -> BoundaryMessage:
         payload_json, payload_hash = _canonical_payload(payload)
         organizational_binding = (
             organization_id,
@@ -209,7 +210,7 @@ class BoundaryDelivery:
     last_error: str | None = None
 
     @classmethod
-    def pending(cls, message: BoundaryMessage) -> "BoundaryDelivery":
+    def pending(cls, message: BoundaryMessage) -> BoundaryDelivery:
         return cls(
             delivery_id=deterministic_id(
                 "boundary-delivery",
@@ -305,7 +306,7 @@ class BoundaryConsumption:
         delivery: BoundaryDelivery,
         consumer_effect_id: str,
         consumed_at: datetime,
-    ) -> "BoundaryConsumption":
+    ) -> BoundaryConsumption:
         return cls(
             consumption_id=deterministic_id(
                 "boundary-consumption",

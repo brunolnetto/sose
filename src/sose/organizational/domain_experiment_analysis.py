@@ -14,6 +14,7 @@ from .domain_experiment_analysis_models import (
     _canonical_hash,
     _ComparisonDomainReference,
 )
+from .domain_experiment_pairing import _paired_values, _runs_by_world, _worlds_by_key
 from .domain_experiment_runtime import (
     DomainExperimentResult,
     ExperimentRunRecord,
@@ -21,7 +22,6 @@ from .domain_experiment_runtime import (
 )
 from .domain_reference import DomainReferenceDescriptor
 from .experiment import MetricDirection
-from .domain_experiment_pairing import _paired_values, _runs_by_world, _worlds_by_key
 from .student_t import _student_t_critical
 
 # Re-exported classes here keep this module as their __module__ (codec and

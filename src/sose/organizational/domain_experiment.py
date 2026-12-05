@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 from typing import Annotated, Protocol
@@ -18,6 +18,12 @@ from pydantic import (
 )
 
 from .agency import AgencyLevel
+from .domain_experiment_validation import (
+    _interventions_by_id,
+    _validate_agency_configurations,
+    _validate_built_model,
+    _validate_protocol_parameter_space,
+)
 from .domain_reference import (
     AgencyCapabilitySpec,
     DomainReferenceDescriptor,
@@ -25,12 +31,6 @@ from .domain_reference import (
 )
 from .experiment import ExperimentProtocol
 from .model_spec import InterventionClass, ModelIntervention, ModelSpec
-from .domain_experiment_validation import (
-    _interventions_by_id,
-    _validate_agency_configurations,
-    _validate_built_model,
-    _validate_protocol_parameter_space,
-)
 from .sampling import sample_parameter_space
 
 __all__ = [
@@ -60,7 +60,7 @@ class AgencyConfiguration(BaseModel):
     parameters: dict[str, float] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "AgencyConfiguration":
+    def validate_and_freeze(self) -> AgencyConfiguration:
         if self.level is AgencyLevel.A3:
             raise ValueError("A3 is outside the SOSE 1.0 experiment contract")
         for name, value in self.parameters.items():
@@ -115,7 +115,7 @@ class ExperimentWorld(BaseModel):
     model_spec_hash: NonBlankString
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "ExperimentWorld":
+    def validate_and_freeze(self) -> ExperimentWorld:
         if self.domain_reference_hash != self.domain_reference.reference_hash:
             raise ValueError("domain_reference_hash must match DomainReferenceIdentity")
         if self.model_spec_hash != self.model_spec.model_spec_hash:

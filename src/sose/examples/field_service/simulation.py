@@ -7,11 +7,10 @@ from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Appointment, VisitOccurrence, WorkOrder
-from .scenarios import ORIGIN
 from .foundation import (
-    FieldServiceEntities,
     PART_FILTER_KEY,
     REQUIRED_PART,
+    FieldServiceEntities,
     _appointment,
     _at,
     _dispatch,
@@ -24,6 +23,7 @@ from .foundation import (
     seed_reference,
     visit_id,
 )
+from .scenarios import ORIGIN
 from .scheduling import confirm_appointment, propose_appointment
 
 __all__ = [

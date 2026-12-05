@@ -3,7 +3,7 @@
 Mock only catalog bootstrapping so this falsifier runs without installing a
 DuckLake extension/network; actual adapter persistence has separate tests.
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -35,7 +35,7 @@ def test_ducklake_inherited_transaction_tracks_lifetime_without_local_db(
         tmp_path / "catalog.duckdb",
         data_path=tmp_path / "data",
     )
-    now = datetime(2026, 10, 22, tzinfo=timezone.utc)
+    now = datetime(2026, 10, 22, tzinfo=UTC)
     items = (QueuedWork("item:1", "owner:1", now, 3),)
     assert store.transaction_depth == 0
     with store.transaction(owner_id="owner:1") as outer:

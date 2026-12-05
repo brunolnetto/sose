@@ -44,7 +44,7 @@ class BusinessEffectApplied:
         cls, *, effect_id: str, boundary_message_id: str,
         correlation_id: str, entity_type: str, entity_id: str,
         terminal_state: str, entity_version: int, completed_at: datetime,
-    ) -> "BusinessEffectApplied":
+    ) -> BusinessEffectApplied:
         return cls(
             receipt_id=deterministic_id("business-effect-applied", effect_id),
             effect_id=effect_id, boundary_message_id=boundary_message_id,

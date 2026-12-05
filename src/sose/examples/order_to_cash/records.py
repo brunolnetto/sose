@@ -17,7 +17,6 @@ from sose.persistence.memory import MemoryPersistence
 from .scenarios import ORIGIN
 from .statecharts import CollectionCaseChart, ReceivableChart, SalesOrderChart
 
-
 DUE_DELAY = timedelta(hours=2)
 OVERDUE_DELAY = timedelta(hours=2)
 COLLECTION_FOLLOWUP_DELAY = timedelta(hours=1)

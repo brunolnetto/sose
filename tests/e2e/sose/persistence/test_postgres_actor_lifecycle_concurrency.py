@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 import signal
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 from threading import Event
 from uuid import uuid4
@@ -18,13 +18,12 @@ from sose.core.identity import deterministic_id
 from sose.organizational.actor_lifecycle import ACTOR_KIND, seed_actor, transition_actor
 from sose.persistence.postgres import PostgresPersistence
 
-
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
 OWNER = "od2-pg-organization"
 PEER_OWNER = "od2-pg-independent-organization"
 MODEL = "od2-pg-actor-model-v1"
-T0 = datetime(2026, 10, 17, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 17, 9, tzinfo=UTC)
 
 
 def _enroll(store, *, key, owner_id=OWNER):

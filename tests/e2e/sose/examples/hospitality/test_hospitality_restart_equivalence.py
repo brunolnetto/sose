@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from sose.backends.simpy import SimPyBackend
+from sose.examples.hospitality.foundation import booking_id
 from sose.examples.hospitality.scenarios import ORIGIN
 from sose.examples.hospitality.simulation import (
     available_room_ids,
@@ -9,7 +10,6 @@ from sose.examples.hospitality.simulation import (
     create_hold,
     seed_reference,
 )
-from sose.examples.hospitality.foundation import booking_id
 from sose.examples.hospitality.stay import record_no_show_occurrence
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime

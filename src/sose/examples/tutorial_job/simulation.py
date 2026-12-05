@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.api import (
     DomainRegistry,
@@ -17,8 +17,7 @@ from sose.core.randomness import CounterRandomSource
 from .entities import TutorialJob
 from .statecharts import TutorialJobChart
 
-
-ORIGIN = datetime(2027, 4, 1, 9, tzinfo=timezone.utc)
+ORIGIN = datetime(2027, 4, 1, 9, tzinfo=UTC)
 
 
 def build_runtime(

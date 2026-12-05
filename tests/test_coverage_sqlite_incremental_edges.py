@@ -5,7 +5,7 @@ from contextlib import closing
 
 import pytest
 
-import sose.persistence.sqlite_incremental as sqlite_incremental
+from sose.persistence import sqlite_incremental
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
 

@@ -5,6 +5,7 @@ from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ConstructionInspection, ConstructionMeasurement
+from .execution_resources import finish_execution, request_execution_resources
 from .runtime import (
     ConstructionEntities,
     activity,
@@ -13,7 +14,6 @@ from .runtime import (
     inspection,
     measurement_id,
 )
-from .execution_resources import finish_execution, request_execution_resources
 
 __all__ = [
     "complete_activity", "complete_predecessor", "ensure_inspection", "finish_execution",

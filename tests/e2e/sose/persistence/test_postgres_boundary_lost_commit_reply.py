@@ -28,7 +28,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -49,7 +49,7 @@ from tests.support.chaos_waits import wait_for_marker_exists
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL TCP required")
-NOW = datetime(2026, 11, 26, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 26, 12, tzinfo=UTC)
 LEASE = timedelta(minutes=5)
 EFFECT = "command:boundary-effect"
 DESTINATION = "logistics"

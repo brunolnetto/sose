@@ -12,7 +12,9 @@ from sose.organizational.domain_reference import (
 )
 from sose.organizational.queue_reference_adapter import QueueReferenceAdapter
 from sose.organizational.synthetic_a1_experiment import build_a0_a1_reference_design_v1
-from sose.organizational.synthetic_reference_experiment import build_reference_synthetic_experiment_v1
+from sose.organizational.synthetic_reference_experiment import (
+    build_reference_synthetic_experiment_v1,
+)
 
 
 def test_queue_reference_declares_exogenous_parameter_space_without_world_ownership() -> None:

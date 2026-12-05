@@ -9,7 +9,6 @@ from sose.organizational.prospective_protocol_v2 import (
     bind_pr_review_validation_protocol_v2,
 )
 
-
 REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 
 

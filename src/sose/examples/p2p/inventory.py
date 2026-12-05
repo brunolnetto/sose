@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
 from .foundation import (
-    P2PEntities,
     SKU,
+    P2PEntities,
     _validate_quantity,
     flow_correlation_id,
 )

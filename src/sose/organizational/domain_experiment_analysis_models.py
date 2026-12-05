@@ -1,9 +1,9 @@
 """Gate-A comparison/effect/report models (split from domain_experiment_analysis)."""
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from hashlib import sha256
-import json
 from typing import Annotated, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, InstanceOf, StringConstraints, model_validator
@@ -11,7 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field, InstanceOf, StringConstraints
 from .domain_experiment import ExperimentWorld
 from .domain_experiment_records import RegimeReference
 from .domain_reference import DomainReferenceDescriptor
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -31,7 +30,7 @@ class ComparisonEligibility(BaseModel):
     reason: NonBlankString | None = None
 
     @model_validator(mode="after")
-    def validate_reason(self) -> "ComparisonEligibility":
+    def validate_reason(self) -> ComparisonEligibility:
         if self.eligible and self.reason is not None:
             raise ValueError("eligible comparison cannot have an ineligibility reason")
         if not self.eligible and self.reason is None:
@@ -61,7 +60,7 @@ class ComparisonContext(BaseModel):
     treatment_regime: InstanceOf[RegimeReference]
 
 
-class _ComparisonDomainReference(Protocol):
+class _ComparisonDomainReference(Protocol):  # noqa: PYI046 - used by domain_experiment_analysis
     descriptor: DomainReferenceDescriptor
 
     def comparison_eligibility(
@@ -103,7 +102,7 @@ class ExperimentEffect(BaseModel):
     favorable: bool | None = None
 
     @model_validator(mode="after")
-    def validate_effect(self) -> "ExperimentEffect":
+    def validate_effect(self) -> ExperimentEffect:
         if not self.paired:
             raise ValueError("Gate-A effect summaries require paired CRN evidence")
         if self.eligible and self.ineligibility_reason is not None:

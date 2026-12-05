@@ -17,12 +17,14 @@ from sose.domain.entity import Entity
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
 from sose.organizational.od5a_boundary import (
-    publish_od5a_physical_completion,
     claim_od5a_physical_completion,
     consume_od5a_physical_completion,
+    publish_od5a_physical_completion,
 )
 from sose.organizational.od5a_durable import (
-    initialize_od5a_durable, advance_od5a_durable, od5a_durable_events,
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_observation import (
@@ -92,16 +94,15 @@ def _stage(path, *, job_id="org:alpha", arm="baseline", kind="execution"):
 
 
 def _snapshot(path, job_id, event_id, effect_id):
-    with SQLitePersistence(path) as store:
-        with store.transaction() as uow:
-            return (
-                uow.get_entity("od5a_physical_observation", event_id),
-                uow.get_command(effect_id),
-                uow.get_business_effect(effect_id),
-                tuple(d for d in uow.boundary_deliveries()
-                      if (m := uow.get_boundary_message(d.message_id)) is not None
-                      and m.correlation_id == job_id),
-            )
+    with SQLitePersistence(path) as store, store.transaction() as uow:
+        return (
+            uow.get_entity("od5a_physical_observation", event_id),
+            uow.get_command(effect_id),
+            uow.get_business_effect(effect_id),
+            tuple(d for d in uow.boundary_deliveries()
+                  if (m := uow.get_boundary_message(d.message_id)) is not None
+                  and m.correlation_id == job_id),
+        )
 
 
 @pytest.mark.parametrize("arm", [

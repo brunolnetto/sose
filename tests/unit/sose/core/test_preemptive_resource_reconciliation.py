@@ -1,12 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.preemption import DurablePreemptiveResourceManager
 from sose.core.runtime import PreemptiveResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def _runtime():
@@ -135,7 +134,7 @@ def test_preemptive_withdraw_handles_pending_and_reserved_phases():
 
 
 def test_preemptive_ensure_requested_attaches_callback_to_existing_pending_demand():
-    persistence, resources, backend = _runtime()
+    _persistence, resources, backend = _runtime()
 
     holder = resources.ensure_requested(
         backend,

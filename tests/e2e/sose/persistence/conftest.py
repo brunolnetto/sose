@@ -8,10 +8,10 @@ endpoint is resolved again before post-restart SQL work.
 """
 from __future__ import annotations
 
-from pathlib import Path
 import os
 import subprocess
 import time
+from pathlib import Path
 from uuid import uuid4
 
 import psycopg

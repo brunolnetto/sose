@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -30,7 +30,7 @@ from sose.persistence.memory import MemoryPersistence
 REFERENCE_OWNER_ID = "core-engine-coverage-organization"
 
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def _build_engine():

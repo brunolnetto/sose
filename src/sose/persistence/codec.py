@@ -1,14 +1,13 @@
 from __future__ import annotations
 
+import importlib
+import json
 from dataclasses import fields, is_dataclass
 from datetime import date, datetime
 from enum import Enum
-import importlib
-import json
 from pathlib import Path
 from typing import Any
 from uuid import UUID
-
 
 _TAG = "__sose_type__"
 

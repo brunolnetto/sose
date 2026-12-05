@@ -11,7 +11,6 @@ from .source_evidence_v2 import (
     GitHubWorkflowJobSourceRecordV2,
 )
 
-
 JsonMapping = Mapping[str, Any]
 
 

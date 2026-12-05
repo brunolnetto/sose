@@ -1,4 +1,6 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
+from statemachine import State, StateChart
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -11,8 +13,6 @@ from sose.domain.registry import DomainRegistry, EntityType
 from sose.domain.warehouse import DomainMutation, MemoryDomainWarehouse
 from sose.persistence.memory import MemoryPersistence
 
-from statemachine import State, StateChart
-
 REFERENCE_OWNER_ID = "warehouse-domain-organization"
 
 class DemoChart(StateChart):
@@ -21,7 +21,7 @@ class DemoChart(StateChart):
     release = planned.to(released)
 
 def test_engine_can_transition_domain_entity_without_engine_entity_shadow():
-    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, tzinfo=UTC)
     persistence = MemoryPersistence()
     warehouse = MemoryDomainWarehouse()
     entity = Entity('wo-1', 'work_order', state='planned', version=1)

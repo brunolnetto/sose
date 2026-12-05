@@ -16,9 +16,9 @@ from .simulation import (
     queue_claim,
     reconcile_fraud,
     reconcile_payment,
+    satisfy_documents,
     schedule_payment,
     seed_reference,
-    satisfy_documents,
 )
 
 

@@ -10,7 +10,6 @@ from sose.organizational.preregistration import (
     PRReviewPreregisteredPilotResult,
 )
 
-
 ROOT = Path(__file__).resolve().parents[4]
 DOCS = ROOT / "docs" / "organizational"
 PROTOCOL = DOCS / "pr-review-validation-preregistration-v1.json"

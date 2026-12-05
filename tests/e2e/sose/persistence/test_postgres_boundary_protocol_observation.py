@@ -1,7 +1,7 @@
 """W3c: observational PostgreSQL snapshots never require a writer epoch."""
-from dataclasses import replace
-from datetime import datetime, timezone
 import os
+from dataclasses import replace
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -10,18 +10,21 @@ from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.composition.boundary_observation import inspect_selected_boundary_protocol
 from sose.composition.model import BoundaryMessage, DeliveryStatus
 from sose.composition.organization import (
-    BoundaryBinding, OrganizationDefinition, ProcessComponent,
+    BoundaryBinding,
+    OrganizationDefinition,
+    ProcessComponent,
 )
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import (
-    ProcessEvidence, builtin_process_manifests,
+    ProcessEvidence,
+    builtin_process_manifests,
 )
 from sose.persistence.postgres import PostgresPersistence, StaleWriterError
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
 CONTRACT = "warehouse.inventory_reservation_requested"
-NOW = datetime(2026, 10, 19, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 19, 12, tzinfo=UTC)
 
 
 def test_pg_selected_boundary_observer_uses_coherent_read_only_snapshot_after_fencing():

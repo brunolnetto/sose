@@ -16,7 +16,6 @@ from sose.examples.record_to_report.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 REFERENCE_OWNER_ID = "record-to-report-reference-organization"
 
 def test_posting_outage_defers_posting_without_capacity_leak():

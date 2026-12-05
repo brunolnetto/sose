@@ -4,24 +4,27 @@ Non-confirmatory bounded differential; NOT network-partition, fairness or DOE.
 """
 from __future__ import annotations
 
-import os
-from hashlib import sha256
 import json
-from pathlib import Path
+import os
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 
 from sose.core.identity import deterministic_id
 from sose.organizational.od5a_durable import (
-    advance_od5a_durable, initialize_od5a_durable,
-    od5a_durable_events, od5a_durable_state,
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
+    od5a_durable_state,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_recurring import (
-    SharedPhysicalPoolBinding, initialize_od5a_recurring_job,
+    SharedPhysicalPoolBinding,
+    initialize_od5a_recurring_job,
     run_od5a_recurring_tick,
 )
 from sose.persistence.postgres import PostgresPersistence
@@ -35,7 +38,7 @@ ARM_NAMES = (
     "baseline", "capacity_only", "topology_only",
     "coordination_only", "structural_combined",
 )
-WALL = datetime(2026, 10, 25, 10, tzinfo=timezone.utc)
+WALL = datetime(2026, 10, 25, 10, tzinfo=UTC)
 
 
 def _physical_truth(store):

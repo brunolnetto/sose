@@ -6,7 +6,9 @@ from datetime import timedelta
 import pytest
 
 from sose.composition.boundary import (
-    BoundaryMessage, BoundaryService, StaleBoundaryClaimError,
+    BoundaryMessage,
+    BoundaryService,
+    StaleBoundaryClaimError,
 )
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, compile_od5a_arms
@@ -16,7 +18,9 @@ from sose.organizational.od5a_boundary import (
     publish_od5a_physical_completion,
 )
 from sose.organizational.od5a_durable import (
-    advance_od5a_durable, initialize_od5a_durable, od5a_durable_events,
+    advance_od5a_durable,
+    initialize_od5a_durable,
+    od5a_durable_events,
 )
 from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.persistence.sqlite import SQLitePersistence
@@ -276,6 +280,7 @@ def test_same_class_forged_event_without_authoritative_stage_trail_is_rejected(
 ):
     """Persisting a plausible DomainEvent alone cannot invent physical work."""
     from dataclasses import replace
+
     from sose.core.identity import deterministic_id
 
     path = tmp_path / "unearned-physical.db"

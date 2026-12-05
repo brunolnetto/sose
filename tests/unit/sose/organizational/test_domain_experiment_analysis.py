@@ -2,18 +2,15 @@ from __future__ import annotations
 
 import pytest
 
+from sose.organizational.agency import AgencyLevel
 from sose.organizational.domain_experiment_analysis import (
     ComparisonEligibility,
+    ComparisonKind,
     ExperimentEffect,
     _build_effect,
     _runs_by_world,
     _student_t_critical,
     _worlds_by_key,
-)
-from sose.organizational.student_t import _regularized_incomplete_beta, _student_t_cdf
-from sose.organizational.agency import AgencyLevel
-from sose.organizational.domain_experiment_analysis import (
-    ComparisonKind,
     analyze_domain_experiment,
     recompute_domain_experiment_result_hash,
 )
@@ -22,6 +19,7 @@ from sose.organizational.domain_experiment_runtime import (
     run_domain_experiment,
 )
 from sose.organizational.experiment import ReplicationPlan
+from sose.organizational.student_t import _regularized_incomplete_beta, _student_t_cdf
 from sose.organizational.synthetic_queue_reference import (
     QueueReferenceDomain,
     build_queue_reference_plan_v1,

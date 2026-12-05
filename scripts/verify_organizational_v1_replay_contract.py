@@ -6,10 +6,10 @@ It must fail closed before any historical world is executed.
 from __future__ import annotations
 
 import argparse
-from hashlib import sha1
 import json
-from pathlib import Path
 import re
+from hashlib import sha1
+from pathlib import Path
 
 import yaml
 
@@ -105,8 +105,8 @@ def verify_workflow(root: Path, registry: dict) -> None:
             raise ValueError("duplicate historical replay domain")
         seen[name] = (row["source_sha"], row["result_sha"])
     _same(seen, APPROVED, "historical replay identity")
-    for domain in seen:
-        _same(seen[domain], (registry[domain]["source_sha"],
+    for domain, identity in seen.items():
+        _same(identity, (registry[domain]["source_sha"],
                             registry[domain]["result_hash"]),
               domain + " source versus published digests")
     steps = job["steps"]

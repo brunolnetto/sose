@@ -1,9 +1,9 @@
 """Gate-A record models and canonical JSON helpers (split from domain_experiment_runtime)."""
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 from typing import Annotated
@@ -25,7 +25,6 @@ from .domain_experiment import (
 from .domain_reference import GroundTruthClaim
 from .experiment import ExperimentProtocol
 
-
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -42,7 +41,7 @@ class DomainExperimentPlan(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate_agency_set(self) -> "DomainExperimentPlan":
+    def validate_agency_set(self) -> DomainExperimentPlan:
         levels = [item.level for item in self.agency_configurations]
         if len(set(levels)) != len(levels) or set(levels) != set(
             self.protocol.agency_levels
@@ -79,7 +78,7 @@ class ExperimentObservation(BaseModel):
     metrics: dict[str, float] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "ExperimentObservation":
+    def validate_and_freeze(self) -> ExperimentObservation:
         for name, value in self.metrics.items():
             if not name.strip():
                 raise ValueError("observation metric names must be non-blank")
@@ -110,7 +109,7 @@ class RegimeReference(BaseModel):
     metadata: dict[str, object] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "RegimeReference":
+    def validate_and_freeze(self) -> RegimeReference:
         _validate_json(self.metadata, path="/metadata")
         object.__setattr__(
             self,
@@ -147,7 +146,7 @@ class DomainExecutionRequest(BaseModel):
     replication: int = Field(ge=0)
 
     @model_validator(mode="after")
-    def validate_protocol_binding(self) -> "DomainExecutionRequest":
+    def validate_protocol_binding(self) -> DomainExecutionRequest:
         if self.world.protocol_hash != self.protocol.protocol_hash:
             raise ValueError("execution world does not belong to the supplied protocol")
         return self
@@ -162,7 +161,7 @@ class DomainExecutionResult(BaseModel):
     evidence: object
 
     @model_validator(mode="after")
-    def validate_evidence_hash(self) -> "DomainExecutionResult":
+    def validate_evidence_hash(self) -> DomainExecutionResult:
         _validate_sha256(self.evidence_hash, field="evidence_hash")
         return self
 
@@ -179,7 +178,7 @@ class DomainEvidenceRecord(BaseModel):
     evidence: object
 
     @model_validator(mode="after")
-    def validate_hash(self) -> "DomainEvidenceRecord":
+    def validate_hash(self) -> DomainEvidenceRecord:
         _validate_sha256(self.evidence_hash, field="evidence_hash")
         return self
 
@@ -197,7 +196,7 @@ class ExperimentRunRecord(BaseModel):
     observation: InstanceOf[ExperimentObservation]
 
     @model_validator(mode="after")
-    def validate_hash(self) -> "ExperimentRunRecord":
+    def validate_hash(self) -> ExperimentRunRecord:
         _validate_sha256(self.evidence_hash, field="evidence_hash")
         return self
 
@@ -222,7 +221,7 @@ class WorldReferenceRecord(BaseModel):
     ground_truth: tuple[InstanceOf[GroundTruthClaim], ...]
 
     @model_validator(mode="after")
-    def validate_claim_ids(self) -> "WorldReferenceRecord":
+    def validate_claim_ids(self) -> WorldReferenceRecord:
         ids = [claim.claim_id for claim in self.ground_truth]
         if len(set(ids)) != len(ids):
             raise ValueError("duplicate ground-truth claim ids are not allowed per world")
@@ -252,7 +251,7 @@ class GroundTruthAssessment(BaseModel):
     reason: str | None = None
 
     @model_validator(mode="after")
-    def validate_hash(self) -> "GroundTruthAssessment":
+    def validate_hash(self) -> GroundTruthAssessment:
         _validate_sha256(self.claim_hash, field="claim_hash")
         return self
 
@@ -271,7 +270,7 @@ class ExperimentResultManifest(BaseModel):
     result_hash: NonBlankString
 
     @model_validator(mode="after")
-    def validate_hashes(self) -> "ExperimentResultManifest":
+    def validate_hashes(self) -> ExperimentResultManifest:
         for field_name in (
             "plan_hash",
             "protocol_hash",
@@ -297,7 +296,7 @@ class DomainExperimentResult(BaseModel):
     manifest: InstanceOf[ExperimentResultManifest]
 
     @model_validator(mode="after")
-    def validate_evidence_binding(self) -> "DomainExperimentResult":
+    def validate_evidence_binding(self) -> DomainExperimentResult:
         run_bindings = {
             (run.world_hash, run.replication): run.evidence_hash
             for run in self.runs

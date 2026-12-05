@@ -1,6 +1,6 @@
 """Authentic opt-in Engine transition receipts versus public UoW forgeries (#545)."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -11,13 +11,13 @@ from sose.core.events import Command, DomainEvent
 from sose.core.identity import deterministic_id
 from sose.core.randomness import RandomSource
 from sose.core.scheduler import Scheduler
-from sose.core.transition_authority import TransitionAuthority, ATTESTATION_EVENT
+from sose.core.transition_authority import ATTESTATION_EVENT, TransitionAuthority
 from sose.domain.registry import DomainRegistry, EntityType
 from sose.organizational.actor_lifecycle import OrganizationalActor, OrganizationalActorChart
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2026, 10, 20, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 20, 12, tzinfo=UTC)
 OWNER = "engine:verified-actor"
 SECRET = b"0123456789abcdef0123456789abcdef"
 

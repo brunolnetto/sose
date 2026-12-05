@@ -17,15 +17,18 @@ import pytest
 from sose.core.identity import deterministic_id
 from sose.organizational.od5a_recurring import run_od5a_recurring_tick
 from sose.persistence.postgres import PostgresPersistence
+from tests.e2e.sose.persistence.test_postgres_infrastructure_chaos import _free_port
 from tests.e2e.sose.persistence.test_postgres_od5a_shared_native_physical_authority import (
-    NOW, _binding, _seed, _source, _tick,
+    NOW,
+    _binding,
+    _seed,
+    _source,
+    _tick,
 )
 from tests.e2e.sose.persistence.test_postgres_pc6_uncertain_effect_commit import (
     _start_commit_reply_drop_proxy,
 )
-from tests.e2e.sose.persistence.test_postgres_infrastructure_chaos import _free_port
 from tests.support.chaos_waits import wait_for_marker_exists
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL TCP required")

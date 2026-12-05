@@ -5,7 +5,6 @@ from sose.testing.conformance import ReferenceCapability, ReferenceContract
 from sose.testing.process_bootstrap import reference_contract_process_evidence
 from tests.support.reference_catalog import REFERENCE_CATALOG
 
-
 DIRECT_CAPABILITY_MAPPING = {
     ReferenceCapability.STATECHARTS: ProcessEvidence.STATECHARTS,
     ReferenceCapability.HAPPY_PATH: ProcessEvidence.HAPPY_PATH,

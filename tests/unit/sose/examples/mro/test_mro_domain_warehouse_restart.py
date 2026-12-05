@@ -2,9 +2,18 @@ from sose.backends.simpy import SimPyBackend
 from sose.domain.outbox import DomainMutationOutbox
 from sose.domain.projector import DomainWarehouseProjector
 from sose.domain.warehouse import MemoryDomainWarehouse
-from sose.examples.mro.simulation import ORIGIN, build_runtime, reconcile_complete, reconcile_start, release_capacity, seed_reference, seed_spare_parts
+from sose.examples.mro.simulation import (
+    ORIGIN,
+    build_runtime,
+    reconcile_complete,
+    reconcile_start,
+    release_capacity,
+    seed_reference,
+    seed_spare_parts,
+)
 from sose.examples.mro.warehouse import sync_mro_domain
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
+
 
 def _run_to_closed(engine_store, warehouse):
     ids = seed_reference(engine_store, owner_id="mro-warehouse-reference")

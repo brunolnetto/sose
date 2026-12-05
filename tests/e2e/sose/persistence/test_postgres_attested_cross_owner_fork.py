@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -24,7 +24,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required
 
 OWNER_A = "warehouse:fork-owner-a"
 OWNER_B = "warehouse:fork-owner-b"
-NOW = datetime(2026, 10, 22, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 22, 10, tzinfo=UTC)
 AUTHORITY = TransitionAuthority("engine:shared-issuer", "issuer:v1", b"0" * 32)
 
 

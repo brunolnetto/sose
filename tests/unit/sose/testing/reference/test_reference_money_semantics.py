@@ -6,46 +6,76 @@ from sose.examples.cards_payments.simulation import (
 )
 from sose.examples.credit_loans.simulation import (
     ORIGIN as CREDIT_ORIGIN,
+)
+from sose.examples.credit_loans.simulation import (
     build_runtime as build_credit_runtime,
+)
+from sose.examples.credit_loans.simulation import (
     disburse_and_schedule,
     installment_id,
     loan_id,
     post_payment,
     reconcile_underwriting,
+)
+from sose.examples.credit_loans.simulation import (
     seed_reference as seed_credit,
 )
 from sose.examples.credit_loans.simulation_runtime import payment_id as credit_payment_id
+from sose.examples.insurance.payments import ensure_payment
 from sose.examples.insurance.simulation import (
     ORIGIN as INSURANCE_ORIGIN,
+)
+from sose.examples.insurance.simulation import (
     build_runtime as build_insurance_runtime,
+)
+from sose.examples.insurance.simulation import (
     claim_next_for_assessment,
     complete_assessment,
     ensure_document_request,
     ensure_reserve,
-    payment_id as insurance_payment_id,
     queue_claim,
-    reconcile_payment as reconcile_insurance_payment,
     satisfy_documents,
+)
+from sose.examples.insurance.simulation import (
+    payment_id as insurance_payment_id,
+)
+from sose.examples.insurance.simulation import (
+    reconcile_payment as reconcile_insurance_payment,
+)
+from sose.examples.insurance.simulation import (
     schedule_payment as schedule_insurance_payment,
+)
+from sose.examples.insurance.simulation import (
     seed_reference as seed_insurance,
 )
-from sose.examples.insurance.payments import ensure_payment
 from sose.examples.order_to_cash.simulation import (
     ORIGIN as O2C_ORIGIN,
+)
+from sose.examples.order_to_cash.simulation import (
     build_runtime as build_o2c_runtime,
+)
+from sose.examples.order_to_cash.simulation import (
     reconcile_credit,
     reconcile_fulfillment,
-    seed_reference as seed_o2c,
     ship_invoice_and_ensure_receivable,
 )
-from sose.examples.record_to_report.simulation import (
-    ORIGIN as R2R_ORIGIN,
-    build_runtime as build_r2r_runtime,
-    reconcile_item,
-    seed_reference as seed_r2r,
-    submit_and_post_journal,
+from sose.examples.order_to_cash.simulation import (
+    seed_reference as seed_o2c,
 )
 from sose.examples.record_to_report.adjustments import ensure_adjustment
+from sose.examples.record_to_report.simulation import (
+    ORIGIN as R2R_ORIGIN,
+)
+from sose.examples.record_to_report.simulation import (
+    build_runtime as build_r2r_runtime,
+)
+from sose.examples.record_to_report.simulation import (
+    reconcile_item,
+    submit_and_post_journal,
+)
+from sose.examples.record_to_report.simulation import (
+    seed_reference as seed_r2r,
+)
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 

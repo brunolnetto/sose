@@ -5,6 +5,8 @@ from datetime import timedelta
 import pytest
 
 from sose.backends.simpy import SimPyBackend
+from sose.examples.record_to_report.adjustments import ensure_adjustment
+from sose.examples.record_to_report.foundation import _entity
 from sose.examples.record_to_report.simulation import (
     ORIGIN,
     build_runtime,
@@ -15,8 +17,6 @@ from sose.examples.record_to_report.simulation import (
     seed_reference,
     submit_and_post_journal,
 )
-from sose.examples.record_to_report.adjustments import ensure_adjustment
-from sose.examples.record_to_report.foundation import _entity
 from sose.persistence.memory import MemoryPersistence
 
 ORGANIZATION_ID = "record-to-report-reference-organization"

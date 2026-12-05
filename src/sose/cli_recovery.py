@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, timezone
-from typing import Any, Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from sose.cli_validation import _json, _recovery_store
 
@@ -73,7 +74,7 @@ def cmd_composition_rebind(args: argparse.Namespace) -> int:
 
     if args.serve:
         raise ValueError("--rebind-scoped is a one-shot operation; --serve is not allowed")
-    now = datetime.fromisoformat(args.now) if args.now else datetime.now(timezone.utc)
+    now = datetime.fromisoformat(args.now) if args.now else datetime.now(UTC)
     store = _recovery_store(args)
     try:
         report = rebind_recovery_job_to_scope(

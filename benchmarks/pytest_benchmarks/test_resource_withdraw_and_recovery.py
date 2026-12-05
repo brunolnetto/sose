@@ -12,9 +12,9 @@ backend is rebuilt from.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from itertools import count
 import os
+from datetime import UTC, datetime
+from itertools import count
 
 import pytest
 
@@ -30,11 +30,10 @@ from sose.core.runtime import (
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 SIZES = [10, 100] if QUICK else [10, 100, 1_000]
 ROUNDS = 3 if QUICK else 7
-NOW = datetime(2026, 11, 21, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 21, 8, tzinfo=UTC)
 RESOURCE = "pool"
 
 ADAPTERS = (

@@ -4,11 +4,11 @@ A global namespace writer epoch must not invalidate another organization's
 in-flight job when the two operate on disjoint state and share only genuinely
 finite physical resource pools.
 """
+import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from threading import Barrier
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -20,7 +20,7 @@ from sose.persistence.postgres import PostgresPersistence, StaleWriterError
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 10, 11, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 11, tzinfo=UTC)
 # #634 policy mode: certified, but never issued by these jobs (they run
 # synthetic passes or the logistics deliver_shipment boundary), so every
 # effect keeps its historical (unmapped) admission semantics.

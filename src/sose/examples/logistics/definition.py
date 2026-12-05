@@ -1,6 +1,8 @@
 from datetime import datetime
+
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
+
 from .config import LogisticsConfig
 from .simulation import (
     build_runtime,
@@ -11,6 +13,7 @@ from .simulation import (
     reconcile_transfer,
     seed_reference,
 )
+
 
 def _build(persistence: Persistence, config: LogisticsConfig, now: datetime, tick: int, owner_id: str):
     return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step, random_seed=config.random_seed)

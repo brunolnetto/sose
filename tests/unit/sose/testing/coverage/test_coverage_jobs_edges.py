@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -410,7 +410,7 @@ def test_persistent_runner_builds_fenced_job_and_wraps_all_entrypoints(monkeypat
     tick = runner.run_tick(trigger_id="t")
     trigger = runner.run_trigger(trigger_id="batch")
     scheduled = runner.run_scheduled_trigger(
-        scheduled_for=datetime(2026, 1, 1, tzinfo=timezone.utc)
+        scheduled_for=datetime(2026, 1, 1, tzinfo=UTC)
     )
 
     assert tick.owner_id == trigger.owner_id == scheduled.owner_id == "worker"
@@ -441,7 +441,7 @@ def test_persistent_runner_forwards_an_attestation_and_refuses_job_id_scheduling
 
     runner = PersistentJobRunner(job, owner_id="worker")
     with pytest.raises(ValueError, match="AttestedComponentJob.run_scheduled_trigger"):
-        runner.run_scheduled_trigger(scheduled_for=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        runner.run_scheduled_trigger(scheduled_for=datetime(2026, 1, 1, tzinfo=UTC))
     trigger = runner.run_trigger(trigger_id="batch")
 
     assert trigger.epoch == 5                # the refused call claimed nothing

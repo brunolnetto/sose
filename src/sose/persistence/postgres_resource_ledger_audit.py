@@ -5,7 +5,8 @@ decides the order of the checks; these functions only inspect rows already read.
 """
 from __future__ import annotations
 
-from typing import Callable, Iterable, Sequence
+import itertools
+from collections.abc import Callable, Iterable, Sequence
 
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import (
@@ -86,7 +87,7 @@ def check_pool_history(
     boundaries = sorted({
         boundary for b in bookings for boundary in (b.start_at, b.effective_end)
     })
-    for start, end in zip(boundaries, boundaries[1:]):
+    for start, end in itertools.pairwise(boundaries):
         if start == end:
             continue
         live = [

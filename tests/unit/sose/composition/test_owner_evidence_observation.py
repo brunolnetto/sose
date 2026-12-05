@@ -1,13 +1,16 @@
 """#496 bounded read-side falsifiers: no global org truth or actor instantiation."""
-from datetime import datetime, timezone
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 
 from sose.composition.boundary import BoundaryConsumerRegistry
 from sose.composition.observation import observe_organization_events
 from sose.composition.organization import (
-    OrganizationDefinition, ProcessComponent, ScheduledJob, PhysicalPoolRef,
+    OrganizationDefinition,
+    PhysicalPoolRef,
+    ProcessComponent,
+    ScheduledJob,
 )
 from sose.core.events import DomainEvent
 from sose.examples.catalog import builtin_catalog
@@ -15,8 +18,7 @@ from sose.examples.process_manifest import builtin_process_manifests
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-
-NOW = datetime(2026, 10, 18, 15, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 18, 15, tzinfo=UTC)
 
 
 def definition(*, owner_a="org:a", owner_b="org:b"):

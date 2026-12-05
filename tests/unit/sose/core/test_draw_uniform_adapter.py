@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -48,7 +48,7 @@ class _Chart:
 def _decide(random_source, *, tick: int = 0):
     ctx = SimulationContext(
         clock=SimulationClock(
-            datetime(2026, 1, 1, tzinfo=timezone.utc), timedelta(hours=1), tick=tick
+            datetime(2026, 1, 1, tzinfo=UTC), timedelta(hours=1), tick=tick
         ),
         random=random_source,
         scheduler=Scheduler(),
@@ -96,7 +96,7 @@ def _tick_decision(random_source, *, tick: int):
 
     engine = ScenarioEngine(
         random_source=random_source,
-        now=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc),
+        now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
         tick=lambda: tick,
         context=lambda: None,
     )

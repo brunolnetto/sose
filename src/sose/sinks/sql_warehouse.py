@@ -5,7 +5,6 @@ import re
 from sose.persistence.codec import dumps
 from sose.sinks.model import AnalyticalBatch
 
-
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 

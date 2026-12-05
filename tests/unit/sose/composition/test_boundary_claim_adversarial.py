@@ -1,21 +1,24 @@
 """Adversarial boundary claim/consume protocol validation under durable UoW."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.composition.boundary import (
-    BoundaryConsumerRegistry, BoundaryService, StaleBoundaryClaimError,
+    BoundaryConsumerRegistry,
+    BoundaryService,
+    StaleBoundaryClaimError,
     UnsupportedBoundaryContractError,
 )
 from sose.composition.model import (
-    BoundaryConsumption, BoundaryLease, BoundaryMessage,
+    BoundaryConsumption,
+    BoundaryLease,
+    BoundaryMessage,
     DeliveryStatus,
 )
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 TTL = timedelta(minutes=5)
 
 

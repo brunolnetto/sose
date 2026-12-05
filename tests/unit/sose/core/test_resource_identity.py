@@ -2,7 +2,9 @@
 import pytest
 
 from sose.core.resource_identity import (
-    ActiveResourceClaim, ResourceAddress, ResourcePoolContract,
+    ActiveResourceClaim,
+    ResourceAddress,
+    ResourcePoolContract,
 )
 
 

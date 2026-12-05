@@ -6,10 +6,10 @@ and requiring a *specific* failure instead of generic validation success.
 """
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from datetime import UTC, datetime
 from hashlib import sha256
-import json
 
 import pytest
 

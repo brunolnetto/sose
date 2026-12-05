@@ -10,9 +10,9 @@ import argparse
 import json
 import re
 import subprocess
-from tempfile import TemporaryDirectory
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts.verify_od5a_477_evidence import verify
 

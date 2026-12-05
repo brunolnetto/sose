@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from hashlib import sha256
-import json
 from math import isfinite
 from types import MappingProxyType
 from typing import Annotated, Literal
@@ -10,7 +10,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .agency import AgencyLevel
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -43,7 +42,7 @@ class ParameterRange(BaseModel):
     high: float = Field(allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def validate_bounds(self) -> "ParameterRange":
+    def validate_bounds(self) -> ParameterRange:
         if not isfinite(self.low) or not isfinite(self.high) or self.low >= self.high:
             raise ValueError("parameter range requires finite low < high")
         return self
@@ -88,7 +87,7 @@ class ReplicationPlan(BaseModel):
     target_ci_half_width: float = Field(gt=0.0, allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def validate_replication_bounds(self) -> "ReplicationPlan":
+    def validate_replication_bounds(self) -> ReplicationPlan:
         if self.max_replications < self.min_replications:
             raise ValueError("max_replications must be >= min_replications")
         return self
@@ -109,7 +108,7 @@ class CostAnalysisPlan(BaseModel):
     break_even_analysis: bool = True
 
     @model_validator(mode="after")
-    def require_break_even_analysis(self) -> "CostAnalysisPlan":
+    def require_break_even_analysis(self) -> CostAnalysisPlan:
         if not self.break_even_analysis:
             raise ValueError("Phase 6 requires explicit break-even analysis")
         return self
@@ -130,7 +129,7 @@ class SurrogateAnalysisPlan(BaseModel):
     ablations: bool = True
 
     @model_validator(mode="after")
-    def require_interpretable_analysis(self) -> "SurrogateAnalysisPlan":
+    def require_interpretable_analysis(self) -> SurrogateAnalysisPlan:
         if not self.global_sensitivity:
             raise ValueError("Phase 6 surrogate analysis requires global sensitivity reporting")
         if not self.ablations:
@@ -183,7 +182,7 @@ class ExperimentProtocol(BaseModel):
     report_null_regions: bool = True
 
     @model_validator(mode="after")
-    def validate_protocol(self) -> "ExperimentProtocol":
+    def validate_protocol(self) -> ExperimentProtocol:
         self._validate_design_identity()
         outcome_names = self._validated_outcome_names()
         self._validate_analysis_plans(outcome_names)

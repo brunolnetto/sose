@@ -1,4 +1,5 @@
 from sose.backends.simpy import SimPyBackend
+from sose.examples.telecom.foundation import subscription_service_id
 from sose.examples.telecom.scenarios import provisioning_outage_scenario
 from sose.examples.telecom.simulation import (
     ORIGIN,
@@ -7,7 +8,6 @@ from sose.examples.telecom.simulation import (
     schedule_activation,
     seed_reference,
 )
-from sose.examples.telecom.foundation import subscription_service_id
 from sose.persistence.memory import MemoryPersistence
 
 

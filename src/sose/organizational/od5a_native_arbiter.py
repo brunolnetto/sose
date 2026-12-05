@@ -140,15 +140,15 @@ class _RecurringNativePhysicalArbiter:
             def pool_acquired(lease: object) -> None:
                 snapshot = self.backend.resource_snapshot(self.execution_pool)
                 if (
-                    getattr(lease, "resource_name") != self.execution_pool
-                    or getattr(lease, "request_id") != pool_request_id
+                    lease.resource_name != self.execution_pool
+                    or lease.request_id != pool_request_id
                     or snapshot.in_use < 1
                     or snapshot.in_use > self.pool_capacity
                     or reservation_id in self.pool_leases
                 ):
                     raise RuntimeError("OD-5a physical pool grant identity/capacity mismatch")
                 self.pool_leases[reservation_id] = (
-                    getattr(lease, "lease_id"), pool_request_id,
+                    lease.lease_id, pool_request_id,
                 )
 
             self.backend.request_resource(
@@ -158,15 +158,15 @@ class _RecurringNativePhysicalArbiter:
 
         def acquired(lease: object) -> None:
             if (
-                getattr(lease, "resource_name") != resource_name
-                or getattr(lease, "request_id") != request_id
+                lease.resource_name != resource_name
+                or lease.request_id != request_id
                 or self.backend.resource_snapshot(resource_name).in_use != 1
             ):
                 raise RuntimeError("native SimPy lease identity or occupancy mismatch")
             if resource_name in self.held:
                 raise RuntimeError("native SimPy allocated occupied physical instance")
             self.held[resource_name] = (
-                reservation_id, getattr(lease, "lease_id"), request_id,
+                reservation_id, lease.lease_id, request_id,
             )
 
         self.backend.request_resource(
@@ -208,9 +208,10 @@ class _RecurringNativePhysicalArbiter:
             current[1], resource_name=resource_name, request_id=current[2],
         ):
             raise RuntimeError("reconstructed physical instance native lease ended")
-        if self._pooled(resource_name):
-            if not self._pool_lease_live(self.pool_leases.get(reservation_id)):
-                raise RuntimeError("native pool occupancy reconstruction failed")
+        if self._pooled(resource_name) and not self._pool_lease_live(
+            self.pool_leases.get(reservation_id)
+        ):
+            raise RuntimeError("native pool occupancy reconstruction failed")
 
     def _release_native(self, released: ResourceReservation) -> None:
         resource_name = released.resource_name
@@ -239,11 +240,12 @@ class _RecurringNativePhysicalArbiter:
             request_id=reservation.request_id,
         ):
             raise RuntimeError("native instance lease ended before source commit")
-        if self._pooled(reservation.resource_name):
-            if not self._pool_lease_live(self.pool_leases.get(reservation.reservation_id)):
-                raise RuntimeError(
-                    "native execution pool did not hold matching live permit"
-                )
+        if self._pooled(reservation.resource_name) and not self._pool_lease_live(
+            self.pool_leases.get(reservation.reservation_id)
+        ):
+            raise RuntimeError(
+                "native execution pool did not hold matching live permit"
+            )
 
     def acquire(self, *, resource_name: str, request_id: str, at: float) -> bool:
         # Fenced authoritative commit never advances SimPy or runs callbacks.

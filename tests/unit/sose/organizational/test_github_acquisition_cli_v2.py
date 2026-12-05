@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -47,7 +47,7 @@ def test_cli_delegates_explicit_batch_without_selecting_cohort(tmp_path: Path) -
     assert observed["client"].token == "secret-token"
     assert observed["repository"] == "brunolnetto/sose"
     assert observed["pr_numbers"] == (302, 303, 304)
-    assert observed["captured_at"] == datetime(2026, 10, 6, 18, 30, tzinfo=timezone.utc)
+    assert observed["captured_at"] == datetime(2026, 10, 6, 18, 30, tzinfo=UTC)
     assert observed["output_path"] == output
 
 

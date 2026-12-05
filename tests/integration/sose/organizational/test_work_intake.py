@@ -1,19 +1,22 @@
 """OD-4 bounded intervention TDD: genuine intake, paid sham, rollback/restart."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.core.identity import deterministic_id
 from sose.organizational.work_intake import (
-    WORK_KIND, IntakeProtocol, admit_work, intervene_work,
+    WORK_KIND,
+    IntakeProtocol,
+    admit_work,
+    intervene_work,
 )
 from sose.persistence.memory import MemoryPersistence, MemoryUnitOfWork
 from sose.persistence.sqlite import SQLitePersistence
 
-T0 = datetime(2026, 10, 22, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 22, 12, tzinfo=UTC)
 OWNER = "org:management-a"
 OTHER = "org:management-b"
 PROTOCOL = IntakeProtocol(
@@ -242,7 +245,7 @@ def test_management_request_rejects_untyped_blank_or_unbounded_inputs(
 ):
     store = MemoryPersistence()
     if operation == "admit":
-        params = dict(owner_id=OWNER, work_key="case", protocol=PROTOCOL, at=T0)
+        params = {"owner_id": OWNER, "work_key": "case", "protocol": PROTOCOL, "at": T0}
         params[field] = (T0.replace(tzinfo=None) if field == "at"
                          else object() if field == "protocol" else " ")
         expected = ("timezone-aware" if field == "at"
@@ -253,9 +256,9 @@ def test_management_request_rejects_untyped_blank_or_unbounded_inputs(
     else:
         admit_work(store, owner_id=OWNER, work_key="case",
                    protocol=PROTOCOL, at=T0)
-        params = dict(owner_id=OWNER, work_key="case",
-                      protocol=PROTOCOL, cause_id="sample",
-                      action="accept", at=T0 + timedelta(seconds=1))
+        params = {"owner_id": OWNER, "work_key": "case",
+                      "protocol": PROTOCOL, "cause_id": "sample",
+                      "action": "accept", "at": T0 + timedelta(seconds=1)}
         params[field] = (T0.replace(tzinfo=None) if field == "at"
                          else None if field == "protocol" else " ")
         expected = ("timezone-aware" if field == "at"
@@ -310,6 +313,7 @@ def test_replay_and_fresh_intervention_require_single_causal_identity(
     adapter, mutation, tmp_path,
 ):
     from dataclasses import replace as dc_replace
+
     from sose.core.events import DomainEvent
 
     store = _store(adapter, tmp_path)

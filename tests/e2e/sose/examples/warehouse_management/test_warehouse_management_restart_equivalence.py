@@ -13,7 +13,6 @@ from sose.examples.warehouse_management.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 OWNER_ID = "warehouse-management-reference"
 
 

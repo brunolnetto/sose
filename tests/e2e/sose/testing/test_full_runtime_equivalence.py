@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import heapq
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.backends.base import ResourceLease
 from sose.core.clock import SimulationClock
@@ -14,13 +14,12 @@ from sose.domain.registry import DomainRegistry, EntityType
 from sose.examples.mro.entities import WorkOrder
 from sose.examples.mro.statecharts import WorkOrderChart
 from sose.persistence.memory import MemoryPersistence
-
 from sose.scenarios import AttributeEffect, Scenario, TickTrigger
 
 OWNER_ID = "runtime-equivalence-organization"
 
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 class IntegratedBackend:
@@ -40,7 +39,6 @@ class IntegratedBackend:
     def schedule_at(self, at, callback, *, priority=100, key=None):
         self._sequence += 1
         heapq.heappush(self._scheduled, (at, priority, self._sequence, callback))
-        return None
 
     def run_until(self, at):
         while self._scheduled and self._scheduled[0][0] <= at:
@@ -62,7 +60,6 @@ class IntegratedBackend:
         else:
             self.queues[name].append(item)
             self.queues[name].sort(key=lambda value: (value[0], value[1]))
-        return None
 
     def release_resource(self, lease):
         lease_id = lease.lease_id if isinstance(lease, ResourceLease) else lease
@@ -121,7 +118,7 @@ def build(store, *, now, tick=0):
 
 
 def seed(store):
-    context, engine = build(store, now=ORIGIN)
+    context, _engine = build(store, now=ORIGIN)
     work_order = context.entities.create(
         WorkOrder,
         key=("full-runtime-equivalence", 1),
@@ -164,7 +161,7 @@ def durable_snapshot(store, work_order_id):
 def run_continuous():
     store = MemoryPersistence()
     work_order_id = seed(store)
-    context, engine = build(store, now=ORIGIN)
+    _context, engine = build(store, now=ORIGIN)
     backend = IntegratedBackend(now=ORIGIN)
 
     engine.rebuild_backend(backend)
@@ -204,7 +201,7 @@ def run_with_two_restarts():
     store = MemoryPersistence()
     work_order_id = seed(store)
 
-    context1, engine1 = build(store, now=ORIGIN)
+    _context1, engine1 = build(store, now=ORIGIN)
     backend1 = IntegratedBackend(now=ORIGIN)
     engine1.rebuild_backend(backend1)
     engine1.resources.request(
@@ -233,7 +230,7 @@ def run_with_two_restarts():
     backend1.run_until(ORIGIN + timedelta(hours=2))
 
     position1 = store.simulation_position(owner_id=OWNER_ID)
-    context2, engine2 = build(store, now=position1.logical_time)
+    _context2, engine2 = build(store, now=position1.logical_time)
     backend2 = IntegratedBackend(now=position1.logical_time)
     engine2.rebuild_backend(backend2)
 
@@ -242,7 +239,7 @@ def run_with_two_restarts():
     backend2.run_until(ORIGIN + timedelta(hours=3))
 
     position2 = store.simulation_position(owner_id=OWNER_ID)
-    context3, engine3 = build(store, now=position2.logical_time)
+    _context3, engine3 = build(store, now=position2.logical_time)
     backend3 = IntegratedBackend(now=position2.logical_time)
     engine3.rebuild_backend(backend3)
     backend3.run_until(ORIGIN + timedelta(hours=4))
@@ -251,8 +248,8 @@ def run_with_two_restarts():
 
 
 def test_full_runtime_is_equivalent_across_multiple_restarts():
-    continuous_store, continuous_id, continuous_grants = run_continuous()
-    restarted_store, restarted_id, restarted_grants = run_with_two_restarts()
+    continuous_store, continuous_id, _continuous_grants = run_continuous()
+    restarted_store, restarted_id, _restarted_grants = run_with_two_restarts()
 
     # Backend grant callbacks include reconstruction of already-durable ownership,
     # so raw callback counts are intentionally not part of observational equivalence.
@@ -273,7 +270,7 @@ def run_with_restart_after_each_recovery_boundary():
     store = MemoryPersistence()
     work_order_id = seed(store)
 
-    context1, engine1 = build(store, now=ORIGIN)
+    _context1, engine1 = build(store, now=ORIGIN)
     backend1 = IntegratedBackend(now=ORIGIN)
     engine1.rebuild_backend(backend1)
     engine1.resources.request(
@@ -303,7 +300,7 @@ def run_with_restart_after_each_recovery_boundary():
     position1 = store.simulation_position(owner_id=OWNER_ID)
     assert position1.logical_time == ORIGIN + timedelta(hours=1)
 
-    context2, engine2 = build(store, now=position1.logical_time)
+    _context2, engine2 = build(store, now=position1.logical_time)
     backend2 = IntegratedBackend(now=position1.logical_time)
     engine2.rebuild_backend(backend2)
 
@@ -319,7 +316,7 @@ def run_with_restart_after_each_recovery_boundary():
     position2 = store.simulation_position(owner_id=OWNER_ID)
     assert position2.logical_time == ORIGIN + timedelta(hours=2)
 
-    context3, engine3 = build(store, now=position2.logical_time)
+    _context3, engine3 = build(store, now=position2.logical_time)
     backend3 = IntegratedBackend(now=position2.logical_time)
     engine3.rebuild_backend(backend3)
 
@@ -328,7 +325,7 @@ def run_with_restart_after_each_recovery_boundary():
     position3 = store.simulation_position(owner_id=OWNER_ID)
     assert position3.logical_time == ORIGIN + timedelta(hours=3)
 
-    context4, engine4 = build(store, now=position3.logical_time)
+    _context4, engine4 = build(store, now=position3.logical_time)
     backend4 = IntegratedBackend(now=position3.logical_time)
     engine4.rebuild_backend(backend4)
 

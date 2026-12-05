@@ -1,14 +1,14 @@
 """Behavioral tests for batched command-existence refreshes."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 from sose.core.events import Command
-from sose.persistence.sqlite import SQLitePersistence
-from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 from sose.persistence.duckdb import DuckDBPersistence
 from sose.persistence.jsonl_journal import JSONLJournalPersistence
+from sose.persistence.sqlite import SQLitePersistence
+from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
 
 @pytest.mark.parametrize(
@@ -46,7 +46,7 @@ def test_batch_command_lookup_refreshes_once_and_observes_other_connection(
         name="peer_write",
         entity_type="test",
         entity_id="entity-1",
-        due_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        due_at=datetime(2026, 1, 1, tzinfo=UTC),
         owner_id="test-owner",
     )
 

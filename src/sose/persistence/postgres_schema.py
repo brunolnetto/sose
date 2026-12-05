@@ -5,7 +5,6 @@ from __future__ import annotations
 import psycopg
 from psycopg import sql
 
-
 _SCHEMA_VERSION = 2
 
 

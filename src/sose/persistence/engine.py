@@ -24,7 +24,11 @@ EnginePersistenceRegistry: TypeAlias = PersistenceRegistry
 EnginePersistenceTier: TypeAlias = PersistenceTier
 
 __all__ = [
-    "EngineUnitOfWork", "EnginePersistence", "EnginePersistenceAdapter",
-    "EnginePersistenceCapabilities", "EnginePersistenceQualification",
-    "EnginePersistenceRegistry", "EnginePersistenceTier",
+    "EnginePersistence",
+    "EnginePersistenceAdapter",
+    "EnginePersistenceCapabilities",
+    "EnginePersistenceQualification",
+    "EnginePersistenceRegistry",
+    "EnginePersistenceTier",
+    "EngineUnitOfWork",
 ]

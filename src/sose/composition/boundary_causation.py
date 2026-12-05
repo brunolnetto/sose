@@ -14,7 +14,7 @@ class _BoundaryCausationMixin:
     """Durable causation checks shared by ``BoundaryService`` transactions."""
 
     @staticmethod
-    def _validate_causation(message: BoundaryMessage, uow: "UnitOfWork") -> None:
+    def _validate_causation(message: BoundaryMessage, uow: UnitOfWork) -> None:
         """Follow durable typed/untyped ancestry inside the transaction.
 
         The optional discriminator lives in the message record, not an
@@ -48,7 +48,7 @@ class _BoundaryCausationMixin:
             kind = predecessor.causation_kind
 
     @staticmethod
-    def _validate_existing_descendants(message: BoundaryMessage, uow: "UnitOfWork") -> None:
+    def _validate_existing_descendants(message: BoundaryMessage, uow: UnitOfWork) -> None:
         """A late parent must not contradict descendants already durable."""
         for delivery in uow.boundary_deliveries():
             child = uow.get_boundary_message(delivery.message_id)

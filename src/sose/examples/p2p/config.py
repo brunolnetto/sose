@@ -1,8 +1,12 @@
-from typing import Literal
 from datetime import datetime, timedelta
+from typing import Literal
+
 from pydantic import Field
+
 from sose.domain.config import DomainConfig
+
 from .simulation import ORIGIN
+
 
 class P2PConfig(DomainConfig):
     start_at: datetime = ORIGIN

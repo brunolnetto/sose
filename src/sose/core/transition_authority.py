@@ -16,14 +16,21 @@ there is no re-anchoring procedure for such entities.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
-from hmac import compare_digest, new as hmac_new
+from hmac import compare_digest
+from hmac import new as hmac_new
 
+from sose.core.attestation_chain import (
+    attribute_head as _attribute_head,
+)
+from sose.core.attestation_chain import (
+    head_receipt_id,
+    require_no_successor,
+    verify_entity_history,
+)
 from sose.core.events import Command, DomainEvent
 from sose.core.identity import deterministic_id
-from sose.domain.entity import Entity
-
 from sose.core.receipt_claims import (
     ATTESTATION_EVENT,
     _attributes_sha256,
@@ -37,14 +44,7 @@ from sose.core.receipt_claims import (
     _require_projection,
     _require_unsigned_root,
 )
-from sose.core.attestation_chain import (
-    attribute_head as _attribute_head,
-    head_receipt_id,
-    require_no_successor,
-    verify_entity_history,
-)
-
-
+from sose.domain.entity import Entity
 
 
 def _utc_timestamp(value: datetime) -> datetime:
@@ -55,7 +55,7 @@ def _utc_timestamp(value: datetime) -> datetime:
         or value.utcoffset() is None
     ):
         raise ValueError("Engine attestation requires timezone-aware causal timestamps")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 class ReceiptAuthority:

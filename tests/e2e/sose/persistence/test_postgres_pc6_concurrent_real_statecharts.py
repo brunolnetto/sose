@@ -3,26 +3,26 @@
 The first durable ingress execution is barrier-synchronized: the test is not
 two sequential completions on two independent database connections.
 """
+import json
+import os
+import traceback
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from dataclasses import asdict
-import traceback
+from pathlib import Path
 from threading import Barrier, Event, Lock, Thread
 from uuid import uuid4
-import json
-import os
-from pathlib import Path
 
-import pytest
 import psycopg
+import pytest
 from psycopg import sql
 
+from scripts.reproduce_pc6_pg_overlap import capture_first_worker_failure_once
 from sose.composition import trading_company_customer as customer
 from sose.composition.audit import audit_causal_history
 from sose.composition.bindings import SettlementBindingService
 from sose.persistence.postgres import PostgresPersistence
 from sose.persistence.records import StateRecord, records_to_state
-from scripts.reproduce_pc6_pg_overlap import capture_first_worker_failure_once
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
@@ -48,76 +48,75 @@ def _read_first_failure_snapshot(dsn: str, namespace: str) -> dict[str, object]:
             autocommit=True,
             connect_timeout=3,
             options="-c lock_timeout=1500 -c statement_timeout=3000",
-        ) as connection:
-            with connection.transaction():
-                connection.execute(
-                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        ) as connection, connection.transaction():
+            connection.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+            )
+            table_name = namespace + "_record"
+            found = connection.execute(
+                "SELECT to_regclass(%s)", (table_name,),
+            ).fetchone()
+            if found is None or found[0] is None:
+                return {"namespace": namespace, "record_table_missing": True}
+            rows = connection.execute(
+                sql.SQL(
+                    "SELECT collection, record_key, position, payload "
+                    "FROM {} ORDER BY collection, position, record_key"
+                ).format(sql.Identifier(table_name)),
+            ).fetchall()
+            state = records_to_state(
+                StateRecord(
+                    collection=str(row[0]), key=str(row[1]),
+                    position=int(row[2]), payload=str(row[3]),
                 )
-                table_name = namespace + "_record"
-                found = connection.execute(
-                    "SELECT to_regclass(%s)", (table_name,),
-                ).fetchone()
-                if found is None or found[0] is None:
-                    return {"namespace": namespace, "record_table_missing": True}
-                rows = connection.execute(
-                    sql.SQL(
-                        "SELECT collection, record_key, position, payload "
-                        "FROM {} ORDER BY collection, position, record_key"
-                    ).format(sql.Identifier(table_name)),
-                ).fetchall()
-                state = records_to_state(
-                    StateRecord(
-                        collection=str(row[0]), key=str(row[1]),
-                        position=int(row[2]), payload=str(row[3]),
-                    )
-                    for row in rows
-                )
-                identity_sample: list[tuple[str, str, int]] = []
-                counts: dict[str, int] = {}
-                for collection, record_key, record_position, _payload in rows:
-                    key = str(collection)
-                    if counts.get(key, 0) < 5:
-                        identity_sample.append((key, str(record_key), int(record_position)))
-                    counts[key] = counts.get(key, 0) + 1
-                positions = state.simulation_positions
-                events = state.events
-                return {
-                    "namespace": namespace,
-                    "record_identities": identity_sample,
-                    "record_identity_count": len(rows),
-                    "positions": {
-                        owner: asdict(position)
-                        for owner, position in sorted(positions.items())
-                    },
-                    "entities": sorted(
-                        (entity.entity_type, entity.id, entity.state, entity.version)
-                        for entity in state.entities.values()
-                    )[:40],
-                    "event_count": len(events),
-                    "events": sorted(
-                        (e.event_id, e.entity_type, e.entity_id, e.correlation_id)
-                        for e in events
-                    )[:40],
-                    "resource_reservations": sorted((
-                        r.reservation_id, r.resource_name, r.request_id,
-                    ) for r in state.resource_reservations.values())[:30],
-                    "store_items": sorted((
-                        item.store_name, item.item_id,
-                    ) for item in state.store_items.values())[:30],
-                    "store_get_requests": sorted((
-                        request.store_name, request.request_id,
-                    ) for request in state.store_get_requests.values())[:30],
-                    "store_get_results": sorted((
-                        result.request_id, result.item.item_id,
-                    ) for result in state.store_get_results.values())[:30],
-                    "scheduled_work": sorted((
-                        work.work_id, str(work.due_at),
-                    ) for work in state.scheduled_work.values())[:30],
-                    "job_states": sorted((
-                        job.job_id, job.run_count,
-                    ) for job in state.job_states.values())[:30],
-                    "business_effects": sorted(state.business_effects)[:30],
-                }
+                for row in rows
+            )
+            identity_sample: list[tuple[str, str, int]] = []
+            counts: dict[str, int] = {}
+            for collection, record_key, record_position, _payload in rows:
+                key = str(collection)
+                if counts.get(key, 0) < 5:
+                    identity_sample.append((key, str(record_key), int(record_position)))
+                counts[key] = counts.get(key, 0) + 1
+            positions = state.simulation_positions
+            events = state.events
+            return {
+                "namespace": namespace,
+                "record_identities": identity_sample,
+                "record_identity_count": len(rows),
+                "positions": {
+                    owner: asdict(position)
+                    for owner, position in sorted(positions.items())
+                },
+                "entities": sorted(
+                    (entity.entity_type, entity.id, entity.state, entity.version)
+                    for entity in state.entities.values()
+                )[:40],
+                "event_count": len(events),
+                "events": sorted(
+                    (e.event_id, e.entity_type, e.entity_id, e.correlation_id)
+                    for e in events
+                )[:40],
+                "resource_reservations": sorted((
+                    r.reservation_id, r.resource_name, r.request_id,
+                ) for r in state.resource_reservations.values())[:30],
+                "store_items": sorted((
+                    item.store_name, item.item_id,
+                ) for item in state.store_items.values())[:30],
+                "store_get_requests": sorted((
+                    request.store_name, request.request_id,
+                ) for request in state.store_get_requests.values())[:30],
+                "store_get_results": sorted((
+                    result.request_id, result.item.item_id,
+                ) for result in state.store_get_results.values())[:30],
+                "scheduled_work": sorted((
+                    work.work_id, str(work.due_at),
+                ) for work in state.scheduled_work.values())[:30],
+                "job_states": sorted((
+                    job.job_id, job.run_count,
+                ) for job in state.job_states.values())[:30],
+                "business_effects": sorted(state.business_effects)[:30],
+            }
     except Exception as exc:
         return {
             "namespace": namespace, "snapshot_error": repr(exc),
@@ -188,7 +187,7 @@ def test_pg_two_real_customer_statecharts_overlap_without_business_aliasing(monk
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(worker, key) for key in ("customer-a", "customer-b")]
-        finished, unfinished = wait(futures, timeout=35)
+        _finished, unfinished = wait(futures, timeout=35)
         assert not unfinished, (
             "worker did not complete within bounded interval; first failure: "
             + json.dumps(first_worker_failure[0] if first_worker_failure else None,
@@ -308,7 +307,7 @@ def test_pg_concurrent_first_namespace_bootstrap_is_serializable():
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(open_writer, i) for i in range(4)]
-        finished, unfinished = wait(futures, timeout=30)
+        _finished, unfinished = wait(futures, timeout=30)
         assert not unfinished, "concurrent PostgreSQL bootstrap timed out"
         errors = [repr(f.exception()) for f in futures if f.exception() is not None]
         assert not errors, f"concurrent bootstrap violated catalog uniqueness: {errors}"

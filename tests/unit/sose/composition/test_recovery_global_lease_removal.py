@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -18,7 +18,7 @@ from tests.support.global_lease_job import RECOVERY_JOB, seed_global_lease_job
 POLICY = {"composition.post_replenishment_journal": ResourcePoolContract(
     resource_type="journal_clerk", pool_id="neutral", scope="shared", capacity=1,
 )}
-T0 = datetime(2026, 11, 21, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 21, 12, tzinfo=UTC)
 
 
 def _runner(store, **overrides):

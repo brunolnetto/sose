@@ -6,7 +6,7 @@ effect and no terminal certificate is created by this adapter.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -24,13 +24,12 @@ from .od5a_durable import _event_id
 from .od5a_durable_actions import _key
 from .od5a_durable_inputs import _time_us
 
-
 _KIND = "od5a_durable_pilot"
 _SOURCE = "od5a_durable"
 _DESTINATION = "od5a_command_staging"
 _CONTRACT = "od5a.physical_completion"
 _VERSION = 1
-_ORIGIN = datetime(2000, 1, 1, tzinfo=timezone.utc)
+_ORIGIN = datetime(2000, 1, 1, tzinfo=UTC)
 _PHYSICAL_KINDS = frozenset({"execution", "coordination"})
 
 
@@ -177,7 +176,7 @@ def _validate_authoritative_trail(event, kind, state, item_id, source, target, d
 def _validate_causal_parents(uow, event, causes, job_id: str) -> None:
     if not _is_unique_parent_list(causes):
         raise ValueError("OD-5a physical event has invalid causal parent trail")
-    if event.causation_id != (sorted(causes)[-1] if causes else None):
+    if event.causation_id != (max(causes) if causes else None):
         raise ValueError("OD-5a physical event causal parent identity mismatch")
     for parent_id in causes:
         if not _is_prior_same_job_event(uow.get_event(parent_id), event, job_id):

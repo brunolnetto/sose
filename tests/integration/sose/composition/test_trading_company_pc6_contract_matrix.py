@@ -5,10 +5,9 @@ no second message model, domain bus, inventory owner or test-only mechanism.
 """
 from __future__ import annotations
 
+from sose.composition.model import DeliveryStatus
 from sose.composition.trading_company_customer import run_customer_demand_path
 from sose.composition.trading_company_replenishment import run_replenishment_path
-from sose.composition.model import DeliveryStatus
-
 
 REPLENISHMENT_OWNER_ID = "trading-company-replenishment-reference"
 

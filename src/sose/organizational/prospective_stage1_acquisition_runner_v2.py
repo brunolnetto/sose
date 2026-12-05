@@ -12,7 +12,6 @@ from .prospective_runner_v2 import publish_prospective_protocol_binding_v2
 from .prospective_stage1_runner_v2 import run_stage1_tranche_files_v2
 from .prospective_state_v2 import ProspectiveEvidenceStateV2
 
-
 BindProtocol = Callable[..., object]
 AcquireBatch = Callable[..., object]
 AdvanceFiles = Callable[..., object]

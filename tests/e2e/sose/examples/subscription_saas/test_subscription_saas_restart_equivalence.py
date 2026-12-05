@@ -12,7 +12,6 @@ from sose.examples.subscription_saas.simulation import (
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
 OWNER_ID = "subscription-saas-reference"
 
 

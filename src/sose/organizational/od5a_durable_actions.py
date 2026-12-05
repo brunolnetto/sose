@@ -1,9 +1,9 @@
 """OD-5a durable reducer primitives and state handlers (split from od5a_durable)."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from hashlib import sha256
 import json
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from typing import Any, Protocol
 
 from sose.core.identity import deterministic_id
@@ -11,8 +11,7 @@ from sose.core.runtime import ResourceReservation
 
 from .od5a_durable_inputs import _time_us
 
-
-_ORIGIN = datetime(2000, 1, 1, tzinfo=timezone.utc)
+_ORIGIN = datetime(2000, 1, 1, tzinfo=UTC)
 _KIND = "od5a_durable_pilot"
 
 

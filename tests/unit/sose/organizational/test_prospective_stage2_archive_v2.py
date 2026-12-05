@@ -4,7 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 
-
 ROOT = Path("docs/organizational/evidence/pr-review-v2-stage2/checkpoint-003")
 
 

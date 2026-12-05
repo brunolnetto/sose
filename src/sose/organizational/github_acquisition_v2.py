@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
-import json
 
 from .acquisition_v2 import (
     GitHubEndpointCaptureV2,
@@ -57,7 +57,7 @@ class UrllibGitHubJsonClient:
             headers["Authorization"] = f"Bearer {self._token}"
         request = Request(url, headers=headers)
         try:
-            with urlopen(request) as response:  # noqa: S310 - GitHub URL supplied by this module
+            with urlopen(request) as response:
                 payload = json.loads(response.read().decode("utf-8"))
                 next_url = _next_link(response.headers.get("Link"))
                 final_url = response.geturl()
@@ -296,13 +296,12 @@ def _workflow_run_matches_pr_candidate(
 
     pr_repo = head.get("repo")
     run_repo = run.get("head_repository")
-    if isinstance(pr_repo, Mapping) and isinstance(run_repo, Mapping):
-        if _known_and_different(
-            _strict_int(pr_repo.get("id")), _strict_int(run_repo.get("id")),
-        ) or _known_and_different(
-            _stripped(pr_repo.get("full_name")), _stripped(run_repo.get("full_name")),
-        ):
-            return False
+    if isinstance(pr_repo, Mapping) and isinstance(run_repo, Mapping) and (_known_and_different(
+        _strict_int(pr_repo.get("id")), _strict_int(run_repo.get("id")),
+    ) or _known_and_different(
+        _stripped(pr_repo.get("full_name")), _stripped(run_repo.get("full_name")),
+    )):
+        return False
 
     created_at = _iso_datetime(run.get("created_at"), name="workflow run created_at")
     return opened_at <= created_at <= merged_at

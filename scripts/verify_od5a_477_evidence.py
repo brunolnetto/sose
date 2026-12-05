@@ -4,11 +4,12 @@ Checks recorded five-arm provenance and digest equality, not trusted issuer,
 actual OS fault timing, signed certification, or scientific admission.
 """
 from __future__ import annotations
+
 import json
 import re
+import sys
 from hashlib import sha256
 from pathlib import Path
-import sys
 
 ARMS = frozenset((
     "baseline", "capacity_only", "topology_only",

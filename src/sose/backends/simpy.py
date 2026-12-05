@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 try:
     import simpy
@@ -188,13 +188,13 @@ class SimPyBackend(
         if origin_aware != value_aware:
             raise ValueError("backend datetimes must have consistent timezone awareness")
         if origin_aware:
-            origin = self._origin.astimezone(timezone.utc)
-            target = value.astimezone(timezone.utc)
+            origin = self._origin.astimezone(UTC)
+            target = value.astimezone(UTC)
             return (target - origin).total_seconds()
         return (value - self._origin).total_seconds()
 
     def _from_sim_time(self, value: float) -> datetime:
         if self._origin.tzinfo is not None and self._origin.utcoffset() is not None:
-            instant = self._origin.astimezone(timezone.utc) + timedelta(seconds=value)
+            instant = self._origin.astimezone(UTC) + timedelta(seconds=value)
             return instant.astimezone(self._origin.tzinfo)
         return self._origin + timedelta(seconds=value)

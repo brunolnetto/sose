@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,7 +10,6 @@ from sose.core.scheduler import Scheduler
 from sose.domain.entity import Entity
 from sose.domain.registry import DomainRegistry
 from sose.persistence.memory import MemoryPersistence
-
 from sose.probability import StateConfiguration, TransitionGraphBuilder, probabilistic
 from sose.scenarios import (
     AttributeEffect,
@@ -24,7 +23,7 @@ from sose.scenarios import (
 
 REFERENCE_OWNER_ID = "scenario-reference-organization"
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def context(seed: int = 42) -> SimulationContext:

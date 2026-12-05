@@ -20,10 +20,10 @@ adapter cost of each operation is measured in ``test_resource_lifecycle.py``.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from itertools import count
 import os
 import time
+from datetime import UTC, datetime, timedelta
+from itertools import count
 
 import pytest
 
@@ -33,12 +33,11 @@ from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 REQUESTS = [24] if QUICK else [24, 96]
 DEFINITIONS = [10, 100] if QUICK else [10, 100, 1_000]
 ROUNDS = 3 if QUICK else 5
-NOW = datetime(2026, 11, 21, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 21, 8, tzinfo=UTC)
 HOLD = timedelta(minutes=5)
 
 # name: (resources, capacity per resource, priority of request i)

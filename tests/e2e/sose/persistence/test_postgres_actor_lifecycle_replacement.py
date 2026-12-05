@@ -18,12 +18,20 @@ import pytest
 
 from sose.core.identity import deterministic_id
 from sose.organizational.actor_lifecycle import (
-    ACTOR_KIND, ActorAvailabilityCalendar, ActorAvailabilityInterval,
-    seed_actor, transition_actor,
+    ACTOR_KIND,
+    ActorAvailabilityCalendar,
+    ActorAvailabilityInterval,
+    seed_actor,
+    transition_actor,
 )
 from sose.persistence.postgres import PostgresPersistence
 from tests.e2e.sose.persistence.test_postgres_actor_lifecycle_concurrency import (
-    OWNER, PEER_OWNER, MODEL, T0, _enroll, _assign,
+    MODEL,
+    OWNER,
+    PEER_OWNER,
+    T0,
+    _assign,
+    _enroll,
 )
 
 DSN = os.getenv("SOSE_TEST_POSTGRES_DSN")

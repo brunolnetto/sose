@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,8 +12,7 @@ from sose.sinks.registry import builtin_sink_registry
 from sose.sinks.snowflake import SnowflakeAnalyticalSink
 from sose.sinks.sql_warehouse import validate_table_name
 
-
-NOW = datetime(2026, 9, 28, 18, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 28, 18, tzinfo=UTC)
 
 
 @dataclass

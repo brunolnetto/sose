@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import math
+from datetime import UTC, datetime
 
 import pytest
 
@@ -25,8 +25,7 @@ from sose.core.runtime import (
     StorePutIntent,
 )
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def test_scheduled_work_preserves_constructor_argument_order():
@@ -59,12 +58,12 @@ def test_scheduled_work_preserves_constructor_argument_order():
     ],
 )
 def test_simulation_position_validates_sequences(kwargs, message):
-    values = dict(
-        logical_time=NOW,
-        execution_sequence=2,
-        committed_sequence=1,
-        logical_tick=1,
-    )
+    values = {
+        "logical_time": NOW,
+        "execution_sequence": 2,
+        "committed_sequence": 1,
+        "logical_tick": 1,
+    }
     values.update(kwargs)
     with pytest.raises(ValueError, match=message):
         SimulationPosition(**values)
@@ -203,16 +202,16 @@ def test_get_and_preemptive_resource_models_validate_contract(factory, message):
 
 
 def _preemption(**overrides) -> ResourcePreemptionResult:
-    values = dict(
-        result_id="result",
-        resource_name="resource",
-        displaced_reservation_id="old-res",
-        displaced_request_id="old-req",
-        preempting_request_id="new-req",
-        successor_reservation_id="new-res",
-        preempted_at=NOW,
-        sequence=1,
-    )
+    values = {
+        "result_id": "result",
+        "resource_name": "resource",
+        "displaced_reservation_id": "old-res",
+        "displaced_request_id": "old-req",
+        "preempting_request_id": "new-req",
+        "successor_reservation_id": "new-res",
+        "preempted_at": NOW,
+        "sequence": 1,
+    }
     values.update(overrides)
     return ResourcePreemptionResult(**values)
 
@@ -312,16 +311,16 @@ def test_container_definition_state_and_intent_validation(factory, message):
 
 
 def _container_result(**overrides) -> ContainerOperationResult:
-    values = dict(
-        request_id="r",
-        container_name="c",
-        operation="put",
-        amount=1.0,
-        completed_at=NOW,
-        level_before=1.0,
-        level_after=2.0,
-        sequence=1,
-    )
+    values = {
+        "request_id": "r",
+        "container_name": "c",
+        "operation": "put",
+        "amount": 1.0,
+        "completed_at": NOW,
+        "level_before": 1.0,
+        "level_after": 2.0,
+        "sequence": 1,
+    }
     values.update(overrides)
     return ContainerOperationResult(**values)
 

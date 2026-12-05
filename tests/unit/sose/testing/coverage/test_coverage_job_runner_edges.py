@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
+from sose.core.runtime import SimulationPosition
 from sose.examples.catalog import builtin_catalog
 from sose.jobs.model import CompletedJobTrigger, SimulationJobState
 from sose.jobs.runner import (
@@ -14,12 +15,10 @@ from sose.jobs.runner import (
     SimulationJob,
     scheduled_trigger_id,
 )
-from sose.core.runtime import SimulationPosition
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.base import SinkBinding
 
-
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def _definition(*, write_position: bool = True, reconcile=None):

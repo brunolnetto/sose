@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -16,8 +16,7 @@ from sose.persistence.base import Persistence
 
 from .statecharts import DockChart, ForkliftChart, ShipmentChart, TruckChart, WarehouseSiteChart
 
-
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 REFERENCE_SKU = "widget-a"
 
 REGISTERED_ENTITY_TYPES = (

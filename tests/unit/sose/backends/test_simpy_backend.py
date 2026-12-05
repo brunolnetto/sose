@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -7,11 +7,17 @@ import pytest
 pytest.importorskip("simpy")
 import simpy
 
-from sose.backends import ContainerRequest, ContainerSnapshot, ResourceLease, ResourceSnapshot, ScheduledCall
+from sose.backends import (
+    ContainerRequest,
+    ContainerSnapshot,
+    ResourceLease,
+    ResourceSnapshot,
+    ScheduledCall,
+)
 from sose.backends import simpy as simpy_backend_module
 from sose.backends.simpy import SimPyBackend
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def backend() -> SimPyBackend:

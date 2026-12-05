@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.scenarios import AttributeEffect, Scenario, ScheduledTrigger
 
-
-ORIGIN = datetime(2026, 4, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 4, 1, tzinfo=UTC)
 
 
 def processor_outage_scenario() -> Scenario:

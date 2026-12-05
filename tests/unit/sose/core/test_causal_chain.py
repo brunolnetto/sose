@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -11,7 +11,7 @@ from sose.persistence.memory import MemoryPersistence
 def test_causal_chain_can_be_persisted_and_reconstructed():
     ctx = SimulationContext(
         clock=SimulationClock(
-            datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+            datetime(2026, 1, 1, 8, tzinfo=UTC),
             timedelta(hours=1),
         ),
         random=RandomSource(42),

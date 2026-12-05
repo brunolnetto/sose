@@ -11,7 +11,6 @@ from sose.examples.cards_payments.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 REFERENCE_OWNER_ID = "cards-payments-reference-organization"
 
 def test_cards_payment_scenario_builders_are_well_formed():

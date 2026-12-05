@@ -10,7 +10,6 @@ from sose.domain.entity import Entity
 from sose.persistence.memory import MemoryUnitOfWork
 from sose.persistence.postgres import PostgresPersistence
 
-
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
 

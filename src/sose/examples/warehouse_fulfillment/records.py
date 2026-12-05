@@ -27,7 +27,6 @@ from .statecharts import (
     InventoryOccurrenceChart,
 )
 
-
 PRIMARY_SKU = "widget-a"
 SUBSTITUTE_SKU = "widget-b"
 

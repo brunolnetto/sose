@@ -3,9 +3,9 @@
 Unlike the boundary-only #426 protocol fixture, no terminal state is manually
 fabricated here: the actual six domain statecharts run the customer paths.
 """
-from dataclasses import asdict
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 

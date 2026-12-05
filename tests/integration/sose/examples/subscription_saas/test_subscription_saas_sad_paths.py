@@ -3,8 +3,8 @@ from datetime import timedelta
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.subscription_saas.scenarios import ORIGIN
 from sose.examples.subscription_saas import simulation as saas_simulation
+from sose.examples.subscription_saas.scenarios import ORIGIN
 from sose.examples.subscription_saas.simulation import (
     build_runtime,
     request_cancellation,

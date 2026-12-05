@@ -1,6 +1,8 @@
 from datetime import datetime
+
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
+
 from .config import HospitalsConfig
 from .patient_flow import (
     claim_next_ward_admission,
@@ -8,6 +10,7 @@ from .patient_flow import (
     triage_and_queue,
 )
 from .runtime import build_runtime, seed_reference
+
 
 def _build(persistence: Persistence, config: HospitalsConfig, now: datetime, tick: int, owner_id: str):
     return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step, random_seed=config.random_seed)

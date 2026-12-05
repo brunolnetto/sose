@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,8 +12,7 @@ from sose.sinks.base import SinkBinding
 from sose.sinks.jsonl import JSONLAnalyticalSink
 from sose.sinks.outbox import SinkOutbox
 
-
-NOW = datetime(2026, 9, 28, 18, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 28, 18, tzinfo=UTC)
 
 
 def _state() -> SimulationJobState:

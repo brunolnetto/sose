@@ -8,11 +8,12 @@ durable shared-capacity wait after a rejected shared booking.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Callable, Literal
+from typing import Literal
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.identity import deterministic_id

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -25,8 +25,7 @@ from sose.examples.process_manifest import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 10, 30, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 30, 12, 0, tzinfo=UTC)
 CONTRACT = "warehouse.inventory_reservation_requested"
 
 

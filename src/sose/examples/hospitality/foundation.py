@@ -18,7 +18,6 @@ from .entities import Hotel, Reservation, Room, RoomBooking
 from .scenarios import ORIGIN
 from .statecharts import NoShowOccurrenceChart, ReservationChart, RoomBookingChart
 
-
 DEFAULT_HOLD = timedelta(hours=1)
 DEFAULT_NO_SHOW_GRACE = timedelta(hours=2)
 BLOCKING_BOOKING_STATES = frozenset({"held", "confirmed", "occupied"})

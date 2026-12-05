@@ -17,7 +17,6 @@ from sose.organizational.prospective_stage1_acquisition_runner_v2 import run_sta
 from sose.organizational.prospective_stage1_runner_v2 import advance_stage1_artifacts_v2
 from sose.organizational.source_evidence_v2 import GitHubPREvidenceRecordV2
 
-
 REPOSITORY = "brunolnetto/sose"
 REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 

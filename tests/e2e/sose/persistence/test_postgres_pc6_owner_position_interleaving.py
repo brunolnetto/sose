@@ -4,11 +4,11 @@ This ports the two-connection falsifier from #505 to the breaking owner-only
 contract. The two shipments share one StateChart type and one SQL namespace,
 not a logical clock. No sleeps, retry-to-green, or global lock are involved.
 """
+import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Event
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -17,7 +17,6 @@ from sose.core.durable import RuntimeRebuilder
 from sose.core.runtime import SimulationPosition
 from sose.examples.logistics.simulation import ORIGIN, build_runtime, seed_reference
 from sose.persistence.postgres import PostgresPersistence
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL required")

@@ -3,29 +3,31 @@
 These tests do not mistake an advisory mutex for a durable allocation. Every
 proof reconstructs resource records from PostgreSQL after closing the writer.
 """
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 from threading import Barrier, Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 from psycopg import sql
 
+from sose.core.events import DomainEvent
 from sose.core.resource_identity import ResourcePoolContract
 from sose.core.resource_reservations import (
-    ResourceCapacityError, ResourceConflictError,
-    TemporalReservation, TemporalOutage,
+    ResourceCapacityError,
+    ResourceConflictError,
+    TemporalOutage,
+    TemporalReservation,
 )
-from sose.persistence.postgres import PostgresPersistence
-from sose.core.events import DomainEvent
 from sose.domain.entity import Entity
+from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 10, 10, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 10, 9, tzinfo=UTC)
 H = timedelta(hours=1)
 
 
@@ -121,7 +123,7 @@ def test_pg_shared_physical_pool_is_one_authoritative_ledger_for_independent_own
         ), "displaced booking must directly cite the priority grant"
 
     def attempt(args):
-        owner, instance = args
+        owner, _instance = args
         with PostgresPersistence(DSN, namespace=ns) as writer:
             gate.wait(timeout=15)
             try:

@@ -7,7 +7,7 @@ epoch arithmetic must match, because callers branch on them.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -16,7 +16,7 @@ from sose.jobs.model import SimulationJobState
 from sose.persistence.ownership import FencedEnginePersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
-T0 = datetime(2026, 11, 18, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 18, tzinfo=UTC)
 
 
 def _memory(tmp_path):
@@ -108,9 +108,8 @@ def test_fenced_view_carries_the_scope_into_transactions(backend):
     with fenced.transaction() as uow:
         uow.save_job_state(_job())
     store.claim_scoped_writer("a", "w2", expected_epoch=1)      # w1 is now stale
-    with pytest.raises(stale):
-        with fenced.transaction() as uow:
-            uow.save_job_state(_job(config='{"late": true}'))
+    with pytest.raises(stale), fenced.transaction() as uow:
+        uow.save_job_state(_job(config='{"late": true}'))
     assert store.job_state("job-a").config_json == "{}"
 
 

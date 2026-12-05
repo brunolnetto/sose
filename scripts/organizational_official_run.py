@@ -6,21 +6,20 @@ This script lives outside src/sose so the runtime source Git tree stays frozen.
 from __future__ import annotations
 
 import argparse
-from hashlib import sha1, sha256
 import json
-from pathlib import Path
 import subprocess
+from hashlib import sha1, sha256
+from pathlib import Path
 
 from pydantic import BaseModel
 
 from sose.organizational.domain_experiment_analysis import analyze_domain_experiment
 from sose.organizational.domain_experiment_runtime import evidence_hash, run_domain_experiment
 from sose.organizational.freeze_candidate import DEPENDENCIES
-from sose.organizational.o2c_protocol import build_o2c_official_plan_v1
-from sose.organizational.o2c_reference import O2CReferenceDomain
 from sose.organizational.mro_protocol import build_mro_official_plan_v1
 from sose.organizational.mro_reference import MROReferenceDomain
-
+from sose.organizational.o2c_protocol import build_o2c_official_plan_v1
+from sose.organizational.o2c_reference import O2CReferenceDomain
 
 # Exact frozen-manifest Git blob identities from separately reviewed freeze PRs.
 # A changed manifest must be approved and this script updated before any rerun.

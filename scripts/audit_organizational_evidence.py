@@ -7,13 +7,12 @@ failed ground-truth assessments are *scientific findings*, not audit failures.
 from __future__ import annotations
 
 import argparse
+import json
 from collections import defaultdict
 from hashlib import sha256
-import json
 from math import fsum
 from pathlib import Path
 from typing import Any
-
 
 CANONICAL_FILES = frozenset({
     "worlds.json", "runs.json", "evidence.json", "references.json",
@@ -101,9 +100,9 @@ def audit_bundle(*, domain: str, root: Path) -> dict[str, Any]:
             raise ValueError("passed assessment count does not reconcile")
 
     eligible_effects = [e for e in effects if e["eligible"]]
-    if "eligible_effect_count" in evidence_manifest:
-        if evidence_manifest["eligible_effect_count"] != len(eligible_effects):
-            raise ValueError("eligible effect count does not reconcile")
+    if ("eligible_effect_count" in evidence_manifest
+            and evidence_manifest["eligible_effect_count"] != len(eligible_effects)):
+        raise ValueError("eligible effect count does not reconcile")
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for e in eligible_effects:
         if not e["paired"]:

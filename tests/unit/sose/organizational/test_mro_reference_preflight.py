@@ -4,8 +4,8 @@ from sose.organizational.domain_experiment_analysis import analyze_domain_experi
 from sose.organizational.domain_experiment_conformance import run_domain_experiment_conformance
 from sose.organizational.domain_experiment_runtime import run_domain_experiment
 from sose.organizational.mro_reference import (
-    MROReferenceDomain,
     MROExperimentEvidence,
+    MROReferenceDomain,
     build_mro_preflight_plan_v1,
 )
 

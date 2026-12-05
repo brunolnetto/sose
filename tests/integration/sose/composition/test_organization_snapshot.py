@@ -4,9 +4,9 @@ Memory, SQLite incremental and (with ``SOSE_TEST_POSTGRES_DSN``) PostgreSQL.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 from datetime import timedelta
-import os
 from types import SimpleNamespace
 
 import pytest
@@ -21,7 +21,12 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 from tests.integration.sose.composition import test_organization_boundary_backends as p496a
 from tests.integration.sose.composition.test_attested_component_jobs import (  # noqa: F401
-    FULFILL, T0, WAREHOUSE, build, definition, opener,
+    FULFILL,
+    T0,
+    WAREHOUSE,
+    build,
+    definition,
+    opener,
 )
 
 # ``opener`` and ``store`` are imported fixtures requested by name.

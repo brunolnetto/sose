@@ -5,9 +5,9 @@ from sose.persistence.base import Persistence
 
 from .config import WarehouseFulfillmentConfig
 from .simulation import (
+    REGISTERED_ENTITY_TYPES,
     allocate_order,
     build_runtime,
-    REGISTERED_ENTITY_TYPES,
     reconcile_fulfillment_services,
     seed_reference,
 )

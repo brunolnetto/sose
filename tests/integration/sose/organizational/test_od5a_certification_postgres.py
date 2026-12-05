@@ -6,10 +6,10 @@ reducer and reconciler, in a separately initialized PostgreSQL namespace.
 """
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from datetime import timedelta
 from multiprocessing import get_context
-import os
 from uuid import uuid4
 
 import pytest
@@ -18,13 +18,19 @@ from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage, DeliveryStatus
 from sose.organizational.od5a_durable import initialize_od5a_durable
 from sose.organizational.od5a_recurring import (
-    initialize_od5a_recurring_job, run_od5a_recurring_tick,
+    initialize_od5a_recurring_job,
+    run_od5a_recurring_tick,
 )
 from sose.organizational.od5a_reference_runner import advance_od5a_reference_occurrence
 from sose.persistence.postgres import PostgresPersistence
-
 from tests.integration.sose.organizational.test_od5a_certification_crash import (
-    LEASE, NOW, _arm, _certificate, _integrated, _items, _next_trigger,
+    LEASE,
+    NOW,
+    _arm,
+    _certificate,
+    _integrated,
+    _items,
+    _next_trigger,
 )
 
 DSN = os.getenv("SOSE_TEST_POSTGRES_DSN")

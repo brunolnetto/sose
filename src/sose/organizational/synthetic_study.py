@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from hashlib import sha256
-import json
 from types import MappingProxyType
 from typing import Annotated
 
@@ -12,7 +12,6 @@ from .agency import AgencyLevel, AgencySpec
 from .experiment import ExperimentProtocol
 from .model_spec import InterventionClass, ModelIntervention, ModelSpec
 from .sampling import sample_parameter_space
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -37,7 +36,7 @@ class SyntheticWorldSpec(BaseModel):
     model_spec_hash: NonBlankString
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "SyntheticWorldSpec":
+    def validate_and_freeze(self) -> SyntheticWorldSpec:
         if self.model_spec_hash != self.model_spec.model_spec_hash:
             raise ValueError("model_spec_hash must match synthetic world ModelSpec")
         object.__setattr__(

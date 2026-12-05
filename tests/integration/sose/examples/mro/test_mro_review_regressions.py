@@ -10,7 +10,6 @@ from sose.examples.mro.simulation import (
 from sose.examples.mro.simulation_closeout import reconcile_cancel
 from sose.persistence.memory import MemoryPersistence
 
-
 MRO_REFERENCE_OWNER = "mro-review-regressions"
 
 

@@ -5,6 +5,9 @@ import math
 import pytest
 
 from sose.backends.simpy import SimPyBackend
+from sose.examples.insurance.foundation import _reference_minor_units
+from sose.examples.insurance.fraud import ensure_fraud_investigation
+from sose.examples.insurance.payments import ensure_payment
 from sose.examples.insurance.scenarios import ORIGIN
 from sose.examples.insurance.simulation import (
     _entity,
@@ -20,9 +23,6 @@ from sose.examples.insurance.simulation import (
     satisfy_documents,
     seed_reference,
 )
-from sose.examples.insurance.foundation import _reference_minor_units
-from sose.examples.insurance.fraud import ensure_fraud_investigation
-from sose.examples.insurance.payments import ensure_payment
 from sose.persistence.memory import MemoryPersistence
 
 ORGANIZATION_ID = "insurance-reference-organization"
@@ -143,7 +143,7 @@ def test_claim_queue_requires_ready_or_reopened_claim():
 
 
 def test_claim_next_withdraws_adjuster_request_when_scenario_unavailable(monkeypatch):
-    persistence, entities, engine, backend = _runtime()
+    persistence, _entities, engine, backend = _runtime()
     blocker = engine.resources.ensure_requested(
         backend,
         resource_name="claims_adjuster",
@@ -185,7 +185,7 @@ def test_claim_next_withdraws_adjuster_request_when_scenario_unavailable(monkeyp
 
 
 def test_claim_next_releases_adjuster_when_queue_is_empty():
-    persistence, entities, engine, backend = _runtime()
+    persistence, _entities, engine, backend = _runtime()
 
     assert claim_next_for_assessment(
         persistence,
@@ -412,9 +412,9 @@ def test_payment_reconciliation_returns_false_for_not_due_payment():
     claim.state = "approved"
     _save(persistence, claim)
 
-    from sose.examples.insurance.entities import Reserve, Payment
-    from sose.examples.insurance.simulation import payment_id
+    from sose.examples.insurance.entities import Payment, Reserve
     from sose.examples.insurance.foundation import reserve_id
+    from sose.examples.insurance.simulation import payment_id
 
     reserve = engine.context.entities.create(
         Reserve,
@@ -452,9 +452,9 @@ def test_payment_reconciliation_requires_established_reserve():
     claim.state = "payment_scheduled"
     _save(persistence, claim)
 
-    from sose.examples.insurance.entities import Reserve, Payment
-    from sose.examples.insurance.simulation import payment_id
+    from sose.examples.insurance.entities import Payment, Reserve
     from sose.examples.insurance.foundation import reserve_id
+    from sose.examples.insurance.simulation import payment_id
 
     reserve = engine.context.entities.create(
         Reserve,
@@ -493,9 +493,9 @@ def test_payment_reconciliation_respects_payment_outage(monkeypatch):
     claim.state = "payment_scheduled"
     _save(persistence, claim)
 
-    from sose.examples.insurance.entities import Reserve, Payment
-    from sose.examples.insurance.simulation import payment_id
+    from sose.examples.insurance.entities import Payment, Reserve
     from sose.examples.insurance.foundation import reserve_id
+    from sose.examples.insurance.simulation import payment_id
 
     reserve = engine.context.entities.create(
         Reserve,
@@ -541,9 +541,9 @@ def test_partial_payment_requires_at_least_two_minor_units():
     claim.state = "payment_scheduled"
     _save(persistence, claim)
 
-    from sose.examples.insurance.entities import Reserve, Payment
-    from sose.examples.insurance.simulation import payment_id
+    from sose.examples.insurance.entities import Payment, Reserve
     from sose.examples.insurance.foundation import reserve_id
+    from sose.examples.insurance.simulation import payment_id
 
     reserve = engine.context.entities.create(
         Reserve,

@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
-from datetime import datetime
+from dataclasses import asdict
+from datetime import UTC, datetime
 
+from sose.cli_validation import (
+    _close_persistence,
+    _json,
+    _recovery_resource_policies,
+    _recovery_store,
+    _validate_config,
+)
 from sose.jobs.config import load_sose_config
 from sose.jobs.config_edit import (
     describe_domain_config,
@@ -26,10 +33,6 @@ from sose.jobs.storage_edit import (
 )
 from sose.persistence.registry import builtin_persistence_registry
 from sose.sinks.registry import builtin_sink_registry
-
-from sose.cli_validation import (
-    _close_persistence, _json, _recovery_resource_policies, _recovery_store, _validate_config,
-)
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
@@ -119,7 +122,7 @@ def _cmd_trigger(args: argparse.Namespace) -> int:
     try:
         if args.scheduled_for is not None:
             scheduled_for = datetime.fromisoformat(
-                args.scheduled_for.replace("Z", "+00:00")
+                args.scheduled_for
             )
             result = job.run_scheduled_trigger(
                 scheduled_for=scheduled_for,
@@ -305,7 +308,7 @@ def _cmd_sinks(args: argparse.Namespace) -> int:
 
 def _cmd_composition_recovery(args: argparse.Namespace) -> int:
     """Invoke durable catch-up once (cron) or run as a polling worker."""
-    from datetime import timedelta, timezone
+    from datetime import timedelta
     from time import sleep
 
     from sose.cli_recovery import cmd_composition_rebind, recovery_run_start
@@ -334,7 +337,7 @@ def _cmd_composition_recovery(args: argparse.Namespace) -> int:
             max_slots=args.max_slots,
         )
         while True:
-            now = datetime.fromisoformat(args.now) if args.now else datetime.now(timezone.utc)
+            now = datetime.fromisoformat(args.now) if args.now else datetime.now(UTC)
             for result in scheduler.run_due(now=now):
                 print(_json(asdict(result)), flush=True)
             if not args.serve:

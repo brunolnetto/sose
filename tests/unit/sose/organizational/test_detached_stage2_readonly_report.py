@@ -10,7 +10,6 @@ import pytest
 
 from scripts.report_detached_stage2_evidence import build_incomplete_stage2_report
 
-
 PREFIX = "docs/organizational/evidence/pr-review-v2-stage2-runtime/"
 NAMES = ("cumulative-acquisition.json", "prospective-state.json", "source.json",
          "stage2-checkpoint.json", "tranche-acquisition.json")

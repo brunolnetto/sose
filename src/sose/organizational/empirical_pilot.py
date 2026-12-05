@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from hashlib import sha256
-import json
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -19,7 +19,6 @@ from .validation import (
     LeadTimeValidationCriteria,
     assess_lead_time_validation,
 )
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 EMPIRICAL_PILOT_ARTIFACT_VERSION = "pr-review-empirical-pilot/v1"
@@ -49,7 +48,7 @@ class GitHubWorkflowJobSourceRecord(BaseModel):
     gate_evidence_url: NonBlankString | None = None
 
     @model_validator(mode="after")
-    def validate_interval(self) -> "GitHubWorkflowJobSourceRecord":
+    def validate_interval(self) -> GitHubWorkflowJobSourceRecord:
         _require_aware(self.started_at, field_name="started_at")
         _require_aware(self.completed_at, field_name="completed_at")
         if self.completed_at < self.started_at:
@@ -102,7 +101,7 @@ class GitHubPRSourceRecord(BaseModel):
     workflow_jobs: tuple[GitHubWorkflowJobSourceRecord, ...] = ()
 
     @model_validator(mode="after")
-    def validate_lifecycle(self) -> "GitHubPRSourceRecord":
+    def validate_lifecycle(self) -> GitHubPRSourceRecord:
         _require_aware(self.opened_at, field_name="opened_at")
         _require_aware(self.merged_at, field_name="merged_at")
         if self.merged_at < self.opened_at:
@@ -146,7 +145,7 @@ class GitHubPRObservationSnapshot(BaseModel):
     records: tuple[GitHubPRSourceRecord, ...] = Field(min_length=2)
 
     @model_validator(mode="after")
-    def canonicalize_and_validate(self) -> "GitHubPRObservationSnapshot":
+    def canonicalize_and_validate(self) -> GitHubPRObservationSnapshot:
         keys = [(record.repository, record.pr_number) for record in self.records]
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate GitHub pull request identity")
@@ -313,7 +312,7 @@ class PRReviewEmpiricalPilotResult(BaseModel):
     prediction: PRReviewHeldoutPrediction
 
     @model_validator(mode="after")
-    def validate_provenance_bindings(self) -> "PRReviewEmpiricalPilotResult":
+    def validate_provenance_bindings(self) -> PRReviewEmpiricalPilotResult:
         if self.validation_assessment.criteria_hash != self.validation_criteria.criteria_hash:
             raise ValueError("validation assessment criteria hash does not match validation criteria")
         if self.validation_assessment.observed_dataset_hash != self.holdout_dataset_hash:

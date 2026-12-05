@@ -7,9 +7,9 @@ the invocation time, defines the logical trigger identity.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Mapping
 
 from .recovery import RecoveryTriggerResult, TradingCustomerRecoveryRunner
 
@@ -106,7 +106,7 @@ class OrganizationRecoveryFleet:
         for organization_id, schedule in sorted(self.schedules.items()):
             try:
                 results = schedule.run_due(now=now)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - one organization failing must not stop the others
                 failures[organization_id] = f"{type(exc).__name__}: {exc}"
             else:
                 if results:

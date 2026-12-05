@@ -6,14 +6,21 @@ changing coverage thresholds or excluding branches from measurement.
 from __future__ import annotations
 
 import math
+
 import pytest
 
 from sose.core.randomness import CounterRandomSource
 from sose.testing.analytical import (
-    _solve_linear_system, bottleneck_throughput_bound,
-    calendar_effective_capacity, jackson_visit_rates, kingman_mean_wait,
-    little_law_wip, mm1_mean_system_time, mmc_mean_system_time,
-    saturated_station_throughput, simulate_mm1,
+    _solve_linear_system,
+    bottleneck_throughput_bound,
+    calendar_effective_capacity,
+    jackson_visit_rates,
+    kingman_mean_wait,
+    little_law_wip,
+    mm1_mean_system_time,
+    mmc_mean_system_time,
+    saturated_station_throughput,
+    simulate_mm1,
 )
 
 

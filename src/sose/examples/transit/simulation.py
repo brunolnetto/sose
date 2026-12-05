@@ -9,17 +9,17 @@ from sose.persistence.memory import MemoryPersistence
 
 from .entities import ScheduledTrip, TripUpdateOccurrence, Vehicle
 from .scenarios import ORIGIN
+from .simulation_boundaries import reconcile_vehicle_for_trip, schedule_reference_block
 from .simulation_runtime import (
     TRIP_A_START,
-    flow_correlation_id,
-    trip_update_id,
-    build_runtime,
+    _at,
+    _dispatch,
     _entity,
     _trip,
-    _dispatch,
-    _at,
+    build_runtime,
+    flow_correlation_id,
+    trip_update_id,
 )
-from .simulation_boundaries import schedule_reference_block, reconcile_vehicle_for_trip
 from .simulation_trip_projection import _reconcile_trip_update_projection
 from .simulation_vehicle_positions import record_vehicle_position
 

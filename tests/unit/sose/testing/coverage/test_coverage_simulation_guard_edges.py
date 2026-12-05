@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from sose.examples.construction import scheduling as construction_scheduling
 from sose.examples.construction import materials as construction_materials
+from sose.examples.construction import scheduling as construction_scheduling
 from sose.examples.construction import simulation as construction_simulation
 from sose.examples.hospitals import simulation as hospitals_simulation
 

@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from hashlib import sha256
-import json
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
-
 
 PROSPECTIVE_PROTOCOL_ID = "pr-review-validation/v2"
 PROSPECTIVE_STUDY_TYPE = "prospective_two_stage"
@@ -39,7 +38,7 @@ class ProspectiveStudyProtocolV2(BaseModel):
     holdout_count: Literal[HOLDOUT_COUNT] = HOLDOUT_COUNT
 
     @model_validator(mode="after")
-    def validate_activation(self) -> "ProspectiveStudyProtocolV2":
+    def validate_activation(self) -> ProspectiveStudyProtocolV2:
         if self.registration_merged_at.tzinfo is None or self.registration_merged_at.utcoffset() is None:
             raise ValueError("registration_merged_at must be timezone-aware")
         return self

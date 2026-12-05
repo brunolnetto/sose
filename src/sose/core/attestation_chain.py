@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from copy import deepcopy
+
 from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity

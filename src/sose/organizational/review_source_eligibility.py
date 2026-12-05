@@ -7,18 +7,17 @@ any scientific eligibility claim. This API only reports source-observability.
 """
 from __future__ import annotations
 
+import json
+import re
 from collections import defaultdict, deque
 from datetime import datetime
 from hashlib import sha256
-import json
-import re
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .dataset import ObservedPRDataset
 from .observations import ObservedEventKind, ObservedPRTrace
-
 
 NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 _REQUEST_ID = re.compile(r"^github:timeline:[1-9][0-9]*:review_requested$")
@@ -41,7 +40,7 @@ class ReviewSourceEligibilityCriteria(BaseModel):
     holdout_fraction: float = Field(gt=0.0, lt=1.0, allow_inf_nan=False)
 
     @model_validator(mode="after")
-    def require_timezone(self) -> "ReviewSourceEligibilityCriteria":
+    def require_timezone(self) -> ReviewSourceEligibilityCriteria:
         if self.registered_at.tzinfo is None or self.registered_at.utcoffset() is None:
             raise ValueError("registration time must be timezone-aware")
         return self

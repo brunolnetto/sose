@@ -7,7 +7,6 @@ import pytest
 from sose.organizational.observations import ObservedEventKind
 from sose.organizational.source_builder_v2 import build_github_pr_evidence_v2
 
-
 T0 = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 
 
@@ -95,16 +94,16 @@ def test_builder_is_order_independent_for_supported_evidence() -> None:
             "requested_reviewer": {"login": "reviewer"},
         },
     )
-    kwargs = dict(
-        repository="brunolnetto/sose",
-        pull_request={
+    kwargs = {
+        "repository": "brunolnetto/sose",
+        "pull_request": {
             "number": 304,
             "created_at": T0.isoformat(),
             "merged_at": (T0 + timedelta(minutes=30)).isoformat(),
             "url": "https://example.test/pulls/304",
             "user": {"login": "human", "type": "User"},
         },
-    )
+    }
 
     left = build_github_pr_evidence_v2(timeline_events=timeline, **kwargs)
     right = build_github_pr_evidence_v2(timeline_events=tuple(reversed(timeline)), **kwargs)

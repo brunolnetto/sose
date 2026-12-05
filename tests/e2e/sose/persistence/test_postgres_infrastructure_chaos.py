@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import os
-from pathlib import Path
 import socket
 import subprocess
 import sys
 import time
-from typing import Iterator
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from uuid import uuid4
 
 import psycopg  # type: ignore[import-not-found]
-from psycopg.conninfo import conninfo_to_dict, make_conninfo  # type: ignore[import-not-found]
 import pytest
+from psycopg.conninfo import conninfo_to_dict, make_conninfo  # type: ignore[import-not-found]
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.catalog import builtin_catalog
@@ -27,7 +27,6 @@ from tests.support.chaos_waits import (
     wait_for_process_exit_or_kill,
 )
 from tests.support.paths import repo_root_from
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 CONTAINER_ID = os.environ.get("SOSE_POSTGRES_CONTAINER_ID")

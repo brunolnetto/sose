@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 WORKFLOW = Path(".github/workflows/prospective-stage2-acquisition-v2.yml")
 
 

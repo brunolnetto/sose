@@ -12,7 +12,7 @@ from .od5a_admission import ALL_ARMS, OD5aCompiledArm
 from .od5a_mechanisms import OD5aWorkItem
 
 
-def _time_us(value: float | int, label: str) -> int:
+def _time_us(value: float, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
         raise ValueError(f"{label} requires a finite numeric time")
     ticks = Decimal(str(value)) * 1_000_000
@@ -25,7 +25,7 @@ def _time_us(value: float | int, label: str) -> int:
     return int(ticks)
 
 
-def _precise_time(value: float | int, label: str) -> None:
+def _precise_time(value: float, label: str) -> None:
     _time_us(value, label)
 
 

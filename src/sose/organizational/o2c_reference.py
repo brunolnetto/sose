@@ -13,9 +13,9 @@ from sose.examples.order_to_cash.simulation import (
     ORIGIN,
     build_runtime,
     collect_receivable,
+    reconcile_collection,
     reconcile_credit,
     reconcile_fulfillment,
-    reconcile_collection,
     schedule_due,
     schedule_overdue,
     seed_reference,
@@ -57,7 +57,6 @@ from .experiment import (
     StatisticalPlan,
 )
 from .model_spec import EvidenceClass, InterventionClass, ModelIntervention, ModelSpec
-
 
 _DEFAULT_AMOUNT: Final = 250.0
 _DUE_MIN: Final = 1.0
@@ -185,11 +184,10 @@ class O2CReferenceDomain:
 
         if not reconcile_credit(persistence, engine, entities=entities):
             raise RuntimeError("O2C credit approval was not durable")
-        if partial:
-            if reconcile_fulfillment(
-                persistence, engine, backend, entities=entities, partial=True
-            ):
-                raise RuntimeError("partial fulfillment unexpectedly completed the order")
+        if partial and reconcile_fulfillment(
+            persistence, engine, backend, entities=entities, partial=True
+        ):
+            raise RuntimeError("partial fulfillment unexpectedly completed the order")
         if not reconcile_fulfillment(persistence, engine, backend, entities=entities):
             raise RuntimeError("O2C fulfillment failed")
 

@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 
 from sose.organizational.source_builder_v2 import build_github_pr_evidence_v2
 
-
 T0 = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 
 

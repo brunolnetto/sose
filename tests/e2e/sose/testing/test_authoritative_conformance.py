@@ -2,10 +2,14 @@ import pytest
 
 from sose.persistence.authoritative_conformance import (
     AuthoritativePersistenceConformanceSuite,
-    ConformanceResult,
     ConformanceCheckUnsupported,
+    ConformanceResult,
 )
-from sose.persistence.qualification import (ConcurrencyEnvelope, REQUIRED_AUTHORITATIVE_TESTS, PersistenceTier)
+from sose.persistence.qualification import (
+    REQUIRED_AUTHORITATIVE_TESTS,
+    ConcurrencyEnvelope,
+    PersistenceTier,
+)
 
 
 class Harness:

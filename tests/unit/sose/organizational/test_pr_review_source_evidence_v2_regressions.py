@@ -8,7 +8,6 @@ from sose.organizational.source_evidence_v2 import (
     GitHubWorkflowJobSourceRecordV2,
 )
 
-
 T0 = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 
 

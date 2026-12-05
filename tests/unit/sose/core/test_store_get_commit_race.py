@@ -3,7 +3,7 @@
 Issue #468: separate workers can have a stale ephemeral StoreItem while the
 durable store-get result has already been committed by another worker.
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,8 +12,7 @@ from sose.core.runtime import DurableStoreItem, StoreDefinition, StoreGetRequest
 from sose.core.stores import DurableStoreManager
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 10, 13, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 13, 0, tzinfo=UTC)
 BACKEND_ITEM = StoreItem(
     item_id="origin-queue:shipment-1", store_name="origin_hub_queue",
     value={"shipment_id": "shipment-1"},
@@ -55,7 +54,6 @@ def test_get_returns_existing_exact_request_result_when_competitor_commits_betwe
         ))
         # The item no longer exists, but the exact selection is durable.
         assert store.store_items() == ()
-        return None
 
     monkeypatch.setattr(manager, "_item_with_id", another_worker_consumes_first)
     actual = manager.commit_get(
@@ -82,7 +80,6 @@ def test_get_must_not_claim_a_different_request_just_because_item_was_consumed(
         other_worker.commit_get(
             "origin-dequeue:shipment-1", BACKEND_ITEM, completed_at=NOW,
         )
-        return None
 
     monkeypatch.setattr(manager, "_item_with_id", another_worker_consumes_first)
     with pytest.raises(KeyError, match="unknown durable store item"):

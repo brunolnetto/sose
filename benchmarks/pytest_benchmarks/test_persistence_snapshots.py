@@ -1,8 +1,8 @@
 """Read snapshot opening and repeated point-read costs."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import os
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,12 +13,11 @@ from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 SIZES = [100, 1_000] if QUICK else [1_000, 10_000]
 READ_COUNTS = [1, 10] if QUICK else [1, 10, 100]
 ROUNDS = 1 if QUICK else 5
-NOW = datetime(2026, 9, 28, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 28, 12, tzinfo=UTC)
 
 ADAPTERS = (
     pytest.param(MemoryPersistence, None, id="memory"),

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Callable, Mapping
+from typing import TYPE_CHECKING, Any
 
 from sose.core.events import Command, DomainEvent
 from sose.domain.entity import Entity
@@ -34,7 +35,7 @@ class StateChartFactory:
         emit: Callable[[DomainEvent], None],
         now: Callable[[], datetime],
         transition_runtime: ProbabilisticTransitionRuntime,
-        context: Callable[[], "SimulationContext"],
+        context: Callable[[], SimulationContext],
     ) -> None:
         self._registry = registry
         self._events = events

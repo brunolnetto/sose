@@ -1,6 +1,6 @@
 """#496 W3b: real checkpoints are not interchangeable with declared job IDs."""
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -13,7 +13,7 @@ from sose.jobs.model import SimulationJobState
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-NOW = datetime(2026, 10, 19, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 19, 12, tzinfo=UTC)
 
 
 def specification():

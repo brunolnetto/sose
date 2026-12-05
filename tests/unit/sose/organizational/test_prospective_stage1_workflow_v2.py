@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 REGISTERED_PROTOCOL_COMMIT = "1cec74738a35ec719d64497164b06c2b39f5e02b"
 REGISTERED_PROTOCOL_PATH = "docs/organizational/pr-review-validation-preregistration-v2.json"
 

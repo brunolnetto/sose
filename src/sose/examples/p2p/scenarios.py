@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.scenarios import AttributeEffect, Scenario, ScheduledTrigger
 
-
-SCENARIO_ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+SCENARIO_ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def supplier_delay_scenario() -> Scenario:

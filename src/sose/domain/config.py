@@ -8,8 +8,8 @@ from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from sose.core.context import SimulationContext
-from sose.domain.registry import EntityType
 from sose.core.engine import Engine
+from sose.domain.registry import EntityType
 from sose.persistence.base import Persistence
 
 
@@ -55,7 +55,7 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
     process_version: int = 1
     # Side-effect-free executable chart registrations shared with build_runtime.
     # Unknown domains have no admissible chart metadata until explicitly bound.
-    registered_entity_types: tuple["EntityType", ...] = ()
+    registered_entity_types: tuple[EntityType, ...] = ()
     reconcile_tick: Callable[
         [Persistence, Engine, object, ConfigT, SeedT],
         None,

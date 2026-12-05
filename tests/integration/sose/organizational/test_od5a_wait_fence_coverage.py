@@ -5,7 +5,7 @@ evidence of a PostgreSQL booking or a successfully completed historical run.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -18,8 +18,7 @@ from sose.jobs.model import SimulationJobState
 from sose.organizational import od5a_recurring as recurring
 from sose.persistence.memory import MemoryPersistence
 
-
-AT = datetime(2026, 10, 25, 12, tzinfo=timezone.utc)
+AT = datetime(2026, 10, 25, 12, tzinfo=UTC)
 JOB = "org:od5a-wait-coverage"
 OWNER = "worker:coverage"
 
@@ -242,9 +241,8 @@ def test_claimed_lease_rejects_unparseable_expiry_before_downstream_effect():
 
 def test_unknown_recurring_job_has_no_implicit_provisional_source():
     persistence = MemoryPersistence()
-    with persistence.transaction() as uow:
-        with pytest.raises(KeyError, match="not initialized"):
-            recurring._read_job(uow, JOB)
+    with persistence.transaction() as uow, pytest.raises(KeyError, match="not initialized"):
+        recurring._read_job(uow, JOB)
     assert tuple(persistence.entities()) == ()
 
 

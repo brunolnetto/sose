@@ -1,6 +1,8 @@
 """OD-5a durable operational recovery falsification (not confirmatory DOE)."""
 from __future__ import annotations
 
+import itertools
+from datetime import UTC
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -8,11 +10,13 @@ import pytest
 
 from sose.organizational.model_spec import EvidenceClass, ModelSpec
 from sose.organizational.od5a_admission import OD5aChargedCost, OD5aCompiledArm, compile_od5a_arms
-from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.organizational.od5a_durable import (
-    advance_od5a_durable, initialize_od5a_durable, od5a_durable_state,
+    advance_od5a_durable,
+    initialize_od5a_durable,
     od5a_durable_events,
+    od5a_durable_state,
 )
+from sose.organizational.od5a_mechanisms import OD5aWorkItem
 from sose.persistence.sqlite import SQLitePersistence
 
 
@@ -183,7 +187,7 @@ def test_causal_predecessors_precede_effects_and_physical_intervals_never_overla
         already_committed.add(event.event_id)
     for intervals in by_resource.values():
         intervals.sort()
-        assert all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:]))
+        assert all(a[1] <= b[0] for a, b in itertools.pairwise(intervals))
     assert state["done"] and not reservations
 
 
@@ -266,6 +270,7 @@ def test_two_job_scoped_organizations_advance_without_cross_job_reservations(tmp
 def _die_before_semantic_commit(path: str):
     """Force OS death inside an open UoW, after event append but before COMMIT."""
     import os
+
     import sose.organizational.od5a_durable as durable
 
     original_emit = durable._emit
@@ -412,7 +417,8 @@ def test_unsorted_declared_dag_edges_preserve_simpy_causal_handoff_order(tmp_pat
 
 def test_foreign_reservation_blocks_same_physical_instance_before_grant(tmp_path):
     """A second reservation ID must not defeat capacity-one physical truth."""
-    from datetime import datetime, timezone
+    from datetime import datetime
+
     from sose.core.runtime import ResourceReservation
 
     path = tmp_path / "foreign-lease.db"
@@ -423,7 +429,7 @@ def test_foreign_reservation_blocks_same_physical_instance_before_grant(tmp_path
             uow.save_resource_reservation(ResourceReservation(
                 reservation_id="external-lease", request_id="external-request",
                 resource_name="od5a-test/execution:0",
-                acquired_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
+                acquired_at=datetime(2000, 1, 1, tzinfo=UTC),
             ))
         prior = od5a_durable_state(store, job_id="od5a-test")
         before_events = od5a_durable_events(store, job_id="od5a-test")

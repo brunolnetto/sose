@@ -27,7 +27,6 @@ from .synthetic_analysis import SyntheticRecoveryReport, analyze_reference_synth
 from .synthetic_runner import SyntheticExperimentDataset, run_reference_synthetic_experiment
 from .synthetic_study import SyntheticWorldSpec, generate_synthetic_worlds
 
-
 REFERENCE_DESIGN_SEED_V1 = 20261007
 REFERENCE_ROOT_SEED_V1 = 20261007
 

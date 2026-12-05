@@ -1,5 +1,5 @@
 """Cross-adapter owner-qualified temporal authority survives full reconstruction."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,8 +10,7 @@ from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 from sose.scenarios.model import ScenarioRuntimeState
 
-
-ORIGIN = datetime(2026, 10, 15, 12, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 10, 15, 12, tzinfo=UTC)
 
 
 def _position(hours: int, sequence: int) -> SimulationPosition:

@@ -10,7 +10,6 @@ import pytest
 
 from scripts.verify_detached_stage2_evidence import verify_manifest
 
-
 PREFIX = "docs/organizational/evidence/pr-review-v2-stage2-runtime/"
 
 
@@ -111,7 +110,7 @@ def test_reject_self_consistent_replacement_commit_and_manifest(tmp_path):
     replacement_dir = tmp_path / "replacement"
     first_dir.mkdir()
     replacement_dir.mkdir()
-    original_repo, original_path, _ = _fixture(first_dir)
+    original_repo, _original_path, _ = _fixture(first_dir)
     replacement_repo, replacement_path, _ = _fixture(replacement_dir)
     trusted_commit = _git(original_repo, "rev-parse", "HEAD")
 

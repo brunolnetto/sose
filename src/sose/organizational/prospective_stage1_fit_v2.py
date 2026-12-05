@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from bisect import bisect_right
 from hashlib import sha256
-import json
 from math import ceil
 from statistics import fmean, median
 
@@ -26,9 +26,16 @@ from .source_evidence_v2 import GitHubPREvidenceRecordV2
 from .validation import LeadTimeValidationCriteria
 
 __all__ = [
-    "DelayAnalogV2", "EvidenceClass", "PRReviewV2Case", "PRReviewV2TailModel",
-    "REQUIRED_STAGE2_TAIL_METRICS_V2", "STAGE1_FIT_VERSION_V2", "Stage1PRReviewFitV2",
-    "derive_stage2_acceptance_criteria_v2", "fit_stage1_pr_review_v2", "predict_pr_review_v2",
+    "REQUIRED_STAGE2_TAIL_METRICS_V2",
+    "STAGE1_FIT_VERSION_V2",
+    "DelayAnalogV2",
+    "EvidenceClass",
+    "PRReviewV2Case",
+    "PRReviewV2TailModel",
+    "Stage1PRReviewFitV2",
+    "derive_stage2_acceptance_criteria_v2",
+    "fit_stage1_pr_review_v2",
+    "predict_pr_review_v2",
     "workflow_active_seconds_v2",
 ]
 
@@ -63,7 +70,7 @@ class Stage1PRReviewFitV2(BaseModel):
     fitting_rule: NonBlankString
 
     @model_validator(mode="after")
-    def validate_derivations(self) -> "Stage1PRReviewFitV2":
+    def validate_derivations(self) -> Stage1PRReviewFitV2:
         if self.model_spec_hash != self.model_spec.model_spec_hash:
             raise ValueError("model_spec_hash must match fitted ModelSpec")
         if self.acceptance_criteria_hash != self.acceptance_criteria.criteria_hash:
@@ -125,8 +132,7 @@ def workflow_active_seconds_v2(record: GitHubPREvidenceRecordV2) -> float:
         if not merged or started > merged[-1][1]:
             merged.append([started, completed])
             continue
-        if completed > merged[-1][1]:
-            merged[-1][1] = completed
+        merged[-1][1] = max(merged[-1][1], completed)
 
     return sum(
         (completed - started).total_seconds()

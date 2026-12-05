@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+from sose.examples.warehouse_management.kpis import shipment_kpis
 from sose.examples.warehouse_management.simulation import (
     ORIGIN,
     arrive_truck,
@@ -13,7 +14,6 @@ from sose.examples.warehouse_management.simulation import (
     seed_reference,
     start_transfer,
 )
-from sose.examples.warehouse_management.kpis import shipment_kpis
 from sose.persistence.memory import MemoryPersistence
 
 REFERENCE_OWNER_ID = "warehouse-management-reference-organization"

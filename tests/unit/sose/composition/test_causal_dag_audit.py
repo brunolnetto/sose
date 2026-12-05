@@ -1,7 +1,7 @@
 """Falsify persisted causal graphs, not merely ordering of in-memory stages."""
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -13,8 +13,7 @@ from sose.core.events import DomainEvent
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
-T0 = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 9, 12, tzinfo=UTC)
 DAG_OWNER = "test-org-causal-dag-audit"
 
 

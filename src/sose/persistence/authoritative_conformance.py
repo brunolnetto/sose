@@ -10,7 +10,6 @@ from .qualification import (
     PersistenceTier,
 )
 
-
 SUITE_VERSION = "1.0"
 
 
@@ -67,7 +66,7 @@ class AuthoritativePersistenceConformanceSuite:
                 check()
             except ConformanceCheckUnsupported:
                 unsupported.add(check_name)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - conformance report collects failures
                 failed.append((check_name, f"{type(exc).__name__}: {exc}"))
             else:
                 passed.add(check_name)

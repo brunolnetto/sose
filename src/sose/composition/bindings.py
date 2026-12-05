@@ -44,7 +44,7 @@ class CustomerSettlementBinding:
     def create(
         cls, *, order_id: str, payment_id: str, journal_id: str,
         amount: float, currency: str, correlation_id: str,
-    ) -> "CustomerSettlementBinding":
+    ) -> CustomerSettlementBinding:
         return cls(
             binding_id=deterministic_id("customer-settlement-binding", order_id),
             order_id=order_id,

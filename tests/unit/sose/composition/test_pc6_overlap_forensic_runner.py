@@ -145,6 +145,7 @@ def test_reproducer_logs_and_summary_are_private_under_shared_umask(tmp_path, mo
     import os
     import stat
     from types import SimpleNamespace
+
     from scripts import reproduce_pc6_pg_overlap as forensic
 
     monkeypatch.setattr(
@@ -166,6 +167,7 @@ def test_forensic_summary_is_private_even_with_umask_022(tmp_path, monkeypatch):
     import json
     import os
     import stat
+
     from scripts import reproduce_pc6_pg_overlap as forensic
 
     monkeypatch.setenv("SOSE_TEST_POSTGRES_DSN", "postgresql://dummy")
@@ -193,6 +195,7 @@ def test_forensic_summary_is_private_even_with_umask_022(tmp_path, monkeypatch):
 
 def test_failed_initial_sidecar_fsync_never_exposes_truncated_evidence(tmp_path, monkeypatch):
     import os
+
     from scripts.reproduce_pc6_pg_overlap import capture_first_worker_failure_once
 
     target = tmp_path / "first-failure.json"

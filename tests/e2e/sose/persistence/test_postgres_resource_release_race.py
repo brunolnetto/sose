@@ -4,10 +4,10 @@ Two PostgreSQL connections share an authoritative namespace. One worker is
 paused after persisting the release intent but before the backend release.
 The other must not finalize that live writer's release concurrently.
 """
-from datetime import datetime, timezone
+import os
+from datetime import UTC, datetime
 from threading import Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -17,7 +17,7 @@ from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T0 = datetime(2026, 10, 10, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 10, 12, tzinfo=UTC)
 
 
 class SuspendedBackend:

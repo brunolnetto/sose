@@ -12,7 +12,8 @@ Persistence-level authority is #545's concern.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from sose.persistence.base import UnitOfWork
@@ -24,7 +25,7 @@ OrganizationClaimScope = tuple[str, str, str]
 ScopedPublicationValidator = Callable[["BoundaryMessage", "UnitOfWork"], None]
 
 
-def reject_organization_scoped(message: "BoundaryMessage") -> None:
+def reject_organization_scoped(message: BoundaryMessage) -> None:
     from .boundary import UnsupportedBoundaryContractError
 
     if message.organization_scoped:
@@ -35,8 +36,8 @@ def reject_organization_scoped(message: "BoundaryMessage") -> None:
 
 
 def require_scoped_publication(
-    message: "BoundaryMessage",
-    uow: "UnitOfWork",
+    message: BoundaryMessage,
+    uow: UnitOfWork,
     validator: ScopedPublicationValidator | None,
 ) -> None:
     """Run the facade's owner/ancestry checks inside the publish transaction."""
@@ -53,7 +54,7 @@ def require_scoped_publication(
 
 
 def message_in_claim_scope(
-    message: "BoundaryMessage", scope: OrganizationClaimScope | None,
+    message: BoundaryMessage, scope: OrganizationClaimScope | None,
 ) -> bool:
     """v1 messages are claimable only unscoped; v2 only by their exact consumer."""
     if scope is None:

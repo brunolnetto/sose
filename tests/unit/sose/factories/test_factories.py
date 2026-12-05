@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -12,7 +12,7 @@ from sose.domain.entity import Entity
 def context() -> SimulationContext:
     return SimulationContext(
         clock=SimulationClock(
-            now=datetime(2026, 1, 1, 8, tzinfo=timezone.utc),
+            now=datetime(2026, 1, 1, 8, tzinfo=UTC),
             step=timedelta(hours=1),
         ),
         random=RandomSource(42),
@@ -26,7 +26,7 @@ def test_entity_factory_creates_deterministic_identity():
 
     assert a.id == b.id
     assert a.entity_type == "order"
-    assert a.created_at == datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+    assert a.created_at == datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def test_event_factory_propagates_correlation_and_causation():

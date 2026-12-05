@@ -5,7 +5,6 @@ import pytest
 from sose.composition.model import DeliveryStatus
 from sose.composition.trading_company_replenishment import run_replenishment_path
 
-
 REPLENISHMENT_OWNER_ID = "trading-company-replenishment-reference"
 
 def test_replenishment_path_keeps_warehouse_management_as_stock_owner() -> None:

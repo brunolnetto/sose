@@ -4,6 +4,7 @@ from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
 from sose.persistence.memory import MemoryPersistence
 
+from .procedure_steps import complete_procedure, emergency_request_id, preemption_result
 from .runtime import (
     admission,
     dispatch,
@@ -12,7 +13,6 @@ from .runtime import (
     flow_correlation_id,
     maybe_episode,
 )
-from .procedure_steps import complete_procedure, emergency_request_id, preemption_result
 
 __all__ = [
     "commit_emergency_preemption", "complete_emergency_and_resume", "complete_procedure",

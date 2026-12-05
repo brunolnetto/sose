@@ -69,7 +69,6 @@ from .model_spec import (
     ModelSpec,
 )
 
-
 _QUANTITY_MIN: Final = 1.0
 _QUANTITY_MAX: Final = 1000.0
 _DEFAULT_QUANTITY: Final = 10.0

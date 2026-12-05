@@ -13,7 +13,6 @@ from sose.examples.airports.simulation import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
 AIRPORT_OWNER_ID = "airports-happy-path-organization"
 
 def _prepare_boarding():

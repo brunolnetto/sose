@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-
 ROOT = Path("docs/organizational/preregistration/od5a-structure-capacity-v2-design.json")
 
 

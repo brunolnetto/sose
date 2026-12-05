@@ -8,17 +8,16 @@ from sose.examples.order_to_cash.simulation import (
     collect_receivable,
     ensure_collection_case,
     flow_correlation_id,
+    receivable_id,
     reconcile_collection,
     reconcile_credit,
     reconcile_fulfillment,
-    receivable_id,
     schedule_due,
     schedule_overdue,
     seed_reference,
     ship_invoice_and_ensure_receivable,
 )
 from sose.persistence.memory import MemoryPersistence
-
 from sose.testing.restart import restart_reference_runtime
 
 REFERENCE_OWNER_ID = "order-to-cash-reference-organization"

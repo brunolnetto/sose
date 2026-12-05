@@ -7,7 +7,7 @@ fencing, network/COMMIT ambiguity or composed W4b authorization.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from multiprocessing import get_context
 from uuid import uuid4
 
@@ -33,7 +33,7 @@ OWNER = "warehouse:authenticated-source"
 ISSUER = "engine:warehouse-authenticated"
 KEY_ID = "issuer:v1"
 SECRET = b"0123456789abcdef0123456789abcdef"
-NOW = datetime(2026, 10, 22, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 22, 10, tzinfo=UTC)
 
 
 def _runtime(store: PostgresPersistence, authority: TransitionAuthority) -> Engine:
@@ -129,7 +129,7 @@ def test_pg_signed_warehouse_ship_is_replayable_but_public_forgery_is_not():
         }
         assert store.entity(order.entity_type, order.id).state == "shipped"
         assert all(
-            not (x.payload["trigger"] == "ship")
+            x.payload["trigger"] != "ship"
             for x in signed_events if x.event_id != ship.event_id
         )
         with store.transaction(owner_id=OWNER) as uow:

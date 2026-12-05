@@ -6,6 +6,7 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.warehouse_fulfillment.config import WarehouseFulfillmentConfig
+from sose.examples.warehouse_fulfillment.records import service_task_id
 from sose.examples.warehouse_fulfillment.simulation import (
     ORIGIN,
     allocate_order,
@@ -13,7 +14,6 @@ from sose.examples.warehouse_fulfillment.simulation import (
     reconcile_fulfillment_services,
     seed_reference,
 )
-from sose.examples.warehouse_fulfillment.records import service_task_id
 from sose.persistence.memory import MemoryPersistence
 
 

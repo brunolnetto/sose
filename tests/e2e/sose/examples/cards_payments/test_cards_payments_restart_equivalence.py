@@ -10,7 +10,6 @@ from sose.examples.cards_payments.simulation import (
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
 REFERENCE_OWNER_ID = "cards-payments-reference-organization"
 
 def _progress_to_retry_wait(persistence):

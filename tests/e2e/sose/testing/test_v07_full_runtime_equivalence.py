@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.clock import SimulationClock
@@ -20,12 +20,11 @@ from sose.domain.registry import DomainRegistry, EntityType
 from sose.examples.mro.entities import WorkOrder
 from sose.examples.mro.statecharts import WorkOrderChart
 from sose.persistence.memory import MemoryPersistence
-
 from sose.scenarios import AttributeEffect, EventTrigger, Scenario
 
 OWNER_ID = "v07-runtime-organization"
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def build(store: MemoryPersistence, *, now: datetime) -> tuple[SimulationContext, Engine]:
@@ -101,7 +100,7 @@ def start_operational_state(
     store: MemoryPersistence,
     work_order_id: str,
 ) -> tuple[Engine, SimPyBackend]:
-    context, engine = build(store, now=ORIGIN)
+    _context, engine = build(store, now=ORIGIN)
     backend = SimPyBackend(origin=ORIGIN)
     assert engine.rebuild_backend(backend) == 4
 

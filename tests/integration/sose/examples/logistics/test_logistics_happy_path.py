@@ -5,7 +5,6 @@ from sose.examples.logistics.simulation import (
     run_happy_path,
 )
 
-
 LOGISTICS_OWNER_ID = "logistics-integration-reference"
 
 

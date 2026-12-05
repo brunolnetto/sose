@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from hashlib import sha256
-from pathlib import Path
 import re
 import tomllib
+from hashlib import sha256
+from pathlib import Path
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
-
 
 _ENGINE_NAMESPACE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,39}$")
 
@@ -68,7 +67,7 @@ class JobSection(BaseModel):
     max_ticks_per_trigger: int = Field(default=100, ge=1)
 
     @model_validator(mode="after")
-    def validate_trigger_bounds(self) -> "JobSection":
+    def validate_trigger_bounds(self) -> JobSection:
         if self.ticks_per_trigger > self.max_ticks_per_trigger:
             raise ValueError(
                 "ticks_per_trigger cannot exceed max_ticks_per_trigger"
@@ -124,7 +123,7 @@ class CatalogJobSection(BaseModel):
     engine_namespace: str | None = None
 
     @model_validator(mode="after")
-    def validate_catalog_job(self) -> "CatalogJobSection":
+    def validate_catalog_job(self) -> CatalogJobSection:
         if not self.id:
             raise ValueError("catalog job id cannot be empty")
         if self.ticks_per_trigger > self.max_ticks_per_trigger:
@@ -201,7 +200,7 @@ class SOSECatalogConfig(BaseModel):
             )
 
     @model_validator(mode="after")
-    def validate_unique_jobs(self) -> "SOSECatalogConfig":
+    def validate_unique_jobs(self) -> SOSECatalogConfig:
         self._validate_unique_ids()
         self._validate_unique_namespaces()
         self._validate_engine_store()

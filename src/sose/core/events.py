@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import Any, Mapping
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,7 +22,7 @@ class Command:
     correlation_id: str | None = None
     owner_id: str | None = None
 
-    def rescheduled(self, due_at: datetime) -> "Command":
+    def rescheduled(self, due_at: datetime) -> Command:
         return replace(self, due_at=due_at)
 
 

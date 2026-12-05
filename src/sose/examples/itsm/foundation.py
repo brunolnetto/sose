@@ -19,7 +19,6 @@ from .entities import Escalation, Incident
 from .scenarios import ORIGIN
 from .statecharts import EscalationChart, IncidentChart
 
-
 SLA_DELAY = timedelta(hours=4)
 
 

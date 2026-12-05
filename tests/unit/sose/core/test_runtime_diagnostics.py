@@ -121,9 +121,9 @@ def test_diagnostics_are_deterministic_for_same_durable_truth():
 
 
 def test_diagnostics_reports_failed_sink_delivery():
+    from sose.core.events import DomainEvent
     from sose.jobs.model import SimulationJobState
     from sose.sinks.model import AnalyticalBatch, SinkDelivery
-    from sose.core.events import DomainEvent
 
     persistence = MemoryPersistence()
     event = DomainEvent(

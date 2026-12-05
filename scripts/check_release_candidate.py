@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 
 def project_version(root: Path) -> str:
@@ -14,7 +14,8 @@ def validate(root: Path, *, tag: str | None) -> None:
     version = project_version(root)
 
     init_ns: dict[str, object] = {}
-    exec((root / "src" / "sose" / "__init__.py").read_text(encoding="utf-8"), init_ns)
+    # Read __version__ without importing the package under test.
+    exec((root / "src" / "sose" / "__init__.py").read_text(encoding="utf-8"), init_ns)  # noqa: S102
     runtime_version = str(init_ns["__version__"])
     if runtime_version != version:
         raise SystemExit(

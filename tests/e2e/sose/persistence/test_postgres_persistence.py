@@ -10,7 +10,6 @@ from sose.domain.entity import Entity
 from sose.persistence.postgres import PostgresPersistence
 from tests.support.persistence_conformance import PersistenceConformanceSuite
 
-
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
 pytestmark = pytest.mark.skipif(

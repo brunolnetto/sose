@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -11,7 +11,7 @@ from sose.organizational.actor_lifecycle import ACTOR_KIND, seed_actor, transiti
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-T0 = datetime(2026, 10, 22, 9, tzinfo=timezone.utc)
+T0 = datetime(2026, 10, 22, 9, tzinfo=UTC)
 OWNER = "org:actor-work-evidence"
 MODEL = "actor-model:work-v1"
 CAUSE = "assigned:job-1"

@@ -4,6 +4,7 @@ from sose.examples.catalog import builtin_catalog
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
+
 def test_simulation_job_owns_domain_warehouse_lifecycle():
     definition = builtin_catalog().get('tutorial_job')
     persistence = MemoryPersistence()

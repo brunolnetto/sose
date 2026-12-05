@@ -4,7 +4,7 @@ A different organization progressing in the same PostgreSQL namespace must
 not replace this organization's recovery boundary. The in-memory test defines
 the persistence API before the real two-worker PostgreSQL gate.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -12,8 +12,7 @@ from sose.core.durable import RuntimeRebuilder
 from sose.core.runtime import SimulationPosition
 from sose.persistence.memory import MemoryPersistence
 
-
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class RecordingBackend:
@@ -97,16 +96,16 @@ def test_postgres_scoped_positions_survive_reopen_with_independent_owners():
     from uuid import uuid4
 
     import pytest
+
     from sose.persistence.postgres import PostgresPersistence
 
     dsn = os.getenv("SOSE_TEST_POSTGRES_DSN")
     if not dsn:
         pytest.skip("requires real PostgreSQL DSN")
     namespace = "owner_clock_" + uuid4().hex[:12]
-    with PostgresPersistence(dsn, namespace=namespace) as first:
-        with first.transaction() as uow:
-            uow.set_simulation_position(_position(1, 1), owner_id="organization-a")
-            uow.set_simulation_position(_position(2, 2), owner_id="organization-b")
+    with PostgresPersistence(dsn, namespace=namespace) as first, first.transaction() as uow:
+        uow.set_simulation_position(_position(1, 1), owner_id="organization-a")
+        uow.set_simulation_position(_position(2, 2), owner_id="organization-b")
 
     with PostgresPersistence(dsn, namespace=namespace) as restored:
         assert restored.simulation_position(owner_id="organization-a") == _position(1, 1)
@@ -231,10 +230,9 @@ def test_owner_committed_ticks_survive_sqlite_restart(tmp_path):
     from sose.persistence.sqlite import SQLitePersistence
 
     database = tmp_path / "owner-ticks.sqlite"
-    with SQLitePersistence(database) as store:
-        with store.transaction() as uow:
-            uow.set_committed_tick(1, owner_id="organization-a")
-            uow.set_committed_tick(4, owner_id="organization-b")
+    with SQLitePersistence(database) as store, store.transaction() as uow:
+        uow.set_committed_tick(1, owner_id="organization-a")
+        uow.set_committed_tick(4, owner_id="organization-b")
 
     with SQLitePersistence(database) as restored:
         assert restored.committed_tick(owner_id="organization-a") == 1
@@ -282,6 +280,7 @@ def test_scenario_rebuild_restores_only_selected_owner_snapshot():
 
 def test_scheduled_work_owner_cannot_cancel_foreign_work():
     import pytest
+
     from sose.core.durable import DurableScheduler
     from sose.core.events import Command
 
@@ -381,10 +380,10 @@ def test_engine_rejects_foreign_scheduled_callback_before_database_reads():
 def test_scheduled_work_requires_owner_even_when_constructed_directly():
     from sose.core.runtime import ScheduledWork
 
-    values = dict(
-        work_id="test-work", command_id="test-command",
-        due_at=ORIGIN, priority=100, sequence=1,
-    )
+    values = {
+        "work_id": "test-work", "command_id": "test-command",
+        "due_at": ORIGIN, "priority": 100, "sequence": 1,
+    }
     with pytest.raises(TypeError, match="owner_id"):
         ScheduledWork(**values)
     with pytest.raises(ValueError, match="owner_id"):
@@ -668,7 +667,6 @@ def test_durable_domain_events_cannot_be_admitted_without_owner(invalid_owner):
         occurred_at=ORIGIN,
         owner_id=invalid_owner,
     )
-    with pytest.raises(ValueError, match="operational owner_id"):
-        with store.transaction() as uow:
-            uow.append_event(event)
+    with pytest.raises(ValueError, match="operational owner_id"), store.transaction() as uow:
+        uow.append_event(event)
     assert store.events() == ()

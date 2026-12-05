@@ -4,9 +4,9 @@ Split from recovery.py (``TradingCustomerRecoveryRunner.run_trigger``).
 """
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import datetime
-import json
 from typing import TYPE_CHECKING, Any
 
 from sose.jobs.model import CompletedJobTrigger, SimulationJobState

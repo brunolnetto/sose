@@ -14,7 +14,6 @@ from sose.organizational.source_evidence_v2 import (
     GitHubReviewTimelineSourceRecord,
 )
 
-
 T0 = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 ROOT = Path(__file__).resolve().parents[4]
 V1_SOURCE = ROOT / "docs" / "organizational" / "pr-review-validation-source-v1.json"
@@ -106,14 +105,14 @@ def test_review_source_identity_is_canonical_and_order_independent() -> None:
         source_url="https://example.test/reviews/4",
     )
 
-    kwargs = dict(
-        repository="brunolnetto/sose",
-        pr_number=302,
-        opened_at=T0,
-        merged_at=T0 + timedelta(minutes=10),
-        source_url="https://example.test/pulls/302",
-        submitted_reviews=(review,),
-    )
+    kwargs = {
+        "repository": "brunolnetto/sose",
+        "pr_number": 302,
+        "opened_at": T0,
+        "merged_at": T0 + timedelta(minutes=10),
+        "source_url": "https://example.test/pulls/302",
+        "submitted_reviews": (review,),
+    }
     left = GitHubPREvidenceRecordV2(review_timeline=(request, earlier), **kwargs)
     right = GitHubPREvidenceRecordV2(review_timeline=(earlier, request), **kwargs)
 
@@ -139,13 +138,13 @@ def test_duplicate_review_and_timeline_source_identities_are_rejected() -> None:
         source_url="https://example.test/timeline/7",
         requested_actor_key="reviewer-a",
     )
-    base = dict(
-        repository="brunolnetto/sose",
-        pr_number=302,
-        opened_at=T0,
-        merged_at=T0 + timedelta(minutes=10),
-        source_url="https://example.test/pulls/302",
-    )
+    base = {
+        "repository": "brunolnetto/sose",
+        "pr_number": 302,
+        "opened_at": T0,
+        "merged_at": T0 + timedelta(minutes=10),
+        "source_url": "https://example.test/pulls/302",
+    }
 
     with pytest.raises(ValueError, match="duplicate GitHub review identity"):
         GitHubPREvidenceRecordV2(submitted_reviews=(review, review), **base)

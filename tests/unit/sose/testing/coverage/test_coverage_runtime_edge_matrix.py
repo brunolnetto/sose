@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -28,8 +28,7 @@ from sose.core.runtime import (
 from sose.core.stores import DurableStoreManager
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def _item(item_id="item", store_name="inbox", value=1, *, priority=100, sequence=1):

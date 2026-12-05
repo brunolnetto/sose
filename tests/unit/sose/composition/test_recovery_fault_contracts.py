@@ -1,13 +1,16 @@
 """Adversarial validation of domain-scoped, durably fenced PC6 recovery."""
 import os
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
 from sose.composition.model import (
-    BoundaryConsumption, BoundaryDelivery, BoundaryMessage, DeliveryStatus,
+    BoundaryConsumption,
+    BoundaryDelivery,
+    BoundaryMessage,
+    DeliveryStatus,
 )
 from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.core.events import Command
@@ -15,8 +18,7 @@ from sose.core.resource_identity import ResourcePoolContract
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 # Neutral certified policy (#634): no test here exercises the mapped intent.
 POLICY_MODE = {
     "resource_policies": {

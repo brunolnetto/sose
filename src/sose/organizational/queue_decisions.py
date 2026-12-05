@@ -6,7 +6,7 @@ implements these behaviors. Durable item/actor ledger integration remains #463.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
@@ -15,7 +15,7 @@ from sose.core.identity import deterministic_id
 def _utc(value: datetime) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("OD-3 decision requires timezone-aware observation time")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True, slots=True)

@@ -9,11 +9,11 @@ for the same job.
 """
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
 from contextlib import contextmanager
 from hashlib import sha256
-import os
 from pathlib import Path
-from typing import Iterator
 
 from sose.persistence.base import Persistence
 
@@ -46,7 +46,7 @@ def _sqlite_job_guard(store: Persistence, job_id: str) -> Iterator[None]:
 
 def _registration_lock_path(store: Persistence, job_id: str) -> Path:
     namespace = getattr(store, "namespace", "sose")
-    digest = sha256(f"{namespace}\x00{job_id}".encode("utf-8")).hexdigest()
+    digest = sha256(f"{namespace}\x00{job_id}".encode()).hexdigest()
     database = Path(store.path).resolve()
     return database.with_name(database.name + ".registration." + digest + ".lock")
 

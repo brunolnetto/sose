@@ -17,7 +17,6 @@ from sose.examples.order_to_cash.simulation import (
 from sose.persistence.memory import MemoryPersistence
 from sose.testing.restart import restart_reference_runtime
 
-
 OWNER_ID = "o2c-collection-reference"
 
 

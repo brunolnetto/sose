@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Callable, Generic
+from datetime import UTC, datetime
+from typing import Generic
 
+from sose.core.attestation_chain import AttributeAttestingPersistence
+from sose.core.transition_authority import ReceiptAuthority
 from sose.domain.config import ConfigT, DomainDefinition, SeedT
 from sose.domain.outbox import DomainMutationOutbox
 from sose.domain.storage import DomainPersistence
 from sose.domain.warehouse import DomainWarehouse
-from sose.core.transition_authority import ReceiptAuthority
-from sose.core.attestation_chain import AttributeAttestingPersistence
 from sose.jobs.model import (
-    CompletedJobTrigger, OrganizationJobAttestation, SimulationJobState,
+    CompletedJobTrigger,
+    OrganizationJobAttestation,
+    SimulationJobState,
     require_truthful_attestation,
 )
 from sose.jobs.runner_batch import _BatchTriggerMixin
@@ -20,7 +23,6 @@ from sose.jobs.runner_tick import _TickExecutionMixin
 from sose.persistence.base import Persistence
 from sose.sinks.base import SinkBinding
 from sose.sinks.outbox import SinkOutbox
-
 
 BackendFactory = Callable[[datetime], object]
 
@@ -32,7 +34,7 @@ def scheduled_trigger_id(job_id: str, scheduled_for: datetime) -> str:
         raise ValueError("job_id cannot be empty")
     if scheduled_for.tzinfo is None or scheduled_for.utcoffset() is None:
         raise ValueError("scheduled_for must be timezone-aware")
-    normalized = scheduled_for.astimezone(timezone.utc)
+    normalized = scheduled_for.astimezone(UTC)
     timestamp = normalized.isoformat().replace("+00:00", "Z")
     return f"{job_id}:scheduled:{timestamp}"
 
@@ -147,7 +149,7 @@ class SimulationJob(
             if callable(close):
                 try:
                     close()
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - close every store, re-raise the first error
                     if first_error is None:
                         first_error = exc
         if first_error is not None:
@@ -197,7 +199,7 @@ class SimulationJob(
                         None if delivery is None else delivery.delivery_id,
                     )
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - per-binding failure is reported, not raised
                 results.append(
                     (binding.name, f"{type(exc).__name__}: {exc}")
                 )

@@ -8,7 +8,7 @@ observable and deterministic. They do not claim durable PostgreSQL recovery.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -16,8 +16,7 @@ import pytest
 from sose.composition import trading_company_customer as customer
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 10, 25, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 25, 8, tzinfo=UTC)
 OWNER = "org:customer-coverage"
 SHIPMENT = "shipment:coverage"
 
@@ -281,17 +280,16 @@ def test_command_provenance_scope_restores_original_factory_on_exception():
     context = SimpleNamespace(commands=original)
     engine = SimpleNamespace(context=context)
     issuer = object()
-    with pytest.raises(RuntimeError, match="forced rollback"):
-        with customer._causal_command_scope(
-            engine, intent=issuer, correlation_id="corr:canonical",
-        ):
-            name, kwargs = context.commands.create(
-                "send", correlation_id="forged", caused_by=object(),
-            )
-            assert name == "send"
-            assert kwargs["correlation_id"] == "corr:canonical"
-            assert kwargs["caused_by"] is issuer
-            raise RuntimeError("forced rollback")
+    with pytest.raises(RuntimeError, match="forced rollback"), customer._causal_command_scope(
+        engine, intent=issuer, correlation_id="corr:canonical",
+    ):
+        name, kwargs = context.commands.create(
+            "send", correlation_id="forged", caused_by=object(),
+        )
+        assert name == "send"
+        assert kwargs["correlation_id"] == "corr:canonical"
+        assert kwargs["caused_by"] is issuer
+        raise RuntimeError("forced rollback")
     assert context.commands is original
 
 

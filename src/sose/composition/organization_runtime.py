@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from sose.composition.boundary import (
     BoundaryConsumerRegistry,
@@ -21,6 +22,7 @@ from sose.composition.organization import (
 
 if TYPE_CHECKING:
     from datetime import datetime, timedelta
+
     from sose.persistence.base import Persistence, UnitOfWork
 
 
@@ -193,7 +195,7 @@ class OrganizationBoundaryService:
 
     def __init__(
         self,
-        persistence: "Persistence",
+        persistence: Persistence,
         registry: OrganizationBoundaryConsumerRegistry,
     ) -> None:
         self.persistence = persistence
@@ -219,7 +221,7 @@ class OrganizationBoundaryService:
             scoped_validator=self._require_owned_ancestry,
         )
 
-    def _require_owned_ancestry(self, message: BoundaryMessage, uow: "UnitOfWork") -> None:
+    def _require_owned_ancestry(self, message: BoundaryMessage, uow: UnitOfWork) -> None:
         source = self.registry.validate_message(message)
         if message.causation_kind == "event":
             _require_owned_source_event(uow, message, source, self.registry)
@@ -231,8 +233,8 @@ class OrganizationBoundaryService:
         *,
         message_id: str,
         owner_id: str,
-        now: "datetime",
-        lease_duration: "timedelta",
+        now: datetime,
+        lease_duration: timedelta,
     ) -> BoundaryLease | None:
         if not isinstance(message_id, str) or not message_id:
             raise ValueError("message_id must be a nonempty exact identity")
@@ -283,7 +285,7 @@ class OrganizationBoundaryService:
         self,
         *,
         lease: BoundaryLease,
-        now: "datetime",
+        now: datetime,
     ) -> BoundaryConsumption:
         with self.persistence.transaction() as uow:
             message = uow.get_boundary_message(lease.message_id)
@@ -298,7 +300,7 @@ class OrganizationBoundaryService:
 
 
 def _require_owned_source_event(
-    uow: "UnitOfWork",
+    uow: UnitOfWork,
     message: BoundaryMessage,
     source: ProcessComponent,
     registry: OrganizationBoundaryConsumerRegistry,
@@ -319,7 +321,7 @@ def _require_owned_source_event(
 
 
 def _require_terminating_predecessor(
-    uow: "UnitOfWork",
+    uow: UnitOfWork,
     message: BoundaryMessage,
     registry: OrganizationBoundaryConsumerRegistry,
 ) -> None:

@@ -9,9 +9,9 @@ from sose.core.randomness import CounterRandomSource, scoped_seed
 from .agency import A1Policy, A1PolicyName, AgencyLevel
 from .experiment import ExperimentProtocol
 from .ledger import ActorCategory, ActorLedger
-from .synthetic_runner import SyntheticItemRecord
 from .synthetic_a1_support import _ActorTrack, _measured_time
 from .synthetic_mechanics import _draw_service, _lead_statistics, _throughput_and_wip
+from .synthetic_runner import SyntheticItemRecord
 from .synthetic_study import SyntheticWorldSpec
 
 
@@ -26,7 +26,7 @@ class A1AdaptivePolicyParameters(BaseModel):
     adaptation_cost_rate: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
 
     @classmethod
-    def from_policy(cls, policy: A1Policy) -> "A1AdaptivePolicyParameters":
+    def from_policy(cls, policy: A1Policy) -> A1AdaptivePolicyParameters:
         if policy.name is not A1PolicyName.BATCHING:
             raise ValueError("A1 reference runner currently implements batching only")
         return cls.model_validate(dict(policy.parameters))
@@ -62,7 +62,7 @@ class A1AdaptiveRunResult(BaseModel):
     items: tuple[SyntheticItemRecord, ...]
 
     @model_validator(mode="after")
-    def bind_adaptation_ledger(self) -> "A1AdaptiveRunResult":
+    def bind_adaptation_ledger(self) -> A1AdaptiveRunResult:
         recorded = self.actor_ledger.duration_by_category().get(
             ActorCategory.ADAPTATION,
             0.0,

@@ -14,7 +14,6 @@ from sose.core.events import DomainEvent
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-
 NOW = datetime(2026, 10, 9, 12)
 
 

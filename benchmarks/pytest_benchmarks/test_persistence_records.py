@@ -1,8 +1,8 @@
 """Persistence record projection, reconstruction and dirty encoding."""
 from __future__ import annotations
 
-from copy import deepcopy
 import os
+from copy import deepcopy
 
 import pytest
 
@@ -14,7 +14,6 @@ from sose.persistence.records import (
     records_to_state,
     state_to_records,
 )
-
 
 QUICK = os.getenv("SOSE_BENCHMARK_MODE", "full") == "quick"
 SIZES = [100, 1_000] if QUICK else [100, 1_000, 10_000]

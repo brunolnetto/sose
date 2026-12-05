@@ -1,22 +1,24 @@
 """#495 static UTC calendar contract falsifiers (never runtime permission)."""
-from dataclasses import replace
 import json
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
+from sose.composition.boundary import BoundaryConsumerRegistry
 from sose.composition.calendar import (
-    BUNDLED_UTC_CALENDAR_SHA256,
     BUNDLED_UTC_CALENDAR_BYTES,
+    BUNDLED_UTC_CALENDAR_SHA256,
     WEEKDAYS_MONDAY_ZERO,
     parse_static_calendar_source,
     verify_static_calendar_reference,
 )
 from sose.composition.organization import (
-    OrganizationDefinition, OperationalConfigReference, ProcessComponent,
+    OperationalConfigReference,
+    OrganizationDefinition,
+    ProcessComponent,
     validate_organization_admission,
 )
-from sose.composition.boundary import BoundaryConsumerRegistry
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import builtin_process_manifests
 

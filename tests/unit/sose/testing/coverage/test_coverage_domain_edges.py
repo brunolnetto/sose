@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -17,8 +17,7 @@ from sose.domain.warehouse import (
 )
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class CoverageConfig(DomainConfig):
@@ -27,14 +26,14 @@ class CoverageConfig(DomainConfig):
 
 
 def _definition(**overrides):
-    values = dict(
-        name="coverage-domain",
-        description="coverage fixture",
-        config_model=CoverageConfig,
-        build_runtime=lambda *args: None,
-        seed=lambda *args: None,
-        runtime_mutable_fields=frozenset({"tick_step", "random_seed"}),
-    )
+    values = {
+        "name": "coverage-domain",
+        "description": "coverage fixture",
+        "config_model": CoverageConfig,
+        "build_runtime": lambda *args: None,
+        "seed": lambda *args: None,
+        "runtime_mutable_fields": frozenset({"tick_step", "random_seed"}),
+    }
     values.update(overrides)
     return DomainDefinition(**values)
 

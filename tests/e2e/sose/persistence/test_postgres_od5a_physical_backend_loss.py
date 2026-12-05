@@ -18,7 +18,10 @@ import pytest
 from sose.organizational.od5a_recurring import SharedPhysicalGrantAuthority
 from sose.persistence.postgres import PostgresPersistence
 from tests.e2e.sose.persistence.test_postgres_od5a_shared_native_physical_authority import (
-    _binding, _seed, _source, _tick,
+    _binding,
+    _seed,
+    _source,
+    _tick,
 )
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -32,8 +32,7 @@ from sose.persistence.memory import (
     fork_state,
 )
 
-
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 LATER = NOW + timedelta(minutes=1)
 
 
@@ -287,9 +286,8 @@ def test_store_unit_of_work_guards_and_idempotent_result_path():
     with persistence.transaction() as uow:
         uow.save_store_put_intent(_put("pending"))
 
-    with pytest.raises(ValueError, match="still pending put"):
-        with persistence.transaction() as uow:
-            uow.save_store_item(_item("pending"))
+    with pytest.raises(ValueError, match="still pending put"), persistence.transaction() as uow:
+        uow.save_store_item(_item("pending"))
 
     with persistence.transaction() as uow:
         uow.delete_store_put_intent("pending")
@@ -303,9 +301,8 @@ def test_store_unit_of_work_guards_and_idempotent_result_path():
         with persistence.transaction() as uow:
             uow.save_store_put_intent(_put("missing", store_name="missing"))
 
-    with pytest.raises(ValueError, match="already accepted"):
-        with persistence.transaction() as uow:
-            uow.save_store_put_intent(_put("accepted", sequence=2))
+    with pytest.raises(ValueError, match="already accepted"), persistence.transaction() as uow:
+        uow.save_store_put_intent(_put("accepted", sequence=2))
 
     with persistence.transaction() as uow:
         uow.save_store_put_intent(_put("intent", value="one", sequence=3))
@@ -324,9 +321,8 @@ def test_store_unit_of_work_guards_and_idempotent_result_path():
         uow.save_store_get_result(result)
         uow.delete_store_get_request("completed")
 
-    with pytest.raises(ValueError, match="already completed"):
-        with persistence.transaction() as uow:
-            uow.save_store_get_request(_get("completed", sequence=4))
+    with pytest.raises(ValueError, match="already completed"), persistence.transaction() as uow:
+        uow.save_store_get_request(_get("completed", sequence=4))
 
     with persistence.transaction() as uow:
         uow.save_store_get_request(_get("request", sequence=5))

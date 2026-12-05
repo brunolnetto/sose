@@ -4,6 +4,7 @@ from sose.domain.entity_store import WarehouseBackedEntityStore
 from sose.domain.warehouse import DomainMutation, MemoryDomainWarehouse
 from sose.persistence.memory import MemoryPersistence
 
+
 def _entity(version, state):
     return Entity(id='wo-1', entity_type='work_order', state=state, version=version)
 

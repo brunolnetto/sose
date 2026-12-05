@@ -90,7 +90,7 @@ def component_job_attestation(
 
 def build_attested_component_jobs(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     catalog,
     manifests,

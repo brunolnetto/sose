@@ -8,13 +8,13 @@ import pytest
 from sose.composition import trading_company_customer as customer
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
+from sose.composition.trading_company_fulfillment_intents import (
+    _materialize_fulfillment_from_request,
+)
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.examples.order_to_cash import simulation as o2c
 from sose.persistence.memory import MemoryPersistence
-from sose.composition.trading_company_fulfillment_intents import (
-    _materialize_fulfillment_from_request,
-)
 
 REFERENCE_OWNER_ID = "trading-customer-ingress-organization"
 

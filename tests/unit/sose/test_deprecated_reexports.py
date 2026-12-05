@@ -44,5 +44,5 @@ def test_unknown_names_still_raise_attribute_error():
 def test_split_reexports_were_removed_in_0_10():
     """The 0.9 deprecation cycle (#632) completed: old paths no longer resolve."""
     with pytest.raises(ImportError):
-        from sose.examples.field_service.simulation import select_technician  # noqa: F401
+        from sose.examples.field_service.simulation import select_technician
     from sose.examples.field_service.scheduling import select_technician  # noqa: F401

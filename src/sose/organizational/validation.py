@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from bisect import bisect_right
-from hashlib import sha256
 import json
+from bisect import bisect_right
+from collections.abc import Iterable
+from hashlib import sha256
 from math import ceil, isfinite
 from statistics import fmean, median
-from typing import Annotated, Iterable
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from .dataset import ObservedPRDataset
-
 
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 

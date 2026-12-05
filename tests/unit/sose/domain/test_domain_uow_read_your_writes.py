@@ -33,10 +33,9 @@ def test_domain_delivery_rolls_back_with_caller_uow():
     warehouse = MemoryDomainWarehouse()
     domain = DomainPersistence(engine, warehouse)
 
-    with pytest.raises(RuntimeError, match="abort"):
-        with domain.transaction() as uow:
-            uow.save_entity(Entity(id="job-1", entity_type="job", state="queued", version=0))
-            raise RuntimeError("abort")
+    with pytest.raises(RuntimeError, match="abort"), domain.transaction() as uow:
+        uow.save_entity(Entity(id="job-1", entity_type="job", state="queued", version=0))
+        raise RuntimeError("abort")
 
     assert engine.domain_deliveries() == ()
     assert engine.entity("job", "job-1") is None

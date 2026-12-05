@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -17,7 +17,7 @@ from sose.organizational.validation import (
 
 
 def _trace(number: int, opened_day: int, lead_hours: float) -> ObservedPRTrace:
-    opened = datetime(2026, 1, opened_day, tzinfo=timezone.utc)
+    opened = datetime(2026, 1, opened_day, tzinfo=UTC)
     terminal = opened + timedelta(hours=lead_hours)
     return ObservedPRTrace(
         repository="example/repo",
@@ -103,7 +103,7 @@ def test_lead_time_comparison_reports_directional_differences_without_collapsing
 
 
 def test_validation_rejects_open_observations() -> None:
-    opened = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    opened = datetime(2026, 1, 1, tzinfo=UTC)
     open_trace = ObservedPRTrace(
         repository="example/repo",
         pr_number=1,

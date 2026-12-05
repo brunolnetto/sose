@@ -1,6 +1,7 @@
 """OD-5a toy mechanism falsification only: never use as confirmatory outcomes."""
 from __future__ import annotations
 
+import itertools
 from collections import Counter
 
 import pytest
@@ -87,7 +88,7 @@ def test_five_real_mechanisms_keep_fixed_exogenous_service_and_distinct_resource
             intervals = sorted(
                 (e.start, e.end) for e in result.events if e.resource_instance == physical_resource
             )
-            assert all(left[1] <= right[0] for left, right in zip(intervals, intervals[1:]))
+            assert all(left[1] <= right[0] for left, right in itertools.pairwise(intervals))
 
 
 def test_transition_downtime_is_not_silent_free_capacity():

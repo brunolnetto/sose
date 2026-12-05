@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta
+
 from pydantic import Field
+
 from sose.domain.config import DomainConfig
+
 from .runtime import ORIGIN
+
 
 class HospitalsConfig(DomainConfig):
     start_at: datetime = ORIGIN

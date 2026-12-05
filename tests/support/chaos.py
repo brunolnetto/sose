@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator, Literal
+from typing import Literal
 
 from sose.examples.catalog import builtin_catalog
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-
 
 CrashPhase = Literal["before_commit", "after_commit"]
 

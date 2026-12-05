@@ -39,7 +39,7 @@ class OrganizationEvidence:
 
 def observe_organization_events(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     catalog,
     manifests,

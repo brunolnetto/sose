@@ -1,12 +1,16 @@
 from __future__ import annotations
 
-from hashlib import sha256
 import json
+from hashlib import sha256
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .empirical_pilot import GitHubPRObservationSnapshot, PRReviewEmpiricalPilotResult, run_pr_review_empirical_pilot
+from .empirical_pilot import (
+    GitHubPRObservationSnapshot,
+    PRReviewEmpiricalPilotResult,
+    run_pr_review_empirical_pilot,
+)
 from .heldout_prediction import PRReviewAssumptions
 from .validation import LeadTimeValidationCriteria
 
@@ -54,7 +58,7 @@ class PRReviewPreregisteredPilotResult(BaseModel):
     result: PRReviewEmpiricalPilotResult
 
     @model_validator(mode="after")
-    def validate_plan_result_binding(self) -> "PRReviewPreregisteredPilotResult":
+    def validate_plan_result_binding(self) -> PRReviewPreregisteredPilotResult:
         if self.plan_hash != self.plan.plan_hash:
             raise ValueError("plan hash does not match preregistration plan")
         if self.result.snapshot_hash != self.plan.snapshot_hash:

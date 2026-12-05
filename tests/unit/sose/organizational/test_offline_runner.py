@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Barrier, Thread
 
@@ -9,11 +9,12 @@ import pytest
 from sose.organizational.empirical_pilot import GitHubPRObservationSnapshot, GitHubPRSourceRecord
 from sose.organizational.heldout_prediction import PRReviewAssumptions
 from sose.organizational.offline_runner import run_pr_review_empirical_files
-from sose.organizational.preregistration import PRReviewEmpiricalPlan, PRReviewPreregisteredPilotResult
+from sose.organizational.preregistration import (
+    PRReviewEmpiricalPlan,
+    PRReviewPreregisteredPilotResult,
+)
 from sose.organizational.validation import LeadTimeValidationCriteria
 
-
-UTC = timezone.utc
 REPOSITORY = "brunolnetto/sose"
 
 

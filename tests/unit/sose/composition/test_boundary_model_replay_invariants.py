@@ -1,16 +1,18 @@
 """TDD malformed boundary history must fail closed before restart replay."""
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from sose.composition.model import (
-    BoundaryConsumption, BoundaryDelivery, BoundaryLease, BoundaryMessage,
+    BoundaryConsumption,
+    BoundaryDelivery,
+    BoundaryLease,
+    BoundaryMessage,
     DeliveryStatus,
 )
 
-
-NOW = datetime(2026, 10, 9, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, tzinfo=UTC)
 
 
 def source():

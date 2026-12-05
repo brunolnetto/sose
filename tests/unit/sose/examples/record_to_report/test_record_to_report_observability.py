@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import asdict
-from pathlib import Path
 import subprocess
 import sys
+from dataclasses import asdict
+from pathlib import Path
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.process_manifest import ProcessEvidence, ProcessMaturity
+from sose.examples.record_to_report.close import reopen_period
 from sose.examples.record_to_report.config import RecordToReportConfig
 from sose.examples.record_to_report.definition import definition
 from sose.examples.record_to_report.observability import (
@@ -23,9 +24,7 @@ from sose.examples.record_to_report.simulation import (
     schedule_close,
     seed_reference,
 )
-from sose.examples.record_to_report.close import reopen_period
 from sose.persistence.memory import MemoryPersistence
-
 
 REFERENCE_OWNER_ID = "record-to-report-reference-organization"
 

@@ -15,7 +15,6 @@ from sose.organizational.prospective_state_v2 import advance_prospective_evidenc
 from sose.organizational.source_evidence_v2 import GitHubPREvidenceRecordV2
 from sose.organizational.validation import LeadTimeValidationCriteria
 
-
 REGISTERED_AT = datetime(2026, 10, 6, 15, 0, tzinfo=UTC)
 
 

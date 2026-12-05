@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from hashlib import sha256
-import json
 from math import isfinite
 from typing import Protocol
 

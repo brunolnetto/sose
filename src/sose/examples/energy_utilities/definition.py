@@ -6,8 +6,8 @@ from sose.persistence.base import Persistence
 from .config import EnergyUtilitiesConfig
 from .simulation import (
     build_runtime,
-    record_meter_reading,
     reconcile_demand_response,
+    record_meter_reading,
     schedule_demand_response,
     seed_reference,
 )

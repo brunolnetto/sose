@@ -6,14 +6,15 @@ transactions suffice to protect several consecutive commits.
 """
 from __future__ import annotations
 
+from datetime import UTC
 from multiprocessing import get_context
+
 import pytest
 
 from sose.core.resource_identity import ResourcePoolContract
 from sose.jobs.registration import job_registration_guard
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
-
 
 # Neutral certified policy (#634). These tests fence job identity and writer
 # claims only: the recovery pass is patched out or the worker dies at the
@@ -76,28 +77,28 @@ def test_sqlite_independent_job_registration_is_not_globally_serialized(tmp_path
     path = str(tmp_path / "independent.db")
     ctx = get_context("spawn")
     ready, acquired = ctx.Event(), ctx.Event()
-    with _ADAPTERS[adapter](path) as store:
-        with job_registration_guard(store, "org:A"):
-            child = ctx.Process(
-                target=_enter_registration,
-                args=(path, adapter, "org:B", ready, acquired),
-            )
-            child.start()
-            try:
-                assert ready.wait(timeout=20)
-                assert acquired.wait(timeout=5), "independent organization was serialized"
+    with _ADAPTERS[adapter](path) as store, job_registration_guard(store, "org:A"):
+        child = ctx.Process(
+            target=_enter_registration,
+            args=(path, adapter, "org:B", ready, acquired),
+        )
+        child.start()
+        try:
+            assert ready.wait(timeout=20)
+            assert acquired.wait(timeout=5), "independent organization was serialized"
+            child.join(timeout=15)
+            assert not child.is_alive(), "independent registration worker did not finish"
+            assert child.exitcode == 0
+        finally:
+            if child.is_alive():
+                child.kill()
                 child.join(timeout=15)
-                assert not child.is_alive(), "independent registration worker did not finish"
-                assert child.exitcode == 0
-            finally:
-                if child.is_alive():
-                    child.kill()
-                    child.join(timeout=15)
 
 
 def _sqlite_recovery_claim_racer(path, reached_claim, release_claim, results):
-    from datetime import datetime, timezone
+    from datetime import datetime
     from unittest.mock import patch
+
     from sose.composition.recovery import TradingCustomerRecoveryRunner
 
     with SQLiteIncrementalPersistence(path) as store:
@@ -118,7 +119,7 @@ def _sqlite_recovery_claim_racer(path, reached_claim, release_claim, results):
             with patch.object(TradingCustomerRecoveryRunner, "_run_bounded", return_value=0):
                 runner.run_trigger(
                     trigger_id="occurrence:1",
-                    now=datetime(2026, 10, 12, tzinfo=timezone.utc),
+                    now=datetime(2026, 10, 12, tzinfo=UTC),
                 )
             results.put(("recovery", "accepted"))
         except (ValueError, RuntimeError) as error:
@@ -202,7 +203,8 @@ def test_sqlite_recovery_claim_and_generic_registration_share_one_cross_process_
 
 def _die_after_scoped_writer_claim(path):
     import os
-    from datetime import datetime, timezone
+    from datetime import datetime
+
     from sose.composition.recovery import TradingCustomerRecoveryRunner
 
     with SQLiteIncrementalPersistence(path) as store:
@@ -219,14 +221,15 @@ def _die_after_scoped_writer_claim(path):
         )
         runner.run_trigger(
             trigger_id="stable-occurrence",
-            now=datetime(2026, 10, 12, tzinfo=timezone.utc),
+            now=datetime(2026, 10, 12, tzinfo=UTC),
         )
 
 
 def test_sqlite_worker_death_after_writer_claim_preserves_domain_identity(tmp_path):
     """A committed owner epoch can never exist without the owning job identity."""
-    from datetime import datetime, timezone
+    from datetime import datetime
     from unittest.mock import patch
+
     from sose.composition.recovery import TradingCustomerRecoveryRunner
 
     path = str(tmp_path / "writer-claim-death.db")
@@ -253,7 +256,7 @@ def test_sqlite_worker_death_after_writer_claim_preserves_domain_identity(tmp_pa
         with patch.object(TradingCustomerRecoveryRunner, "_run_bounded", return_value=0):
             result = runner.run_trigger(
                 trigger_id="stable-occurrence",
-                now=datetime(2026, 10, 12, tzinfo=timezone.utc),
+                now=datetime(2026, 10, 12, tzinfo=UTC),
             )
         assert result.job_id == "crash:job"
         assert store.scoped_writer_epoch("crash:job") == 2

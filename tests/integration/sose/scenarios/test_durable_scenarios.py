@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
@@ -9,13 +9,18 @@ from sose.domain.registry import DomainRegistry, EntityType
 from sose.examples.mro.entities import WorkOrder
 from sose.examples.mro.statecharts import WorkOrderChart
 from sose.persistence.memory import MemoryPersistence
-
-from sose.scenarios import AttributeEffect, EventTrigger, Scenario, TickTrigger, TransitionWeightEffect
+from sose.scenarios import (
+    AttributeEffect,
+    EventTrigger,
+    Scenario,
+    TickTrigger,
+    TransitionWeightEffect,
+)
 
 OWNER_ID = "scenario-recovery-organization"
 
 
-ORIGIN = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def build(store, *, now=ORIGIN, tick=0, scenarios=()):

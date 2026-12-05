@@ -365,8 +365,8 @@ def test_pg_transfer_finite_contention_retries_across_independent_sessions(
                     r.request_id for r in store.resource_reservations()
                     if r.resource_name == blocked_resource
                 ] == [
-                    f"{'transfer-vehicle' if blocker == 'transfer_vehicle' else 'destination-dock'}:"
-                    f"{holder_shipment.shipment_id}"
+                    (f"{'transfer-vehicle' if blocker == 'transfer_vehicle' else 'destination-dock'}:"
+                    f"{holder_shipment.shipment_id}")
                 ]
             events = store.events()
             assert len(events) == len({event.event_id for event in events})

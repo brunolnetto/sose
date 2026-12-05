@@ -1,6 +1,6 @@
 """A durable transient resource demand is never a terminal business failure."""
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -11,8 +11,7 @@ from sose.composition.recovery import TradingCustomerRecoveryRunner
 from sose.core.events import Command
 from sose.core.resource_identity import ResourcePoolContract
 
-
-NOW = datetime(2026, 10, 10, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 10, 12, tzinfo=UTC)
 TRANSFER_OWNER = "pc6-transfer-recovery-organization"
 REFERENCE_OWNER = "test-org-legacy-durable-resource-wait"
 # Neutral certified policy (#634): deliver_shipment stays unmapped, so the

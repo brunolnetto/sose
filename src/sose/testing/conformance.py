@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from importlib import import_module
 from pathlib import Path
 from types import MappingProxyType
-from typing import Mapping
 
 
 class ReferenceCapability(str, Enum):
@@ -288,7 +288,7 @@ def _validate_required_modules(
     ):
         try:
             module = import_module(module_name)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - conformance report collects import failures
             issues.append(
                 ReferenceConformanceIssue(
                     contract.domain,
@@ -319,7 +319,7 @@ def _validate_scenario_module(
         return
     try:
         import_module(f"{contract.package}.scenarios")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - conformance report collects import failures
         issues.append(
             ReferenceConformanceIssue(
                 contract.domain,

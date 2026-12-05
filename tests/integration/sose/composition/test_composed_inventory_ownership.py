@@ -6,7 +6,6 @@ from sose.examples.warehouse_fulfillment import simulation as fulfillment
 from sose.examples.warehouse_management import simulation as wm
 from sose.persistence.memory import MemoryPersistence
 
-
 ORGANIZATION_ID = "warehouse-composition-reference-organization"
 
 

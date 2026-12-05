@@ -13,8 +13,6 @@ from sose.examples.aviation.simulation import (
 from sose.examples.aviation.simulation_runtime import inspection_id
 from sose.persistence.memory import MemoryPersistence
 
-
-
 REFERENCE_OWNER_ID = "aviation-crash-recovery-reference"
 def test_passed_inspection_reconciles_aircraft_and_flight_after_crash():
     persistence = MemoryPersistence()

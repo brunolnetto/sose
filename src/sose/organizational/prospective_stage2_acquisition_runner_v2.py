@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+import os
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-import os
 from pathlib import Path
-import tempfile
 
 from .acquisition_v2 import GitHubPRAcquisitionSnapshotV2
 from .github_acquisition_batch_v2 import acquire_and_publish_github_pr_batch_v2
@@ -17,7 +17,6 @@ from .prospective_stage2_runner_v2 import (
     build_stage2_checkpoint_v2,
 )
 from .prospective_state_v2 import ProspectiveEvidenceStateV2
-
 
 AcquireBatch = Callable[..., object]
 AdvanceFiles = Callable[..., object]

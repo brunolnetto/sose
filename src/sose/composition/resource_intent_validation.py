@@ -1,8 +1,8 @@
 """Preconditions and consistency checks of IntentResourceCoordinator, in their original order."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
-from typing import Mapping
 
 from sose.composition.effects import CERTIFIED_INTENTS
 from sose.core.resource_identity import ResourcePoolContract

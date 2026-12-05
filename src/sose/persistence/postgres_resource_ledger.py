@@ -6,12 +6,12 @@ reservation records and immutable causal events commit in the *same* transaction
 """
 from __future__ import annotations
 
-from dataclasses import asdict, replace
+import json
+from collections.abc import Iterable
 from contextlib import contextmanager
+from dataclasses import asdict, replace
 from datetime import datetime
 from hashlib import sha256
-import json
-from typing import Iterable
 
 from psycopg import sql
 

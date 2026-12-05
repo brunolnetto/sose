@@ -8,21 +8,31 @@ from sose.persistence.memory import MemoryPersistence
 from .foundation import (
     INVENTORY_CAPACITY,
     ORIGIN,
-    P2PEntities,
     SKU,
+    P2PEntities,
     _validate_quantity,
     build_runtime,
     flow_correlation_id,
     schedule_procurement_cycle,
     seed_happy_path,
 )
-from .receiving import reconcile_receiving_resources
 from .inventory import reconcile_consumption, reconcile_stocking
+from .receiving import reconcile_receiving_resources
 
 __all__ = [
-    "INVENTORY_CAPACITY", "ORIGIN", "P2PEntities", "SKU", "build_runtime", "flow_correlation_id",
-    "reconcile_consumption", "reconcile_receiving_resources", "reconcile_stocking",
-    "run_happy_path", "run_shortage_backorder", "schedule_procurement_cycle", "seed_happy_path",
+    "INVENTORY_CAPACITY",
+    "ORIGIN",
+    "SKU",
+    "P2PEntities",
+    "build_runtime",
+    "flow_correlation_id",
+    "reconcile_consumption",
+    "reconcile_receiving_resources",
+    "reconcile_stocking",
+    "run_happy_path",
+    "run_shortage_backorder",
+    "schedule_procurement_cycle",
+    "seed_happy_path",
 ]
 
 

@@ -9,15 +9,14 @@ from sose.examples.cards_payments.observability import (
     cards_payments_kpis,
     cards_payments_projection,
 )
+from sose.examples.cards_payments.paths import run_dispute_path, run_refund_path, run_retry_path
 from sose.examples.cards_payments.process_audit import process_manifest
 from sose.examples.cards_payments.simulation import (
     run_happy_path,
     seed_reference,
 )
-from sose.examples.cards_payments.paths import run_dispute_path, run_refund_path, run_retry_path
 from sose.examples.process_manifest import ProcessEvidence, ProcessMaturity
 from sose.persistence.memory import MemoryPersistence
-
 
 REFERENCE_OWNER_ID = "cards-payments-reference-organization"
 

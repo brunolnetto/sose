@@ -1,11 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sose.core.events import Command
 from sose.core.runtime import ScheduledWork, SimulationPosition
 from sose.persistence.memory import MemoryPersistence
 
-
-ORIGIN = datetime(2026, 1, 1, tzinfo=timezone.utc)
+ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def command(command_id: str, due_at: datetime) -> Command:

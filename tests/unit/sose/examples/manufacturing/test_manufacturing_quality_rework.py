@@ -36,7 +36,7 @@ def _inspection_runtime():
 
 
 def test_quality_hold_keeps_output_as_wip_not_finished_goods():
-    persistence, ids, engine, backend = _inspection_runtime()
+    persistence, ids, engine, _backend = _inspection_runtime()
 
     reconcile_quality_hold(persistence, engine, entities=ids)
 

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from hashlib import sha256
-import json
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -17,7 +17,6 @@ from .prospective_state_v2 import (
     advance_prospective_evidence_state_v2,
 )
 from .source_evidence_v2 import GitHubPREvidenceSnapshotV2
-
 
 STAGE2_CHECKPOINT_VERSION_V2 = "pr-review-prospective-stage2-checkpoint/v2"
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -44,7 +43,7 @@ class ProspectiveStage2CheckpointV2(BaseModel):
     validation_allowed: bool
 
     @model_validator(mode="after")
-    def validate_progress(self) -> "ProspectiveStage2CheckpointV2":
+    def validate_progress(self) -> ProspectiveStage2CheckpointV2:
         if len(self.holdout_keys) != len(set(self.holdout_keys)):
             raise ValueError("holdout_keys must be unique")
         if self.holdout_observed != len(self.holdout_keys):

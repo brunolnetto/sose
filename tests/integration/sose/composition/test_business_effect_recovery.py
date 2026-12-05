@@ -6,7 +6,6 @@ tests/e2e/sose/persistence/test_postgres_business_effect_recovery.py (#634).
 from sose.composition import trading_company_customer as customer
 from sose.composition import trading_company_replenishment as replenishment
 
-
 REPLENISHMENT_OWNER_ID = "trading-company-replenishment-reference"
 
 def test_customer_reference_has_four_distinct_business_completion_certificates():

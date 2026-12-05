@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import pytest
 
 from sose.core.identity import deterministic_id
+from sose.domain import sqlite as sqlite_module
 from sose.domain.delivery import DomainDelivery
 from sose.domain.entity import Entity
 from sose.domain.sqlite import SQLiteDomainWarehouse
-from sose.domain import sqlite as sqlite_module
 from sose.domain.storage import DomainPersistence, DomainUnitOfWork
 from sose.domain.warehouse import (
     DomainApplyResult,
@@ -170,7 +170,7 @@ def test_domain_uow_bumps_revision_for_direct_attribute_change():
 
 
 def test_domain_uow_reuses_existing_identical_delivery():
-    engine, warehouse, persistence = _domain_persistence()
+    engine, _warehouse, persistence = _domain_persistence()
     entity = Entity(id="1", entity_type="order", state="queued", version=1)
 
     with persistence.transaction() as uow:
@@ -213,7 +213,7 @@ def test_domain_uow_rejects_conflicting_existing_mutation_identity():
 
 
 def test_domain_persistence_entities_prefers_newer_pending_delivery():
-    engine, warehouse, persistence = _domain_persistence()
+    _engine, warehouse, persistence = _domain_persistence()
     v1 = Entity(id="1", entity_type="order", state="queued", version=1)
     warehouse.apply(DomainMutation("warehouse-v1", v1))
 

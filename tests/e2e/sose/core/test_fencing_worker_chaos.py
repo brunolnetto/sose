@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -20,7 +20,6 @@ from tests.support.behavioral_conformance import operational_snapshot
 from tests.support.chaos import chaos_canonical_names
 from tests.support.chaos_waits import wait_for_marker_parsed, wait_for_process_exit
 from tests.support.paths import repo_root_from
-
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 CANONICALS = chaos_canonical_names()
@@ -437,7 +436,7 @@ def test_zombie_worker_cannot_commit_after_successor_claims_epoch(
         label="zombie scenario worker-a",
         termination_timeout=PROCESS_TERMINATION_TIMEOUT_SECONDS,
     )
-    stdout, stderr = worker.communicate(timeout=PROCESS_TERMINATION_TIMEOUT_SECONDS)
+    _stdout, stderr = worker.communicate(timeout=PROCESS_TERMINATION_TIMEOUT_SECONDS)
     assert worker.returncode != 0
     assert "StaleWriterError" in stderr
 

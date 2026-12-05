@@ -1,6 +1,6 @@
 """Atomic publication-to-trigger accounting for interrupted PC6 recurrences."""
-from datetime import datetime, timezone
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 
@@ -20,7 +20,7 @@ def _message():
         occurrence_key="delivery-completed",
         correlation_id="customer-1",
         causation_id=None,
-        produced_at=datetime(2026, 8, 1, tzinfo=timezone.utc),
+        produced_at=datetime(2026, 8, 1, tzinfo=UTC),
         payload={"shipment_id": "shipment-1", "order_id": "sales-1"},
     )
 
@@ -29,7 +29,7 @@ def _job():
     return SimulationJobState(
         job_id="recurring-pc6", domain_name="trading_company_composition",
         config_json="{}", config_revision=1, status="running",
-        initialized=True, logical_time=datetime(2026, 8, 1, tzinfo=timezone.utc),
+        initialized=True, logical_time=datetime(2026, 8, 1, tzinfo=UTC),
         next_tick=0, active_trigger_id="recurring-slot-0",
     )
 

@@ -3,10 +3,10 @@
 A physical delivery ACK is not proof. The fingerprint is stable across DB
 reconstruction and independent connection leases, not tied to write ordering.
 """
-from datetime import datetime, timedelta, timezone
+import os
+from datetime import UTC, datetime, timedelta
 from threading import Event, Thread
 from uuid import uuid4
-import os
 
 import pytest
 
@@ -21,7 +21,7 @@ from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN is required")
-NOW = datetime(2026, 10, 9, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 9, 12, tzinfo=UTC)
 
 
 def dispatch():

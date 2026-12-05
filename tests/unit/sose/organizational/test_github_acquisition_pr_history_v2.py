@@ -4,7 +4,6 @@ from datetime import UTC, datetime
 
 from sose.organizational.github_acquisition_v2 import GitHubJsonPage, acquire_github_pr_v2
 
-
 REPOSITORY = "brunolnetto/sose"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 PR_URL = f"{API}/pulls/302"

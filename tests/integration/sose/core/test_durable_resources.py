@@ -1,7 +1,12 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from sose.backends.base import ResourceLease
+from sose.core.clock import SimulationClock
+from sose.core.context import SimulationContext
+from sose.core.engine import Engine
+from sose.core.randomness import RandomSource
 from sose.core.resources import (
     DurableResourceManager,
     ResourceDefinition,
@@ -9,11 +14,6 @@ from sose.core.resources import (
     ResourceReservation,
 )
 from sose.core.runtime import ResourceReleaseIntent, SimulationPosition
-from sose.backends.base import ResourceLease
-from sose.core.clock import SimulationClock
-from sose.core.context import SimulationContext
-from sose.core.engine import Engine
-from sose.core.randomness import RandomSource
 from sose.core.scheduler import Scheduler
 from sose.domain.registry import DomainRegistry
 from sose.persistence.memory import MemoryPersistence
@@ -21,7 +21,7 @@ from sose.persistence.memory import MemoryPersistence
 OWNER_ID = "resource-reference-organization"
 
 
-NOW = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, 8, tzinfo=UTC)
 
 
 def test_resource_state_round_trips_through_persistence():
@@ -80,7 +80,6 @@ class RecordingResourceBackend:
 
     def request_resource(self, name, *, request_id, on_acquired, priority=100):
         self.requests.append((name, request_id, priority, on_acquired))
-        return None
 
 
 def test_rebuild_restores_reservations_before_pending_demands():
@@ -224,7 +223,6 @@ class CapacityBackend:
         else:
             self.queues[name].append(entry)
             self.queues[name].sort(key=lambda item: (item[0], item[1]))
-        return None
 
     def release_resource(self, lease):
         lease_id = lease.lease_id if isinstance(lease, ResourceLease) else lease
@@ -399,11 +397,10 @@ def test_persistence_rejects_reservation_for_still_pending_request():
         uow.save_resource_definition(ResourceDefinition("bay", capacity=1))
         uow.save_resource_demand(ResourceDemand("wo-1", "bay", 10, NOW, 1))
 
-    with pytest.raises(ValueError, match="still pending"):
-        with store.transaction() as uow:
-            uow.save_resource_reservation(
-                ResourceReservation("res-1", "wo-1", "bay", NOW, sequence=1)
-            )
+    with pytest.raises(ValueError, match="still pending"), store.transaction() as uow:
+        uow.save_resource_reservation(
+            ResourceReservation("res-1", "wo-1", "bay", NOW, sequence=1)
+        )
 
     assert [d.request_id for d in store.resource_demands()] == ["wo-1"]
     assert store.resource_reservations() == ()

@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
 
 from .memory import (
-    tracked_transaction_depth,
     MemoryPersistence,
     MemoryUnitOfWork,
     _State,
     fork_state,
+    tracked_transaction_depth,
 )
 from .records import (
     StateRecord,
@@ -19,7 +19,6 @@ from .records import (
     changes_for_dirty_records,
     records_to_state,
 )
-
 
 _SCHEMA_VERSION = 1
 

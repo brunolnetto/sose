@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import math
 import random
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -55,8 +55,7 @@ from sose.statecharts.topology import (
     policy_from_statechart,
 )
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 ENTITY = Entity(id="1", entity_type="order", state="open")
 
 
@@ -430,17 +429,17 @@ def test_scenario_effect_and_scenario_validation():
 
 def _batch(**overrides) -> AnalyticalBatch:
     events = overrides.pop("events", (_event(),))
-    values = dict(
-        batch_id="batch",
-        job_id="job",
-        domain_name="domain",
-        config_revision=1,
-        logical_tick=1,
-        logical_time=NOW,
-        from_event_offset=0,
-        to_event_offset=len(events),
-        events=events,
-    )
+    values = {
+        "batch_id": "batch",
+        "job_id": "job",
+        "domain_name": "domain",
+        "config_revision": 1,
+        "logical_tick": 1,
+        "logical_time": NOW,
+        "from_event_offset": 0,
+        "to_event_offset": len(events),
+        "events": events,
+    }
     values.update(overrides)
     return AnalyticalBatch(**values)
 

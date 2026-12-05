@@ -10,8 +10,8 @@ Two oracles, both against the reference run:
 """
 from __future__ import annotations
 
-from multiprocessing import get_context
 import os
+from multiprocessing import get_context
 from uuid import uuid4
 
 import pytest

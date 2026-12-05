@@ -7,12 +7,13 @@ Caller-provided 64-character hashes alone are never treated as attestation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from hashlib import sha256
+import itertools
 import json
 import re
+from dataclasses import dataclass
+from hashlib import sha256
 
-from .organization import OrganizationDefinition, OperationalConfigReference
+from .organization import OperationalConfigReference, OrganizationDefinition
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,7 +110,7 @@ def _parse_calendar_windows(raw_windows) -> list[CalendarWindow]:
     windows = [_parse_calendar_window(row) for row in raw_windows]
     if windows != sorted(windows, key=lambda w: (w.weekday, w.start, w.end)):
         raise ValueError("calendar windows must be canonically ordered")
-    for previous, current in zip(windows, windows[1:]):
+    for previous, current in itertools.pairwise(windows):
         if previous.weekday == current.weekday and previous.end > current.start:
             raise ValueError("calendar windows overlap")
     return windows

@@ -34,10 +34,10 @@ namespace (their transitioned machines have no stored state here and fail closed
 """
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from hashlib import sha256
-import json
 from typing import TYPE_CHECKING
 
 from sose.core.attestation_chain import ATTRIBUTES_EVENT
@@ -126,7 +126,7 @@ class OrganizationSnapshot:
 
 def snapshot_organization(
     definition: OrganizationDefinition,
-    persistence: "Persistence",
+    persistence: Persistence,
     *,
     catalog,
     manifests,
@@ -178,14 +178,14 @@ def snapshot_organization(
             for component in components
         )
         boundary = _boundary(view, definition.organization_id)
-    body = dict(
-        organization_id=definition.organization_id, definition_fingerprint=fingerprint,
-        version=definition.version, config_epoch=definition.config_epoch,
-        components=built, unattributed_machines=unattributed, boundary=boundary,
-        authenticated_key_id=(
+    body = {
+        "organization_id": definition.organization_id, "definition_fingerprint": fingerprint,
+        "version": definition.version, "config_epoch": definition.config_epoch,
+        "components": built, "unattributed_machines": unattributed, "boundary": boundary,
+        "authenticated_key_id": (
             None if transition_authority is None else transition_authority.key_id
         ),
-    )
+    }
     pools = () if ledger is None else pool_snapshots(definition, ledger)
     digested = {**body, "physical_pools": pools} if pools else body
     return OrganizationSnapshot(**body, digest=_digest(digested), physical_pools=pools)

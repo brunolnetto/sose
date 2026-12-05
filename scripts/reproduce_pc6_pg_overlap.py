@@ -13,17 +13,16 @@ Requires pytest and the repository's editable development dependencies.
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from collections.abc import Callable
-import traceback
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+import traceback
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
-
 
 TARGET = (
     "tests/e2e/sose/persistence/test_postgres_pc6_concurrent_real_statecharts.py"
@@ -81,7 +80,7 @@ def capture_first_worker_failure_once(
                     pass
         try:
             record["snapshot"] = snapshot()
-        except Exception as snapshot_error:
+        except Exception as snapshot_error:  # noqa: BLE001 - snapshot failure is recorded as evidence
             record["snapshot"] = {"snapshot_error": repr(snapshot_error)}
         if evidence_path is not None and sidecar_written:
             # A failed replacement leaves the FIRST durable exception intact.
@@ -113,7 +112,7 @@ def create_invocation_directory(parent: Path) -> Path:
     """Never overwrite earlier forensic evidence, even under concurrent invocations."""
     parent.mkdir(parents=True, exist_ok=True)
     directory = parent / (
-        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
         + "-" + uuid4().hex[:10]
     )
     directory.mkdir(parents=False, exist_ok=False)
@@ -171,7 +170,7 @@ def main() -> int:
         parser.error("SOSE_TEST_POSTGRES_DSN is required; skipped tests are not evidence")
 
     run_directory = create_invocation_directory(args.out)
-    started = datetime.now(timezone.utc).isoformat()
+    started = datetime.now(UTC).isoformat()
     with ThreadPoolExecutor(max_workers=min(args.parallel, args.runs)) as executor:
         futures = {
             executor.submit(run_one, i, timeout=args.timeout, out=run_directory): i

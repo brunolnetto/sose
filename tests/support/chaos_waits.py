@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
 import subprocess
 import time
+from collections.abc import Callable
+from pathlib import Path
 from typing import TypeVar
-
 
 _T = TypeVar("_T")
 

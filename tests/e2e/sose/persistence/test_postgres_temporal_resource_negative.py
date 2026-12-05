@@ -3,23 +3,25 @@
 Proof that invalid requests, conflicting retries, corrupt causal ledgers and
 invalid preemption cannot silently become accepted durable business truth.
 """
-from dataclasses import replace
-from datetime import datetime, timedelta, timezone
-from uuid import uuid4
 import os
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 
 from sose.core.resource_identity import ResourceAddress, ResourcePoolContract
 from sose.core.resource_reservations import (
-    ResourceCapacityError, ResourceConflictError,
-    TemporalReservation, TemporalOutage,
+    ResourceCapacityError,
+    ResourceConflictError,
+    TemporalOutage,
+    TemporalReservation,
 )
 from sose.persistence.postgres import PostgresPersistence
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")
-T = datetime(2026, 10, 10, 9, tzinfo=timezone.utc)
+T = datetime(2026, 10, 10, 9, tzinfo=UTC)
 H = timedelta(hours=1)
 
 

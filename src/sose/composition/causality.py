@@ -24,11 +24,11 @@ class CausalReference:
             raise ValueError("causal reference identity must be nonempty")
 
     @classmethod
-    def boundary(cls, message_id: str) -> "CausalReference":
+    def boundary(cls, message_id: str) -> CausalReference:
         return cls("boundary", message_id)
 
     @classmethod
-    def event(cls, event_id: str) -> "CausalReference":
+    def event(cls, event_id: str) -> CausalReference:
         return cls("event", event_id)
 
     def as_message_fields(self) -> dict[str, str]:

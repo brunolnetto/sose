@@ -9,7 +9,6 @@ from sose.composition.boundary import BoundaryMessage, BoundaryService, Delivery
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 
-
 NOW = datetime(2026, 10, 9, 12, 0, 0)
 
 

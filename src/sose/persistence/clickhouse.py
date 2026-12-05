@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 from uuid import uuid4
 
 from .memory import MemoryPersistence, MemoryUnitOfWork
@@ -29,8 +29,8 @@ class ClickHousePersistence(MemoryPersistence):
         self._client = clickhouse_connect.get_client(host=host, database=database)
         self._table = table
         self._client.command(
-            """
-            CREATE TABLE IF NOT EXISTS {table} (
+            f"""
+            CREATE TABLE IF NOT EXISTS {self._table} (
                 snapshot_id String,
                 collection String,
                 record_key String,
@@ -39,7 +39,7 @@ class ClickHousePersistence(MemoryPersistence):
             )
             ENGINE = MergeTree
             ORDER BY (snapshot_id, collection, position, record_key)
-            """.format(table=self._table)
+            """
         )
 
     def close(self) -> None:

@@ -24,7 +24,7 @@ Markerless legacy actors are left untouched and remain unattested.
 """
 from __future__ import annotations
 
-from datetime import timezone
+from datetime import UTC
 from hashlib import sha256
 from json import dumps
 
@@ -125,7 +125,7 @@ def _snapshot(actor) -> dict:
 def _initial_totals(origin: DomainEvent) -> dict:
     return {
         "state": "admitted", "time_us": {}, "paid_transition_us": 0,
-        "last_at": origin.occurred_at.astimezone(timezone.utc).isoformat(),
+        "last_at": origin.occurred_at.astimezone(UTC).isoformat(),
         "assigned_work_id": None, "causes_digest": _causes_digest({}),
     }
 
@@ -197,7 +197,7 @@ def _check_step_source(uow, actor, head: DomainEvent, payload: dict) -> None:
         raise ValueError("OD-2 actor-time missing original causal Command/event")
     actual = (
         source.name, source.entity_type, source.entity_id, source.owner_id,
-        source.causation_id, source.occurred_at.astimezone(timezone.utc).isoformat(),
+        source.causation_id, source.occurred_at.astimezone(UTC).isoformat(),
         source.payload.get("from_state"), source.payload.get("to_state"),
         head.causation_id, command.name, command.owner_id, command.entity_id,
         command.payload.get("external_cause_id"), command.payload.get("work_id"),

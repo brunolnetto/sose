@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from sose.organizational.prospective_stage1_acquisition_runner_v2 import run_stage1_acquisition_v2
 
-
-REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=timezone.utc)
+REGISTERED_AT = datetime(2026, 10, 6, 14, 44, 13, tzinfo=UTC)
 
 
 class _FakeClient:
@@ -47,7 +46,7 @@ def test_orchestration_binds_then_acquires_then_advances_initial_tranche(tmp_pat
     result = run_stage1_acquisition_v2(
         repository="brunolnetto/sose",
         pr_numbers=(302, 303, 304),
-        captured_at=datetime(2026, 10, 6, 18, 45, tzinfo=timezone.utc),
+        captured_at=datetime(2026, 10, 6, 18, 45, tzinfo=UTC),
         protocol_document_path=protocol,
         registration_merged_at=REGISTERED_AT,
         output_dir=tmp_path / "out",
@@ -96,7 +95,7 @@ def test_orchestration_passes_previous_stage1_artifacts_as_a_pair(tmp_path: Path
     run_stage1_acquisition_v2(
         repository="brunolnetto/sose",
         pr_numbers=(318, 320),
-        captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc),
+        captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=UTC),
         protocol_document_path=protocol,
         registration_merged_at=REGISTERED_AT,
         output_dir=tmp_path / "out",
@@ -130,7 +129,7 @@ def test_binding_failure_happens_before_acquisition(tmp_path: Path) -> None:
         run_stage1_acquisition_v2(
             repository="brunolnetto/sose",
             pr_numbers=(302, 303),
-            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc),
+            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=UTC),
             protocol_document_path=protocol,
             registration_merged_at=REGISTERED_AT,
             output_dir=tmp_path / "out",
@@ -155,7 +154,7 @@ def test_orchestration_rejects_unpaired_previous_artifacts_before_acquisition(tm
         run_stage1_acquisition_v2(
             repository="brunolnetto/sose",
             pr_numbers=(302, 303),
-            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc),
+            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=UTC),
             protocol_document_path=tmp_path / "protocol.json",
             registration_merged_at=REGISTERED_AT,
             output_dir=tmp_path / "out",
@@ -182,7 +181,7 @@ def test_orchestration_rejects_missing_previous_artifacts_before_acquisition(tmp
         run_stage1_acquisition_v2(
             repository="brunolnetto/sose",
             pr_numbers=(318, 320),
-            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc),
+            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=UTC),
             protocol_document_path=protocol,
             registration_merged_at=REGISTERED_AT,
             output_dir=tmp_path / "out",
@@ -206,7 +205,7 @@ def test_orchestration_rejects_naive_timestamps_before_network_access(tmp_path: 
 
     for captured_at, registered_at in (
         (datetime(2026, 10, 6, 19, 0), REGISTERED_AT),
-        (datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc), datetime(2026, 10, 6, 14, 44, 13)),
+        (datetime(2026, 10, 6, 19, 0, tzinfo=UTC), datetime(2026, 10, 6, 14, 44, 13)),
     ):
         with pytest.raises(ValueError, match="timezone-aware"):
             run_stage1_acquisition_v2(
@@ -241,7 +240,7 @@ def test_orchestration_refuses_existing_output_files_before_acquisition(tmp_path
         run_stage1_acquisition_v2(
             repository="brunolnetto/sose",
             pr_numbers=(302, 303),
-            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=timezone.utc),
+            captured_at=datetime(2026, 10, 6, 19, 0, tzinfo=UTC),
             protocol_document_path=protocol,
             registration_merged_at=REGISTERED_AT,
             output_dir=out,

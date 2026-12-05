@@ -7,10 +7,9 @@ from math import isfinite
 
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.warehouse_fulfillment import simulation as fulfillment
 from sose.examples.warehouse_management import simulation as wm
+from sose.persistence.memory import MemoryPersistence
 
 from .model import BoundaryMessage
 from .trading_company_customer_support import _causal_command_scope, _IntentExecution
@@ -51,7 +50,7 @@ def _require_requested_quantity_and_sku(payload) -> tuple[int | float, str]:
     return quantity, sku
 
 
-def _require_replay_matches_order(existing, *, sku: str, quantity: int | float) -> None:
+def _require_replay_matches_order(existing, *, sku: str, quantity: float) -> None:
     attributes = existing.attributes
     if (
         attributes.get("inventory_owner") != "warehouse_management"

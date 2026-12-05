@@ -17,7 +17,6 @@ from .entities import ConstructionActivity, ConstructionInspection, Construction
 from .scenarios import ORIGIN
 from .statecharts import ActivityChart, InspectionChart
 
-
 MATERIAL_CAPACITY = 1_000.0
 
 

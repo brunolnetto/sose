@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-import sqlite3
 from typing import Protocol
 
 from sose.core.events import Command
@@ -89,7 +89,7 @@ class DurableScheduler:
                 raise RuntimeError("durable scheduler backend is missing on_due callback")
             self._backend.schedule_at(
                 work.due_at,
-                lambda item=DurableScheduledItem(work=work, command=command): self._on_due(item),
+                lambda item=DurableScheduledItem(work=work, command=command): self._on_due(item),  # noqa: B008 - binds this item
                 priority=work.priority,
                 key=("durable-work", work.work_id),
             )

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
-from enum import Enum
 import json
-from pathlib import Path
 import sys
+from datetime import UTC, date, datetime
+from enum import Enum
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from uuid import uuid4
 
@@ -25,15 +25,19 @@ from sose.persistence.registry import (
     PersistenceAdapter,
     PersistenceCapabilities,
     PersistenceRegistry,
-    _resolve_path as resolve_persistence_path,
     builtin_persistence_registry,
+)
+from sose.persistence.registry import (
+    _resolve_path as resolve_persistence_path,
 )
 from sose.sinks.registry import (
     SinkAdapter,
     SinkRegistry,
     _option_or_env,
-    _resolve_path as resolve_sink_path,
     builtin_sink_registry,
+)
+from sose.sinks.registry import (
+    _resolve_path as resolve_sink_path,
 )
 
 
@@ -49,7 +53,7 @@ def test_codec_round_trips_all_supported_semantic_types(tmp_path):
         "bool": True,
         "int": 7,
         "float": 1.25,
-        "datetime": datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc),
+        "datetime": datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
         "date": date(2026, 1, 2),
         "uuid": identifier,
         "bytes": b"\x00\xff",
@@ -207,15 +211,15 @@ def test_dirty_record_changes_cover_list_lifecycle_and_scoped_ticks():
 
 
 def _completed_trigger(**overrides):
-    values = dict(
-        trigger_id="trigger-1",
-        requested_ticks=1,
-        start_tick=0,
-        end_tick=1,
-        config_revision=1,
-        logical_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        run_count=1,
-    )
+    values = {
+        "trigger_id": "trigger-1",
+        "requested_ticks": 1,
+        "start_tick": 0,
+        "end_tick": 1,
+        "config_revision": 1,
+        "logical_time": datetime(2026, 1, 1, tzinfo=UTC),
+        "run_count": 1,
+    }
     values.update(overrides)
     return CompletedJobTrigger(**values)
 
@@ -236,16 +240,16 @@ def test_completed_job_trigger_validates_invariants(overrides, message):
 
 
 def _job_state(**overrides):
-    values = dict(
-        job_id="job-1",
-        domain_name="domain",
-        config_json="{}",
-        config_revision=1,
-        status="ready",
-        initialized=True,
-        logical_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        next_tick=0,
-    )
+    values = {
+        "job_id": "job-1",
+        "domain_name": "domain",
+        "config_json": "{}",
+        "config_revision": 1,
+        "status": "ready",
+        "initialized": True,
+        "logical_time": datetime(2026, 1, 1, tzinfo=UTC),
+        "next_tick": 0,
+    }
     values.update(overrides)
     return SimulationJobState(**values)
 
@@ -276,16 +280,16 @@ def test_simulation_job_state_validates_invariants(overrides, message):
 
 
 def _capabilities(**overrides):
-    values = dict(
-        process_durable=False,
-        transactional_commits=False,
-        incremental_updates=False,
-        concurrent_writers=False,
-        remote=False,
-        analytical_reads=False,
-        append_only=False,
-        schema_migrations=False,
-    )
+    values = {
+        "process_durable": False,
+        "transactional_commits": False,
+        "incremental_updates": False,
+        "concurrent_writers": False,
+        "remote": False,
+        "analytical_reads": False,
+        "append_only": False,
+        "schema_migrations": False,
+    }
     values.update(overrides)
     return PersistenceCapabilities(**values)
 

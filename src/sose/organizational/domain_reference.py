@@ -6,7 +6,15 @@ from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field, InstanceOf, field_serializer, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    InstanceOf,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 from .agency import AgencyLevel
 from .domain_reference_ground_truth import (
@@ -44,7 +52,7 @@ class DomainReferenceIdentity(BaseModel):
     specification_path: NonBlankString
 
     @model_validator(mode="after")
-    def validate_specification_path(self) -> "DomainReferenceIdentity":
+    def validate_specification_path(self) -> DomainReferenceIdentity:
         if not _is_repository_relative(self.specification_path):
             raise ValueError("specification_path must be repository-relative")
         return self
@@ -76,7 +84,7 @@ class ParameterDefinition(BaseModel):
     evidence_class: EvidenceClass
 
     @model_validator(mode="after")
-    def validate_default(self) -> "ParameterDefinition":
+    def validate_default(self) -> ParameterDefinition:
         if not self.range.low <= self.default <= self.range.high:
             raise ValueError("parameter default must lie within its declared exogenous range")
         return self
@@ -106,7 +114,7 @@ class AgencyCapabilitySpec(BaseModel):
     action_contract_ids: tuple[NonBlankString, ...] = ()
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "AgencyCapabilitySpec":
+    def validate_and_freeze(self) -> AgencyCapabilitySpec:
         if self.level is AgencyLevel.A3:
             raise ValueError("A3 is outside the SOSE 1.0 experiment capability contract")
 
@@ -185,7 +193,7 @@ class DomainReferenceDescriptor(BaseModel):
     ground_truth_kinds: tuple[GroundTruthKind, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_uniqueness(self) -> "DomainReferenceDescriptor":
+    def validate_uniqueness(self) -> DomainReferenceDescriptor:
         _require_unique([item.name for item in self.parameters], "parameter names")
         _require_unique(
             [(item.level.value, item.capability_id) for item in self.agency_capabilities],
@@ -226,7 +234,7 @@ class ParameterSpaceSpec(BaseModel):
     parameters: tuple[InstanceOf[ParameterDefinition], ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def validate_uniqueness(self) -> "ParameterSpaceSpec":
+    def validate_uniqueness(self) -> ParameterSpaceSpec:
         _require_unique([item.name for item in self.parameters], "parameter names")
         return self
 
@@ -273,7 +281,7 @@ class ExperimentObservation(BaseModel):
         return metrics
 
     @model_validator(mode="after")
-    def validate_and_freeze(self) -> "ExperimentObservation":
+    def validate_and_freeze(self) -> ExperimentObservation:
         for name, value in self.metrics.items():
             if not name.strip():
                 raise ValueError("observation metric names must be non-blank")

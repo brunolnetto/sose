@@ -1,5 +1,5 @@
 """Owner-scoped diagnostics must never report another organization's causal events."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -7,8 +7,7 @@ from sose.core.diagnostics import collect_runtime_diagnostics
 from sose.core.events import DomainEvent
 from sose.persistence.memory import MemoryPersistence
 
-
-NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
+NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def test_diagnostics_include_only_events_owned_by_selected_organization():

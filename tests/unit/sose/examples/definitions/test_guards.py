@@ -5,8 +5,6 @@ from types import SimpleNamespace
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.persistence.memory import MemoryPersistence
-
 from sose.examples.airports import definition as airports_definition
 from sose.examples.credit_loans import definition as credit_definition
 from sose.examples.field_service import definition as field_service_definition
@@ -23,6 +21,7 @@ from sose.examples.telecom import definition as telecom_definition
 from sose.examples.telecom import simulation as telecom_simulation
 from sose.examples.warehouse_fulfillment import definition as warehouse_definition
 from sose.examples.warehouse_fulfillment import simulation as warehouse_simulation
+from sose.persistence.memory import MemoryPersistence
 
 
 def _save(persistence: MemoryPersistence, entity) -> None:

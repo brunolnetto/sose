@@ -21,7 +21,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -47,7 +47,7 @@ from tests.support.chaos_waits import wait_for_marker_exists
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="real PostgreSQL TCP required")
 OWNER = "warehouse:attested-uncertain-commit"
-NOW = datetime(2026, 11, 25, 10, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 25, 10, tzinfo=UTC)
 ROOT = TransitionAuthority("engine:uncertain-commit", "key:v1", b"0123456789abcdef" * 2)
 ORDER = "order:uncertain"
 ORDER_TYPE = FulfillmentOrder(id=ORDER).entity_type

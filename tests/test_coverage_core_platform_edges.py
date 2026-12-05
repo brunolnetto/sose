@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from types import SimpleNamespace
 
@@ -186,7 +186,7 @@ def test_resolve_tick_action_reuses_pending_action():
         canonical="demo",
         logical_tick=7,
         candidate="new-choice",
-        requested_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        requested_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
     assert result == "persisted-choice"
 
@@ -219,7 +219,7 @@ def _fake_engine(resources):
         context=SimpleNamespace(
             clock=SimpleNamespace(
                 tick=1,
-                now=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                now=datetime(2026, 1, 1, tzinfo=UTC),
             )
         ),
     )
@@ -345,7 +345,7 @@ def _doctor_state(**overrides):
         "config_revision": 2,
         "status": "ready",
         "initialized": True,
-        "logical_time": datetime(2026, 1, 1, tzinfo=timezone.utc),
+        "logical_time": datetime(2026, 1, 1, tzinfo=UTC),
         "next_tick": 3,
         "phase": "idle",
         "last_error": None,

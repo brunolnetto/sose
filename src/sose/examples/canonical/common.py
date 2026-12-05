@@ -1,21 +1,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from statemachine import State, StateChart
 from pydantic import Field
+from statemachine import State, StateChart
 
 from sose.api import (
-    DomainConfig, DomainRegistry, Engine, Entity, EntityType,
-    Scheduler, SimulationClock, SimulationContext,
+    DomainConfig,
+    DomainRegistry,
+    Engine,
+    Entity,
+    EntityType,
+    Scheduler,
+    SimulationClock,
+    SimulationContext,
     probabilistic_transitions,
 )
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import StoreDefinition
 from sose.core.stores import DurableStoreManager
 
-ORIGIN = datetime(2027, 1, 1, 9, tzinfo=timezone.utc)
+ORIGIN = datetime(2027, 1, 1, 9, tzinfo=UTC)
 ACTION_STORE = "__canonical_actions__"
 
 
