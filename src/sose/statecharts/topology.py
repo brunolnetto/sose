@@ -35,7 +35,7 @@ def graph_from_statechart(chart) -> ProbabilisticTransitionGraph:
 
             source = _state_id(getattr(transition, "source", state))
             targets = tuple(_state_id(target) for target in getattr(transition, "targets", ()))
-            events = tuple(_event_id(event) for event in getattr(transition, "events", ()))
+            events = _sampled_events(transition)
             metadata = {
                 "internal": bool(getattr(transition, "internal", False)),
                 "initial": bool(getattr(transition, "initial", False)),
@@ -99,6 +99,17 @@ def _state_id(state) -> str:
     if value is None:
         raise TypeError(f"state without id: {state!r}")
     return str(value)
+
+
+# Completion events python-statemachine raises itself (#810). Each completion
+# transition carries both spellings; it is recorded as eventless, so it is never
+# sampled, as any other automatic transition.
+_AUTOMATIC_PREFIXES = ("done.state.", "done_state_", "done.invoke.", "done_invoke_")
+
+
+def _sampled_events(transition) -> tuple[str, ...]:
+    names = (_event_id(event) for event in getattr(transition, "events", ()))
+    return tuple(name for name in names if not name.startswith(_AUTOMATIC_PREFIXES))
 
 
 def _event_id(event) -> str:

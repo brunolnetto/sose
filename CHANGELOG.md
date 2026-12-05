@@ -139,6 +139,20 @@
 
 ### Fixed
 
+- Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
+  - The durable codec stores a compound or parallel configuration (the
+    `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
+    so SQLite and the other codec backends persist it (#808).
+  - Attested dispatch refuses a chart with compound or parallel states with a
+    clear `ValueError` before writing, instead of failing with `TypeError`:
+    receipts sign one source and one target state (#809).
+  - `done.state.*` / `done_state_*` completion events are extracted as eventless
+    edges and are no longer sampled (#810).
+  - `Engine.dispatch_probabilistic()` is at most once per decision: it commits an
+    `engine.command_consumed` marker with the transition, so a replay of the same
+    decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
+    same guard.
+
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the

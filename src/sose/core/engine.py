@@ -11,6 +11,7 @@ from sose.domain.warehouse import DomainMutation, DomainWarehouse
 from sose.persistence.base import Persistence
 from sose.scenarios.model import Scenario
 
+from .consumed import consumed_marker, consumed_marker_id
 from .containers import DurableContainerManager
 from .context import SimulationContext
 from .diagnostics import RuntimeDiagnostics, collect_runtime_diagnostics
@@ -120,7 +121,8 @@ class Engine:
             self.context.scenarios.on_event(event)
         uow.set_scenario_state(self.context.scenarios.snapshot_state(), owner_id=self.owner_id)
 
-    def dispatch(self, command: Command) -> None:
+    def dispatch(self, command: Command, *, once: bool = False) -> None:
+        """Execute ``command`` now; with ``once``, at most once per command id (#811)."""
         if command.owner_id != self.owner_id:
             raise PermissionError("command belongs to a different or missing owner")
         scenario_before = self.context.scenarios.snapshot_state()
@@ -134,7 +136,15 @@ class Engine:
                 if self.context.statecharts is None:  # pragma: no cover - constructor invariant
                     raise RuntimeError("statechart factory is not configured")
 
+                marker_id = consumed_marker_id(self.owner_id, command.command_id)
+                if once and uow.get_event(marker_id) is not None:
+                    return
                 self._apply_transition(uow, entity, command)
+                if once:
+                    uow.append_event(consumed_marker(
+                        command, owner_id=self.owner_id,
+                        occurred_at=self.context.clock.now, tick=self.context.clock.tick,
+                    ))
         except Exception:
             # Events the rolled-back transition emitted must not leak into a retry.
             self.context.pending_events = pending_before
@@ -308,7 +318,8 @@ class Engine:
                 decision.event,
             ),
         )
-        self.dispatch(command)
+        # The command id is the decision's identity: a replay does nothing.
+        self.dispatch(command, once=True)
         return decision
 
     def advance_tick(self) -> None:
