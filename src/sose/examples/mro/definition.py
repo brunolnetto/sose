@@ -14,6 +14,7 @@ from .simulation import (
     seed_reference,
     seed_spare_parts,
 )
+from .workload import workload_support
 
 
 def _build(
@@ -78,4 +79,5 @@ definition = DomainDefinition(
     runtime_mutable_fields=frozenset(
         {"tick_step", "random_seed", "auto_seed_spare_parts"}
     ),
+    workload=workload_support,
 )
