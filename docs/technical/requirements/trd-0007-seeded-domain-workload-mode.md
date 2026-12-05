@@ -1,6 +1,6 @@
 # TRD-0007 — Seeded workload mode: WorkloadSpec, arrivals and case creation
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
 - **Last updated:** 2026-12-05

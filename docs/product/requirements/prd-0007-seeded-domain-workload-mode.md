@@ -1,6 +1,6 @@
 # PRD-0007 — Seeded workload mode for domain references
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
 - **Last updated:** 2026-12-05
