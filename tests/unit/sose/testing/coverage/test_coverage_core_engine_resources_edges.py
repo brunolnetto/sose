@@ -200,7 +200,7 @@ def test_engine_dispatch_probabilistic_edges(monkeypatch):
     )
     monkeypatch.setattr(engine, "choose_transition", lambda *args, **kwargs: decision)
     dispatched: list[Command] = []
-    monkeypatch.setattr(engine, "dispatch", lambda command: dispatched.append(command))
+    monkeypatch.setattr(engine, "dispatch", lambda command, **kwargs: dispatched.append(command))
 
     chosen = engine.dispatch_probabilistic(
         entity,
