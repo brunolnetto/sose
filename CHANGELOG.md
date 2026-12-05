@@ -78,6 +78,25 @@
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.
 
+- Warehouse Fulfillment workload mode (#744, ADR-0012): `warehouse_fulfillment`
+  accepts an opt-in `[domain.workload]`. Workload orders (`warehouse_workload_order`,
+  with their own chart and a `pending` pre-arrival state) arrive at their configured
+  time and carry a declared promise (`promise_hours` sets `promised_by`).
+  - Stock: orders allocate from workload-owned inventory lots through the domain's
+    allocation chart, in full, in part (the rest short) or not at all (stocked out).
+    Stock is a constraint, never a sampled decision.
+  - Decision: at `confirmation` (confirm 0.9 / cancel 0.1, overridable) an order is
+    confirmed or cancelled; a cancellation releases its stock.
+  - Resources: pick, pack and ship each queue for the domain's finite
+    `fulfillment_picker`, `packing_station` and `shipping_dock` (canonical
+    capacities) and end exactly `<stage>_minutes` after the grant.
+  - `workload_metrics` checks per-order and aggregate invariants: unit
+    conservation, one terminal state, stage order with exact ends, capacity,
+    allocation exclusivity and lot stock conservation.
+  - It also derives cycle time, on-time rate, fill rate, throughput and
+    reservation-based utilization from persisted data.
+  - The canonical `warehouse_fulfillment_order` reference is byte-identical.
+
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
   `ScheduledJob` of an admitted organization as its own `SimulationJob` behind its own
