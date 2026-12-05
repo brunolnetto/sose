@@ -115,6 +115,10 @@ The first sink mode exports committed DomainEvents.
 Snapshot/entity projection modes should be added as separate explicit contracts,
 not inferred from the event sink.
 
+The proposed contract for those dataset exports (identity, provenance, column roles,
+schema evolution) is [canonical-export-contract.md](canonical-export-contract.md)
+(ADR-0013, Proposed). It leaves this event sink unchanged.
+
 Built-in analytical adapters are:
 
 - `jsonl`;

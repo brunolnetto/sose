@@ -112,6 +112,9 @@ Each dataset is registered in the catalog's `dataset` table and bound through
 | Subscription | `saas_subscription` |
 | Pipeline Run | SOSE job runs |
 
+The export's identities, provenance and column roles are defined in
+[canonical-export-contract.md](canonical-export-contract.md) (#750).
+
 The catalog's existing dbt generator then produces the metrics unchanged. Output
 semantics stay owned by SOSE (ADR-0005), and the catalog only binds to them.
 
