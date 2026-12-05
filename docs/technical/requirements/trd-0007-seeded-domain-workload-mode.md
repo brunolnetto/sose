@@ -165,6 +165,8 @@ class WorkloadSupport:
     reconcile_cases: ReconcileCases     # (persistence, engine, backend, config, case_ids) -> None
     attributes: Mapping[str, frozenset[str]] = {}   # name -> accepted distribution kinds
     seed: Callable[..., object] | None = None
+    decision_points: Mapping[str, DecisionPoint] = {}   # sampled decisions (§13)
+    service_model: ServiceModelFactory | None = None    # offered load (§14.1)
 ```
 
 `DomainDefinition.workload: WorkloadSupport | None = None`. In workload mode
@@ -326,7 +328,8 @@ returns one `ClaimResult` per claim, using the ADR-0003 taxonomy
   whose expected count is below `min_expected`, whose weight is dynamic, whose
   point is not always enabled, or whose horizon `max_cases` can bind is
   **ineligible**: reported with the reason, neither passed nor failed. Offered
-  load is always ineligible in the reference, which has no service-time model.
+  load is ineligible for a domain that declares no service model (§14.1), such
+  as the tutorial reference.
 - `pool_results(runs)` counts outcomes per claim across seeds and refuses claims
   whose expectations differ. Results of different claims are never combined.
 
@@ -334,6 +337,69 @@ Decisions are counted from the command id
 `decision_command_id(owner, case, point, visit)`, which equals the id the engine
 derives for the dispatched command. Mutation tests (a lost arrival, a wrong
 predecessor, a shifted arrival, a biased draw, …) must each fail a named claim.
+
+### 14.1 Offered load (#700)
+
+`WorkloadSupport.service_model` is an optional `(spec) -> ServiceModel | None`.
+A `ServiceModel` names the case attribute that holds each case's first-round
+service `S`, its time unit, `E[S]` and `E[S²]`, all read from the spec.
+`sose.workload.service.attribute_service_model(name, unit=..., default=...)`
+derives them for a `uniform` (`E[S] = (a+b)/2`, `E[S²] = (a²+ab+b²)/3`) or
+`constant` attribute, and from `default` when the spec omits the attribute. ITSM
+declares `handle_minutes` in minutes with default 30.
+
+The claim `workload.mechanistic.offered_load` (unit: erlangs over the observed
+window `T`) compares `Σ S_i / T` over the cases whose arrival transition is in
+the window, with each `S_i` read from the persisted case attributes, to:
+
+- Poisson arrivals: `λT·E[S] / T`, tolerance `z·√(λT·E[S²]) / T` (the variance
+  of a compound Poisson sum). `λT` and its eligibility are the arrival-count
+  claim's: ineligible below `min_expected` or when `max_cases` can bind.
+- Fixed arrivals (`deterministic`, `schedule`): `N·E[S] / T` with `N` the
+  configured count in the window, tolerance `z·√(N·Var S) / T`. A constant `S`
+  gives the exact product (a float-rounding floor only); a random `S` needs
+  `N ≥ min_expected`.
+- No service model, an attribute absent without a default, a distribution
+  without moments (categorical, possibly negative, non-numeric), or an empty
+  window: ineligible.
+
+It is first-round work only: reopened rounds and escalation time are outcomes
+of sampled decisions and are not part of the offered load.
+
+### 14.2 ITSM support metrics (#700)
+
+`sose.examples.itsm.workload_metrics.job_support_metrics(job)` computes the
+support metrics of an ITSM workload job only from persisted records: the
+`entity.state_transition` events of the workload incidents (`trigger`,
+`from_state`, `to_state`, `occurred_at`), the `itsm_workload.reservation_released`
+events, the reservations still held and the resource definitions. No wall-clock
+time is read. The window is `[start_at, observed_until]` (the configured start
+and the last completed tick); the population of every incident metric is the
+incidents whose `arrive` transition is in the window. Reconciler actions run at
+tick boundaries, so assignment, resolution and releases are quantized by
+`tick_step` (§3.4).
+
+| Metric | Definition | Unit |
+|---|---|---|
+| Volume | incidents with an `arrive` transition in the window | incidents |
+| First response | first `assign` − `arrive` (not triage: triage happens at the next tick for every incident, with or without a free agent); incidents not yet assigned are `censored` | minutes |
+| Resolution time | first transition into `resolved` − `arrive`; incidents not yet resolved are `censored` | minutes |
+| Escalation rate | incidents with ≥ 1 `escalate` / incidents with ≥ 1 outcome decision (a transition out of `worked`) | share of incidents |
+| Reopen rate | incidents with ≥ 1 `reopen` / incidents with ≥ 1 closure decision (a transition out of `resolved`) | share of incidents |
+| First-response SLA breach | breached when the first `assign` is after `arrive + sla_delay`, or there is none and that deadline is before the window end; a response at the deadline meets it; not assigned with the deadline ahead is `pending`, outside the denominator. `sla_delay` is the declared deadline read from the job configuration (`ITSMConfig.sla_delay`) | share of incidents with a known outcome |
+| Backlog | step series: incidents in `opened` or `triaged` (open and not yet assigned, including reopened incidents queued again) after every transition at that time | incidents |
+| Utilization | per resource, held time of its reservation intervals clipped to the window, over `capacity × window` (capacity of the persisted resource definition) | share of capacity-time |
+
+Released reservations leave no record in the reservation store, so the ITSM
+workload appends one `itsm_workload.reservation_released` event before each
+release: the reservation id, request id, resource and `acquired_at` of the
+persisted reservation, and the logical release time. It is keyed by the
+reservation and its grant time, so a retried tick does not write it twice. A
+reservation still held at the window end is an open interval cut at the window
+end. Utilization never uses nominal capacity alone or the configured load.
+
+Weights are model parameters: escalation and reopen rates are outcomes to be
+compared with them, never estimates of them.
 
 ## 15. Open questions
 
