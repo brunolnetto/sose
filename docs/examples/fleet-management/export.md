@@ -250,5 +250,5 @@ checks:
 - One shard per dataset (`dataset.md`, section 1).
 - `fleet_dataset_id` covers the dataset configuration, not the workload specification
   or `tick_step` of the run; the canonical export's `config_sha256` and
-  `workload_sha256` pin those (reproducibility and replay are #778).
+  `workload_sha256` pin those (reproducibility and replay: [reproducibility.md](reproducibility.md), #778).
 - No ingestion, transformation or analytics.

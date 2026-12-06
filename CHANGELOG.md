@@ -59,6 +59,16 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: dataset reproducibility (#778). Integrated tests
+  (`tests/integration/sose/examples/fleet_management/test_fleet_reproducibility.py`) compare
+  SHA-256 fingerprints of every exported file and the manifest for the whole pipeline (workload
+  run, transactions, telemetry, anomalies, validation, export). Fingerprints are equal across
+  reruns, restarts at every trigger, replays, crash recovery inside ticks, retried ingestion, and
+  SQLite and PostgreSQL stores reopened at every trigger. Another seed changes the stochastic draws
+  and identities but never the tables, schemas, population or horizon. Domain invariants,
+  validation, verification and duplicate checks run in every scenario; a larger profile runs under
+  the `slow` marker. No runtime code changed. See `docs/examples/fleet-management/reproducibility.md`.
+
 - Fleet Management: dataset export (#777).
   `fleet_management.export.export_fleet_dataset(job, root)` writes a committed Fleet workload run
   as a Fleet dataset: the run's canonical export (entities, state-entry histories, and fuel and
