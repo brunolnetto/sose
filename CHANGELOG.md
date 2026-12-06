@@ -4,6 +4,25 @@
 
 ### Added
 
+- Audit, CAPA and complaints reference domain (#738, child of #711). New
+  `audit_capa_complaints` domain, admitted only by `metric_domain_catalog()`; the #702 builtin
+  baseline is unchanged.
+  - It covers internal audits whose findings are graded nonconformities or observations, and
+    auditee disputes.
+  - Customer complaints are screened for duplicates and investigated by a finite, durable pool
+    of quality engineers.
+  - CAPAs run from root cause and plan through implementation to effectiveness verification,
+    and reopen when a check fails.
+  - Every transition is guarded and recorded through the Engine. Invariants ACC-R1 to R8 are
+    checked.
+  - `quality.audit_nonconformity_rate` and `quality.corrective_action_on_time_rate` are derived
+    from recorded transitions. `quality.customer_complaint_rate` depends on an exogenous
+    delivery volume and reports `input_missing` without it.
+  - Opt-in workload mode (ADR-0012) samples complaint verdict, action and CAPA effectiveness,
+    with exact mechanistic claims for the on-time and complaint rates.
+  - Specification: `docs/examples/audit-capa-complaints/specification.md`.
+
+
 - Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
   domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
   time, with offers that expire on a durable schedule; the hire is then followed through
