@@ -337,6 +337,21 @@
   `transition_authority`. `authenticated` means a complete chain signed by that key
   and ending at the stored entity. It is not bound to the store: receipts copied
   with their entity into another store authenticate there too.
+- Organization boundary conformance and recovery (#716). Adversarial tests certify the
+  owner-qualified boundary protocol on memory, SQLite, SQLite incremental and
+  PostgreSQL. They cover:
+  - the source event's owner, entity type, correlation and order;
+  - predecessors, which must be durable, from the same flow and organization, and
+    certified, including the business certificate for terminal contracts;
+  - duplicate publish, claim and consume;
+  - stale, expired and forged leases;
+  - wrong routes, and the generic path refused in both directions;
+  - crash and restart at every transaction boundary, including worker processes killed
+    mid-transaction, and racing workers.
+
+  The published guarantee is at-least-once delivery with an exactly-once logical effect
+  inside the consume transaction. It is documented with the failure matrix in
+  `docs/architecture/organization-boundary-delivery-guarantees.md`.
 - Attested attribute-only saves (#494, #545): under a `transition_authority`, a job's
   domain persistence attests every save that changes an entity's attributes without
   a transition. `Entity.attribute_revision` (omitted by the codec when 0) counts them
@@ -569,6 +584,10 @@
 
 ### Fixed
 
+- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
+  naming a different message, letting a caller ACK a message that was never consumed
+  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
+  (#716).
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,

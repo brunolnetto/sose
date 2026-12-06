@@ -97,6 +97,12 @@ consistent derived read model without a new writable organization aggregate.
 P578/#477 remain the physical execution gates; P497 remains the O2C/MRO
 heterogeneous falsifier. Frozen Manufacturing/O2C/MRO v1 evidence is untouched.
 
+**Boundary conformance and recovery (#716).** The delivery guarantee (at-least-once
+delivery, exactly-once logical effect inside the consume transaction), the failure
+matrix publish → claim → consume → effect → ACK and its adversarial and crash/restart
+evidence on memory, SQLite and PostgreSQL are in
+[organization-boundary-delivery-guarantees.md](organization-boundary-delivery-guarantees.md).
+
 ## P496-B — attested, independently triggered component jobs
 
 `sose.composition.organization_jobs.build_attested_component_jobs` admits an
