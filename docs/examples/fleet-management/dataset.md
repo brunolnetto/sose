@@ -1,6 +1,8 @@
 # Fleet dataset contract: configuration, identity and manifest (v1)
 
-- **Status:** Contract v1.0. Typed models and validation exist; no generator exists yet.
+- **Status:** Contract v1.0. Typed models and validation exist. The population
+  generator exists ([population.md](population.md), #771); no workload or export
+  generator exists yet.
 - **Issue:** #770 (first child of #760, under the #758 umbrella)
 - **Typed models:** `src/sose/examples/fleet_management/` (`config.py`, `identity.py`,
   `dataset.py`)
@@ -49,7 +51,7 @@ raises `FleetConfigError`, whose message names every invalid field.
 | `start_at` | aware datetime, `2026-01-05T00:00:00Z` | Start of the logical horizon. A naive datetime is refused. Normalized to UTC. | process |
 | `profile` | `test`, `small` or `reference_300`; `test` | Fills the scale fields left out. An unknown name fails. | scale |
 | `duration` | duration, from the profile | Horizon `[start_at, start_at + duration)`. `0 < duration <= 366 days`. | scale |
-| `population` | from the profile | `tenants` (1 to 100 000), `fleets_per_tenant` (1 to 1 000), `vehicles_per_fleet` and `drivers_per_fleet` (1 to 100 000); at most 1 000 000 vehicles in total. | scale |
+| `population` | from the profile | `tenants` (1 to 100 000), `fleets_per_tenant` (1 to 1 000), `vehicles_per_fleet` and `drivers_per_fleet` (1 to 100 000); at most 1 000 000 vehicles in total. The `*_per_*` values are means. Optional `tenant_skew` (0 to 4, default 0, #771): Zipf exponent of tenant size ([population.md](population.md)); the canonical JSON omits it while it is 0. | scale |
 | `telemetry.sample_interval` | duration, from the profile | At least 1 second and shorter than `duration`. | scale |
 | `anomalies` | mapping name to rate in `(0, 1]`, empty | Every name must be a known anomaly kind. #776 defines the kinds; until then no name is accepted. | process |
 
@@ -111,7 +113,10 @@ parts only. Implemented in `identity.py`.
 | `run_id` | `deterministic_id("sose.export.run", store_namespace, job_id, "fleet_management")`, the export recipe unchanged. | export contract |
 | `export_id`, `dataset_id`, `batch_id` | export contract, section 4, unchanged. | export contract |
 | `tenant_id` | `deterministic_id("sose.fleet.tenant", fleet_dataset_id, tenant_index)`, `tenant_index` 0-based. | Fleet |
-| other entities | scoped by their parent, fixed by the issue that adds them (specification, section 8.1). | #763 and later |
+| `fleet_id` | `deterministic_id("sose.fleet.fleet", tenant_id, fleet_ordinal)`, ordinal 0-based within the tenant. | #771 |
+| `vehicle_id` | `deterministic_id("sose.fleet.vehicle", tenant_id, vehicle_ordinal)`, ordinal 0-based over the tenant, not the fleet. | #771 |
+| `driver_id` | `deterministic_id("sose.fleet.driver", tenant_id, driver_ordinal)`, ordinal 0-based over the tenant. | #771 |
+| other entities | scoped by their parent, fixed by the issue that adds them (specification, section 8.1). | #764 and later |
 
 Rules:
 
@@ -122,8 +127,9 @@ Rules:
    renames a tenant.
 3. The owner of a job is its `job_id` (export contract, section 2). TRD-0007 case
    identities include the owner, so two shards never collide in one store.
-4. The recipe kinds `sose.fleet.dataset`, `sose.fleet.job` and `sose.fleet.tenant` are
-   never renamed (ADR-0011, item 5). Changing a recipe is a Fleet contract major.
+4. The recipe kinds `sose.fleet.dataset`, `sose.fleet.job`, `sose.fleet.tenant`,
+   `sose.fleet.fleet`, `sose.fleet.vehicle` and `sose.fleet.driver` are never renamed
+   (ADR-0011, item 5). Changing a recipe is a Fleet contract major.
 
 ## 5. Manifest
 
@@ -185,10 +191,12 @@ of the Fleet dataset. A reader ignores a Fleet dataset directory with no
 ## 6. Evolution
 
 Versions follow the export contract's rule (section 9). A minor version may only add
-an optional manifest field, a profile or an anomaly kind. None of these changes the
-hash of an existing configuration. Anything else is a major version: adding, removing
-or renaming a configuration field (the resolved configuration is hashed with its
-defaults, so a new field would change every `fleet_dataset_id`), removing or renaming
+an optional manifest field, a profile, an anomaly kind, or an optional configuration
+field that the canonical JSON omits while it holds its default (`population.tenant_skew`,
+#771, is one). None of these changes the hash of an existing configuration. Anything
+else is a major version: adding, removing or renaming any other configuration field
+(the resolved configuration is hashed with its defaults, so such a field would change
+every `fleet_dataset_id`), removing or renaming
 a manifest field, changing a rule of section 2, or changing an identity recipe. Each
 export keeps its own `contract_version` and dataset `schema_version`.
 
@@ -213,8 +221,8 @@ Fleet changes nothing in `src/sose/export/` and nothing in canonical mode.
 ## 8. Out of scope
 
 - No metric, KPI, analytical schema or Medallion layer.
-- No generator, population, workload wiring, telemetry or export producer (#771 to
-  #777).
+- No workload wiring, telemetry or export producer (#772 to #777). The population
+  (#771) is described in [population.md](population.md).
 - No new `WorkloadSpec`, arrival process or random-number generator.
 
 ## 9. Fixtures and evidence
