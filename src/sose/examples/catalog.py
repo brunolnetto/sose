@@ -19,6 +19,7 @@ from sose.examples.insurance.definition import definition as insurance
 from sose.examples.itsm.definition import definition as itsm
 from sose.examples.logistics.definition import definition as logistics
 from sose.examples.manufacturing.definition import definition as manufacturing
+from sose.examples.marketing_funnel.definition import definition as marketing_funnel
 from sose.examples.mro.definition import definition as mro
 from sose.examples.order_to_cash.definition import definition as order_to_cash
 from sose.examples.p2p.definition import definition as p2p
@@ -74,4 +75,5 @@ def metric_domain_catalog() -> DomainCatalog:
     """
     catalog = DomainCatalog()
     catalog.register(sales_pipeline)
+    catalog.register(marketing_funnel)
     return catalog

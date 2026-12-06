@@ -128,3 +128,18 @@ def test_without_auto_progress_only_the_campaigns_run():
     store, v = _run({"auto_progress": False}, 2)
     assert store.entity(SESSION, session_id(v, 0)) is None
     assert all(e.state == "live" for e in store.entities() if e.entity_type == CAMPAIGN)
+
+
+def test_stopping_a_campaign_cancels_a_session_without_a_conversion():
+    config = {"tick_step": "PT3H", "conversion_day": None,
+              "visit_sources": ["paid_search_spring", "paid_search_spring"]}
+    store = MemoryPersistence()
+    current = job(store)
+    v = current.initialize(config).bootstrap_state.visitor_id
+    advance(current, 0, 16)  # the day-2 boundary
+    engine, _ = runtime(store, config=config)
+    stop_campaign(store, engine, "paid_search_spring")
+    advance(current, 16, 8)
+    session = store.entity(SESSION, session_id(v, 2))
+    assert session.state == "cancelled" and session.attributes["conversion_id"] is None
+    assert transitions(store, session.id) == [("cancel", ORIGIN + 2 * D)]
