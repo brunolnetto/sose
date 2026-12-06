@@ -1,0 +1,1816 @@
+{
+ "schema_version": 1,
+ "selection_version": "1.0.0",
+ "purpose": "Seleção de quatro arquétipos âncora, um por quadrante MIT CISR, com critérios explícitos de representatividade, fichas-resumo definidas só por termos dos modelos #787/#788/#789, fronteiras de exclusão e falsificadores derivados pelo leitor do #788, avaliação das propriedades demonstradas e desejadas do Trading Company, matriz de cobertura, casos híbridos e não cobertos.",
+ "traceability": {
+  "issue": 790,
+  "parent": 782,
+  "epic": 779,
+  "depends_on": [
+   786,
+   787,
+   788,
+   789
+  ],
+  "related": [
+   783,
+   791,
+   792,
+   793,
+   794,
+   795
+  ]
+ },
+ "governance": {
+  "normative_for_sose": false,
+  "runtime_change_required": false,
+  "executable": false,
+  "provenance": "sose_hipotese",
+  "semantics": "Arquétipos âncora são templates de referência não executáveis: não geram OrganizationDefinition, não são admissão e não promovem os arquétipos propostos da matriz a fatos executáveis."
+ },
+ "pins": {
+  "structure_model": {
+   "path": "docs/architecture/organization-structure-model.v1.json",
+   "version": "1.0.0"
+  },
+  "operating_model": {
+   "path": "docs/architecture/organization-operating-model.v1.json",
+   "version": "1.0.0"
+  },
+  "decision_rights_model": {
+   "path": "docs/architecture/organization-decision-rights-model.v1.json",
+   "version": "1.0.0"
+  },
+  "crosswalk": {
+   "path": "docs/architecture/organization-framework-crosswalk.v1.json",
+   "version": "1.0.0"
+  },
+  "domain_matrix": {
+   "path": "docs/architecture/canonical-domain-organization-matrix.v1.json",
+   "version": "1"
+  }
+ },
+ "ref_grammar": {
+  "787": [
+   "kind",
+   "role",
+   "relation_type",
+   "view",
+   "identity"
+  ],
+  "788": [
+   "dimension",
+   "facet",
+   "observable",
+   "archetype",
+   "example"
+  ],
+  "789": [
+   "role",
+   "mode",
+   "decision_class",
+   "rule_kind",
+   "policy_layer",
+   "provider_role",
+   "example"
+  ],
+  "matrix": [
+   "domain",
+   "organization",
+   "flow"
+  ]
+ },
+ "criteria": [
+  {
+   "id": "SC1",
+   "key": "semantic_distinction",
+   "label": "Distinção semântica",
+   "statement": "Cada quadrante tem exatamente uma âncora; a leitura do #788 sobre as propriedades definidoras de cada âncora é o seu quadrante; dois arquétipos quaisquer discordam de polo em pelo menos uma faceta que ambos declaram; cada âncora tem testemunha nos exemplos do #788 e do #789 lida no seu quadrante; uma organização da matriz ilustra no máximo uma âncora.",
+   "enforced_by": [
+    "quadrant_coverage",
+    "pole_mismatch",
+    "indistinct_pair",
+    "witness_mismatch",
+    "shared_instance"
+   ]
+  },
+  {
+   "id": "SC2",
+   "key": "property_coverage",
+   "label": "Cobertura de propriedades",
+   "statement": "Toda propriedade definidora é uma faceta de integração ou padronização do #788 com polo e observáveis que a sustentam; cada âncora cobre as duas dimensões; nenhuma faceta se repete numa ficha; autonomia, estrutura, direitos de decisão e domínios nunca definem o arquétipo.",
+   "enforced_by": [
+    "unresolved_ref",
+    "non_defining_property",
+    "dimension_not_covered",
+    "observable_mismatch",
+    "redundant_property"
+   ]
+  },
+  {
+   "id": "SC3",
+   "key": "external_evidence",
+   "label": "Evidência externa",
+   "statement": "O nome e o quadrante de cada âncora são citados só pela recomendação XA02 do crosswalk #786 e pelo mapeamento que a sustenta, com o claim gate do registro #785 e a ressalva de metadados não verificados; instâncias ilustrativas não têm evidência externa e são condicionais, e toda organização da matriz recebe uma disposição explícita em vez de um quadrante por setor.",
+   "enforced_by": [
+    "external_evidence_mismatch",
+    "sector_as_definition",
+    "matrix_disposition_mismatch"
+   ]
+  },
+  {
+   "id": "SC4",
+   "key": "sose_domain_mapping",
+   "label": "Mapeabilidade aos domínios SOSE",
+   "statement": "Todo domínio citado existe na matriz canônica e no catálogo executável; cada âncora inclui os domínios da sua testemunha #788, e a mesma coleção de domínios aparece nos quatro quadrantes, de modo que domínio nunca decide o quadrante.",
+   "enforced_by": [
+    "unknown_domain",
+    "witness_domain_missing"
+   ]
+  },
+  {
+   "id": "SC5",
+   "key": "falsifiability",
+   "label": "Possibilidade de falsificação",
+   "statement": "Cada âncora declara, para cada dimensão, a fronteira de exclusão que a leva a outro quadrante e ao menos um falsificador de faceta única que a torna híbrida, todos recalculados pelo leitor do #788; propriedades demonstradas citam testes executáveis, propriedades só desejadas não citam evidência, e a leitura declarada do Trading Company é a que o #788 deriva do que foi demonstrado.",
+   "enforced_by": [
+    "missing_exclusion",
+    "exclusion_mismatch",
+    "not_falsifiable",
+    "falsifier_mismatch",
+    "unresolved_evidence",
+    "demonstrated_without_test",
+    "desired_with_evidence",
+    "reading_mismatch"
+   ]
+  }
+ ],
+ "candidates": [
+  {
+   "id": "K1",
+   "candidate": "Trading Company",
+   "suggested_quadrant": "788:archetype:unification",
+   "decision": "candidato_parcial",
+   "rationale": "Demonstra integração entre componentes de domínio de um único owner (registro único de estoque, fluxo ponta a ponta, dependência causal), mas não tem unidades #787 nem evidência de padronização entre unidades; fica como instância ilustrativa parcial, não como definição do quadrante (§6)."
+  },
+  {
+   "id": "K2",
+   "candidate": "Grupo industrial federado",
+   "suggested_quadrant": "788:archetype:coordination",
+   "decision": "condicional",
+   "rationale": "\"Federado\" é ambíguo: plantas que compartilham clientes e planejamento com processos próprios leem Coordination; plantas independentes leem Diversification. O quadrante vem das facetas observadas, não do rótulo."
+  },
+  {
+   "id": "K3",
+   "candidate": "Rede de franquias ou hotéis",
+   "suggested_quadrant": "788:archetype:replication",
+   "decision": "aceito_como_ilustracao",
+   "rationale": "Sustentado por testemunhas sintéticas do #788 (franqueados e lojas próprias) e do #789 (rede de lojas); franquia sem hierarquia societária é representável pelo #787."
+  },
+  {
+   "id": "K4",
+   "candidate": "Holding diversificada",
+   "suggested_quadrant": "788:archetype:diversification",
+   "decision": "aceito_como_ilustracao",
+   "rationale": "Sustentado pela testemunha do #789 (holding com investimento central e preço local) e do #788; o vínculo é de propriedade e controle (#787), que não implica integração."
+  }
+ ],
+ "archetypes": [
+  {
+   "id": "anchor_unification",
+   "quadrant": "788:archetype:unification",
+   "label": "Operação integrada e padronizada sobre registros e serviços comuns",
+   "summary": "Unidades que executam o mesmo processo de forma observavelmente uniforme e operam sobre os mesmos registros e fluxos de ponta a ponta; tipicamente com serviços compartilhados que executam por conta das unidades consumidoras.",
+   "defining_properties": [
+    {
+     "id": "U1",
+     "facet": "788:facet:shared_data",
+     "pole": "high",
+     "observables": [
+      "788:observable:shared_master_record"
+     ],
+     "statement": "As unidades leem e escrevem o mesmo registro de referência (clientes, itens, fornecedores, estoque) sem cópia local reconciliada."
+    },
+    {
+     "id": "U2",
+     "facet": "788:facet:end_to_end_flow",
+     "pole": "high",
+     "observables": [
+      "788:observable:end_to_end_trace",
+      "788:observable:declared_flow_dependency"
+     ],
+     "statement": "Um mesmo caso de negócio atravessa as unidades como um único fluxo rastreável."
+    },
+    {
+     "id": "U3",
+     "facet": "788:facet:process",
+     "pole": "high",
+     "observables": [
+      "788:observable:same_process_definition",
+      "788:observable:conformance_observation"
+     ],
+     "statement": "As unidades executam a mesma definição de processo, verificada na execução."
+    },
+    {
+     "id": "U4",
+     "facet": "788:facet:controls",
+     "pole": "high",
+     "observables": [
+      "788:observable:conformance_observation"
+     ],
+     "statement": "As mesmas verificações e aprovações operam nas unidades, com teste de operação."
+    }
+   ],
+   "exclusion_boundaries": [
+    {
+     "id": "UX1",
+     "flip": "788:dimension:integration",
+     "reading": "788:archetype:replication",
+     "statement": "Se as unidades seguem o mesmo padrão mas não compartilham registros nem fluxos, a leitura é Replication, não Unification."
+    },
+    {
+     "id": "UX2",
+     "flip": "788:dimension:standardization",
+     "reading": "788:archetype:coordination",
+     "statement": "Se as unidades compartilham registros e fluxos mas executam processos próprios, a leitura é Coordination, não Unification."
+    }
+   ],
+   "falsifiers": [
+    {
+     "id": "UF1",
+     "property": "U3",
+     "reading": "hybrid",
+     "statement": "Uma unidade com processo próprio (padronização de processo no polo baixo) enquanto os controles seguem padrão comum: o escopo é híbrido, não Unification."
+    },
+    {
+     "id": "UF2",
+     "property": "U1",
+     "reading": "hybrid",
+     "statement": "Cópias locais reconciliadas apenas por relatório (dados no polo baixo) com fluxo único de ponta a ponta: o escopo é híbrido."
+    }
+   ],
+   "characteristic_structure": [
+    "787:kind:organizational_group",
+    "787:kind:legal_entity",
+    "787:kind:shared_service_unit",
+    "787:relation_type:shared_service_provision",
+    "787:relation_type:delegation"
+   ],
+   "decision_rights_illustration": [
+    "789:mode:central",
+    "789:mode:delegated",
+    "789:decision_class:procurement",
+    "789:decision_class:risk_compliance",
+    "789:provider_role:shared_service"
+   ],
+   "witnesses": [
+    {
+     "example": "788:example:same_domains_four_quadrants",
+     "assessment": "a_uni"
+    },
+    {
+     "example": "789:example:unified_shared_services",
+     "assessment": "u_om"
+    }
+   ],
+   "sose_domains": [
+    "matrix:domain:order_to_cash",
+    "matrix:domain:warehouse_fulfillment",
+    "matrix:domain:warehouse_management",
+    "matrix:domain:logistics",
+    "matrix:domain:cards_payments",
+    "matrix:domain:record_to_report",
+    "matrix:domain:p2p"
+   ],
+   "illustrative_instances": [
+    {
+     "id": "inst_trading_company",
+     "label": "Trading Company (fluxos executáveis SOSE)",
+     "matrix_organization": "matrix:organization:trading_company",
+     "status": "candidato_parcial",
+     "condition": "Ilustra apenas a metade de integração, entre componentes de domínio de um único owner; a padronização entre unidades não é demonstrada (§6)."
+    },
+    {
+     "id": "inst_shared_services_group",
+     "label": "Grupo com centro de serviços compartilhados de compras e finanças",
+     "matrix_organization": null,
+     "status": "condicional",
+     "condition": "Só se as facetas observadas de integração e padronização caírem no polo alto para o escopo avaliado."
+    }
+   ],
+   "external_evidence": {
+    "recommendation": "XA02",
+    "mapping": "XM06",
+    "source": "mit_cisr_operating_models_2005",
+    "claim_gate": "citavel_com_ressalva",
+    "caveat": "metadados não verificados na fonte primária"
+   }
+  },
+  {
+   "id": "anchor_coordination",
+   "quadrant": "788:archetype:coordination",
+   "label": "Unidades com clientes, dados e capacidade comuns e processos próprios",
+   "summary": "Unidades que dependem de registros, decisões e fluxos comuns (clientes, capacidade, planejamento conjunto), mas executam cada uma o seu processo, sem padrão comum efetivo.",
+   "defining_properties": [
+    {
+     "id": "C1",
+     "facet": "788:facet:shared_data",
+     "pole": "high",
+     "observables": [
+      "788:observable:shared_master_record"
+     ],
+     "statement": "As unidades operam sobre o mesmo cadastro de clientes ou de capacidade."
+    },
+    {
+     "id": "C2",
+     "facet": "788:facet:decision_coordination",
+     "pole": "high",
+     "observables": [
+      "788:observable:joint_planning_rule",
+      "788:observable:single_scope_decision"
+     ],
+     "statement": "Uma regra explícita faz a decisão de uma unidade condicionar a da outra (por exemplo, alocação de capacidade em ciclo conjunto)."
+    },
+    {
+     "id": "C3",
+     "facet": "788:facet:end_to_end_flow",
+     "pole": "high",
+     "observables": [
+      "788:observable:end_to_end_trace",
+      "788:observable:declared_flow_dependency"
+     ],
+     "statement": "Casos comuns atravessam as unidades como um fluxo rastreável."
+    },
+    {
+     "id": "C4",
+     "facet": "788:facet:process",
+     "pole": "low",
+     "observables": [
+      "788:observable:common_template"
+     ],
+     "statement": "Cada unidade executa seu próprio processo; um template comum publicado não muda o polo."
+    },
+    {
+     "id": "C5",
+     "facet": "788:facet:technology",
+     "pole": "low",
+     "observables": [
+      "788:observable:same_platform"
+     ],
+     "statement": "Mesmo produto adquirido com configurações divergentes não é padronização."
+    }
+   ],
+   "exclusion_boundaries": [
+    {
+     "id": "CX1",
+     "flip": "788:dimension:standardization",
+     "reading": "788:archetype:unification",
+     "statement": "Se, além de compartilhar dados e decisões, as unidades seguem um padrão comum verificado, a leitura é Unification."
+    },
+    {
+     "id": "CX2",
+     "flip": "788:dimension:integration",
+     "reading": "788:archetype:diversification",
+     "statement": "Se as unidades só trocam relatórios ou se reúnem com frequência, sem dependência de execução, a leitura é Diversification."
+    }
+   ],
+   "falsifiers": [
+    {
+     "id": "CF1",
+     "property": "C2",
+     "reading": "hybrid",
+     "statement": "Reuniões frequentes sem regra que condicione decisões (coordenação no polo baixo) com cadastro e fluxo comuns: híbrido, e reunião nunca prova integração."
+    },
+    {
+     "id": "CF2",
+     "property": "C4",
+     "reading": "hybrid",
+     "statement": "Processo comum verificado (polo alto) com tecnologia divergente: híbrido, não Coordination."
+    }
+   ],
+   "characteristic_structure": [
+    "787:kind:business_unit",
+    "787:kind:operating_unit",
+    "787:kind:region",
+    "787:relation_type:organizational_membership",
+    "787:view:operational"
+   ],
+   "decision_rights_illustration": [
+    "789:mode:joint",
+    "789:mode:central",
+    "789:mode:local",
+    "789:decision_class:capacity_allocation",
+    "789:decision_class:pricing",
+    "789:rule_kind:escalation",
+    "789:rule_kind:veto"
+   ],
+   "witnesses": [
+    {
+     "example": "788:example:same_domains_four_quadrants",
+     "assessment": "a_coo"
+    },
+    {
+     "example": "789:example:coordinated_regions",
+     "assessment": "c_om"
+    }
+   ],
+   "sose_domains": [
+    "matrix:domain:order_to_cash",
+    "matrix:domain:warehouse_fulfillment",
+    "matrix:domain:logistics",
+    "matrix:domain:warehouse_management"
+   ],
+   "illustrative_instances": [
+    {
+     "id": "inst_federated_industrial_group",
+     "label": "Grupo industrial federado com clientes e planejamento de suprimento comuns",
+     "matrix_organization": "matrix:organization:industrial_manufacturer",
+     "status": "condicional",
+     "condition": "Só se as plantas dependerem de cadastro, planejamento ou fluxo comuns com processos próprios; um grupo federado de plantas independentes lê Diversification."
+    }
+   ],
+   "external_evidence": {
+    "recommendation": "XA02",
+    "mapping": "XM04",
+    "source": "mit_cisr_operating_models_2005",
+    "claim_gate": "citavel_com_ressalva",
+    "caveat": "metadados não verificados na fonte primária"
+   }
+  },
+  {
+   "id": "anchor_replication",
+   "quadrant": "788:archetype:replication",
+   "label": "Rede de unidades que replicam um padrão sem compartilhar registros",
+   "summary": "Unidades (lojas, hotéis, franqueados) que executam o mesmo padrão de processo, tecnologia e controle, cada uma com seus próprios clientes, registros e fluxos.",
+   "defining_properties": [
+    {
+     "id": "R1",
+     "facet": "788:facet:shared_data",
+     "pole": "low",
+     "observables": [
+      "788:observable:reporting_exchange"
+     ],
+     "statement": "Cada unidade tem seus próprios registros; relatórios ao centro não são dados compartilhados."
+    },
+    {
+     "id": "R2",
+     "facet": "788:facet:end_to_end_flow",
+     "pole": "low",
+     "observables": [],
+     "statement": "Os casos de negócio começam e terminam em uma unidade."
+    },
+    {
+     "id": "R3",
+     "facet": "788:facet:process",
+     "pole": "high",
+     "observables": [
+      "788:observable:same_process_definition",
+      "788:observable:conformance_observation"
+     ],
+     "statement": "As unidades executam o mesmo processo, verificado na execução."
+    },
+    {
+     "id": "R4",
+     "facet": "788:facet:technology",
+     "pole": "high",
+     "observables": [
+      "788:observable:conformance_observation"
+     ],
+     "statement": "Mesma plataforma com a mesma configuração, verificada."
+    },
+    {
+     "id": "R5",
+     "facet": "788:facet:controls",
+     "pole": "high",
+     "observables": [
+      "788:observable:conformance_observation"
+     ],
+     "statement": "Os mesmos controles de operação de unidade, com teste de operação."
+    }
+   ],
+   "exclusion_boundaries": [
+    {
+     "id": "RX1",
+     "flip": "788:dimension:integration",
+     "reading": "788:archetype:unification",
+     "statement": "Se as unidades passam a operar sobre um mesmo registro ou fluxo (por exemplo, reservas centrais com estoque comum), a leitura é Unification."
+    },
+    {
+     "id": "RX2",
+     "flip": "788:dimension:standardization",
+     "reading": "788:archetype:diversification",
+     "statement": "Se o padrão é só template ou marca, sem execução conforme, a leitura é Diversification."
+    }
+   ],
+   "falsifiers": [
+    {
+     "id": "RF1",
+     "property": "R3",
+     "reading": "hybrid",
+     "statement": "Manual de marca publicado sem conformidade observada no processo (polo baixo) com tecnologia e controles uniformes: híbrido."
+    }
+   ],
+   "characteristic_structure": [
+    "787:kind:franchise_network",
+    "787:role:franchisor",
+    "787:role:franchisee",
+    "787:relation_type:contract",
+    "787:kind:operating_unit"
+   ],
+   "decision_rights_illustration": [
+    "789:mode:central",
+    "789:mode:local",
+    "789:decision_class:product_process_standards",
+    "789:decision_class:workforce",
+    "789:policy_layer:global_policy",
+    "789:policy_layer:configurable_parameter",
+    "789:policy_layer:local_exception",
+    "789:provider_role:center_of_excellence"
+   ],
+   "witnesses": [
+    {
+     "example": "788:example:same_domains_four_quadrants",
+     "assessment": "a_rep"
+    },
+    {
+     "example": "788:example:same_archetype_different_autonomy",
+     "assessment": "f_franchisees"
+    },
+    {
+     "example": "789:example:replicated_store_chain",
+     "assessment": "r_om"
+    }
+   ],
+   "sose_domains": [
+    "matrix:domain:order_to_cash",
+    "matrix:domain:warehouse_fulfillment",
+    "matrix:domain:hospitality",
+    "matrix:domain:p2p"
+   ],
+   "illustrative_instances": [
+    {
+     "id": "inst_hotel_franchise_network",
+     "label": "Rede de hotéis ou franquias com padrão de marca",
+     "matrix_organization": "matrix:organization:hospitality_operator",
+     "status": "condicional",
+     "condition": "Só se o padrão for observado na execução e as unidades não compartilharem registros nem fluxos; um operador hoteleiro único ou com reservas centrais lê outro quadrante."
+    }
+   ],
+   "external_evidence": {
+    "recommendation": "XA02",
+    "mapping": "XM05",
+    "source": "mit_cisr_operating_models_2005",
+    "claim_gate": "citavel_com_ressalva",
+    "caveat": "metadados não verificados na fonte primária"
+   }
+  },
+  {
+   "id": "anchor_diversification",
+   "quadrant": "788:archetype:diversification",
+   "label": "Holding de negócios operacionalmente independentes",
+   "summary": "Unidades ou subsidiárias que não dependem de registros, resultados ou decisões umas das outras e definem cada uma seus próprios padrões; o vínculo é societário e financeiro.",
+   "defining_properties": [
+    {
+     "id": "D1",
+     "facet": "788:facet:shared_data",
+     "pole": "low",
+     "observables": [
+      "788:observable:reporting_exchange"
+     ],
+     "statement": "Consolidação ou relatório ao grupo depois da execução não é dado compartilhado."
+    },
+    {
+     "id": "D2",
+     "facet": "788:facet:decision_coordination",
+     "pole": "low",
+     "observables": [
+      "788:observable:reporting_exchange",
+      "788:observable:communication_frequency"
+     ],
+     "statement": "Reuniões e relatórios do grupo não condicionam, por regra, as decisões das subsidiárias."
+    },
+    {
+     "id": "D3",
+     "facet": "788:facet:process",
+     "pole": "low",
+     "observables": [
+      "788:observable:common_template"
+     ],
+     "statement": "Cada unidade define seu processo; política escrita do grupo não muda o polo."
+    },
+    {
+     "id": "D4",
+     "facet": "788:facet:controls",
+     "pole": "low",
+     "observables": [
+      "788:observable:common_template"
+     ],
+     "statement": "Cada subsidiária opera seus próprios controles; matriz de controles do grupo publicada sem teste de operação não muda o polo."
+    }
+   ],
+   "exclusion_boundaries": [
+    {
+     "id": "DX1",
+     "flip": "788:dimension:integration",
+     "reading": "788:archetype:coordination",
+     "statement": "Se as subsidiárias passam a depender de clientes, registros ou fluxos comuns, a leitura é Coordination."
+    },
+    {
+     "id": "DX2",
+     "flip": "788:dimension:standardization",
+     "reading": "788:archetype:replication",
+     "statement": "Se as subsidiárias passam a seguir um padrão comum verificado, a leitura é Replication."
+    }
+   ],
+   "falsifiers": [
+    {
+     "id": "DF1",
+     "property": "D2",
+     "reading": "hybrid",
+     "statement": "Uma regra explícita de planejamento conjunto entre subsidiárias (coordenação no polo alto) com dados separados: híbrido, não Diversification."
+    }
+   ],
+   "characteristic_structure": [
+    "787:kind:organizational_group",
+    "787:kind:legal_entity",
+    "787:role:controlling_entity",
+    "787:role:subsidiary",
+    "787:relation_type:legal_ownership",
+    "787:relation_type:control",
+    "787:view:legal"
+   ],
+   "decision_rights_illustration": [
+    "789:mode:central",
+    "789:mode:local",
+    "789:decision_class:capital_investment",
+    "789:decision_class:pricing"
+   ],
+   "witnesses": [
+    {
+     "example": "788:example:same_domains_four_quadrants",
+     "assessment": "a_div"
+    },
+    {
+     "example": "789:example:diversified_holding",
+     "assessment": "d_om"
+    }
+   ],
+   "sose_domains": [
+    "matrix:domain:order_to_cash",
+    "matrix:domain:warehouse_fulfillment",
+    "matrix:domain:manufacturing",
+    "matrix:domain:insurance",
+    "matrix:domain:record_to_report"
+   ],
+   "illustrative_instances": [
+    {
+     "id": "inst_diversified_holding",
+     "label": "Holding diversificada com subsidiárias em negócios sem relação operacional",
+     "matrix_organization": "matrix:organization:financial_services_group",
+     "status": "condicional",
+     "condition": "Só se as subsidiárias (crédito, seguros) não compartilharem clientes, registros nem fluxos; um grupo financeiro com cadastro único de clientes lê Coordination."
+    }
+   ],
+   "external_evidence": {
+    "recommendation": "XA02",
+    "mapping": "XM03",
+    "source": "mit_cisr_operating_models_2005",
+    "claim_gate": "citavel_com_ressalva",
+    "caveat": "metadados não verificados na fonte primária"
+   }
+  }
+ ],
+ "trading_company": {
+  "matrix_organization": "matrix:organization:trading_company",
+  "verdict": "candidato_parcial",
+  "reading": "undetermined",
+  "summary": "Os fluxos executáveis demonstram integração entre componentes de domínio sob um único owner; não demonstram unidades #787 distintas nem padronização entre unidades. Pelo leitor do #788, um escopo sem faceta de padronização avaliada é `undetermined`: o Trading Company não é, hoje, uma Unification demonstrada.",
+  "demonstrated": [
+   {
+    "id": "TD1",
+    "property": "788:facet:end_to_end_flow",
+    "pole": "high",
+    "observable": "788:observable:end_to_end_trace",
+    "scope": "entre componentes de domínio",
+    "statement": "Os oito contratos de fronteira do caminho de demanda e os três da reposição compartilham um único `correlation_id`, com cadeia de causação contígua.",
+    "evidence": [
+     "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock",
+     "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_preserves_boundary_and_domain_causality",
+     "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_domain_events_share_composition_correlation"
+    ]
+   },
+   {
+    "id": "TD2",
+    "property": "788:facet:causal_dependency",
+    "pole": "high",
+    "observable": "788:observable:declared_flow_dependency",
+    "scope": "entre componentes de domínio",
+    "statement": "Cada mensagem de fronteira é causada pela anterior (cadeia de `causation_id` contígua) e todas as entregas terminam `CONSUMED`: cada etapa consome o resultado da etapa anterior, em outro domínio.",
+    "evidence": [
+     "src/sose/composition/trading_company_customer.py::run_customer_demand_path",
+     "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock",
+     "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_path_keeps_warehouse_management_as_stock_owner"
+    ]
+   },
+   {
+    "id": "TD3",
+    "property": "788:facet:shared_data",
+    "pole": "high",
+    "observable": "788:observable:shared_master_record",
+    "scope": "entre componentes de domínio",
+    "statement": "Warehouse Management é a única verdade de estoque: o fulfillment composto reserva e consome o estoque do WM sem lotes próprios, e a reposição entrega o recebimento ao mesmo registro.",
+    "evidence": [
+     "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock",
+     "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_path_keeps_warehouse_management_as_stock_owner"
+    ]
+   },
+   {
+    "id": "TD4",
+    "property": "787:identity:owner_id",
+    "pole": null,
+    "observable": null,
+    "scope": "organização inteira",
+    "statement": "Um único owner operacional explícito por caminho: o `organization_id` vira `owner_id` do runtime O2C, e a reposição recusa owner vazio.",
+    "evidence": [
+     "src/sose/composition/trading_company_customer.py::run_customer_demand_path",
+     "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_rejects_missing_operational_owner"
+    ]
+   }
+  ],
+  "desired": [
+   {
+    "id": "TW1",
+    "property": "788:facet:process",
+    "pole": "high",
+    "missing": "Duas ou mais unidades executando o mesmo domínio com o mesmo `process_version` (observável `same_process_definition`): cada domínio roda uma única vez.",
+    "blocked_by": "docs/architecture/organization-assets-baseline-audit.md"
+   },
+   {
+    "id": "TW2",
+    "property": "788:facet:data",
+    "pole": "high",
+    "missing": "Observação de conformidade de dados entre unidades (`conformance_observation`).",
+    "blocked_by": "docs/architecture/organization-operating-model.md"
+   },
+   {
+    "id": "TW3",
+    "property": "788:facet:controls",
+    "pole": "high",
+    "missing": "Controles comuns testados em mais de uma unidade.",
+    "blocked_by": "docs/architecture/organization-operating-model.md"
+   },
+   {
+    "id": "TW4",
+    "property": "787:kind:operating_unit",
+    "pole": null,
+    "missing": "Componentes vinculados a unidades #787 distintas: na matriz todos os componentes são `unbound_template` e os fluxos não constroem `OrganizationDefinition` (auditoria #784, D7).",
+    "blocked_by": "docs/architecture/organization-assets-baseline-audit.md"
+   },
+   {
+    "id": "TW5",
+    "property": "787:relation_type:shared_service_provision",
+    "pole": null,
+    "missing": "Nenhum serviço compartilhado executa por conta de unidades consumidoras.",
+    "blocked_by": "docs/architecture/organization-structure-model.md"
+   },
+   {
+    "id": "TW6",
+    "property": "789:mode:central",
+    "pole": null,
+    "missing": "Nenhuma alocação de direito de decisão (por exemplo, padrão de processo central) está registrada para o Trading Company.",
+    "blocked_by": "docs/architecture/organization-decision-rights-model.md"
+   }
+  ]
+ },
+ "non_industry_rationale": [
+  {
+   "id": "NI1",
+   "statement": "A mesma coleção de domínios (order_to_cash e warehouse_fulfillment) ocupa os quatro quadrantes no exemplo do #788: domínio e setor não determinam o quadrante.",
+   "refs": [
+    "788:example:same_domains_four_quadrants"
+   ]
+  },
+  {
+   "id": "NI2",
+   "statement": "Os dez arquétipos propostos da matriz são listas de domínios rotuladas por setor; nenhum é ancorado pela recomendação XA02, e cada um pode ocupar qualquer quadrante conforme integração e padronização observadas.",
+   "refs": [
+    "matrix:organization:trading_company",
+    "matrix:organization:hospital_network"
+   ]
+  },
+  {
+   "id": "NI3",
+   "statement": "O crosswalk registra que um operating model não se converte em categorias de processo nem o contrário (XI01), e o registro #785 exclui o uso da fonte MIT CISR como taxonomia de indústrias; um arquétipo por indústria reintroduziria essa conversão.",
+   "refs": [
+    "788:dimension:integration",
+    "788:dimension:standardization"
+   ]
+  },
+  {
+   "id": "NI4",
+   "statement": "Diferenças setoriais que importam aparecem como domínios, estrutura #787 e direitos de decisão #789, que são ortogonais ao quadrante; criar um arquétipo por indústria duplicaria quadrantes sem nova distinção semântica (SC1).",
+   "refs": [
+    "787:view:legal",
+    "789:decision_class:product_process_standards"
+   ]
+  }
+ ],
+ "matrix_dispositions": [
+  {
+   "organization": "matrix:organization:trading_company",
+   "disposition": "candidato_parcial",
+   "anchor": "anchor_unification"
+  },
+  {
+   "organization": "matrix:organization:industrial_manufacturer",
+   "disposition": "instancia_condicional",
+   "anchor": "anchor_coordination"
+  },
+  {
+   "organization": "matrix:organization:construction_company",
+   "disposition": "quadrante_nao_atribuido",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:airport_ecosystem",
+   "disposition": "nao_coberto",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:transport_operator",
+   "disposition": "quadrante_nao_atribuido",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:utility_operator",
+   "disposition": "quadrante_nao_atribuido",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:digital_service_provider",
+   "disposition": "quadrante_nao_atribuido",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:financial_services_group",
+   "disposition": "instancia_condicional",
+   "anchor": "anchor_diversification"
+  },
+  {
+   "organization": "matrix:organization:hospital_network",
+   "disposition": "quadrante_nao_atribuido",
+   "anchor": null
+  },
+  {
+   "organization": "matrix:organization:hospitality_operator",
+   "disposition": "instancia_condicional",
+   "anchor": "anchor_replication"
+  }
+ ],
+ "hybrid_cases": [
+  {
+   "id": "HY1",
+   "label": "Híbrido por escopo de processo",
+   "statement": "As mesmas unidades integram e padronizam compras e operam vendas separadamente; a organização não tem um quadrante único e nenhuma âncora a absorve.",
+   "refs": [
+    "788:example:hybrid_by_process_scope"
+   ],
+   "follow_up": 795
+  },
+  {
+   "id": "HY2",
+   "label": "Organização matricial",
+   "statement": "A leitura depende da visão e do contêiner: no exemplo do #788, o agrupamento na visão operacional lê Coordination e o agrupamento na visão funcional lê Unification, sem visão privilegiada.",
+   "refs": [
+    "788:example:matrix_views",
+    "787:view:functional"
+   ],
+   "follow_up": 795
+  },
+  {
+   "id": "HY3",
+   "label": "Transição no tempo",
+   "statement": "Um período de transição entre quadrantes é híbrido; âncoras descrevem pontos estáveis, não trajetórias.",
+   "refs": [
+    "788:example:transition_over_time"
+   ],
+   "follow_up": 795
+  },
+  {
+   "id": "HY4",
+   "label": "Mesmo quadrante, autonomias diferentes",
+   "statement": "Franqueados e lojas próprias leem Replication com autonomias diferentes; autonomia não define nem distingue âncoras.",
+   "refs": [
+    "788:example:same_archetype_different_autonomy",
+    "788:dimension:autonomy"
+   ],
+   "follow_up": 793
+  },
+  {
+   "id": "HY5",
+   "label": "Trading Company sem padronização avaliada",
+   "statement": "Integração alta entre componentes de domínio sem faceta de padronização avaliada lê `undetermined`, não Unification.",
+   "refs": [
+    "matrix:organization:trading_company",
+    "matrix:flow:trading_customer",
+    "matrix:flow:trading_replenishment"
+   ],
+   "follow_up": 791
+  }
+ ],
+ "uncovered_cases": [
+  {
+   "id": "UC1",
+   "label": "Organização de uma unidade",
+   "statement": "Integração e padronização são entre unidades (#788 `too_few_units`); uma organização com uma única unidade avaliável não tem quadrante.",
+   "refs": [
+    "788:dimension:integration"
+   ],
+   "follow_up": null
+  },
+  {
+   "id": "UC2",
+   "label": "Ecossistemas e integração com partes externas",
+   "statement": "Aeroporto, cadeia de suprimento ou plataforma com várias organizações: só nós internos do #787 são avaliáveis (#788 D06).",
+   "refs": [
+    "matrix:organization:airport_ecosystem",
+    "787:kind:external_party"
+   ],
+   "follow_up": 795
+  },
+  {
+   "id": "UC3",
+   "label": "Joint ventures, consórcios e alianças",
+   "statement": "Arranjos não são unidades avaliáveis; o quadrante só se aplica às unidades internas de cada participante.",
+   "refs": [
+    "787:kind:joint_venture",
+    "787:kind:consortium",
+    "787:kind:alliance"
+   ],
+   "follow_up": 783
+  },
+  {
+   "id": "UC4",
+   "label": "Organização majoritariamente terceirizada",
+   "statement": "Quando os processos são executados por terceiros, a integração e a padronização relevantes são externas e ficam fora do #788.",
+   "refs": [
+    "787:role:outsourcer"
+   ],
+   "follow_up": null
+  },
+  {
+   "id": "UC5",
+   "label": "Setor público e organizações reguladas",
+   "statement": "Hipótese SOSE: mandato legal e regulador alteram direitos de decisão e fronteiras externas, não o quadrante; nenhuma âncora específica é proposta.",
+   "refs": [
+    "787:role:regulator",
+    "789:decision_class:risk_compliance"
+   ],
+   "follow_up": null
+  }
+ ],
+ "gaps": [
+  {
+   "id": "AG01",
+   "gap": "Nenhuma fonte primária foi acessada: a única âncora externa é XA02 (nomes MIT CISR, `citavel_com_ressalva`, metadados não verificados)."
+  },
+  {
+   "id": "AG02",
+   "gap": "Ross, Weill e Robertson (2006) é citado só como referência bibliográfica não verificada e não está no registro #785; registrá-lo exige atualização do #785."
+  },
+  {
+   "id": "AG03",
+   "gap": "A padronização entre unidades do Trading Company não é demonstrada (TW1–TW6); promovê-lo a âncora exige unidades #787 e evidência de padronização (#791)."
+  },
+  {
+   "id": "AG04",
+   "gap": "As fichas completas por arquétipo (estrutura, autonomia, direitos, fronteiras externas, compartilhamento) são do #791–#794; aqui só há fichas-resumo."
+  },
+  {
+   "id": "AG05",
+   "gap": "Cenários comparativos de falsificação com a mesma coleção de domínios são do #795; os falsificadores aqui são de faceta única e dimensão."
+  },
+  {
+   "id": "AG06",
+   "gap": "A reconciliação da matriz com as disposições desta seleção é do #783; a matriz não foi editada."
+  }
+ ],
+ "update_policy": {
+  "selection_versioning": "SemVer em `selection_version`: MAJOR troca uma âncora, remove critério ou invariante; MINOR adiciona propriedade, falsificador, instância ou caso; PATCH corrige texto.",
+  "pins": "Cada pino repete a versão do modelo citado; mudança MAJOR de #787, #788, #789 ou do crosswalk exige revisar esta seleção na mesma entrega.",
+  "counterexamples": "Todo invariante tem pelo menos um contraexemplo que o viola sozinho.",
+  "runtime": "Esta seleção não altera contratos de runtime; transformar âncoras em `OrganizationDefinition` ou admissão exige ADR própria."
+ },
+ "integrity_invariants": [
+  "duplicate_id"
+ ],
+ "reserved_fields": {
+  "industry": "sector_as_definition",
+  "sector": "sector_as_definition"
+ },
+ "invariants": [
+  {
+   "code": "quadrant_coverage",
+   "rule": "Os quadrantes das âncoras são exatamente os quatro arquétipos do #788, cada um uma única vez."
+  },
+  {
+   "code": "pole_mismatch",
+   "rule": "O polo de cada propriedade definidora é o polo que o arquétipo do #788 dá à dimensão da faceta, e a leitura do #788 sobre as propriedades da ficha é o seu quadrante."
+  },
+  {
+   "code": "indistinct_pair",
+   "rule": "Duas âncoras de quadrantes diferentes que cobrem as duas dimensões discordam de polo em pelo menos uma faceta declarada por ambas."
+  },
+  {
+   "code": "witness_mismatch",
+   "rule": "Cada âncora tem testemunha nos exemplos do #788 e do #789; cada testemunha existe e a leitura do #788 sobre ela é o quadrante da âncora."
+  },
+  {
+   "code": "unresolved_ref",
+   "rule": "Toda referência `<modelo>:<grupo>:<id>` resolve num termo do grupo declarado no modelo #787, #788, #789 ou na matriz, e o grupo pertence à gramática."
+  },
+  {
+   "code": "non_defining_property",
+   "rule": "Propriedades definidoras são só facetas de integração ou padronização do #788; autonomia, estrutura, direitos de decisão e domínios não definem arquétipo."
+  },
+  {
+   "code": "dimension_not_covered",
+   "rule": "Cada âncora tem ao menos uma propriedade definidora em integração e uma em padronização."
+  },
+  {
+   "code": "observable_mismatch",
+   "rule": "Cada observável citado se aplica à faceta; propriedade no polo alto cita ao menos um observável que o alcança; propriedade no polo baixo só cita observáveis cujo nível máximo fica no polo baixo."
+  },
+  {
+   "code": "redundant_property",
+   "rule": "Uma faceta aparece no máximo uma vez nas propriedades definidoras de uma ficha."
+  },
+  {
+   "code": "external_evidence_mismatch",
+   "rule": "A evidência externa de cada âncora é a recomendação XA02 do crosswalk, um mapeamento que a sustenta e cujo alvo é o quadrante da âncora, com fonte e claim gate iguais aos do registro #785."
+  },
+  {
+   "code": "sector_as_definition",
+   "rule": "Nenhuma ficha declara setor ou indústria, e toda instância ilustrativa é condicionada às facetas observadas."
+  },
+  {
+   "code": "unknown_domain",
+   "rule": "Todo domínio citado existe na matriz canônica e no catálogo executável `builtin_catalog`."
+  },
+  {
+   "code": "witness_domain_missing",
+   "rule": "Os domínios de cada âncora incluem os domínios dos componentes da sua testemunha #788."
+  },
+  {
+   "code": "missing_exclusion",
+   "rule": "Cada âncora declara uma fronteira de exclusão por dimensão."
+  },
+  {
+   "code": "exclusion_mismatch",
+   "rule": "A leitura declarada de cada fronteira é a que o leitor do #788 dá às facetas da ficha com a dimensão invertida."
+  },
+  {
+   "code": "not_falsifiable",
+   "rule": "Cada âncora declara pelo menos um falsificador."
+  },
+  {
+   "code": "falsifier_mismatch",
+   "rule": "Cada falsificador cita uma propriedade da ficha, e sua leitura declarada é a que o leitor do #788 dá às facetas da ficha com só essa faceta invertida."
+  },
+  {
+   "code": "unresolved_evidence",
+   "rule": "Toda evidência `caminho::símbolo` aponta para um arquivo existente que define o símbolo, e todo `blocked_by` aponta para um documento existente."
+  },
+  {
+   "code": "demonstrated_without_test",
+   "rule": "Toda propriedade demonstrada do Trading Company cita ao menos um teste executável."
+  },
+  {
+   "code": "desired_with_evidence",
+   "rule": "Propriedades apenas desejadas não citam evidência."
+  },
+  {
+   "code": "reading_mismatch",
+   "rule": "A leitura declarada do Trading Company é a que o leitor do #788 dá às suas facetas demonstradas."
+  },
+  {
+   "code": "shared_instance",
+   "rule": "Uma organização da matriz ilustra no máximo uma âncora."
+  },
+  {
+   "code": "matrix_disposition_mismatch",
+   "rule": "Cada organização da matriz tem exatamente uma disposição; a âncora citada existe e a ilustra; organização não coberta aparece num caso não coberto."
+  },
+  {
+   "code": "duplicate_id",
+   "rule": "Ids de âncoras, instâncias, casos e itens do Trading Company são únicos; ids de propriedades, fronteiras e falsificadores são únicos na ficha."
+  }
+ ],
+ "counterexamples": [
+  {
+   "id": "two_unification_anchors",
+   "violates": "quadrant_coverage",
+   "description": "Uma segunda âncora para Unification, como se setores diferentes pedissem arquétipos diferentes no mesmo quadrante.",
+   "mutations": [
+    {
+     "op": "append",
+     "path": [
+      "archetypes"
+     ],
+     "value": {
+      "id": "anchor_unification_bis",
+      "quadrant": "788:archetype:unification",
+      "label": "Operação integrada e padronizada sobre registros e serviços comuns",
+      "summary": "Unidades que executam o mesmo processo de forma observavelmente uniforme e operam sobre os mesmos registros e fluxos de ponta a ponta; tipicamente com serviços compartilhados que executam por conta das unidades consumidoras.",
+      "defining_properties": [
+       {
+        "id": "U1",
+        "facet": "788:facet:shared_data",
+        "pole": "high",
+        "observables": [
+         "788:observable:shared_master_record"
+        ],
+        "statement": "As unidades leem e escrevem o mesmo registro de referência (clientes, itens, fornecedores, estoque) sem cópia local reconciliada."
+       },
+       {
+        "id": "U2",
+        "facet": "788:facet:end_to_end_flow",
+        "pole": "high",
+        "observables": [
+         "788:observable:end_to_end_trace",
+         "788:observable:declared_flow_dependency"
+        ],
+        "statement": "Um mesmo caso de negócio atravessa as unidades como um único fluxo rastreável."
+       },
+       {
+        "id": "U3",
+        "facet": "788:facet:process",
+        "pole": "high",
+        "observables": [
+         "788:observable:same_process_definition",
+         "788:observable:conformance_observation"
+        ],
+        "statement": "As unidades executam a mesma definição de processo, verificada na execução."
+       },
+       {
+        "id": "U4",
+        "facet": "788:facet:controls",
+        "pole": "high",
+        "observables": [
+         "788:observable:conformance_observation"
+        ],
+        "statement": "As mesmas verificações e aprovações operam nas unidades, com teste de operação."
+       }
+      ],
+      "exclusion_boundaries": [
+       {
+        "id": "UX1",
+        "flip": "788:dimension:integration",
+        "reading": "788:archetype:replication",
+        "statement": "Se as unidades seguem o mesmo padrão mas não compartilham registros nem fluxos, a leitura é Replication, não Unification."
+       },
+       {
+        "id": "UX2",
+        "flip": "788:dimension:standardization",
+        "reading": "788:archetype:coordination",
+        "statement": "Se as unidades compartilham registros e fluxos mas executam processos próprios, a leitura é Coordination, não Unification."
+       }
+      ],
+      "falsifiers": [
+       {
+        "id": "UF1",
+        "property": "U3",
+        "reading": "hybrid",
+        "statement": "Uma unidade com processo próprio (padronização de processo no polo baixo) enquanto os controles seguem padrão comum: o escopo é híbrido, não Unification."
+       },
+       {
+        "id": "UF2",
+        "property": "U1",
+        "reading": "hybrid",
+        "statement": "Cópias locais reconciliadas apenas por relatório (dados no polo baixo) com fluxo único de ponta a ponta: o escopo é híbrido."
+       }
+      ],
+      "characteristic_structure": [
+       "787:kind:organizational_group",
+       "787:kind:legal_entity",
+       "787:kind:shared_service_unit",
+       "787:relation_type:shared_service_provision",
+       "787:relation_type:delegation"
+      ],
+      "decision_rights_illustration": [
+       "789:mode:central",
+       "789:mode:delegated",
+       "789:decision_class:procurement",
+       "789:decision_class:risk_compliance",
+       "789:provider_role:shared_service"
+      ],
+      "witnesses": [
+       {
+        "example": "788:example:same_domains_four_quadrants",
+        "assessment": "a_uni"
+       },
+       {
+        "example": "789:example:unified_shared_services",
+        "assessment": "u_om"
+       }
+      ],
+      "sose_domains": [
+       "matrix:domain:order_to_cash",
+       "matrix:domain:warehouse_fulfillment",
+       "matrix:domain:warehouse_management",
+       "matrix:domain:logistics",
+       "matrix:domain:cards_payments",
+       "matrix:domain:record_to_report",
+       "matrix:domain:p2p"
+      ],
+      "illustrative_instances": [],
+      "external_evidence": {
+       "recommendation": "XA02",
+       "mapping": "XM06",
+       "source": "mit_cisr_operating_models_2005",
+       "claim_gate": "citavel_com_ressalva",
+       "caveat": "metadados não verificados na fonte primária"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "controls_low_in_unification",
+   "violates": "pole_mismatch",
+   "description": "Ficha de Unification com controles no polo baixo.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "defining_properties",
+      "#U4",
+      "pole"
+     ],
+     "value": "low"
+    },
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "defining_properties",
+      "#U4",
+      "observables"
+     ],
+     "value": [
+      "788:observable:common_template"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "replication_without_shared_integration_facet",
+   "violates": "indistinct_pair",
+   "description": "Replication descrita só por facetas de integração que a Unification não declara: as duas fichas deixam de discordar numa faceta comum.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "defining_properties",
+      "#R1",
+      "facet"
+     ],
+     "value": "788:facet:decision_coordination"
+    },
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "defining_properties",
+      "#R2",
+      "facet"
+     ],
+     "value": "788:facet:causal_dependency"
+    }
+   ]
+  },
+  {
+   "id": "witness_reads_another_quadrant",
+   "violates": "witness_mismatch",
+   "description": "A testemunha #788 da Unification é a avaliação lida como Coordination.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "witnesses",
+      0,
+      "assessment"
+     ],
+     "value": "a_coo"
+    }
+   ]
+  },
+  {
+   "id": "witness_without_789_example",
+   "violates": "witness_mismatch",
+   "description": "Âncora sem testemunha no #789.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_diversification",
+      "witnesses",
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "id": "structure_term_outside_787",
+   "violates": "unresolved_ref",
+   "description": "Estrutura característica cita `holding_company`, termo que o #787 não define.",
+   "mutations": [
+    {
+     "op": "append",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "characteristic_structure"
+     ],
+     "value": "787:kind:holding_company"
+    }
+   ]
+  },
+  {
+   "id": "autonomy_as_defining_property",
+   "violates": "non_defining_property",
+   "description": "Autonomia de decisão usada como propriedade definidora, contra H06 do #788.",
+   "mutations": [
+    {
+     "op": "append",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "defining_properties"
+     ],
+     "value": {
+      "id": "R6",
+      "facet": "788:facet:decision",
+      "pole": "low",
+      "observables": [],
+      "statement": "Franqueados decidem pouco."
+     }
+    }
+   ]
+  },
+  {
+   "id": "structure_kind_as_defining_property",
+   "violates": "non_defining_property",
+   "description": "Serviço compartilhado (#787) usado como propriedade definidora de Unification.",
+   "mutations": [
+    {
+     "op": "append",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "defining_properties"
+     ],
+     "value": {
+      "id": "U5",
+      "facet": "787:kind:shared_service_unit",
+      "pole": "high",
+      "observables": [],
+      "statement": "Há um centro de serviços."
+     }
+    }
+   ]
+  },
+  {
+   "id": "replication_without_integration",
+   "violates": "dimension_not_covered",
+   "description": "Replication definida só por padronização.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "defining_properties",
+      "#R1"
+     ]
+    },
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "defining_properties",
+      "#R2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meetings_as_high_integration",
+   "violates": "observable_mismatch",
+   "description": "Troca de relatórios citada como prova de dados compartilhados no polo alto.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "defining_properties",
+      "#U1",
+      "observables"
+     ],
+     "value": [
+      "788:observable:reporting_exchange"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conformance_for_low_pole",
+   "violates": "observable_mismatch",
+   "description": "Observação de conformidade citada para sustentar processo no polo baixo.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_diversification",
+      "defining_properties",
+      "#D3",
+      "observables"
+     ],
+     "value": [
+      "788:observable:conformance_observation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "process_declared_twice",
+   "violates": "redundant_property",
+   "description": "A faceta processo aparece duas vezes na ficha de Unification.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "defining_properties",
+      "#U4",
+      "facet"
+     ],
+     "value": "788:facet:process"
+    }
+   ]
+  },
+  {
+   "id": "evidence_mapping_for_other_quadrant",
+   "violates": "external_evidence_mismatch",
+   "description": "Unification cita o mapeamento XM05, cujo alvo é Replication.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "external_evidence",
+      "mapping"
+     ],
+     "value": "XM05"
+    }
+   ]
+  },
+  {
+   "id": "evidence_above_gate",
+   "violates": "external_evidence_mismatch",
+   "description": "Evidência externa citada com claim gate acima do registro #785.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_coordination",
+      "external_evidence",
+      "claim_gate"
+     ],
+     "value": "verificado"
+    }
+   ]
+  },
+  {
+   "id": "hospitality_as_replication_sector",
+   "violates": "sector_as_definition",
+   "description": "A ficha de Replication declara o setor hoteleiro como definição.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "industry"
+     ],
+     "value": "hospitality"
+    }
+   ]
+  },
+  {
+   "id": "unconditional_instance",
+   "violates": "sector_as_definition",
+   "description": "Rede de hotéis citada como instância de Replication sem condição sobre as facetas observadas.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "illustrative_instances",
+      "#inst_hotel_franchise_network",
+      "condition"
+     ],
+     "value": ""
+    }
+   ]
+  },
+  {
+   "id": "domain_outside_catalog",
+   "violates": "unknown_domain",
+   "description": "Âncora cita um domínio `retail` que não existe na matriz nem no catálogo.",
+   "mutations": [
+    {
+     "op": "append",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "sose_domains"
+     ],
+     "value": "matrix:domain:retail"
+    }
+   ]
+  },
+  {
+   "id": "witness_domain_dropped",
+   "violates": "witness_domain_missing",
+   "description": "Unification omite `warehouse_fulfillment`, domínio da sua testemunha #788.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "sose_domains",
+      "=matrix:domain:warehouse_fulfillment"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no_standardization_exclusion",
+   "violates": "missing_exclusion",
+   "description": "Unification sem fronteira para padronização.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "exclusion_boundaries",
+      "#UX2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "exclusion_redirects_wrongly",
+   "violates": "exclusion_mismatch",
+   "description": "Inverter integração em Unification declarado como Diversification.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "exclusion_boundaries",
+      "#UX1",
+      "reading"
+     ],
+     "value": "788:archetype:diversification"
+    }
+   ]
+  },
+  {
+   "id": "replication_without_falsifier",
+   "violates": "not_falsifiable",
+   "description": "Replication sem nenhum falsificador.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "archetypes",
+      "#anchor_replication",
+      "falsifiers",
+      "#RF1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "single_facet_flip_as_new_quadrant",
+   "violates": "falsifier_mismatch",
+   "description": "Uma única faceta discordante declarada como mudança de quadrante, contra H04 do #788.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "falsifiers",
+      "#UF1",
+      "reading"
+     ],
+     "value": "788:archetype:coordination"
+    }
+   ]
+  },
+  {
+   "id": "falsifier_for_missing_property",
+   "violates": "falsifier_mismatch",
+   "description": "Falsificador cita uma propriedade que a ficha não declara.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_coordination",
+      "falsifiers",
+      "#CF1",
+      "property"
+     ],
+     "value": "C9"
+    }
+   ]
+  },
+  {
+   "id": "evidence_test_missing",
+   "violates": "unresolved_evidence",
+   "description": "Propriedade demonstrada cita um teste que não existe.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "trading_company",
+      "demonstrated",
+      "#TD1",
+      "evidence",
+      0
+     ],
+     "value": "tests/integration/sose/composition/test_trading_company_customer_path.py::test_trading_company_is_unified"
+    }
+   ]
+  },
+  {
+   "id": "blocked_by_missing_document",
+   "violates": "unresolved_evidence",
+   "description": "Propriedade desejada bloqueada por documento inexistente.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "trading_company",
+      "desired",
+      "#TW1",
+      "blocked_by"
+     ],
+     "value": "docs/architecture/organization-unification.md"
+    }
+   ]
+  },
+  {
+   "id": "owner_demonstrated_by_code_only",
+   "violates": "demonstrated_without_test",
+   "description": "Owner único dado como demonstrado só pelo código, sem teste.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "trading_company",
+      "demonstrated",
+      "#TD4",
+      "evidence"
+     ],
+     "value": [
+      "src/sose/composition/trading_company_customer.py::run_customer_demand_path"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "desired_standardization_with_evidence",
+   "violates": "desired_with_evidence",
+   "description": "Padronização de processo, apenas desejada, cita o teste do caminho de demanda como evidência.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "trading_company",
+      "desired",
+      "#TW1",
+      "evidence"
+     ],
+     "value": [
+      "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trading_company_read_as_unification",
+   "violates": "reading_mismatch",
+   "description": "Trading Company declarado Unification sem faceta de padronização demonstrada.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "trading_company",
+      "reading"
+     ],
+     "value": "unification"
+    }
+   ]
+  },
+  {
+   "id": "matrix_organization_in_two_anchors",
+   "violates": "shared_instance",
+   "description": "A mesma organização da matriz ilustra Unification e Replication.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "illustrative_instances",
+      "#inst_shared_services_group",
+      "matrix_organization"
+     ],
+     "value": "matrix:organization:hospitality_operator"
+    }
+   ]
+  },
+  {
+   "id": "matrix_organization_without_disposition",
+   "violates": "matrix_disposition_mismatch",
+   "description": "Uma organização da matriz fica sem disposição.",
+   "mutations": [
+    {
+     "op": "remove",
+     "path": [
+      "matrix_dispositions",
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "disposition_to_wrong_anchor",
+   "violates": "matrix_disposition_mismatch",
+   "description": "Disposição aponta o operador hoteleiro para a âncora de Diversification, que não o ilustra.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "matrix_dispositions",
+      9,
+      "anchor"
+     ],
+     "value": "anchor_diversification"
+    }
+   ]
+  },
+  {
+   "id": "duplicate_exclusion_id",
+   "violates": "duplicate_id",
+   "description": "Duas fronteiras com o mesmo id na mesma ficha.",
+   "mutations": [
+    {
+     "op": "set",
+     "path": [
+      "archetypes",
+      "#anchor_unification",
+      "exclusion_boundaries",
+      "#UX2",
+      "id"
+     ],
+     "value": "UX1"
+    }
+   ]
+  }
+ ]
+}
