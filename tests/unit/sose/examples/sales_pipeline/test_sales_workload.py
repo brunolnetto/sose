@@ -104,6 +104,25 @@ def test_convert_needs_an_expected_close_date(value):
     assert SalesWorkloadDealChart.has_opportunity(None, expected_close_at=AT.isoformat())
 
 
+@pytest.mark.parametrize(
+    ("guard", "refused", "accepted"),
+    [
+        ("contract_is_signed",
+         ({"contract_id": "c-1", "contract_signed": False},
+          {"contract_id": None, "contract_signed": True},
+          {"contract_id": "", "contract_signed": True}, {}),
+         {"contract_id": "c-1", "contract_signed": True}),
+        ("has_rep", ({"rep": None}, {"rep": ""}, {"rep": 3}), {"rep": "rep-1"}),
+        ("has_disqualification", ({"reason": "price"}, {}), {"reason": "no_budget"}),
+        ("has_loss_reason", ({"reason": "no_budget"}, {}), {"reason": "price"}),
+    ],
+)
+def test_each_deal_guard_refuses_a_missing_or_invalid_argument(guard, refused, accepted):
+    check = getattr(SalesWorkloadDealChart, guard)
+    assert [check(None, **kwargs) for kwargs in refused] == [False] * len(refused)
+    assert check(None, **accepted) is True
+
+
 def _store(*, reservations=(), definitions=(), entities=(), demands=(), events=()):
     return SimpleNamespace(
         resource_reservations=lambda: list(reservations),

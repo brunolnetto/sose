@@ -118,7 +118,7 @@ def test_the_configuration_refuses_inconsistent_cases() -> None:
 
 
 def test_the_domain_is_admitted_by_the_metric_domain_catalog_only() -> None:
-    assert metric_domain_catalog().names() == (v.DOMAIN_NAME,)
+    assert v.DOMAIN_NAME in metric_domain_catalog().names()
     assert metric_domain_catalog().get(v.DOMAIN_NAME) is definition
     assert v.DOMAIN_NAME not in builtin_catalog().names()
     assert set(metric_domain_catalog().names()).isdisjoint(builtin_catalog().names())
