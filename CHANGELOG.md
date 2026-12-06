@@ -43,6 +43,22 @@
     Canonical runs are byte-identical.
 
 
+- Archetype falsification scenarios (#795).
+  `docs/architecture/organization-archetype-falsification.v1.json` adds controlled comparative
+  scenarios, with a Markdown twin rendered from it. In each scenario the same domain collection,
+  units and process scope are configured as Unification, Coordination, Replication and
+  Diversification, and only integration, standardization, autonomy, decision rights, ownership
+  and contract scope vary.
+  - Expected structural observations, per-case verdicts and a discrimination matrix over the
+    six archetype pairs are declared before evaluation.
+  - Negative, hybrid and unclassifiable cases come with ordered hybrid/inconclusive criteria,
+    so no organization is forced into a quadrant.
+  - The five minimum falsifiers are validator rules with tests and counterexamples:
+    `indistinct_pair`, `sector_as_definition`, `sharing_as_control`,
+    `undeclared_integration_mechanism` and `holding_executes_subsidiary`.
+  - Reuses the #787–#789 and #791–#794 validators and readers. No runtime or matrix change.
+
+
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
   - Policy: declared before the run, with target, demand kind, method,
