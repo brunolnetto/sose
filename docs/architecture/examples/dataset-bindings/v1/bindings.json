@@ -1,0 +1,616 @@
+{
+  "contract": "sose.dataset_bindings",
+  "contract_version": "1.0",
+  "export": {
+    "contract": "sose.canonical_export",
+    "contract_version": "1.0",
+    "export_id": "a19bf676-fd46-5361-9972-4972514c506c",
+    "manifest_sha256": "2126b1dc023bc4e465a962b180a067c3fa3de82e6aa316ad79f141d35bf0d78a",
+    "producer": {
+      "name": "sose",
+      "version": "0.0.0-example"
+    }
+  },
+  "run": {
+    "run_id": "0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b",
+    "store_namespace": "sose",
+    "job_id": "tutorial-workload-demo",
+    "owner_id": "tutorial-workload-demo",
+    "domain_name": "tutorial_job",
+    "config_revision": 1,
+    "config_sha256": "913a8a2b67348bc159013ee0ac97c81dec8cac2e3bde951cab665dcebbf91a8f",
+    "workload_sha256": "a90d76e01b21301181d8b02b9d0c001bb86e0d2eff53803f02177b503de34b0f",
+    "organization": null
+  },
+  "cut": {
+    "next_tick": 3,
+    "logical_time": "2026-01-05T03:00:00+00:00"
+  },
+  "time_basis": "sose_logical_time",
+  "datasets": [
+    {
+      "dataset_id": "43288ac8-3654-5edf-a8b1-f94ac3b635d4",
+      "name": "entity.tutorial_workload_job",
+      "family": "entity.tutorial_workload_job@1",
+      "kind": "entity",
+      "entity_type": "tutorial_workload_job",
+      "domain": "tutorial_job",
+      "describes": "entity",
+      "grain": "one row per entity of the type that the run transitioned, as committed at the cut",
+      "schema_version": "1.0",
+      "schema_sha256": "a3549c9e88488942f9bbc87b94986c08a0e98382047347455786ae65161413e6",
+      "row_key": [
+        "run_id",
+        "entity_id"
+      ],
+      "batch_id": "d1bc03c2-4403-5240-881f-119f10fc598a",
+      "path": "entity.tutorial_workload_job.jsonl",
+      "row_count": 2,
+      "content_sha256": "1524724110b9754f0d9c929ebb7cd4af9ae75b117b0249a38974e166362d74ea",
+      "bindings": [
+        {
+          "column": "run_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "export.run",
+          "semantic_id": "sose.run.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of the run (store namespace, job, domain).",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "entity.id",
+          "semantic_id": "sose.entity.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Deterministic identity of the domain entity.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "state",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.state",
+          "semantic_id": "sose.entity.current_state",
+          "value_kind": "category",
+          "fidelity": "exact",
+          "meaning": "Lifecycle state at the cut.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "version",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.version",
+          "semantic_id": "sose.entity.version",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "Committed revision counter of the entity at the cut.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.created_at",
+          "semantic_id": "sose.entity.created_at",
+          "value_kind": "timestamp",
+          "fidelity": "exact",
+          "meaning": "Logical time the entity was created.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.updated_at",
+          "semantic_id": "sose.entity.updated_at",
+          "value_kind": "timestamp",
+          "fidelity": "exact",
+          "meaning": "Logical time of the entity's last committed change at or before the cut.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "job_key",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes",
+          "semantic_id": "sose.entity.attribute",
+          "value_kind": "text",
+          "fidelity": "exact",
+          "meaning": "Attribute 'job_key' of tutorial_workload_job; meaning not declared by the domain",
+          "note": null,
+          "attribute": {
+            "domain": "tutorial_job",
+            "entity_type": "tutorial_workload_job",
+            "name": "job_key",
+            "type_declared": true,
+            "meaning_declared": false,
+            "value_kind_declared": false
+          }
+        },
+        {
+          "column": "workload_index",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes",
+          "semantic_id": "sose.entity.attribute",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "0-based position of the case in the workload's arrival sequence",
+          "note": null,
+          "attribute": {
+            "domain": "tutorial_job",
+            "entity_type": "tutorial_workload_job",
+            "name": "workload_index",
+            "type_declared": true,
+            "meaning_declared": true,
+            "value_kind_declared": true
+          }
+        },
+        {
+          "column": "arrived_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes",
+          "semantic_id": "sose.entity.attribute",
+          "value_kind": "timestamp",
+          "fidelity": "exact",
+          "meaning": "Logical arrival time of the case, stored when the workload driver creates it",
+          "note": null,
+          "attribute": {
+            "domain": "tutorial_job",
+            "entity_type": "tutorial_workload_job",
+            "name": "arrived_at",
+            "type_declared": true,
+            "meaning_declared": true,
+            "value_kind_declared": true
+          }
+        },
+        {
+          "column": "priority",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes",
+          "semantic_id": "sose.entity.attribute",
+          "value_kind": "text",
+          "fidelity": "assumed",
+          "meaning": "Attribute 'priority' of tutorial_workload_job; meaning not declared by the domain",
+          "note": "column type inferred from the values at this cut; the domain declares no type",
+          "attribute": {
+            "domain": "tutorial_job",
+            "entity_type": "tutorial_workload_job",
+            "name": "priority",
+            "type_declared": false,
+            "meaning_declared": false,
+            "value_kind_declared": false
+          }
+        },
+        {
+          "column": "effort",
+          "type": "number",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes",
+          "semantic_id": "sose.entity.attribute",
+          "value_kind": "quantity",
+          "fidelity": "assumed",
+          "meaning": "Attribute 'effort' of tutorial_workload_job; meaning not declared by the domain",
+          "note": "column type inferred from the values at this cut; the domain declares no type",
+          "attribute": {
+            "domain": "tutorial_job",
+            "entity_type": "tutorial_workload_job",
+            "name": "effort",
+            "type_declared": false,
+            "meaning_declared": false,
+            "value_kind_declared": false
+          }
+        },
+        {
+          "column": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "role": "operational",
+          "source": "export.batch",
+          "semantic_id": "sose.export.batch_id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of this dataset at this cut; export metadata, never a business fact.",
+          "note": null,
+          "attribute": null
+        }
+      ]
+    },
+    {
+      "dataset_id": "46b43ae2-2467-51cd-bf80-e2ec72584d17",
+      "name": "state_entry.tutorial_workload_job",
+      "family": "state_entry.tutorial_workload_job@1",
+      "kind": "state_entry",
+      "entity_type": "tutorial_workload_job",
+      "domain": "tutorial_job",
+      "describes": "state_entry",
+      "grain": "one row per entry of an entity into a state (re-entries are separate rows); the initial state has no row",
+      "schema_version": "1.0",
+      "schema_sha256": "8633a1636649663d0364d67b3388bbffbe45d7a066b4227879620a38805afb7a",
+      "row_key": [
+        "run_id",
+        "entity_id",
+        "state",
+        "entry_ordinal"
+      ],
+      "batch_id": "6c5882fd-af66-5e5f-8b63-c447536c14a1",
+      "path": "state_entry.tutorial_workload_job.jsonl",
+      "row_count": 5,
+      "content_sha256": "947215cb54d2668a1b9d3f5af3b5420708210f9ad52a57ab280e5c29762f2ad4",
+      "bindings": [
+        {
+          "column": "run_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "export.run",
+          "semantic_id": "sose.run.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of the run (store namespace, job, domain).",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "event.entity_id",
+          "semantic_id": "sose.entity.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Deterministic identity of the domain entity.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "state",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "event.payload.to_state",
+          "semantic_id": "sose.state_entry.state",
+          "value_kind": "category",
+          "fidelity": "exact",
+          "meaning": "State the entity entered.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "entry_ordinal",
+          "type": "integer",
+          "nullable": false,
+          "role": "identity",
+          "source": "event",
+          "derivation": "count of earlier entries into the same state by the same entity, plus one, in (tick, event log) order",
+          "semantic_id": "sose.state_entry.ordinal",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "1 for the first entry of the entity into the state, 2 for the next.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "entered_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "derived",
+          "source": "event.occurred_at",
+          "derivation": "occurred_at of the selected entity.state_transition event",
+          "semantic_id": "sose.state_entry.entered_at",
+          "value_kind": "timestamp",
+          "fidelity": "exact",
+          "meaning": "Logical time of the entity.state_transition event into the state.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "entered_tick",
+          "type": "integer",
+          "nullable": false,
+          "role": "derived",
+          "source": "event.tick",
+          "derivation": "tick of the selected entity.state_transition event",
+          "semantic_id": "sose.state_entry.entered_tick",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "Tick of the entity.state_transition event into the state.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "from_state",
+          "type": "string",
+          "nullable": false,
+          "role": "derived",
+          "source": "event.payload.from_state",
+          "derivation": "from_state of the selected entity.state_transition event",
+          "semantic_id": "sose.state_entry.from_state",
+          "value_kind": "category",
+          "fidelity": "exact",
+          "meaning": "State the entity left by this entry.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "trigger",
+          "type": "string",
+          "nullable": false,
+          "role": "derived",
+          "source": "event.payload.trigger",
+          "derivation": "trigger of the selected entity.state_transition event",
+          "semantic_id": "sose.state_entry.trigger",
+          "value_kind": "category",
+          "fidelity": "exact",
+          "meaning": "StateChart trigger that caused the entry.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "source_event_id",
+          "type": "string",
+          "nullable": false,
+          "role": "derived",
+          "source": "event.event_id",
+          "derivation": "event_id of the selected entity.state_transition event",
+          "semantic_id": "sose.event.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "event_id of the entity.state_transition event into the state.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "role": "operational",
+          "source": "export.batch",
+          "semantic_id": "sose.export.batch_id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of this dataset at this cut; export metadata, never a business fact.",
+          "note": null,
+          "attribute": null
+        }
+      ]
+    },
+    {
+      "dataset_id": "05e8adea-2fc5-5998-a092-c22803b50bdc",
+      "name": "job_trigger",
+      "family": "job_trigger@1",
+      "kind": "job_trigger",
+      "entity_type": null,
+      "domain": "tutorial_job",
+      "describes": "job_trigger",
+      "grain": "one row per completed job trigger of the run; present, possibly empty, at every cut",
+      "schema_version": "1.0",
+      "schema_sha256": "9adaa677ff310d9cbe891ea7521408dbc59c47dbe39c85181dfca0fa27f26475",
+      "row_key": [
+        "run_id",
+        "trigger_id"
+      ],
+      "batch_id": "722ff062-58d8-5bfe-bc8e-0cdac11f0630",
+      "path": "job_trigger.jsonl",
+      "row_count": 1,
+      "content_sha256": "79a49a2b1e575a4bf7c83db55dbfd748b19a3b5e035d945cb4819eaf7e6aab7d",
+      "bindings": [
+        {
+          "column": "run_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "export.run",
+          "semantic_id": "sose.run.id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of the run (store namespace, job, domain).",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "trigger_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.trigger_id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of the trigger.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "requested_ticks",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.requested_ticks",
+          "value_kind": "count",
+          "fidelity": "exact",
+          "meaning": "Number of ticks the trigger asked for.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "start_tick",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.start_tick",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "First tick run by the completed job trigger.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "end_tick",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.end_tick",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "Job next_tick after the completed job trigger (exclusive end).",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "config_revision",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.config_revision",
+          "value_kind": "ordinal",
+          "fidelity": "exact",
+          "meaning": "Configuration revision at the end of the completed job trigger.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "logical_time",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.completed_logical_time",
+          "value_kind": "timestamp",
+          "fidelity": "exact",
+          "meaning": "Job logical clock at the end of the completed job trigger.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "run_count",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "job.completed_batch_triggers",
+          "semantic_id": "sose.job.run_count",
+          "value_kind": "count",
+          "fidelity": "exact",
+          "meaning": "Job run counter at the end of the completed job trigger.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "role": "operational",
+          "source": "export.batch",
+          "semantic_id": "sose.export.batch_id",
+          "value_kind": "identifier",
+          "fidelity": "exact",
+          "meaning": "Identity of this dataset at this cut; export metadata, never a business fact.",
+          "note": null,
+          "attribute": null
+        }
+      ]
+    }
+  ],
+  "absent_datasets": [
+    {
+      "kind": "resource_interval",
+      "schema_major": 1,
+      "reason": "the run has no owner-stamped waiting or occupying request on any resource at the cut (a standalone job stamps no owner on its queue)"
+    }
+  ],
+  "gaps": [
+    {
+      "semantic_id": "sose.state_entry.initial_entered_at",
+      "kind": "state_entry",
+      "fidelity": "missing",
+      "reason": "the initial state has no transition event, so it has no state_entry row",
+      "proxy_column": "entity.created_at",
+      "proxy_note": "the entity is created in its initial state; created_at is the creation time, not an observed state entry",
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.state_entry.exited_at",
+      "kind": "state_entry",
+      "fidelity": "missing",
+      "reason": "the exit time of a state is not exported; it is not a column of any dataset",
+      "proxy_column": null,
+      "proxy_note": null,
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.resource.released_at",
+      "kind": "resource_interval",
+      "fidelity": "missing",
+      "reason": "the effective release time is not persisted and released reservations have no row",
+      "proxy_column": null,
+      "proxy_note": "release_requested_at is an intent, not a proxy of the release",
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.resource.granted_request_requested_at",
+      "kind": "resource_interval",
+      "fidelity": "missing",
+      "reason": "the request time and priority of a granted request are deleted at the grant, so the wait of a granted request cannot be derived",
+      "proxy_column": null,
+      "proxy_note": null,
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.resource.preemption",
+      "kind": "resource_interval",
+      "fidelity": "missing",
+      "reason": "preemptive resource records carry no owner and are not exported",
+      "proxy_column": null,
+      "proxy_note": null,
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.job.trigger_scheduled_at",
+      "kind": "job_trigger",
+      "fidelity": "missing",
+      "reason": "the scheduled or wall-clock time of a trigger is not persisted",
+      "proxy_column": "job_trigger.logical_time",
+      "proxy_note": "logical clock at the end of the trigger, never a wall-clock or scheduled time",
+      "tracking": "#838"
+    },
+    {
+      "semantic_id": "sose.job.failed_trigger",
+      "kind": "job_trigger",
+      "fidelity": "missing",
+      "reason": "failed or still active triggers, and ticks run outside a trigger, have no record",
+      "proxy_column": null,
+      "proxy_note": null,
+      "tracking": "#838"
+    }
+  ]
+}

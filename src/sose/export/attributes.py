@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .schema import RESERVED_ENTITY_TYPE_PREFIX, TYPES, ExportContractError
+from .semantics import VALUE_KINDS
 
 # Contract section 5: entity datasets reserve these column names.
 RESERVED_ENTITY_COLUMNS = frozenset({
@@ -25,12 +26,18 @@ class AttributeColumn:
 
     ``nullable`` defaults to ``False``: every exported entity of the type must
     then carry a non-null value, so the column does not change between cuts.
+    ``meaning`` (what the attribute holds) and ``value_kind`` (identifier,
+    ordinal, quantity, ... of ``semantics.VALUE_KINDS``) are passed to downstream
+    catalogs by the dataset bindings manifest (#753). They never change the
+    export files.
     """
 
     entity_type: str
     name: str
     type: str
     nullable: bool = False
+    meaning: str | None = None
+    value_kind: str | None = None
 
     def __post_init__(self) -> None:
         if not self.entity_type or self.entity_type.startswith(RESERVED_ENTITY_TYPE_PREFIX):
@@ -41,6 +48,17 @@ class AttributeColumn:
             raise ExportContractError(f"attribute column {self.name!r}: unknown type {self.type!r}")
         if not isinstance(self.nullable, bool):
             raise ExportContractError(f"attribute column {self.name!r}: nullable must be a bool")
+        _check_semantics(self)
+
+
+def _check_semantics(column: AttributeColumn) -> None:
+    """The optional meaning and value kind passed to catalogs (#753)."""
+    if column.meaning is not None and (not isinstance(column.meaning, str) or not column.meaning):
+        raise ExportContractError(f"attribute column {column.name!r}: meaning must be text")
+    if column.value_kind is not None and column.type not in VALUE_KINDS.get(column.value_kind, ()):
+        raise ExportContractError(
+            f"attribute column {column.name!r}: value kind {column.value_kind!r} does not fit "
+            f"a {column.type} column")
 
 
 def check_attribute_columns(columns: tuple[AttributeColumn, ...]) -> None:

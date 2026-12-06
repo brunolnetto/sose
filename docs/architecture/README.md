@@ -41,6 +41,7 @@ SOSE Runtime
 | [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | [ITSM CSAT and customer effort](itsm-survey-experience.md) | #746 adapter of the behavioral response contract: synthetic CSAT (1–5) and CES (1–7) of closed ITSM workload incidents from persisted experience, with assumed versioned models, explicit non-response and coverage. |
 | `scheduler.md` | Logical time and future work. |
+| [Dataset bindings manifest](dataset-bindings-manifest.md) | v1 consumer manifest derived from a canonical export: semantic id, value kind and fidelity (exact, assumed, proxy, missing) of every column, coverage gaps, and assumptions for catalog registration; checked against the export files (#753). |
 | `runtime.md` | Canonical execution lifecycle. |
 | [Forecast contract](forecast-contract.md) | v1 contract for forecasts issued by a simulated planning step: cutoff and horizon, naive / moving-average / exponential-smoothing methods, durable immutable records, error metrics and ground-truth eligibility ([ADR-0016](decisions/adr-0016-forecast-contract.md)). |
 | `factories.md` | Canonical object construction. |
