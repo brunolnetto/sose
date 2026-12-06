@@ -364,6 +364,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Decision rights, delegation, policies and shared services (#789). Adds
+  `docs/architecture/organization-decision-rights-model.md` and its machine-readable
+  `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
+  decision class, scope, affected #787 units and time interval, who decides, who is
+  accountable, who executes and who is consulted or informed; authority is central,
+  delegated, local or joint. Delegation requires a #787 `delegation` relation and stays
+  within the delegator's own right. Override, veto and escalation are separate rules,
+  and joint decisions need an escalation rule. Global policies, temporary local
+  exceptions and declared configurable parameters each record who may change them.
+  Shared services and centers of excellence are providers, not owners; no right is
+  derived from control, ownership, provision, archetype or observed autonomy. Each #788
+  archetype has an example with both central authority and local autonomy. The
+  validator reuses the #787 and #788 validators and pins both versions; 33
+  counterexamples each break exactly one of 30 invariants. Only `iso_37000_2021` is
+  cited, through the #785 registry with its caveat. No runtime change.
+
 - Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
   and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
   standardization and autonomy are categorical, evidence-backed properties of sets of
