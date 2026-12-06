@@ -184,7 +184,8 @@ entities of one aggregate, plus immutable records it appends.
 - **Observed evidence:** attributed `vehicle_id`, card reference, `driver_id` when the
   card identifies one, station label, fuel type, quantity sold, amount and currency,
   `occurred_at`, `recorded_at`.
-- **Lifecycle:** none. A reversal, if modeled, is a new record (#767).
+- **Lifecycle:** none. A reversal, if modeled, is a new record (#767,
+  [transactions.md](transactions.md)).
 - **Is not:** fuel consumption, a tank-level change, or a payment lifecycle.
 
 ### 4.9 Toll transaction

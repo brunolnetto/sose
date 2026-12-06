@@ -370,6 +370,18 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: fuel and toll transactions (#767). `fleet_fuel_transaction` and
+  `fleet_toll_transaction` are immutable third-party evidence without a lifecycle, recorded
+  through the Engine with one `fleet.*_transaction_recorded` event. Amounts are integer minor
+  units in the tenant's currency (converted exactly with the `sose.accounting` rule) and volumes
+  are integer millilitres; `occurred_at`, the issuer's `recorded_at`/`posted_at` and the ingestion
+  instant are explicit and ordered. Identity is tenant, source and `external_id`, so a redelivery
+  is recorded once and changed values are refused. Reversals and corrections are new records that
+  supersede one record each, forming a chain whose status and effective values are derived;
+  double postings are kept and grouped. An unresolved vehicle is `null`; the trip (#766 `trip_at`)
+  and the driver (assignment in force) are derived, never stored. A purchase changes no vehicle,
+  trip or fuel level. See `docs/examples/fleet-management/transactions.md`.
+
 - Fleet Management: trip lifecycle (#766). Adds the `fleet_trip` aggregate (`trip_id` scoped by
   vehicle and ordinal) and a flat `TripChart` (`planned`, `in_progress`, `interrupted`,
   `completed`, `aborted`, `cancelled`). A trip is planned under a scheduled or active assignment
