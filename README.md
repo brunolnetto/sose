@@ -85,7 +85,8 @@ parameters.
 - **Industry references:** airports, aviation, cards_payments, construction,
   credit_loans, energy_utilities, field_service, hospitality, hospitals, insurance,
   itsm, logistics, manufacturing, mro, order_to_cash, p2p, record_to_report,
-  subscription_saas, telecom, transit, warehouse_fulfillment, warehouse_management.
+  subscription_saas, telecom, transit, warehouse_fulfillment, warehouse_management,
+  workforce_recruiting.
 - **Canonical concurrency problems:** dining_philosophers, job_shop,
   producer_consumer, readers_writers, sleeping_barber.
 - **Tutorial:** tutorial_job.

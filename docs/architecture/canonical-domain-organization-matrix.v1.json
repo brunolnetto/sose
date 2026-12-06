@@ -482,6 +482,26 @@
         "job_shop"
       ],
       "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "workforce_recruiting",
+      "definition_path": "src/sose/examples/workforce_recruiting/definition.py",
+      "process_audit_path": "src/sose/examples/workforce_recruiting/process_audit.py",
+      "audit": {
+        "maturity": "PC5",
+        "assessment_complete": true,
+        "resources": [
+          "interviewer",
+          "recruiter"
+        ],
+        "ingress_contracts": [],
+        "egress_contracts": []
+      },
+      "canonical_pattern_hypotheses": [
+        "sleeping_barber",
+        "producer_consumer"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
     }
   ],
   "organizations": [

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
+from importlib import import_module
 from pathlib import PurePosixPath
 
 
@@ -540,6 +541,19 @@ def _warehouse_management_manifest() -> ProcessManifest:
     )
 
 
+# Domains whose reviewed manifest lives in their own ``process_audit`` module.
+_AUDITED_PROCESS_MODULES = {
+    "cards_payments": ".cards_payments.process_audit",
+    "logistics": ".logistics.process_audit",
+    "manufacturing": ".manufacturing.process_audit",
+    "mro": ".mro.process_audit",
+    "order_to_cash": ".order_to_cash.process_audit",
+    "p2p": ".p2p.process_audit",
+    "record_to_report": ".record_to_report.process_audit",
+    "workforce_recruiting": ".workforce_recruiting.process_audit",
+}
+
+
 def builtin_process_manifests() -> dict[str, ProcessManifest]:
     """Return one explicit process-evidence entry per built-in business domain.
 
@@ -555,36 +569,9 @@ def builtin_process_manifests() -> dict[str, ProcessManifest]:
         for name in builtin_catalog().names(kind="domain")
         if name not in PROCESS_AUDIT_EXCLUDED_DOMAINS
     }
-    if "cards_payments" in manifests:
-        from .cards_payments.process_audit import process_manifest as cards_process_manifest
-
-        manifests["cards_payments"] = cards_process_manifest()
-    if "logistics" in manifests:
-        from .logistics.process_audit import process_manifest as logistics_process_manifest
-
-        manifests["logistics"] = logistics_process_manifest()
-    if "manufacturing" in manifests:
-        from .manufacturing.process_audit import (
-            process_manifest as manufacturing_process_manifest,
-        )
-
-        manifests["manufacturing"] = manufacturing_process_manifest()
-    if "mro" in manifests:
-        from .mro.process_audit import process_manifest as mro_process_manifest
-
-        manifests["mro"] = mro_process_manifest()
-    if "order_to_cash" in manifests:
-        from .order_to_cash.process_audit import process_manifest as o2c_process_manifest
-
-        manifests["order_to_cash"] = o2c_process_manifest()
-    if "p2p" in manifests:
-        from .p2p.process_audit import process_manifest as p2p_process_manifest
-
-        manifests["p2p"] = p2p_process_manifest()
-    if "record_to_report" in manifests:
-        from .record_to_report.process_audit import process_manifest as r2r_process_manifest
-
-        manifests["record_to_report"] = r2r_process_manifest()
+    for name, module in _AUDITED_PROCESS_MODULES.items():
+        if name in manifests:
+            manifests[name] = import_module(module, __package__).process_manifest()
     if "warehouse_fulfillment" in manifests:
         manifests["warehouse_fulfillment"] = _warehouse_fulfillment_manifest()
     if "warehouse_management" in manifests:

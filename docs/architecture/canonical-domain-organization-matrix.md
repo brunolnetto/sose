@@ -25,7 +25,7 @@
 
 `tutorial_job` é um domínio didático de jobs duráveis, deliberadamente excluído da auditoria de processos empresariais; não é um sexto canônico.
 
-## 2. Domínios (22) e decomposição *hipotética* em canônicos
+## 2. Domínios (23) e decomposição *hipotética* em canônicos
 
 **Regra:** padrão canônico proposto ≠ binding executável. `ProcessManifest.resources` enumera **tipos/names de capacidade atestados** e não endereços de instâncias físicas ou existência de pool partilhado.
 
@@ -53,8 +53,9 @@
 | [`transit`](../../src/sose/examples/transit/definition.py) | SB + DP + P/C | PC0* | ? (sem auditoria) | ? |
 | [`warehouse_fulfillment`](../../src/sose/examples/warehouse_fulfillment/definition.py) | P/C + JS + DP | PC6 | `fulfillment_picker`, `packing_station`, `shipping_dock` | 2 in / 3 out |
 | [`warehouse_management`](../../src/sose/examples/warehouse_management/definition.py) | P/C + DP + JS | PC5 | `dock`, `forklift`, `truck` | 0 in / 0 out |
+| [`workforce_recruiting`](../../src/sose/examples/workforce_recruiting/definition.py) | SB + P/C | PC5 | `interviewer`, `recruiter` | 0 in / 0 out |
 
-*PC0: limite inferior conservador. Só nove dos 22 domínios têm `assessment_complete=True` nesta revisão. Até onde o `ProcessManifest` audita, Warehouse Fulfillment atinge PC6; os outros oito atingem PC5. Fluxos compostos reais não substituem a proveniência e os gates PC6 para cada domínio.
+*PC0: limite inferior conservador. Só dez dos 23 domínios têm `assessment_complete=True` nesta revisão. Até onde o `ProcessManifest` audita, Warehouse Fulfillment atinge PC6; os outros nove atingem PC5. Fluxos compostos reais não substituem a proveniência e os gates PC6 para cada domínio.
 
 **Contratos com procedência de auditoria PC6:** `warehouse_fulfillment` declara `ingress` `o2c.fulfillment_requested.v1`, `warehouse.inventory_reserved.v1` e `egress` `warehouse.dispatch_ready.v1`, `warehouse.inventory_consumption_requested.v1`, `warehouse.inventory_reservation_requested.v1`. Para os demais PC5, *zero contratos atestados pelo manifest* não quer dizer zero contratos implementados; para PC0*, direção/versionamento permanecem desconhecidos pela auditoria.
 
@@ -140,7 +141,7 @@ Provas: [test_trading_company_replenishment_path.py](../../tests/integration/sos
 
 ## 6. Gates de promoção
 
-1. O teste da matriz exige igualdade exata dos **cinco** registros canônicos e **22** domínios do catálogo, excluindo `tutorial_job`, e espelha a maturidade do **manifest** (não de nomes de arquivos). Maturidade PC0* não pode virar PC5 nem recursos desconhecidos virar lista vazia.
+1. O teste da matriz exige igualdade exata dos **cinco** registros canônicos e **23** domínios do catálogo, excluindo `tutorial_job`, e espelha a maturidade do **manifest** (não de nomes de arquivos). Maturidade PC0* não pode virar PC5 nem recursos desconhecidos virar lista vazia.
 2. Recursos, ingressos, egressos e direções auditadas devem ser exatamente os declarados em `ProcessManifest`; a inclusão de contrato tipado requer fonte e proveniência, não strings genéricas. A associação `procure_to_pay` (wire) → `p2p` (catálogo) é explicitamente validada contra o import do domínio real, e não pode ser remapeada por edição do inventário.
 3. Os registros de fronteira dos dois fluxos são comparados via AST com `BoundaryConsumerRegistry.register` real — nome, versão, origem e destino (com alias explícito), negando contratos inventados. Cada versão também precisa aparecer em uma **asserção dentro de teste que executa o flow**; um registro de handler sem teste de passagem (como `o2c.fulfillment_requested.v2`) não basta. Adicionalmente, um **teste de execução independente** roda Customer Demand padrão (v1), Customer Demand com `instance_key` (v2) e Replenishment; lê **somente** as mensagens apontadas por `result.message_ids` no `result.persistence`, verifica a correlação de cada mensagem e exige igualdade exata de `(source_domain, destination_domain, contract_name, contract_version)` com o inventário. Strings soltas ou mensagens sem vínculo com o resultado não contam.
 4. Arquétipos não podem se autodeclarar executáveis: os dois fluxos têm testes reais, enquanto o executor `OrganizationInstance` aguarda #496 e a heterogeneidade O2C/MRO aguarda #497.
