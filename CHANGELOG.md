@@ -190,6 +190,21 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management population (#771). `sose.examples.fleet_management` can now
+  generate a deterministic multi-tenant population of tenants, fleets, vehicles
+  and drivers (`population.py`, `vocabulary.py`, `factories.py`).
+  - Totals follow the dataset profiles, including the 300-customer
+    `reference_300` preset.
+  - The new optional `population.tenant_skew` (Zipf exponent, 0 to 4) skews
+    tenant size and keeps the totals exact. The canonical config JSON omits it
+    at 0, so no existing `config_sha256` or `fleet_dataset_id` changes.
+  - Fleet, vehicle and driver identities are scoped by tenant and ordinal.
+  - Attributes are `CounterRandomSource` draws keyed by entity identity, so
+    generation does not depend on order and uses no global random state.
+  - The population is persisted as `fleet_*` entities through the unit of work,
+    with tenant-isolation checks and a tenant-scoped read.
+
+  It is not in the builtin catalog, and canonical mode is unchanged.
 - Transition receipt verification in the organization snapshot (#494, #545):
   `TransitionAuthority.verify_history` authenticates one entity's whole chain of HMAC
   receipts, ending at the stored entity. `snapshot_organization(...,
