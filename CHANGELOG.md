@@ -158,6 +158,27 @@
     workload case.
 
 
+- Matrix reconciliation (#797). The canonical × domain × organization matrix moves to revision
+  `1.1.0`; `schema_version` stays 1.
+  - Its ten organizations are reclassified, not replaced, from "proposed archetypes" to
+    domain-composition templates with verdict `inconclusive`. Under the ordered #795 criteria,
+    `single_unit` applies, because no component is bound to a #787 unit; and F2 forbids
+    reading a quadrant from the sector. Each records its justification, the #790 disposition
+    and the #796 catalog archetype.
+  - The four #790–#796 reference archetypes are mapped to SOSE domains. Each mapping carries
+    the catalog relation, #791–#794 capabilities, evidence levels, scope, audited
+    ProcessManifest maturity, Trading Company flow evidence and pinned sources.
+  - The Trading Company flows are recorded as boundary/process evidence, not proof of a whole
+    organization.
+  - Coverage gaps and unclassified organizations are listed. #494–#496 stay the authority
+    over composition and runtime.
+  - A new validator (`test_canonical_domain_organization_matrix_reconciliation.py`) re-derives
+    every reconciled field from the pinned documents and has one counterexample per rule.
+  - The organization reference catalog moves to `1.1.0`. It pins the #795 scenarios as a
+    source, adds an observed claim for the reclassification, restates the reconciliation gap
+    and updates its fingerprint.
+
+
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
