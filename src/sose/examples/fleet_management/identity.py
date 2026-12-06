@@ -75,6 +75,16 @@ def vehicle_id(tenant: str, ordinal: int) -> str:
     return _scoped("sose.fleet.vehicle", tenant, ordinal)
 
 
+def maintenance_id(vehicle: str, ordinal: int) -> str:
+    """Maintenance link ``ordinal`` (0-based, over the vehicle) of a vehicle (#768).
+
+    The identity of the Fleet-side association of one MRO work order with the
+    vehicle, not of the work order: the work order keeps its MRO identity
+    (specification, section 4.10).
+    """
+    return _scoped("sose.fleet.maintenance", vehicle, ordinal)
+
+
 def driver_id(tenant: str, ordinal: int) -> str:
     """Driver ``ordinal`` (0-based, over the whole tenant) of a tenant (#771)."""
     return _scoped("sose.fleet.driver", tenant, ordinal)

@@ -394,6 +394,17 @@
   when called again. See `docs/examples/fleet-management/assignment-history.md`.
   Canonical mode and the dataset-v1 fixtures are unchanged.
 
+- Fleet Management: maintenance composed with MRO (#768). Fleet sends a vehicle to MRO and back
+  without copying MRO's lifecycle: `build_composed_registry()` runs the Fleet charts and MRO's own
+  `WorkOrderChart` and `PartDemandChart` in one `Engine`. Fleet owns only an immutable
+  `fleet_maintenance` record linking a vehicle to an MRO work order, the vehicle's
+  `schedule_maintenance` / `maintenance_completed` events, and maintenance windows derived from the
+  vehicle's state changes (`windows`, `window_at`). `raise_work_order` records a planned MRO work
+  order and its part demand, `link_work_order` attaches an existing one, and
+  `reconcile_maintenance` returns the vehicle to service once MRO completes the work; after a
+  cancellation the vehicle stays out until a successor is linked. MRO's reference flow is
+  unchanged when linked. See `docs/examples/fleet-management/maintenance.md`.
+
 - Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
   probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
   `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
