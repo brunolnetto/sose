@@ -1,0 +1,2639 @@
+{
+  "schema_version": 1,
+  "model_version": "1.0.0",
+  "purpose": "Direitos de decisão, accountability, responsabilidade de execução e direitos de consulta e informação sobre unidades do modelo estrutural #787: modos de autoridade (central, delegada, local, conjunta) com escopo e vigência, classes de decisão, regras de delegação, override, veto e escalonamento, camadas de política e provedores (serviços compartilhados e centros de excelência), com exemplos por arquétipo do #788 e contraexemplos.",
+  "traceability": {
+    "issue": 789,
+    "parent": 781,
+    "epic": 779,
+    "depends_on": [
+      787,
+      788
+    ],
+    "related": [
+      782,
+      783,
+      785,
+      786
+    ]
+  },
+  "structure_model": {
+    "path": "docs/architecture/organization-structure-model.v1.json",
+    "model_version": "1.0.0",
+    "binding": "Titulares, afetadas, executoras, owners e provedores são nós do #787; delegação e provisão de serviço são relações do #787; cada exemplo embute uma estrutura válida pelo validador do #787. Este modelo não define kind, relação nem visão."
+  },
+  "operating_model": {
+    "path": "docs/architecture/organization-operating-model.v1.json",
+    "model_version": "1.0.0",
+    "binding": "Cada exemplo embute avaliações de operating model válidas pelo validador do #788, cuja leitura de arquétipo é derivada por ele; este modelo recebe os campos que o #788 recusa como `decision_right_out_of_scope` (`handoff_from_788`)."
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "runtime_change_required": false,
+    "provenance": "sose_hipotese",
+    "semantics": "Modelo de referência: não é API de runtime, não amplia OrganizationDefinition, não cria StateChart de governança, não admite organizações e não confere autoridade a nenhum componente SOSE."
+  },
+  "sources": [
+    {
+      "registry": "docs/architecture/organization-reference-frameworks.v1.json",
+      "registry_version": "1.0.0",
+      "id": "iso_37000_2021",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "used_for": [
+        "nomes dos conceitos de topo autoridade (direito de decisão) e accountability"
+      ],
+      "not_used_for": [
+        "definições dos papéis, modos, classes de decisão, regras ou camadas de política",
+        "estrutura de grupo ou controle societário",
+        "qualquer requisito normativo"
+      ],
+      "caveat": "metadados não verificados na fonte primária"
+    }
+  ],
+  "handoff_from_788": {
+    "decision_right": "allocation.holders",
+    "accountability": "allocation.accountable",
+    "policy_authority": "policy.owner",
+    "authority_source": "allocation.authority_source"
+  },
+  "holder_kinds": [
+    "organization",
+    "legal_entity",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit"
+  ],
+  "affected_kinds": [
+    "legal_entity",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit",
+    "site",
+    "plant",
+    "branch",
+    "local_operation"
+  ],
+  "participant_kinds": [
+    "organization",
+    "legal_entity",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit",
+    "site",
+    "plant",
+    "branch",
+    "local_operation"
+  ],
+  "reach": {
+    "relations": [
+      "organizational_membership",
+      "control"
+    ],
+    "rule": "Um nó alcança uma unidade num instante se há caminho da unidade até ele subindo por `organizational_membership` vigente (origem → destino, em qualquer visão) e por `control` vigente (controlada → controladora). `shared_service_provision`, `information_exchange`, `contract`, `affiliation`, `legal_ownership`, `operational_responsibility` e `delegation` não dão alcance.",
+    "provenance": "sose_hipotese"
+  },
+  "roles": [
+    {
+      "id": "decision_right",
+      "label": "Direito de decisão",
+      "field": "holders",
+      "definition": "Poder registrado de escolher a alternativa no escopo da alocação; a decisão tomada pelos titulares vale para as unidades afetadas.",
+      "not_confused_with": "Autonomia observada (#788), controle societário, ownership ou pertencimento (#787); executar o processo.",
+      "external_anchor": "iso_37000_2021",
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "accountability",
+      "label": "Accountability",
+      "field": "accountable",
+      "definition": "Unidade que responde pelo resultado da decisão perante quem a alcança; exatamente uma por alocação.",
+      "not_confused_with": "Executar o processo ou ser informado do resultado.",
+      "external_anchor": "iso_37000_2021",
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "execution_responsibility",
+      "label": "Responsabilidade de execução",
+      "field": "executes",
+      "definition": "Unidades que executam o processo que aplica a decisão; cada uma é afetada ou tem relação `operational_responsibility` ou `shared_service_provision` (#787) com uma unidade afetada.",
+      "not_confused_with": "Direito de decisão: executar não dá direito de decidir, e decidir não implica executar.",
+      "external_anchor": null,
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "consultation_right",
+      "label": "Direito de consulta",
+      "field": "consulted",
+      "definition": "Unidades ouvidas antes da decisão; sua opinião não vincula os titulares.",
+      "not_confused_with": "Veto (regra `veto`) ou decisão conjunta (modo `joint`).",
+      "external_anchor": null,
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "information_right",
+      "label": "Direito de informação",
+      "field": "informed",
+      "definition": "Unidades informadas da decisão depois de tomada.",
+      "not_confused_with": "Relação `information_exchange` do #787 ou `BoundaryBinding`: fluxo de informação não cria direito.",
+      "external_anchor": null,
+      "provenance": "sose_hipotese"
+    }
+  ],
+  "modes": [
+    {
+      "id": "central",
+      "label": "Autoridade central",
+      "definition": "Um titular acima das unidades afetadas decide por elas.",
+      "holders": "exatamente 1",
+      "reach": "O titular não é unidade afetada e alcança todas as afetadas em todo o intervalo."
+    },
+    {
+      "id": "delegated",
+      "label": "Autoridade delegada",
+      "definition": "Um titular decide por delegação explícita de quem tem o direito.",
+      "holders": "exatamente 1",
+      "reach": "Cita uma relação `delegation` do #787 vigente em todo o intervalo, cujo destino é o titular; o delegante (origem) tem alocação da mesma classe que cobre as unidades afetadas e o intervalo."
+    },
+    {
+      "id": "local",
+      "label": "Autonomia local (autoridade local)",
+      "definition": "A própria unidade afetada decide por si, por direito original, não delegado.",
+      "holders": "exatamente 1",
+      "reach": "O titular é unidade afetada e alcança as demais afetadas."
+    },
+    {
+      "id": "joint",
+      "label": "Autoridade conjunta",
+      "definition": "Dois ou mais titulares precisam concordar para a decisão valer.",
+      "holders": "2 ou mais",
+      "reach": "Cada titular é unidade afetada ou alcança todas as afetadas; exige regra de escalonamento."
+    }
+  ],
+  "decision_classes": [
+    {
+      "id": "procurement",
+      "label": "Compras",
+      "examples": "Seleção de fornecedores, aprovação de pedidos, contratos de suprimento."
+    },
+    {
+      "id": "pricing",
+      "label": "Preços",
+      "examples": "Listas de preço, descontos, preço de contratos."
+    },
+    {
+      "id": "capacity_allocation",
+      "label": "Alocação de capacidade",
+      "examples": "Distribuição de frota, linhas, estoque ou horas entre unidades."
+    },
+    {
+      "id": "workforce",
+      "label": "Pessoal",
+      "examples": "Quadro, escalas, jornada, contratação."
+    },
+    {
+      "id": "product_process_standards",
+      "label": "Padrões de produto e processo",
+      "examples": "Especificação de produto, procedimento operacional, padrão de loja."
+    },
+    {
+      "id": "risk_compliance",
+      "label": "Risco e conformidade",
+      "examples": "Apetite de risco, controles internos, conformidade regulatória."
+    },
+    {
+      "id": "capital_investment",
+      "label": "Investimento de capital",
+      "examples": "Aprovação de investimentos, aquisições, desinvestimentos."
+    }
+  ],
+  "rule_kinds": [
+    {
+      "id": "override",
+      "label": "Override",
+      "definition": "Quem alcança os titulares substitui a decisão quando o gatilho ocorre.",
+      "who": "Não titular que alcança todos os titulares, ou o delegante de alocação delegada."
+    },
+    {
+      "id": "veto",
+      "label": "Veto",
+      "definition": "Bloqueia a decisão quando o gatilho ocorre, sem decidir no lugar.",
+      "who": "Não titular que é unidade afetada ou alcança todos os titulares."
+    },
+    {
+      "id": "escalation",
+      "label": "Escalonamento",
+      "definition": "Leva a decisão a outra instância quando o gatilho ocorre (impasse, limite excedido); obrigatório em decisão conjunta.",
+      "who": "Não titular que alcança todos os titulares, ou o delegante de alocação delegada."
+    }
+  ],
+  "policy_layers": [
+    {
+      "id": "global_policy",
+      "label": "Política global",
+      "fields": [
+        "configurable"
+      ],
+      "definition": "Regra que vale para as unidades declaradas; declara quais parâmetros são configuráveis (`configurable`, possivelmente vazio).",
+      "who_changes": "O `owner`, que alcança (ou é) cada unidade a que a política se aplica."
+    },
+    {
+      "id": "local_exception",
+      "label": "Exceção local",
+      "fields": [
+        "parent",
+        "approved_by"
+      ],
+      "definition": "Desvio temporário de uma política global para parte das suas unidades, dentro da vigência da política-mãe.",
+      "who_changes": "Pedida pelo `owner` (unidade que alcança as unidades da exceção) e aprovada (`approved_by`) pelo owner da política-mãe; sempre com fim de vigência."
+    },
+    {
+      "id": "configurable_parameter",
+      "label": "Parâmetro configurável",
+      "fields": [
+        "parent",
+        "parameter"
+      ],
+      "definition": "Valor local de um parâmetro que a política global declara configurável.",
+      "who_changes": "O `owner` do parâmetro, dentro da política-mãe; parâmetro fora de `configurable` é recusado."
+    }
+  ],
+  "provider_roles": [
+    {
+      "id": "shared_service",
+      "label": "Serviço compartilhado",
+      "node_kinds": [
+        "legal_entity",
+        "shared_service_unit"
+      ],
+      "definition": "Provedor de capacidade/processo que executa para as unidades consumidoras.",
+      "basis": "Para cada consumidora, cita uma relação `shared_service_provision` do #787 do provedor para ela, vigente em todo o intervalo.",
+      "not": "Não é dono, controlador nem titular por presunção: decide só com alocação explícita (tipicamente delegada) e não pode ser accountable sem ser titular."
+    },
+    {
+      "id": "center_of_excellence",
+      "label": "Centro de excelência",
+      "node_kinds": [
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit"
+      ],
+      "definition": "Provedor de conhecimento, padrão ou método para as unidades consumidoras.",
+      "basis": "Para cada consumidora, é consultado numa alocação que a afeta ou é owner de uma política que se aplica a ela; não cita relações de serviço.",
+      "not": "Não é titular por presunção: padrão que propõe só vale por alocação ou política registrada."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "DRH01",
+      "statement": "A decomposição em cinco papéis (decisão, accountability, execução, consulta, informação), os quatro modos, as sete classes de decisão, as três regras e as três camadas de política é autoral SOSE; `iso_37000_2021` só nomeia autoridade e accountability como conceitos de topo."
+    },
+    {
+      "id": "DRH02",
+      "statement": "Alcance (pertencimento em qualquer visão do #787 mais controle societário) é condição necessária, nunca suficiente: autoridade central, override, escalonamento e autoria de política exigem alcance e um registro com fonte de autoridade."
+    },
+    {
+      "id": "DRH03",
+      "statement": "Delegação transfere o direito de decidir no escopo delegado, não a accountability: o accountable de uma alocação delegada é o titular ou o delegante, declarado."
+    },
+    {
+      "id": "DRH04",
+      "statement": "Toda alocação tem exatamente um accountable, também na decisão conjunta."
+    },
+    {
+      "id": "DRH05",
+      "statement": "Exceção local é sempre temporária e aprovada por quem pode alterar a política-mãe; parâmetro configurável só existe se a política-mãe o declara."
+    },
+    {
+      "id": "DRH06",
+      "statement": "Serviço compartilhado e centro de excelência são provedores: executam ou aconselham; só decidem com alocação explícita, e prover serviço não dá alcance."
+    },
+    {
+      "id": "DRH07",
+      "statement": "Direito de decisão é independente da leitura de operating model (#788) e da autonomia observada: o mesmo arquétipo convive com autoridade central e autonomia local, e nenhum é derivado do outro."
+    }
+  ],
+  "composition_rules": [
+    {
+      "id": "DRR01",
+      "topic": "unidade da matriz",
+      "rule": "Uma alocação é classe × escopo × modo × titulares × unidades afetadas × intervalo. Não existe alocação da organização inteira nem da classe inteira sem escopo declarado."
+    },
+    {
+      "id": "DRR02",
+      "topic": "delegação",
+      "rule": "Delegar exige uma relação `delegation` do #787 vigente do delegante para o titular, e uma alocação do delegante da mesma classe que cubra as unidades afetadas e o intervalo; a delegação não ultrapassa o direito do delegante, e uma alocação delegada pode ser delegante de outra (subdelegação)."
+    },
+    {
+      "id": "DRR03",
+      "topic": "override",
+      "rule": "Não titular que alcança todos os titulares, ou o delegante de alocação delegada. O gatilho é declarado."
+    },
+    {
+      "id": "DRR04",
+      "topic": "veto",
+      "rule": "Não titular que é unidade afetada ou alcança todos os titulares. O veto bloqueia, não substitui."
+    },
+    {
+      "id": "DRR05",
+      "topic": "escalonamento",
+      "rule": "Decisão conjunta tem pelo menos uma regra de escalonamento; o destino alcança todos os titulares ou é o delegante. Regras ficam dentro da vigência da alocação."
+    },
+    {
+      "id": "DRR06",
+      "topic": "quem altera a política",
+      "rule": "Política global é alterada pelo seu owner; exceção local é aprovada pelo owner da política-mãe; parâmetro é ajustado pelo owner do parâmetro dentro do que a política-mãe declara configurável."
+    },
+    {
+      "id": "DRR07",
+      "topic": "decidir não é executar",
+      "rule": "Uma autoridade central (por exemplo, a holding) não executa por presunção os processos das unidades afetadas: cada executor é unidade afetada ou tem relação `operational_responsibility` ou `shared_service_provision` com uma unidade afetada."
+    },
+    {
+      "id": "DRR08",
+      "topic": "conflito e tempo",
+      "rule": "Duas alocações não delegadas da mesma classe e do mesmo escopo não se sobrepõem no tempo sobre uma mesma unidade afetada. Mudança de autoridade é novo registro com intervalo semiaberto `[valid_from, valid_to)`."
+    }
+  ],
+  "record_fields": {
+    "allocation": {
+      "required": [
+        "id",
+        "decision_class",
+        "decision_scope",
+        "mode",
+        "holders",
+        "accountable",
+        "executes",
+        "consulted",
+        "informed",
+        "affected",
+        "delegation",
+        "policy",
+        "authority_source",
+        "valid_from",
+        "valid_to"
+      ],
+      "optional": []
+    },
+    "rule": {
+      "required": [
+        "id",
+        "kind",
+        "allocation",
+        "by",
+        "trigger",
+        "authority_source",
+        "valid_from",
+        "valid_to"
+      ],
+      "optional": []
+    },
+    "policy": {
+      "required": [
+        "id",
+        "layer",
+        "decision_class",
+        "statement",
+        "owner",
+        "applies_to",
+        "authority_source",
+        "valid_from",
+        "valid_to"
+      ],
+      "optional": [
+        "configurable",
+        "parent",
+        "parameter",
+        "approved_by"
+      ]
+    },
+    "provider": {
+      "required": [
+        "id",
+        "role",
+        "node",
+        "capability",
+        "consumers",
+        "relations",
+        "valid_from",
+        "valid_to"
+      ],
+      "optional": []
+    },
+    "authority_source": {
+      "required": [
+        "kind",
+        "reference"
+      ],
+      "optional": []
+    }
+  },
+  "reserved_fields": {
+    "derived_from": "derived_authority",
+    "inferred_from": "derived_authority",
+    "archetype": "derived_authority",
+    "owns": "ownership_asserted",
+    "controls": "ownership_asserted",
+    "statechart_type": "runtime_governance_out_of_scope",
+    "runtime_guard": "runtime_governance_out_of_scope"
+  },
+  "invariants": [
+    {
+      "code": "unknown_field",
+      "rule": "Cada registro (alocação, regra, política, provedor, fonte de autoridade) só aceita os campos do seu tipo e traz todos os obrigatórios."
+    },
+    {
+      "code": "derived_authority",
+      "rule": "Autoridade é registrada, nunca derivada: `derived_from`, `inferred_from` e `archetype` são recusados (nem controle, nem arquétipo do #788, nem autonomia observada geram direito)."
+    },
+    {
+      "code": "ownership_asserted",
+      "rule": "Ownership e controle são relações do #787: `owns` e `controls` em qualquer registro são recusados (provedor não é dono)."
+    },
+    {
+      "code": "runtime_governance_out_of_scope",
+      "rule": "O modelo não cria StateChart nem guarda de runtime de governança: `statechart_type` e `runtime_guard` são recusados."
+    },
+    {
+      "code": "duplicate_id",
+      "rule": "Identificadores de alocações, regras, políticas e provedores são únicos no exemplo."
+    },
+    {
+      "code": "invalid_structure",
+      "rule": "A estrutura do exemplo é válida pelo validador do modelo #787."
+    },
+    {
+      "code": "invalid_operating_model",
+      "rule": "A leitura de operating model do exemplo é válida pelo validador do modelo #788."
+    },
+    {
+      "code": "unknown_reference",
+      "rule": "Nós, relações, alocações e políticas citados existem no exemplo."
+    },
+    {
+      "code": "unknown_vocabulary",
+      "rule": "Classe de decisão, modo, tipo de regra, camada de política e papel de provedor pertencem ao vocabulário fechado."
+    },
+    {
+      "code": "kind_not_allowed",
+      "rule": "Titulares, accountable, quem aprova, quem tem regra e owner de política têm kind em `holder_kinds`; afetadas, executoras, consumidoras e unidades de política em `affected_kinds`; consultadas e informadas em `participant_kinds`; provedores no kind do seu papel."
+    },
+    {
+      "code": "invalid_interval",
+      "rule": "Todo registro tem `valid_from` ISO e `valid_to` nulo ou posterior."
+    },
+    {
+      "code": "missing_authority_source",
+      "rule": "Alocações, regras e políticas citam fonte de autoridade com kind do #787 e referência: nenhuma autoridade é implícita, nem a autonomia local."
+    },
+    {
+      "code": "missing_scope",
+      "rule": "Alocação declara escopo de decisão e unidades afetadas; regra declara gatilho; política declara enunciado e unidades; provedor declara capacidade."
+    },
+    {
+      "code": "holder_count_mismatch",
+      "rule": "Decisão conjunta tem pelo menos dois titulares distintos; os demais modos têm exatamente um."
+    },
+    {
+      "code": "mode_reach_mismatch",
+      "rule": "O modo é coerente com o alcance (§4): central acima das afetadas, local na própria unidade, conjunta com titulares afetados ou acima."
+    },
+    {
+      "code": "delegation_mismatch",
+      "rule": "Alocação delegada cita relação `delegation` do #787 vigente em todo o intervalo cujo destino é o titular; as demais não citam delegação."
+    },
+    {
+      "code": "delegation_exceeds_delegator",
+      "rule": "O delegante tem alocação da mesma classe que cobre as unidades afetadas e o intervalo da delegada."
+    },
+    {
+      "code": "accountability_mismatch",
+      "rule": "O accountable é titular, ou o delegante numa alocação delegada."
+    },
+    {
+      "code": "role_overlap",
+      "rule": "Titulares e accountable não são consultados nem informados, e ninguém é consultado e informado na mesma alocação."
+    },
+    {
+      "code": "execution_without_basis",
+      "rule": "Toda alocação nomeia executor, e cada executor é afetado ou tem relação `operational_responsibility` ou `shared_service_provision` vigente com uma unidade afetada."
+    },
+    {
+      "code": "conflicting_allocation",
+      "rule": "Alocações não delegadas com mesma classe e escopo não se sobrepõem no tempo sobre uma mesma unidade afetada."
+    },
+    {
+      "code": "rule_authority_mismatch",
+      "rule": "Quem detém override, veto ou escalonamento não é titular e tem a posição exigida pelo tipo de regra (§6)."
+    },
+    {
+      "code": "rule_outside_allocation",
+      "rule": "A vigência de uma regra está contida na vigência da alocação."
+    },
+    {
+      "code": "joint_without_escalation",
+      "rule": "Toda decisão conjunta tem pelo menos uma regra de escalonamento."
+    },
+    {
+      "code": "policy_owner_out_of_reach",
+      "rule": "O owner de uma política é ou alcança cada unidade a que ela se aplica, em todo o intervalo."
+    },
+    {
+      "code": "policy_layer_mismatch",
+      "rule": "Cada camada carrega só os campos próprios (§7); exceção e parâmetro têm política global mãe da mesma classe, com unidades e vigência contidas nas dela."
+    },
+    {
+      "code": "exception_mismatch",
+      "rule": "Exceção local é aprovada pelo owner da política-mãe e tem fim de vigência."
+    },
+    {
+      "code": "parameter_not_declared",
+      "rule": "Parâmetro configurável está em `configurable` da política-mãe."
+    },
+    {
+      "code": "policy_mismatch",
+      "rule": "A política citada por uma alocação tem a mesma classe, se aplica a todas as unidades afetadas e cobre a vigência da alocação."
+    },
+    {
+      "code": "provider_without_basis",
+      "rule": "Provedor tem a base exigida pelo seu papel (§8) para cada consumidora."
+    }
+  ],
+  "sose_mapping": [
+    {
+      "concept": "execution_responsibility ↔ owner de componente",
+      "sose_contract": "src/sose/composition/organization.py::ProcessComponent.owner_id",
+      "code_evidence": null,
+      "mapping": "Pelo binding #787 (nó → `component_id`, `owner_id`), o owner de um componente é no máximo evidência de responsabilidade de execução da unidade; não é titular, accountable nem owner de política."
+    },
+    {
+      "concept": "atribuição qualificada por owner (#496)",
+      "sose_contract": "src/sose/composition/model.py::BoundaryMessage.source_owner_id",
+      "code_evidence": null,
+      "mapping": "Uma `BoundaryMessage` v2 atribui a publicação a componentes e owners admitidos (`source_owner_id`, `destination_owner_id`); prova roteamento e atribuição, não direito de decidir o conteúdo."
+    },
+    {
+      "concept": "autoridade de transição (#545, #494)",
+      "sose_contract": "src/sose/core/transition_authority.py::TransitionAuthority",
+      "code_evidence": "transition authority requires a protected 256-bit secret",
+      "mapping": "Atestação criptográfica de que o Engine executou uma transição de StateChart; a chave de assinatura não representa titular de direito de decisão e um recibo não prova que a decisão foi autorizada."
+    },
+    {
+      "concept": "continuidade de owner na cadeia de recibos",
+      "sose_contract": "src/sose/core/attestation_chain.py::verify_entity_history",
+      "code_evidence": "authenticated receipt chain changes owner",
+      "mapping": "A cadeia autenticada de uma entidade não troca de owner; isso atesta continuidade de execução, não delegação: delegar um direito não muda o `owner_id` de nenhum componente."
+    },
+    {
+      "concept": "política ↔ referência de configuração",
+      "sose_contract": "src/sose/composition/organization.py::OperationalConfigReference",
+      "code_evidence": "Provenance-bearing policy/calendar/cost reference, not execution authority.",
+      "mapping": "Uma política deste modelo poderia ser citada por uma `OperationalConfigReference` de kind `policy`, mas o contrato declara que a referência não é autoridade de execução."
+    },
+    {
+      "concept": "admissão recusa políticas (fail closed)",
+      "sose_contract": "src/sose/composition/organization_admission.py::validate_organization_admission",
+      "code_evidence": "operational policy/calendar/cost references require audited runtime admission",
+      "mapping": "A admissão recusa qualquer definição com referência operacional: não há caminho de runtime pelo qual uma política ou alocação deste modelo mude o comportamento SOSE."
+    },
+    {
+      "concept": "capacity_allocation ↔ pool físico",
+      "sose_contract": "src/sose/composition/organization.py::PhysicalPoolRef.owner_id",
+      "code_evidence": null,
+      "mapping": "O owner de um pool físico é escopo de recurso; não é titular da decisão de alocação de capacidade, que exige alocação registrada."
+    },
+    {
+      "concept": "information_right ↔ fronteira entre componentes",
+      "sose_contract": "src/sose/composition/organization.py::BoundaryBinding",
+      "code_evidence": null,
+      "mapping": "Uma `BoundaryBinding` é no máximo `information_exchange` (#787); não cria direito de consulta nem de informação."
+    }
+  ],
+  "examples": [
+    {
+      "id": "diversified_holding",
+      "description": "Holding com duas subsidiárias em negócios sem relação operacional: a holding decide centralmente investimentos de capital acima do limite do grupo, e cada operação decide localmente seus preços.",
+      "demonstrates": [
+        "Autoridade central sobre capital apoiada em controle societário (alcance), registrada com fonte de autoridade própria.",
+        "Autonomia local de preço sem delegação: direito original da unidade, com fonte declarada.",
+        "Quem executa o investimento são as subsidiárias, não a holding."
+      ],
+      "expected_reading": "diversification",
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_d",
+            "kind": "organization",
+            "label": "Perímetro do grupo diversificado"
+          },
+          {
+            "id": "grp_d",
+            "kind": "organizational_group",
+            "label": "Grupo diversificado"
+          },
+          {
+            "id": "hold_d",
+            "kind": "legal_entity",
+            "label": "Holding diversificada",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-HOLD_D",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/hold_d"
+              }
+            }
+          },
+          {
+            "id": "sub_dn",
+            "kind": "legal_entity",
+            "label": "Subsidiária de energia",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-SUB_DN",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/sub_dn"
+              }
+            }
+          },
+          {
+            "id": "sub_ds",
+            "kind": "legal_entity",
+            "label": "Subsidiária de varejo",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-SUB_DS",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/sub_ds"
+              }
+            }
+          },
+          {
+            "id": "ou_dn",
+            "kind": "operating_unit",
+            "label": "Operação de energia"
+          },
+          {
+            "id": "ou_ds",
+            "kind": "operating_unit",
+            "label": "Operação de varejo"
+          }
+        ],
+        "relations": [
+          {
+            "id": "l_grp_d",
+            "type": "organizational_membership",
+            "source": "grp_d",
+            "target": "org_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_hold_d",
+            "type": "organizational_membership",
+            "source": "hold_d",
+            "target": "grp_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_sub_dn",
+            "type": "organizational_membership",
+            "source": "sub_dn",
+            "target": "grp_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_sub_ds",
+            "type": "organizational_membership",
+            "source": "sub_ds",
+            "target": "grp_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "c_dn",
+            "type": "control",
+            "source": "hold_d",
+            "target": "sub_dn",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "shareholder_record",
+              "reference": "synthetic:shareholders/c_dn"
+            },
+            "control_mode": "sole"
+          },
+          {
+            "id": "c_ds",
+            "type": "control",
+            "source": "hold_d",
+            "target": "sub_ds",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "shareholder_record",
+              "reference": "synthetic:shareholders/c_ds"
+            },
+            "control_mode": "sole"
+          },
+          {
+            "id": "l_ou_dn",
+            "type": "organizational_membership",
+            "source": "ou_dn",
+            "target": "sub_dn",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_ou_ds",
+            "type": "organizational_membership",
+            "source": "ou_ds",
+            "target": "sub_ds",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "o_ou_dn",
+            "type": "organizational_membership",
+            "source": "ou_dn",
+            "target": "org_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_ou_ds",
+            "type": "organizational_membership",
+            "source": "ou_ds",
+            "target": "org_d",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "operating_model": {
+        "assessments": [
+          {
+            "id": "d_om",
+            "units": [
+              "ou_dn",
+              "ou_ds"
+            ],
+            "view": "operational",
+            "container": "org_d",
+            "process_scope": "operação de cada negócio",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "integration": {
+              "shared_data": {
+                "level": "none",
+                "evidence": []
+              }
+            },
+            "standardization": {
+              "process": {
+                "level": "none",
+                "evidence": []
+              }
+            }
+          }
+        ]
+      },
+      "allocations": [
+        {
+          "id": "d_capex",
+          "decision_class": "capital_investment",
+          "decision_scope": "investimentos de capital acima do limite do grupo",
+          "mode": "central",
+          "holders": [
+            "hold_d"
+          ],
+          "accountable": "hold_d",
+          "executes": [
+            "sub_dn",
+            "sub_ds"
+          ],
+          "consulted": [
+            "sub_dn",
+            "sub_ds"
+          ],
+          "informed": [],
+          "affected": [
+            "sub_dn",
+            "sub_ds"
+          ],
+          "delegation": null,
+          "policy": "d_pol_capex",
+          "authority_source": {
+            "kind": "board_resolution",
+            "reference": "synthetic:board/d_capex"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "d_price_n",
+          "decision_class": "pricing",
+          "decision_scope": "preços e descontos da operação",
+          "mode": "local",
+          "holders": [
+            "ou_dn"
+          ],
+          "accountable": "ou_dn",
+          "executes": [
+            "ou_dn"
+          ],
+          "consulted": [],
+          "informed": [
+            "sub_dn"
+          ],
+          "affected": [
+            "ou_dn"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/d_price_n"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "d_price_s",
+          "decision_class": "pricing",
+          "decision_scope": "preços e descontos da operação",
+          "mode": "local",
+          "holders": [
+            "ou_ds"
+          ],
+          "accountable": "ou_ds",
+          "executes": [
+            "ou_ds"
+          ],
+          "consulted": [],
+          "informed": [
+            "sub_ds"
+          ],
+          "affected": [
+            "ou_ds"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/d_price_s"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "rules": [],
+      "policies": [
+        {
+          "id": "d_pol_capex",
+          "layer": "global_policy",
+          "decision_class": "capital_investment",
+          "statement": "Investimento acima do limite do grupo exige aprovação da holding.",
+          "owner": "hold_d",
+          "applies_to": [
+            "sub_dn",
+            "sub_ds"
+          ],
+          "authority_source": {
+            "kind": "board_resolution",
+            "reference": "synthetic:board/d_pol_capex"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "configurable": []
+        }
+      ],
+      "providers": []
+    },
+    {
+      "id": "replicated_store_chain",
+      "description": "Rede de lojas próprias de uma companhia com o mesmo padrão de operação: a companhia decide centralmente o padrão de loja (com um centro de excelência consultado), e cada loja decide localmente sua escala de turnos dentro de uma política com parâmetro configurável e exceção local temporária.",
+      "demonstrates": [
+        "Política global, parâmetro configurável pela loja e exceção local aprovada por quem pode alterar a política-mãe.",
+        "Centro de excelência como provedor de conhecimento consultado, sem direito de decisão.",
+        "Override pela companhia de uma decisão local em gatilho declarado."
+      ],
+      "expected_reading": "replication",
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_r",
+            "kind": "organization",
+            "label": "Perímetro da rede de lojas"
+          },
+          {
+            "id": "co_r",
+            "kind": "legal_entity",
+            "label": "Companhia da rede",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-CO_R",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/co_r"
+              }
+            }
+          },
+          {
+            "id": "store_ra",
+            "kind": "operating_unit",
+            "label": "Loja A"
+          },
+          {
+            "id": "store_rb",
+            "kind": "operating_unit",
+            "label": "Loja B"
+          },
+          {
+            "id": "coe_r",
+            "kind": "department",
+            "label": "Centro de excelência de operação de loja"
+          }
+        ],
+        "relations": [
+          {
+            "id": "l_co_r",
+            "type": "organizational_membership",
+            "source": "co_r",
+            "target": "org_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_store_ra",
+            "type": "organizational_membership",
+            "source": "store_ra",
+            "target": "co_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_store_rb",
+            "type": "organizational_membership",
+            "source": "store_rb",
+            "target": "co_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_coe_r",
+            "type": "organizational_membership",
+            "source": "coe_r",
+            "target": "co_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "o_store_ra",
+            "type": "organizational_membership",
+            "source": "store_ra",
+            "target": "org_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_store_rb",
+            "type": "organizational_membership",
+            "source": "store_rb",
+            "target": "org_r",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "operating_model": {
+        "assessments": [
+          {
+            "id": "r_om",
+            "units": [
+              "store_ra",
+              "store_rb"
+            ],
+            "view": "operational",
+            "container": "org_r",
+            "process_scope": "operação de loja",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "integration": {
+              "shared_data": {
+                "level": "informational",
+                "evidence": [
+                  {
+                    "observable": "reporting_exchange",
+                    "note": "Relatório semanal de vendas de cada loja à companhia."
+                  }
+                ]
+              }
+            },
+            "standardization": {
+              "process": {
+                "level": "uniform",
+                "evidence": [
+                  {
+                    "observable": "conformance_observation",
+                    "note": "Auditoria do padrão de loja nas duas lojas."
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "allocations": [
+        {
+          "id": "r_std",
+          "decision_class": "product_process_standards",
+          "decision_scope": "padrão de operação de loja (layout, sortimento-base e procedimentos)",
+          "mode": "central",
+          "holders": [
+            "co_r"
+          ],
+          "accountable": "co_r",
+          "executes": [
+            "store_ra",
+            "store_rb"
+          ],
+          "consulted": [
+            "coe_r"
+          ],
+          "informed": [
+            "store_ra",
+            "store_rb"
+          ],
+          "affected": [
+            "store_ra",
+            "store_rb"
+          ],
+          "delegation": null,
+          "policy": "r_pol_std",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_std"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "r_wf_a",
+          "decision_class": "workforce",
+          "decision_scope": "escala de turnos da loja",
+          "mode": "local",
+          "holders": [
+            "store_ra"
+          ],
+          "accountable": "store_ra",
+          "executes": [
+            "store_ra"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "store_ra"
+          ],
+          "delegation": null,
+          "policy": "r_pol_wf",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_wf_a"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "r_wf_b",
+          "decision_class": "workforce",
+          "decision_scope": "escala de turnos da loja",
+          "mode": "local",
+          "holders": [
+            "store_rb"
+          ],
+          "accountable": "store_rb",
+          "executes": [
+            "store_rb"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "store_rb"
+          ],
+          "delegation": null,
+          "policy": "r_pol_wf",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_wf_b"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "rules": [
+        {
+          "id": "r_ovr_wf_a",
+          "kind": "override",
+          "allocation": "r_wf_a",
+          "by": "co_r",
+          "trigger": "Escala da loja viola a jornada máxima da política da companhia.",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_ovr_wf_a"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "policies": [
+        {
+          "id": "r_pol_std",
+          "layer": "global_policy",
+          "decision_class": "product_process_standards",
+          "statement": "Lojas seguem o padrão de operação publicado pela companhia.",
+          "owner": "co_r",
+          "applies_to": [
+            "store_ra",
+            "store_rb"
+          ],
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_pol_std"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "configurable": []
+        },
+        {
+          "id": "r_pol_wf",
+          "layer": "global_policy",
+          "decision_class": "workforce",
+          "statement": "Jornada e horas extras seguem a política de pessoal da companhia.",
+          "owner": "co_r",
+          "applies_to": [
+            "store_ra",
+            "store_rb"
+          ],
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_pol_wf"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "configurable": [
+            "limite_horas_extras_semanais"
+          ]
+        },
+        {
+          "id": "r_par_a",
+          "layer": "configurable_parameter",
+          "decision_class": "workforce",
+          "statement": "A loja A fixa seu limite semanal de horas extras dentro da política.",
+          "owner": "store_ra",
+          "applies_to": [
+            "store_ra"
+          ],
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_par_a"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "parent": "r_pol_wf",
+          "parameter": "limite_horas_extras_semanais"
+        },
+        {
+          "id": "r_exc_b",
+          "layer": "local_exception",
+          "decision_class": "workforce",
+          "statement": "Turno noturno adicional na loja B durante o inventário anual.",
+          "owner": "store_rb",
+          "applies_to": [
+            "store_rb"
+          ],
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/r_exc_b"
+          },
+          "valid_from": "2024-11-01",
+          "valid_to": "2024-12-01",
+          "parent": "r_pol_wf",
+          "approved_by": "co_r"
+        }
+      ],
+      "providers": [
+        {
+          "id": "r_coe",
+          "role": "center_of_excellence",
+          "node": "coe_r",
+          "capability": "padrões de operação de loja",
+          "consumers": [
+            "store_ra",
+            "store_rb"
+          ],
+          "relations": [],
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ]
+    },
+    {
+      "id": "coordinated_regions",
+      "description": "Unidade de negócio com duas regiões que atendem os mesmos clientes com cadastro e frota compartilhados, mas processos próprios: a unidade de negócio aloca capacidade centralmente, as regiões decidem em conjunto o preço de contratos comuns e cada região decide localmente suas compras.",
+      "demonstrates": [
+        "Autoridade conjunta com escalonamento obrigatório para quem alcança os dois titulares.",
+        "Veto de uma unidade afetada sobre decisão central, sem decidir no lugar.",
+        "Override da unidade de negócio sobre compra local em gatilho declarado."
+      ],
+      "expected_reading": "coordination",
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_c",
+            "kind": "organization",
+            "label": "Perímetro da operação regional"
+          },
+          {
+            "id": "bu_c",
+            "kind": "business_unit",
+            "label": "Unidade de negócio logística"
+          },
+          {
+            "id": "ou_c1",
+            "kind": "operating_unit",
+            "label": "Região 1"
+          },
+          {
+            "id": "ou_c2",
+            "kind": "operating_unit",
+            "label": "Região 2"
+          }
+        ],
+        "relations": [
+          {
+            "id": "o_bu_c",
+            "type": "organizational_membership",
+            "source": "bu_c",
+            "target": "org_c",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_ou_c1",
+            "type": "organizational_membership",
+            "source": "ou_c1",
+            "target": "bu_c",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_ou_c2",
+            "type": "organizational_membership",
+            "source": "ou_c2",
+            "target": "bu_c",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "operating_model": {
+        "assessments": [
+          {
+            "id": "c_om",
+            "units": [
+              "ou_c1",
+              "ou_c2"
+            ],
+            "view": "operational",
+            "container": "bu_c",
+            "process_scope": "atendimento logístico",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "integration": {
+              "shared_data": {
+                "level": "unified",
+                "evidence": [
+                  {
+                    "observable": "shared_master_record",
+                    "note": "Cadastro único de clientes e frota."
+                  }
+                ]
+              },
+              "decision_coordination": {
+                "level": "dependent",
+                "evidence": [
+                  {
+                    "observable": "joint_planning_rule",
+                    "note": "Ciclo conjunto de alocação de frota."
+                  }
+                ]
+              }
+            },
+            "standardization": {
+              "process": {
+                "level": "nominal",
+                "evidence": [
+                  {
+                    "observable": "common_template",
+                    "note": "Procedimento comum publicado; execução não verificada."
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "allocations": [
+        {
+          "id": "c_cap",
+          "decision_class": "capacity_allocation",
+          "decision_scope": "alocação de capacidade de frota entre regiões",
+          "mode": "central",
+          "holders": [
+            "bu_c"
+          ],
+          "accountable": "bu_c",
+          "executes": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "consulted": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "informed": [],
+          "affected": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_cap"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "c_price",
+          "decision_class": "pricing",
+          "decision_scope": "preço de contratos de clientes atendidos pelas duas regiões",
+          "mode": "joint",
+          "holders": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "accountable": "ou_c1",
+          "executes": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "consulted": [],
+          "informed": [
+            "bu_c"
+          ],
+          "affected": [
+            "ou_c1",
+            "ou_c2"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_price"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "c_proc_1",
+          "decision_class": "procurement",
+          "decision_scope": "compras locais de insumos da região",
+          "mode": "local",
+          "holders": [
+            "ou_c1"
+          ],
+          "accountable": "ou_c1",
+          "executes": [
+            "ou_c1"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "ou_c1"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_proc_1"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "c_proc_2",
+          "decision_class": "procurement",
+          "decision_scope": "compras locais de insumos da região",
+          "mode": "local",
+          "holders": [
+            "ou_c2"
+          ],
+          "accountable": "ou_c2",
+          "executes": [
+            "ou_c2"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "ou_c2"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_proc_2"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "rules": [
+        {
+          "id": "c_esc_price",
+          "kind": "escalation",
+          "allocation": "c_price",
+          "by": "bu_c",
+          "trigger": "As regiões não chegam a acordo sobre o preço em cinco dias úteis.",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_esc_price"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "c_veto_cap",
+          "kind": "veto",
+          "allocation": "c_cap",
+          "by": "ou_c2",
+          "trigger": "Realocação retira capacidade já comprometida com clientes da região 2.",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_veto_cap"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "c_ovr_proc_1",
+          "kind": "override",
+          "allocation": "c_proc_1",
+          "by": "bu_c",
+          "trigger": "Fornecedor escolhido pela região está bloqueado por risco.",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/c_ovr_proc_1"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "policies": [],
+      "providers": []
+    },
+    {
+      "id": "unified_shared_services",
+      "description": "Grupo integrado e padronizado com centro de serviços compartilhados: a holding decide centralmente fornecedores estratégicos e o apetite de risco, cada subsidiária decide localmente seus pedidos operacionais, o centro de serviços executa as compras das duas e só aprova pedidos da subsidiária A por delegação explícita.",
+      "demonstrates": [
+        "Shared service como provedor de processo: executa sem ser dono nem titular por presunção.",
+        "Delegação apoiada em relação `delegation` do #787, contida no direito do delegante, com o delegante mantendo a accountability e recebendo o escalonamento.",
+        "A holding decide sem executar os processos das subsidiárias."
+      ],
+      "expected_reading": "unification",
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_u",
+            "kind": "organization",
+            "label": "Perímetro do grupo unificado"
+          },
+          {
+            "id": "grp_u",
+            "kind": "organizational_group",
+            "label": "Grupo unificado"
+          },
+          {
+            "id": "hold_u",
+            "kind": "legal_entity",
+            "label": "Holding unificada",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-HOLD_U",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/hold_u"
+              }
+            }
+          },
+          {
+            "id": "sub_ua",
+            "kind": "legal_entity",
+            "label": "Subsidiária A",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-SUB_UA",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/sub_ua"
+              }
+            }
+          },
+          {
+            "id": "sub_ub",
+            "kind": "legal_entity",
+            "label": "Subsidiária B",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-SUB_UB",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/sub_ub"
+              }
+            }
+          },
+          {
+            "id": "ssc_u",
+            "kind": "shared_service_unit",
+            "label": "Centro de serviços compartilhados"
+          }
+        ],
+        "relations": [
+          {
+            "id": "l_grp_u",
+            "type": "organizational_membership",
+            "source": "grp_u",
+            "target": "org_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_hold_u",
+            "type": "organizational_membership",
+            "source": "hold_u",
+            "target": "grp_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_sub_ua",
+            "type": "organizational_membership",
+            "source": "sub_ua",
+            "target": "grp_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_sub_ub",
+            "type": "organizational_membership",
+            "source": "sub_ub",
+            "target": "grp_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "c_ua",
+            "type": "control",
+            "source": "hold_u",
+            "target": "sub_ua",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "shareholder_record",
+              "reference": "synthetic:shareholders/c_ua"
+            },
+            "control_mode": "sole"
+          },
+          {
+            "id": "c_ub",
+            "type": "control",
+            "source": "hold_u",
+            "target": "sub_ub",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "shareholder_record",
+              "reference": "synthetic:shareholders/c_ub"
+            },
+            "control_mode": "sole"
+          },
+          {
+            "id": "l_ssc_u",
+            "type": "organizational_membership",
+            "source": "ssc_u",
+            "target": "hold_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "ss_ua",
+            "type": "shared_service_provision",
+            "source": "ssc_u",
+            "target": "sub_ua",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "scope": "processamento de compras"
+          },
+          {
+            "id": "ss_ub",
+            "type": "shared_service_provision",
+            "source": "ssc_u",
+            "target": "sub_ub",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "scope": "processamento de compras"
+          },
+          {
+            "id": "del_ua",
+            "type": "delegation",
+            "source": "sub_ua",
+            "target": "ssc_u",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "delegation_instrument",
+              "reference": "synthetic:delegation/del_ua"
+            },
+            "scope": "aprovar pedidos de compra até o limite interno"
+          }
+        ],
+        "bindings": []
+      },
+      "operating_model": {
+        "assessments": [
+          {
+            "id": "u_om",
+            "units": [
+              "sub_ua",
+              "sub_ub"
+            ],
+            "view": "legal",
+            "container": "grp_u",
+            "process_scope": "compras",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "integration": {
+              "shared_data": {
+                "level": "unified",
+                "evidence": [
+                  {
+                    "observable": "shared_master_record",
+                    "note": "Cadastro único de fornecedores do grupo."
+                  }
+                ]
+              }
+            },
+            "standardization": {
+              "process": {
+                "level": "uniform",
+                "evidence": [
+                  {
+                    "observable": "conformance_observation",
+                    "note": "Auditoria do processo de compras nas duas subsidiárias."
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "allocations": [
+        {
+          "id": "u_proc_strat",
+          "decision_class": "procurement",
+          "decision_scope": "seleção de fornecedores estratégicos do grupo",
+          "mode": "central",
+          "holders": [
+            "hold_u"
+          ],
+          "accountable": "hold_u",
+          "executes": [
+            "ssc_u"
+          ],
+          "consulted": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "informed": [],
+          "affected": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "delegation": null,
+          "policy": "u_pol_proc",
+          "authority_source": {
+            "kind": "board_resolution",
+            "reference": "synthetic:board/u_proc_strat"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "u_proc_a",
+          "decision_class": "procurement",
+          "decision_scope": "pedidos de compra operacionais",
+          "mode": "local",
+          "holders": [
+            "sub_ua"
+          ],
+          "accountable": "sub_ua",
+          "executes": [
+            "ssc_u"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "sub_ua"
+          ],
+          "delegation": null,
+          "policy": "u_pol_proc",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/u_proc_a"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "u_proc_b",
+          "decision_class": "procurement",
+          "decision_scope": "pedidos de compra operacionais",
+          "mode": "local",
+          "holders": [
+            "sub_ub"
+          ],
+          "accountable": "sub_ub",
+          "executes": [
+            "ssc_u"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "sub_ub"
+          ],
+          "delegation": null,
+          "policy": "u_pol_proc",
+          "authority_source": {
+            "kind": "internal_policy",
+            "reference": "synthetic:policy/u_proc_b"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "u_proc_deleg",
+          "decision_class": "procurement",
+          "decision_scope": "aprovação de pedidos de compra até o limite interno",
+          "mode": "delegated",
+          "holders": [
+            "ssc_u"
+          ],
+          "accountable": "sub_ua",
+          "executes": [
+            "ssc_u"
+          ],
+          "consulted": [],
+          "informed": [],
+          "affected": [
+            "sub_ua"
+          ],
+          "delegation": "del_ua",
+          "policy": "u_pol_proc",
+          "authority_source": {
+            "kind": "delegation_instrument",
+            "reference": "synthetic:delegation/del_ua"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        },
+        {
+          "id": "u_risk",
+          "decision_class": "risk_compliance",
+          "decision_scope": "apetite de risco e controles de conformidade",
+          "mode": "central",
+          "holders": [
+            "hold_u"
+          ],
+          "accountable": "hold_u",
+          "executes": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "consulted": [],
+          "informed": [
+            "ssc_u"
+          ],
+          "affected": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "delegation": null,
+          "policy": null,
+          "authority_source": {
+            "kind": "board_resolution",
+            "reference": "synthetic:board/u_risk"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "rules": [
+        {
+          "id": "u_esc_deleg",
+          "kind": "escalation",
+          "allocation": "u_proc_deleg",
+          "by": "sub_ua",
+          "trigger": "Pedido acima do limite delegado.",
+          "authority_source": {
+            "kind": "delegation_instrument",
+            "reference": "synthetic:delegation/del_ua"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ],
+      "policies": [
+        {
+          "id": "u_pol_proc",
+          "layer": "global_policy",
+          "decision_class": "procurement",
+          "statement": "Compras usam fornecedores homologados pela holding.",
+          "owner": "hold_u",
+          "applies_to": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "authority_source": {
+            "kind": "board_resolution",
+            "reference": "synthetic:board/u_pol_proc"
+          },
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "configurable": []
+        }
+      ],
+      "providers": [
+        {
+          "id": "u_ssc",
+          "role": "shared_service",
+          "node": "ssc_u",
+          "capability": "processamento de compras",
+          "consumers": [
+            "sub_ua",
+            "sub_ub"
+          ],
+          "relations": [
+            "ss_ua",
+            "ss_ub"
+          ],
+          "valid_from": "2024-01-01",
+          "valid_to": null
+        }
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "id": "allocation_with_organization_id",
+      "violates": "unknown_field",
+      "base": "diversified_holding",
+      "description": "Alocação carrega `organization_id` como se o direito de decisão fosse atributo da `OrganizationDefinition`.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "d_capex",
+          "field": "organization_id",
+          "value": "OD-D"
+        }
+      ]
+    },
+    {
+      "id": "authority_derived_from_control",
+      "violates": "derived_authority",
+      "base": "diversified_holding",
+      "description": "Direito central de capital declarado como derivado da relação de controle, em vez de registrado com fonte própria.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "d_capex",
+          "field": "derived_from",
+          "value": "c_dn"
+        }
+      ]
+    },
+    {
+      "id": "authority_derived_from_archetype",
+      "violates": "derived_authority",
+      "base": "replicated_store_chain",
+      "description": "Direito central de padrão de loja justificado pelo arquétipo `replication` do #788.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "r_std",
+          "field": "archetype",
+          "value": "replication"
+        }
+      ]
+    },
+    {
+      "id": "shared_service_owns_consumers",
+      "violates": "ownership_asserted",
+      "base": "unified_shared_services",
+      "description": "O registro do centro de serviços declara possuir as subsidiárias que atende.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "providers",
+          "id": "u_ssc",
+          "field": "owns",
+          "value": [
+            "sub_ua",
+            "sub_ub"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "allocation_as_governance_statechart",
+      "violates": "runtime_governance_out_of_scope",
+      "base": "coordinated_regions",
+      "description": "Alocação de capacidade declarada como tipo de StateChart de governança executável.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_cap",
+          "field": "statechart_type",
+          "value": "GovernanceDecision"
+        }
+      ]
+    },
+    {
+      "id": "rule_reuses_allocation_id",
+      "violates": "duplicate_id",
+      "base": "coordinated_regions",
+      "description": "Regra de escalonamento com o mesmo id da alocação que ela governa.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "rules",
+          "id": "c_esc_price",
+          "field": "id",
+          "value": "c_price"
+        }
+      ]
+    },
+    {
+      "id": "structure_breaks_787_model",
+      "violates": "invalid_structure",
+      "base": "diversified_holding",
+      "description": "A estrutura dá identidade legal a uma unidade operacional, violando o modelo #787.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "nodes",
+          "id": "ou_dn",
+          "field": "legal_identity",
+          "value": {
+            "scheme": "synthetic",
+            "identifier": "SYN-OU-DN",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/ou_dn"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "operating_model_violates_788",
+      "violates": "invalid_operating_model",
+      "base": "coordinated_regions",
+      "description": "A leitura de operating model do exemplo avalia uma unidade só, violando o modelo #788.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "assessments",
+          "id": "c_om",
+          "field": "units",
+          "value": [
+            "ou_c1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "executor_not_in_structure",
+      "violates": "unknown_reference",
+      "base": "coordinated_regions",
+      "description": "Alocação cita um executor que não existe na estrutura #787.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "executes",
+          "value": [
+            "ou_c9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown_decision_class",
+      "violates": "unknown_vocabulary",
+      "base": "coordinated_regions",
+      "description": "Alocação usa a classe de decisão `marketing`, fora do vocabulário fechado.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "decision_class",
+          "value": "marketing"
+        }
+      ]
+    },
+    {
+      "id": "site_as_decision_holder",
+      "violates": "kind_not_allowed",
+      "base": "coordinated_regions",
+      "description": "Um site decide compras: locais operam, mas não são titulares de direito de decisão.",
+      "mutations": [
+        {
+          "op": "add",
+          "collection": "nodes",
+          "record": {
+            "id": "site_c1",
+            "kind": "site",
+            "label": "Depósito da região 1"
+          }
+        },
+        {
+          "op": "add",
+          "collection": "relations",
+          "record": {
+            "id": "o_site_c1",
+            "type": "organizational_membership",
+            "source": "site_c1",
+            "target": "ou_c1",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_1",
+          "field": "holders",
+          "value": [
+            "site_c1"
+          ]
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_1",
+          "field": "accountable",
+          "value": "site_c1"
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_1",
+          "field": "executes",
+          "value": [
+            "site_c1"
+          ]
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_1",
+          "field": "affected",
+          "value": [
+            "site_c1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "allocation_inverted_interval",
+      "violates": "invalid_interval",
+      "base": "coordinated_regions",
+      "description": "Alocação termina antes de começar.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "valid_to",
+          "value": "2023-01-01"
+        }
+      ]
+    },
+    {
+      "id": "local_autonomy_without_source",
+      "violates": "missing_authority_source",
+      "base": "coordinated_regions",
+      "description": "Autonomia local de compras sem fonte de autoridade: seria autoridade implícita.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "authority_source",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "joint_with_single_holder",
+      "violates": "holder_count_mismatch",
+      "base": "coordinated_regions",
+      "description": "Decisão conjunta com um único titular.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_price",
+          "field": "holders",
+          "value": [
+            "ou_c1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shared_service_as_central_authority",
+      "violates": "mode_reach_mismatch",
+      "base": "unified_shared_services",
+      "description": "O centro de serviços aparece como autoridade central sobre as subsidiárias que só atende: prover serviço não dá alcance nem direito de decisão.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "u_proc_strat",
+          "field": "holders",
+          "value": [
+            "ssc_u"
+          ]
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "u_proc_strat",
+          "field": "accountable",
+          "value": "ssc_u"
+        }
+      ]
+    },
+    {
+      "id": "local_decision_for_sibling",
+      "violates": "mode_reach_mismatch",
+      "base": "coordinated_regions",
+      "description": "Região 1 decide localmente compras que afetam a região 2, que ela não alcança.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "holders",
+          "value": [
+            "ou_c1"
+          ]
+        },
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "accountable",
+          "value": "ou_c1"
+        }
+      ]
+    },
+    {
+      "id": "delegation_after_revocation",
+      "violates": "delegation_mismatch",
+      "base": "unified_shared_services",
+      "description": "Alocação delegada continua vigente depois que a relação `delegation` do #787 terminou.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "relations",
+          "id": "del_ua",
+          "field": "valid_to",
+          "value": "2024-06-01"
+        }
+      ]
+    },
+    {
+      "id": "delegation_beyond_delegator",
+      "violates": "delegation_exceeds_delegator",
+      "base": "unified_shared_services",
+      "description": "Subsidiária A delega ao centro de serviços a aprovação de pedidos também da subsidiária B, sobre a qual não tem direito.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "u_proc_deleg",
+          "field": "affected",
+          "value": [
+            "sub_ua",
+            "sub_ub"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shared_service_accountable_for_consumer",
+      "violates": "accountability_mismatch",
+      "base": "unified_shared_services",
+      "description": "O centro de serviços é declarado accountable por pedidos que a subsidiária A decide.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "u_proc_a",
+          "field": "accountable",
+          "value": "ssc_u"
+        }
+      ]
+    },
+    {
+      "id": "holder_also_consulted",
+      "violates": "role_overlap",
+      "base": "coordinated_regions",
+      "description": "A unidade de negócio decide e também aparece como consultada na mesma decisão.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_cap",
+          "field": "consulted",
+          "value": [
+            "ou_c1",
+            "ou_c2",
+            "bu_c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holding_executes_subsidiary_process",
+      "violates": "execution_without_basis",
+      "base": "unified_shared_services",
+      "description": "A holding é declarada executora dos controles de conformidade das subsidiárias sem responsabilidade operacional nem provisão de serviço.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "u_risk",
+          "field": "executes",
+          "value": [
+            "hold_u"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "central_and_local_same_scope",
+      "violates": "conflicting_allocation",
+      "base": "unified_shared_services",
+      "description": "Subsidiária B declara decisão local sobre o mesmo escopo que a holding decide centralmente, no mesmo período.",
+      "mutations": [
+        {
+          "op": "add",
+          "collection": "allocations",
+          "record": {
+            "id": "u_proc_strat_b",
+            "decision_class": "procurement",
+            "decision_scope": "seleção de fornecedores estratégicos do grupo",
+            "mode": "local",
+            "holders": [
+              "sub_ub"
+            ],
+            "accountable": "sub_ub",
+            "executes": [
+              "sub_ub"
+            ],
+            "consulted": [],
+            "informed": [],
+            "affected": [
+              "sub_ub"
+            ],
+            "delegation": null,
+            "policy": null,
+            "authority_source": {
+              "kind": "internal_policy",
+              "reference": "synthetic:policy/u_proc_strat_b"
+            },
+            "valid_from": "2024-01-01",
+            "valid_to": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "allocation_without_scope",
+      "violates": "missing_scope",
+      "base": "coordinated_regions",
+      "description": "Alocação sem escopo de decisão, lida como direito sobre toda a classe de decisão.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_proc_2",
+          "field": "decision_scope",
+          "value": "  "
+        }
+      ]
+    },
+    {
+      "id": "shared_service_overrides_consumer",
+      "violates": "rule_authority_mismatch",
+      "base": "unified_shared_services",
+      "description": "O centro de serviços se atribui override sobre pedidos da subsidiária B.",
+      "mutations": [
+        {
+          "op": "add",
+          "collection": "rules",
+          "record": {
+            "id": "u_ovr_b",
+            "kind": "override",
+            "allocation": "u_proc_b",
+            "by": "ssc_u",
+            "trigger": "Pedido fora do calendário de processamento.",
+            "authority_source": {
+              "kind": "internal_policy",
+              "reference": "synthetic:policy/u_ovr_b"
+            },
+            "valid_from": "2024-01-01",
+            "valid_to": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "escalation_outlives_allocation",
+      "violates": "rule_outside_allocation",
+      "base": "coordinated_regions",
+      "description": "Regra de escalonamento continua vigente depois do fim da decisão conjunta.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "c_price",
+          "field": "valid_to",
+          "value": "2025-01-01"
+        }
+      ]
+    },
+    {
+      "id": "joint_without_escalation",
+      "violates": "joint_without_escalation",
+      "base": "coordinated_regions",
+      "description": "Decisão conjunta de preço sem regra de escalonamento para impasse.",
+      "mutations": [
+        {
+          "op": "remove",
+          "collection": "rules",
+          "id": "c_esc_price"
+        }
+      ]
+    },
+    {
+      "id": "shared_service_owns_global_policy",
+      "violates": "policy_owner_out_of_reach",
+      "base": "unified_shared_services",
+      "description": "O centro de serviços aparece como quem altera a política de compras das subsidiárias.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "policies",
+          "id": "u_pol_proc",
+          "field": "owner",
+          "value": "ssc_u"
+        }
+      ]
+    },
+    {
+      "id": "global_policy_with_parent",
+      "violates": "policy_layer_mismatch",
+      "base": "replicated_store_chain",
+      "description": "Política global declarada como filha de outra política global.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "policies",
+          "id": "r_pol_std",
+          "field": "parent",
+          "value": "r_pol_wf"
+        }
+      ]
+    },
+    {
+      "id": "open_ended_exception",
+      "violates": "exception_mismatch",
+      "base": "replicated_store_chain",
+      "description": "Exceção local sem fim de vigência: viraria política paralela.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "policies",
+          "id": "r_exc_b",
+          "field": "valid_to",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "exception_self_approved",
+      "violates": "exception_mismatch",
+      "base": "replicated_store_chain",
+      "description": "Loja B aprova a própria exceção em vez de quem pode alterar a política-mãe.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "policies",
+          "id": "r_exc_b",
+          "field": "approved_by",
+          "value": "store_rb"
+        }
+      ]
+    },
+    {
+      "id": "undeclared_parameter",
+      "violates": "parameter_not_declared",
+      "base": "replicated_store_chain",
+      "description": "Loja A configura um parâmetro que a política global não declara configurável.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "policies",
+          "id": "r_par_a",
+          "field": "parameter",
+          "value": "horario_de_abertura"
+        }
+      ]
+    },
+    {
+      "id": "allocation_under_wrong_policy",
+      "violates": "policy_mismatch",
+      "base": "replicated_store_chain",
+      "description": "Escala de turnos vinculada à política de padrão de loja (outra classe de decisão).",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "allocations",
+          "id": "r_wf_a",
+          "field": "policy",
+          "value": "r_pol_std"
+        }
+      ]
+    },
+    {
+      "id": "shared_service_without_provision",
+      "violates": "provider_without_basis",
+      "base": "unified_shared_services",
+      "description": "O centro de serviços declara atender a subsidiária B sem relação `shared_service_provision` com ela.",
+      "mutations": [
+        {
+          "op": "set",
+          "collection": "providers",
+          "id": "u_ssc",
+          "field": "relations",
+          "value": [
+            "ss_ua"
+          ]
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "DRG01",
+      "depends_on": null,
+      "gap": "Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo são os nomes autoridade e accountability de `iso_37000_2021`, `citavel_com_ressalva` com metadados `declarado_na_issue`."
+    },
+    {
+      "id": "DRG02",
+      "depends_on": 786,
+      "gap": "O crosswalk entre frameworks é do #786 (aberto): papéis, modos, classes, regras e camadas permanecem hipóteses SOSE até lá; `iso_dis_37014` (draft) sobre grupos controlados é só acompanhado, nunca citado como norma."
+    },
+    {
+      "id": "DRG03",
+      "depends_on": null,
+      "gap": "Só nós internos do #787 são titulares, consultados ou informados: reguladores, auditores, conselhos externos e arbitragem entre sócios de joint venture (escalonamento sem nó interno que alcance os sócios) não são modelados."
+    },
+    {
+      "id": "DRG04",
+      "depends_on": null,
+      "gap": "Alçadas e limites (valores, moedas, faixas) ficam em texto no escopo da decisão: não há limite calculável nem comparação de limites entre delegante e delegado."
+    },
+    {
+      "id": "DRG05",
+      "depends_on": 783,
+      "gap": "Os exemplos são sintéticos e sem bindings; ligar alocações a `OrganizationDefinition` reais e a arquétipos catalogados é do #783 (e #782); impor direitos em runtime exigiria ADR própria."
+    },
+    {
+      "id": "DRG06",
+      "depends_on": null,
+      "gap": "Indivíduos, cargos e comitês estão fora de escopo (guardrail do #781): titulares são unidades do #787, não pessoas."
+    }
+  ],
+  "update_policy": {
+    "model_versioning": "SemVer em `model_version`: MAJOR muda esquema ou remove papel, modo, classe, regra, camada ou invariante; MINOR adiciona vocabulário, invariante ou exemplo; PATCH corrige texto sem mudar semântica.",
+    "pinned_models": "`structure_model.model_version` (#787) e `operating_model.model_version` (#788) fixam as versões usadas; um MAJOR de qualquer um exige revisar este modelo na mesma entrega; MINOR/PATCH só atualizam o pino.",
+    "sources": "Cada fonte citada repete `registry_version`, `claim_gate` e estados de verificação do registro #785; um `claim_gate` bloqueado retira a fonte de `external_anchor`.",
+    "counterexamples": "Todo invariante tem pelo menos um contraexemplo que o viola sozinho; remover um invariante exige remover seus contraexemplos na mesma versão MAJOR.",
+    "runtime": "Este modelo não altera contratos de runtime SOSE; transformar alocações em campos de `OrganizationDefinition`, admissão ou StateChart exige ADR própria."
+  }
+}

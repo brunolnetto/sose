@@ -1,0 +1,2248 @@
+{
+  "schema_version": 1,
+  "crosswalk_version": "1.0.0",
+  "purpose": "Crosswalk autoral entre operating models, taxonomias de processos, referenciais setoriais e de governança registrados no #785 e os modelos SOSE (#787, #788, #789, catálogo de domínios), com relações classificadas e justificadas, sem fundir taxonomias externas.",
+  "traceability": {
+    "issue": 786,
+    "parent": 780,
+    "epic": 779,
+    "depends_on": [
+      784,
+      785
+    ],
+    "related": [
+      782,
+      787,
+      788,
+      789
+    ]
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "runtime_change_required": false,
+    "no_content_copy": true,
+    "provenance": "sose_autoral",
+    "semantics": "Comparação conceitual: não cria super-framework, não importa códigos nem definições externas, não adota fonte como requisito e não usa referencial setorial para definir a estrutura de qualquer organização."
+  },
+  "registry": {
+    "path": "docs/architecture/organization-reference-frameworks.v1.json",
+    "registry_version": "1.0.0"
+  },
+  "structure_model": {
+    "path": "docs/architecture/organization-structure-model.v1.json",
+    "model_version": "1.0.0"
+  },
+  "operating_model": {
+    "path": "docs/architecture/organization-operating-model.v1.json",
+    "model_version": "1.0.0"
+  },
+  "decision_rights_model": {
+    "path": "docs/architecture/organization-decision-rights-model.v1.json",
+    "model_version": "1.0.0",
+    "status": "na_main",
+    "pull_request": 863,
+    "snapshot_branch": "claude/789-decision-rights",
+    "snapshot_commit": "e4738ca6",
+    "vocabulary_snapshot": {
+      "roles": [
+        "decision_right",
+        "accountability",
+        "execution_responsibility",
+        "consultation_right",
+        "information_right"
+      ],
+      "modes": [
+        "central",
+        "delegated",
+        "local",
+        "joint"
+      ],
+      "decision_classes": [
+        "procurement",
+        "pricing",
+        "capacity_allocation",
+        "workforce",
+        "product_process_standards",
+        "risk_compliance",
+        "capital_investment"
+      ],
+      "rule_kinds": [
+        "override",
+        "veto",
+        "escalation"
+      ],
+      "policy_layers": [
+        "global_policy",
+        "local_exception",
+        "configurable_parameter"
+      ],
+      "provider_roles": [
+        "shared_service",
+        "center_of_excellence"
+      ]
+    }
+  },
+  "domain_matrix": {
+    "path": "docs/architecture/canonical-domain-organization-matrix.v1.json",
+    "schema_version": 1
+  },
+  "frameworks": [
+    {
+      "id": "mit_cisr_operating_models_2005",
+      "category": "operating_model",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Classifica operating models pelos eixos integração × padronização; no crosswalk só ancora nomes de eixos e arquétipos."
+    },
+    {
+      "id": "apqc_pcf_cross_industry_v8_0",
+      "category": "process_taxonomy",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "ausente",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Taxonomia de processos transversal a indústrias; candidata a âncora de processos dos domínios, bloqueada até verificação."
+    },
+    {
+      "id": "apqc_pcf_industry_specific",
+      "category": "process_taxonomy",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "verification": {
+        "edition": "ausente",
+        "date": "ausente",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Guarda-chuva de taxonomias setoriais sem setor nem edição: registrada só como não correspondência."
+    },
+    {
+      "id": "ascm_scor_ds",
+      "category": "industry_reference_architecture",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "verification": {
+        "edition": "ausente",
+        "date": "ausente",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Referencial funcional de supply chain; nomes de topo associados a domínios como candidatos bloqueados."
+    },
+    {
+      "id": "isa_95_00_01_2025",
+      "category": "industry_reference_architecture",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Referencial setorial de manufatura (fronteira negócio × controle); âncora citável com ressalva do domínio `manufacturing`."
+    },
+    {
+      "id": "iec_62264",
+      "category": "industry_reference_architecture",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "verification": {
+        "edition": "ausente",
+        "date": "ausente",
+        "primary_url": "ausente"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Contraparte internacional da ISA-95 sem parte nem edição: registrada só como não correspondência."
+    },
+    {
+      "id": "tmf_etom_gb921_v26_0",
+      "category": "industry_reference_architecture",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "ausente",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Referencial de processos de service providers; candidato bloqueado para o domínio `telecom`."
+    },
+    {
+      "id": "bian_service_landscape_v14_0",
+      "category": "industry_reference_architecture",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Referencial de service domains/capabilities de serviços financeiros; âncora citável com ressalva de `cards_payments` e `credit_loans`."
+    },
+    {
+      "id": "iso_37000_2021",
+      "category": "organizational_governance",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Governança organizacional; ancora só os nomes autoridade e accountability (delegação #787 e papéis #789)."
+    },
+    {
+      "id": "iso_37004_2023",
+      "category": "organizational_governance",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "ausente"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Maturidade de governança; sem alvo SOSE e explicitamente distinta de PC0–PC6."
+    },
+    {
+      "id": "iso_dis_37014",
+      "category": "organizational_governance",
+      "claim_gate": "somente_como_draft",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "ausente",
+        "primary_url": "ausente"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Draft sobre grupos controlados; só acompanhamento, nunca norma."
+    },
+    {
+      "id": "ms_d365_org_hierarchies",
+      "category": "legal_entity_hierarchy",
+      "claim_gate": "somente_ilustrativo",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "ausente",
+        "primary_url": "declarado_na_issue"
+      },
+      "caveat": "metadados não verificados na fonte primária",
+      "role": "Documentação de produto; só ilustra entidade legal × unidade operacional e hierarquias simultâneas."
+    }
+  ],
+  "aspects": [
+    {
+      "id": "processes",
+      "label": "Processos",
+      "definition": "Atividades ou fluxos de trabalho classificados ou descritos pela fonte."
+    },
+    {
+      "id": "capabilities",
+      "label": "Capacidades",
+      "definition": "Capacidades ou service domains de negócio, independentes de quem os executa."
+    },
+    {
+      "id": "units",
+      "label": "Unidades",
+      "definition": "Unidades organizacionais ou entidades (legais ou operacionais)."
+    },
+    {
+      "id": "functions",
+      "label": "Funções",
+      "definition": "Funções de negócio (finanças, compras, supply chain) como recorte da organização."
+    },
+    {
+      "id": "relations",
+      "label": "Relações",
+      "definition": "Relações estruturais entre unidades ou entidades (controle, pertencimento, hierarquia)."
+    },
+    {
+      "id": "governance",
+      "label": "Governança",
+      "definition": "Autoridade, accountability, supervisão e maturidade de governança."
+    },
+    {
+      "id": "operational_levels",
+      "label": "Níveis operacionais",
+      "definition": "Níveis ou fronteiras entre camadas de negócio e de operação/controle."
+    },
+    {
+      "id": "operating_model_typology",
+      "label": "Tipologia de operating model",
+      "definition": "Classificação da organização por integração e padronização de processos."
+    }
+  ],
+  "coverage": {
+    "mit_cisr_operating_models_2005": {
+      "processes": "excluido@not_for[1]",
+      "capabilities": "nao_declarado",
+      "units": "excluido@semantic_limits",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "excluido@semantic_limits",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "declarado@reference_for[1]"
+    },
+    "apqc_pcf_cross_industry_v8_0": {
+      "processes": "declarado@abstraction_level",
+      "capabilities": "declarado@reference_for[0]",
+      "units": "excluido@not_for[1]",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "nao_declarado",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "apqc_pcf_industry_specific": {
+      "processes": "declarado@abstraction_level",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "nao_declarado",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "ascm_scor_ds": {
+      "processes": "declarado@reference_for[0]",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "declarado@semantic_limits",
+      "relations": "nao_declarado",
+      "governance": "excluido@not_for[1]",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "isa_95_00_01_2025": {
+      "processes": "nao_declarado",
+      "capabilities": "nao_declarado",
+      "units": "excluido@not_for[2]",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "excluido@not_for[0]",
+      "operational_levels": "declarado@reference_for[0]",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "iec_62264": {
+      "processes": "nao_declarado",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "excluido@not_for[1]",
+      "operational_levels": "declarado@abstraction_level",
+      "operating_model_typology": "excluido@not_for[1]"
+    },
+    "tmf_etom_gb921_v26_0": {
+      "processes": "declarado@abstraction_level",
+      "capabilities": "nao_declarado",
+      "units": "excluido@not_for[2]",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "nao_declarado",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "bian_service_landscape_v14_0": {
+      "processes": "nao_declarado",
+      "capabilities": "declarado@abstraction_level",
+      "units": "excluido@semantic_limits",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "nao_declarado",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "iso_37000_2021": {
+      "processes": "excluido@not_for[0]",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "nao_declarado",
+      "relations": "excluido@not_for[1]",
+      "governance": "declarado@reference_for[0]",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[0]"
+    },
+    "iso_37004_2023": {
+      "processes": "excluido@not_for[1]",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "declarado@abstraction_level",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "excluido@not_for[1]"
+    },
+    "iso_dis_37014": {
+      "processes": "nao_declarado",
+      "capabilities": "nao_declarado",
+      "units": "nao_declarado",
+      "functions": "nao_declarado",
+      "relations": "nao_declarado",
+      "governance": "declarado@abstraction_level",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "nao_declarado"
+    },
+    "ms_d365_org_hierarchies": {
+      "processes": "nao_declarado",
+      "capabilities": "nao_declarado",
+      "units": "declarado@reference_for[0]",
+      "functions": "nao_declarado",
+      "relations": "declarado@reference_for[1]",
+      "governance": "nao_declarado",
+      "operational_levels": "nao_declarado",
+      "operating_model_typology": "nao_declarado"
+    }
+  },
+  "relation_types": [
+    {
+      "id": "equivalent",
+      "issue_class": "equivalencia_aproximada",
+      "label": "Equivalência aproximada",
+      "definition": "O conceito externo e o alvo SOSE ocupam o mesmo papel; aproximada sempre (nunca exata), e só quando o alvo SOSE cita a mesma entrada do registro como fonte."
+    },
+    {
+      "id": "broader",
+      "issue_class": "cobertura_parcial",
+      "label": "Externo mais amplo",
+      "definition": "O conceito externo cobre mais do que o alvo SOSE; o alvo cobre parte dele."
+    },
+    {
+      "id": "narrower",
+      "issue_class": "cobertura_parcial",
+      "label": "Externo mais restrito",
+      "definition": "O conceito externo cobre parte do alvo SOSE (por exemplo, um objeto de produto diante de um conceito independente de produto)."
+    },
+    {
+      "id": "related",
+      "issue_class": "complementaridade",
+      "label": "Complementar",
+      "definition": "Os conceitos tocam o mesmo tema por ângulos ou níveis diferentes; nenhum contém o outro."
+    },
+    {
+      "id": "no_mapping",
+      "issue_class": "sem_correspondencia",
+      "label": "Sem correspondência",
+      "definition": "Nenhum alvo SOSE corresponde ao conceito externo; o conceito é listado com o motivo, não descartado."
+    }
+  ],
+  "issue_classes": {
+    "equivalencia_aproximada": "Equivalência aproximada",
+    "cobertura_parcial": "Cobertura parcial",
+    "complementaridade": "Complementaridade",
+    "sem_correspondencia": "Sem correspondência"
+  },
+  "standing_by_gate": {
+    "citavel_com_ressalva": "sustenta_claim_com_ressalva",
+    "bloqueado_ate_verificacao": "candidata_bloqueada",
+    "somente_como_draft": "acompanhamento_de_draft",
+    "somente_ilustrativo": "ilustrativa"
+  },
+  "strong_relation_targets": {
+    "operating_model": [
+      "788:dimension",
+      "788:archetype"
+    ],
+    "organizational_governance": [
+      "789:role"
+    ],
+    "process_taxonomy": [
+      "matrix:domain"
+    ],
+    "industry_reference_architecture": [
+      "matrix:domain"
+    ],
+    "legal_entity_hierarchy": [
+      "787:kind",
+      "787:relation_type"
+    ]
+  },
+  "anchor_roles": {
+    "primary": "citavel_com_ressalva",
+    "candidate_after_verification": "bloqueado_ate_verificacao",
+    "watch_only": "somente_como_draft",
+    "illustrative_only": "somente_ilustrativo"
+  },
+  "recommendation_statuses": {
+    "ancorar_com_ressalva": "Há âncora `primary`: a fonte sustenta o nome ou o escopo do alvo, com a ressalva de metadados não verificados.",
+    "bloqueado_ate_verificacao": "Sem âncora `primary`, com candidata bloqueada: nada é ancorado até a verificação da fonte.",
+    "sem_ancora_externa": "Sem âncora `primary` nem candidata: o alvo permanece definição autoral SOSE (acompanhamento ou ilustração não ancoram)."
+  },
+  "record_fields": {
+    "concept": {
+      "required": [
+        "id",
+        "framework",
+        "label",
+        "registry_field"
+      ],
+      "optional": []
+    },
+    "mapping": {
+      "required": [
+        "id",
+        "concept",
+        "relation",
+        "target",
+        "claim_gate",
+        "standing",
+        "rationale"
+      ],
+      "optional": []
+    },
+    "recommendation": {
+      "required": [
+        "id",
+        "dimension",
+        "targets",
+        "anchors",
+        "supporting_mappings",
+        "status",
+        "justification",
+        "not_anchored"
+      ],
+      "optional": []
+    },
+    "anchor": {
+      "required": [
+        "source",
+        "role"
+      ],
+      "optional": []
+    }
+  },
+  "reserved_fields": {
+    "external_code": "protected_content",
+    "external_definition": "protected_content",
+    "external_hierarchy": "protected_content"
+  },
+  "concept_fields": [
+    "title",
+    "abstraction_level",
+    "reference_for",
+    "semantic_limits"
+  ],
+  "targets": [
+    {
+      "id": "788:dimension:integration",
+      "model": "788",
+      "group": "dimension",
+      "ref": "integration"
+    },
+    {
+      "id": "788:dimension:standardization",
+      "model": "788",
+      "group": "dimension",
+      "ref": "standardization"
+    },
+    {
+      "id": "788:dimension:autonomy",
+      "model": "788",
+      "group": "dimension",
+      "ref": "autonomy"
+    },
+    {
+      "id": "788:archetype:diversification",
+      "model": "788",
+      "group": "archetype",
+      "ref": "diversification"
+    },
+    {
+      "id": "788:archetype:coordination",
+      "model": "788",
+      "group": "archetype",
+      "ref": "coordination"
+    },
+    {
+      "id": "788:archetype:replication",
+      "model": "788",
+      "group": "archetype",
+      "ref": "replication"
+    },
+    {
+      "id": "788:archetype:unification",
+      "model": "788",
+      "group": "archetype",
+      "ref": "unification"
+    },
+    {
+      "id": "787:kind:legal_entity",
+      "model": "787",
+      "group": "kind",
+      "ref": "legal_entity"
+    },
+    {
+      "id": "787:kind:organizational_group",
+      "model": "787",
+      "group": "kind",
+      "ref": "organizational_group"
+    },
+    {
+      "id": "787:kind:business_unit",
+      "model": "787",
+      "group": "kind",
+      "ref": "business_unit"
+    },
+    {
+      "id": "787:kind:operating_unit",
+      "model": "787",
+      "group": "kind",
+      "ref": "operating_unit"
+    },
+    {
+      "id": "787:kind:department",
+      "model": "787",
+      "group": "kind",
+      "ref": "department"
+    },
+    {
+      "id": "787:kind:shared_service_unit",
+      "model": "787",
+      "group": "kind",
+      "ref": "shared_service_unit"
+    },
+    {
+      "id": "787:relation_type:legal_ownership",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "legal_ownership"
+    },
+    {
+      "id": "787:relation_type:control",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "control"
+    },
+    {
+      "id": "787:relation_type:operational_responsibility",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "operational_responsibility"
+    },
+    {
+      "id": "787:relation_type:organizational_membership",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "organizational_membership"
+    },
+    {
+      "id": "787:relation_type:delegation",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "delegation"
+    },
+    {
+      "id": "787:relation_type:shared_service_provision",
+      "model": "787",
+      "group": "relation_type",
+      "ref": "shared_service_provision"
+    },
+    {
+      "id": "789:role:decision_right",
+      "model": "789",
+      "group": "role",
+      "ref": "decision_right"
+    },
+    {
+      "id": "789:role:accountability",
+      "model": "789",
+      "group": "role",
+      "ref": "accountability"
+    },
+    {
+      "id": "matrix:domain:airports",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "airports"
+    },
+    {
+      "id": "matrix:domain:aviation",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "aviation"
+    },
+    {
+      "id": "matrix:domain:cards_payments",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "cards_payments"
+    },
+    {
+      "id": "matrix:domain:construction",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "construction"
+    },
+    {
+      "id": "matrix:domain:credit_loans",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "credit_loans"
+    },
+    {
+      "id": "matrix:domain:energy_utilities",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "energy_utilities"
+    },
+    {
+      "id": "matrix:domain:field_service",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "field_service"
+    },
+    {
+      "id": "matrix:domain:hospitality",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "hospitality"
+    },
+    {
+      "id": "matrix:domain:hospitals",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "hospitals"
+    },
+    {
+      "id": "matrix:domain:insurance",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "insurance"
+    },
+    {
+      "id": "matrix:domain:itsm",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "itsm"
+    },
+    {
+      "id": "matrix:domain:logistics",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "logistics"
+    },
+    {
+      "id": "matrix:domain:manufacturing",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "manufacturing"
+    },
+    {
+      "id": "matrix:domain:mro",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "mro"
+    },
+    {
+      "id": "matrix:domain:order_to_cash",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "order_to_cash"
+    },
+    {
+      "id": "matrix:domain:p2p",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "p2p"
+    },
+    {
+      "id": "matrix:domain:record_to_report",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "record_to_report"
+    },
+    {
+      "id": "matrix:domain:subscription_saas",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "subscription_saas"
+    },
+    {
+      "id": "matrix:domain:telecom",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "telecom"
+    },
+    {
+      "id": "matrix:domain:transit",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "transit"
+    },
+    {
+      "id": "matrix:domain:warehouse_fulfillment",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "warehouse_fulfillment"
+    },
+    {
+      "id": "matrix:domain:warehouse_management",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "warehouse_management"
+    },
+    {
+      "id": "sose:contract:domain_definition",
+      "model": "sose",
+      "group": "contract",
+      "ref": "src/sose/domain/config.py::DomainDefinition"
+    },
+    {
+      "id": "sose:contract:process_maturity",
+      "model": "sose",
+      "group": "contract",
+      "ref": "src/sose/examples/process_manifest.py::ProcessMaturity"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "cisr_process_integration",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "integração de processos",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "cisr_process_standardization",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "padronização de processos",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "cisr_unification",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "Unification",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "cisr_coordination",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "Coordination",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "cisr_replication",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "Replication",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "cisr_diversification",
+      "framework": "mit_cisr_operating_models_2005",
+      "label": "Diversification",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "pcf_cross_industry_taxonomy",
+      "framework": "apqc_pcf_cross_industry_v8_0",
+      "label": "taxonomia hierárquica de processos",
+      "registry_field": "abstraction_level"
+    },
+    {
+      "id": "pcf_industry_taxonomies",
+      "framework": "apqc_pcf_industry_specific",
+      "label": "taxonomias de processos específicas de setor",
+      "registry_field": "abstraction_level"
+    },
+    {
+      "id": "scor_orchestrate",
+      "framework": "ascm_scor_ds",
+      "label": "Orchestrate",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_plan",
+      "framework": "ascm_scor_ds",
+      "label": "Plan",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_order",
+      "framework": "ascm_scor_ds",
+      "label": "Order",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_source",
+      "framework": "ascm_scor_ds",
+      "label": "Source",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_transform",
+      "framework": "ascm_scor_ds",
+      "label": "Transform",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_fulfill",
+      "framework": "ascm_scor_ds",
+      "label": "Fulfill",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "scor_return",
+      "framework": "ascm_scor_ds",
+      "label": "Return",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "isa95_enterprise_control_boundary",
+      "framework": "isa_95_00_01_2025",
+      "label": "fronteira entre sistemas de negócio e de controle/operações de manufatura",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "isa95_manufacturing_vocabulary",
+      "framework": "isa_95_00_01_2025",
+      "label": "vocabulário de operações de manufatura",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "iec62264_series",
+      "framework": "iec_62264",
+      "label": "contraparte internacional da série ISA-95",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "etom_service_provider_processes",
+      "framework": "tmf_etom_gb921_v26_0",
+      "label": "processos de service providers",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "bian_service_domains",
+      "framework": "bian_service_landscape_v14_0",
+      "label": "service domains/capabilities de serviços financeiros",
+      "registry_field": "abstraction_level"
+    },
+    {
+      "id": "iso37000_authority",
+      "framework": "iso_37000_2021",
+      "label": "autoridade",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "iso37000_accountability",
+      "framework": "iso_37000_2021",
+      "label": "accountability",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "iso37000_oversight",
+      "framework": "iso_37000_2021",
+      "label": "supervisão",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "iso37004_governance_maturity",
+      "framework": "iso_37004_2023",
+      "label": "maturidade de governança",
+      "registry_field": "abstraction_level"
+    },
+    {
+      "id": "iso37014_controlled_groups",
+      "framework": "iso_dis_37014",
+      "label": "governança de grupos controlados",
+      "registry_field": "abstraction_level"
+    },
+    {
+      "id": "d365_legal_entities",
+      "framework": "ms_d365_org_hierarchies",
+      "label": "legal entities",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "d365_operating_units",
+      "framework": "ms_d365_org_hierarchies",
+      "label": "operating units",
+      "registry_field": "reference_for"
+    },
+    {
+      "id": "d365_multiple_hierarchies",
+      "framework": "ms_d365_org_hierarchies",
+      "label": "múltiplas hierarquias organizacionais simultâneas",
+      "registry_field": "reference_for"
+    }
+  ],
+  "mappings": [
+    {
+      "id": "XM01",
+      "concept": "cisr_process_integration",
+      "relation": "related",
+      "target": "788:dimension:integration",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O nome do eixo é citado, mas a dimensão #788 o decompõe em facetas, escalas e polos autorais (H01–H05) e é lida por conjunto de unidades, escopo de processo e intervalo; o registro situa a fonte no nível estratégico de uma empresa. Sem fonte primária (G01) não há base para equivalência nem para cobertura parcial."
+    },
+    {
+      "id": "XM02",
+      "concept": "cisr_process_standardization",
+      "relation": "related",
+      "target": "788:dimension:standardization",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O nome do eixo é citado, mas a dimensão #788 o decompõe em facetas, escalas e polos autorais (H01–H05) e é lida por conjunto de unidades, escopo de processo e intervalo; o registro situa a fonte no nível estratégico de uma empresa. Sem fonte primária (G01) não há base para equivalência nem para cobertura parcial."
+    },
+    {
+      "id": "XM03",
+      "concept": "cisr_diversification",
+      "relation": "equivalent",
+      "target": "788:archetype:diversification",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O arquétipo #788 é ponto de referência que usa só o nome citado desta fonte (campo `source` do #788): equivalência aproximada de nome e quadrante, não de definição. A combinação de polos é leitura SOSE (H03) e a unidade de leitura é a avaliação, não a empresa inteira."
+    },
+    {
+      "id": "XM04",
+      "concept": "cisr_coordination",
+      "relation": "equivalent",
+      "target": "788:archetype:coordination",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O arquétipo #788 é ponto de referência que usa só o nome citado desta fonte (campo `source` do #788): equivalência aproximada de nome e quadrante, não de definição. A combinação de polos é leitura SOSE (H03) e a unidade de leitura é a avaliação, não a empresa inteira."
+    },
+    {
+      "id": "XM05",
+      "concept": "cisr_replication",
+      "relation": "equivalent",
+      "target": "788:archetype:replication",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O arquétipo #788 é ponto de referência que usa só o nome citado desta fonte (campo `source` do #788): equivalência aproximada de nome e quadrante, não de definição. A combinação de polos é leitura SOSE (H03) e a unidade de leitura é a avaliação, não a empresa inteira."
+    },
+    {
+      "id": "XM06",
+      "concept": "cisr_unification",
+      "relation": "equivalent",
+      "target": "788:archetype:unification",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O arquétipo #788 é ponto de referência que usa só o nome citado desta fonte (campo `source` do #788): equivalência aproximada de nome e quadrante, não de definição. A combinação de polos é leitura SOSE (H03) e a unidade de leitura é a avaliação, não a empresa inteira."
+    },
+    {
+      "id": "XM07",
+      "concept": "pcf_cross_industry_taxonomy",
+      "relation": "related",
+      "target": "sose:contract:domain_definition",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "O registro indica a PCF para ancorar processos/capacidades dos domínios SOSE e avisa que classificar um processo não implica que um domínio o implemente. O mapeamento elemento a elemento fica bloqueado: data ausente (registro G04) e uso de códigos a verificar (G02)."
+    },
+    {
+      "id": "XM08",
+      "concept": "pcf_industry_taxonomies",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Sem setor nem edição identificados não há conceito delimitado a mapear; o registro veda qualquer claim até a identificação (G05)."
+    },
+    {
+      "id": "XM09",
+      "concept": "scor_orchestrate",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Nenhum alvo SOSE deste crosswalk corresponde a orquestração de supply chain; associar um domínio exigiria consultar o conteúdo SCOR (registro G06)."
+    },
+    {
+      "id": "XM10",
+      "concept": "scor_plan",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Nenhum alvo SOSE deste crosswalk corresponde a planejamento de supply chain; associar um domínio exigiria consultar o conteúdo SCOR (registro G06)."
+    },
+    {
+      "id": "XM11",
+      "concept": "scor_order",
+      "relation": "related",
+      "target": "matrix:domain:order_to_cash",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Associação autoral SOSE pelo nome de topo: o domínio `order_to_cash` simula pedido a recebimento. O conteúdo SCOR não foi consultado e edição e data estão ausentes (registro G06): a relação não sustenta claim."
+    },
+    {
+      "id": "XM12",
+      "concept": "scor_source",
+      "relation": "related",
+      "target": "matrix:domain:p2p",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Associação autoral SOSE pelo nome de topo: o domínio `p2p` simula aquisição a pagamento. O conteúdo SCOR não foi consultado e edição e data estão ausentes (registro G06): a relação não sustenta claim."
+    },
+    {
+      "id": "XM13",
+      "concept": "scor_transform",
+      "relation": "related",
+      "target": "matrix:domain:manufacturing",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Associação autoral SOSE pelo nome de topo: o domínio `manufacturing` simula produção. O conteúdo SCOR não foi consultado e edição e data estão ausentes (registro G06): a relação não sustenta claim."
+    },
+    {
+      "id": "XM14",
+      "concept": "scor_fulfill",
+      "relation": "related",
+      "target": "matrix:domain:warehouse_fulfillment",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Associação autoral SOSE pelo nome de topo: o domínio `warehouse_fulfillment` simula separação e expedição em armazém. O conteúdo SCOR não foi consultado e edição e data estão ausentes (registro G06): a relação não sustenta claim."
+    },
+    {
+      "id": "XM15",
+      "concept": "scor_fulfill",
+      "relation": "related",
+      "target": "matrix:domain:logistics",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Associação autoral SOSE pelo nome de topo: o domínio `logistics` simula transporte e entrega. O conteúdo SCOR não foi consultado e edição e data estão ausentes (registro G06): a relação não sustenta claim."
+    },
+    {
+      "id": "XM16",
+      "concept": "scor_return",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Nenhum alvo SOSE deste crosswalk corresponde a devolução como processo próprio; associar um domínio exigiria consultar o conteúdo SCOR (registro G06)."
+    },
+    {
+      "id": "XM17",
+      "concept": "isa95_enterprise_control_boundary",
+      "relation": "related",
+      "target": "matrix:domain:manufacturing",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O registro indica a ISA-95 para a fronteira entre sistemas de negócio e de controle da manufatura; o domínio `manufacturing` simula operações e não modela essa fronteira de integração: a relação é complementar."
+    },
+    {
+      "id": "XM18",
+      "concept": "isa95_manufacturing_vocabulary",
+      "relation": "broader",
+      "target": "matrix:domain:manufacturing",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O registro indica o vocabulário de operações de manufatura para o domínio `manufacturing`; o vocabulário de uma norma setorial cobre mais do que um domínio simulado, que usa só parte dele."
+    },
+    {
+      "id": "XM19",
+      "concept": "iec62264_series",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Só a série foi registrada, sem parte nem edição; o registro veda claims até entrada própria (G07) e não assume equivalência de edição com a ISA-95 registrada."
+    },
+    {
+      "id": "XM20",
+      "concept": "etom_service_provider_processes",
+      "relation": "broader",
+      "target": "matrix:domain:telecom",
+      "claim_gate": "bloqueado_ate_verificacao",
+      "standing": "candidata_bloqueada",
+      "rationale": "Referencial de processos de um setor inteiro × um domínio simulado: `telecom` cobre parte. Data ausente (registro G08): a relação não sustenta claim."
+    },
+    {
+      "id": "XM21",
+      "concept": "bian_service_domains",
+      "relation": "broader",
+      "target": "matrix:domain:cards_payments",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O registro indica a BIAN como candidata para `cards_payments` e avisa que service domain não é sinônimo de domínio SOSE, componente, processo nem unidade: o referencial cobre capabilities de um setor inteiro, das quais o domínio simulado toca uma parte."
+    },
+    {
+      "id": "XM22",
+      "concept": "bian_service_domains",
+      "relation": "broader",
+      "target": "matrix:domain:credit_loans",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O registro indica a BIAN como candidata para `credit_loans` e avisa que service domain não é sinônimo de domínio SOSE, componente, processo nem unidade: o referencial cobre capabilities de um setor inteiro, das quais o domínio simulado toca uma parte."
+    },
+    {
+      "id": "XM23",
+      "concept": "iso37000_authority",
+      "relation": "related",
+      "target": "787:relation_type:delegation",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "A relação `delegation` do #787 transfere autoridade de escopo declarado por instrumento citado; a norma é citada só como vocabulário de autoridade e não define a delegação SOSE (M04)."
+    },
+    {
+      "id": "XM24",
+      "concept": "iso37000_authority",
+      "relation": "related",
+      "target": "789:role:decision_right",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O #789 usa o nome do conceito de topo autoridade para o papel `decision_right`; papéis, modos e classes de decisão são hipóteses SOSE (DRG02)."
+    },
+    {
+      "id": "XM25",
+      "concept": "iso37000_accountability",
+      "relation": "related",
+      "target": "789:role:accountability",
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O #789 usa o nome do conceito de topo accountability para o papel homônimo; a definição do papel é autoral (DRG02)."
+    },
+    {
+      "id": "XM26",
+      "concept": "iso37000_oversight",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "Nenhum alvo SOSE modela supervisão: o #789 deixa conselhos e órgãos de supervisão fora de escopo (DRG03)."
+    },
+    {
+      "id": "XM27",
+      "concept": "iso37004_governance_maturity",
+      "relation": "no_mapping",
+      "target": null,
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "SOSE não modela maturidade de governança, e o registro exclui explicitamente PC0–PC6 como alvo desta fonte."
+    },
+    {
+      "id": "XM28",
+      "concept": "iso37014_controlled_groups",
+      "relation": "related",
+      "target": "787:kind:organizational_group",
+      "claim_gate": "somente_como_draft",
+      "standing": "acompanhamento_de_draft",
+      "rationale": "Tema em normalização, só acompanhado; o `organizational_group` do #787 é autoral (M01) e não deriva do draft."
+    },
+    {
+      "id": "XM29",
+      "concept": "iso37014_controlled_groups",
+      "relation": "related",
+      "target": "787:relation_type:control",
+      "claim_gate": "somente_como_draft",
+      "standing": "acompanhamento_de_draft",
+      "rationale": "Controle dentro de grupos é tema do draft; a relação `control` do #787 só cita a fonte de autoridade declarada (M02) e não depende do draft."
+    },
+    {
+      "id": "XM30",
+      "concept": "d365_legal_entities",
+      "relation": "narrower",
+      "target": "787:kind:legal_entity",
+      "claim_gate": "somente_ilustrativo",
+      "standing": "ilustrativa",
+      "rationale": "Objeto de configuração de um produto ERP, só ilustrativo; o kind `legal_entity` do #787 é autoral (M01), independente de produto e de escopo maior."
+    },
+    {
+      "id": "XM31",
+      "concept": "d365_operating_units",
+      "relation": "narrower",
+      "target": "787:kind:operating_unit",
+      "claim_gate": "somente_ilustrativo",
+      "standing": "ilustrativa",
+      "rationale": "Objeto de configuração de um produto ERP, só ilustrativo; o kind `operating_unit` do #787 é autoral (M01), independente de produto e de escopo maior."
+    },
+    {
+      "id": "XM32",
+      "concept": "d365_multiple_hierarchies",
+      "relation": "related",
+      "target": "787:relation_type:organizational_membership",
+      "claim_gate": "somente_ilustrativo",
+      "standing": "ilustrativa",
+      "rationale": "Ilustra hierarquias simultâneas, que o #787 modela como visões de `organizational_membership`; não é fonte da definição de visão nem de pertencimento."
+    }
+  ],
+  "unanchored_targets": [
+    {
+      "target": "788:dimension:autonomy",
+      "reason": "Nenhuma fonte do registro define autonomia local; o #788 a mantém sem âncora externa (`external_anchor` nulo)."
+    },
+    {
+      "target": "787:kind:business_unit",
+      "reason": "Nenhuma fonte normativa de estrutura organizacional no registro (G03); kind autoral do #787 (M01)."
+    },
+    {
+      "target": "787:kind:department",
+      "reason": "Nenhuma fonte normativa de estrutura organizacional no registro (G03); kind autoral do #787 (M01)."
+    },
+    {
+      "target": "787:kind:shared_service_unit",
+      "reason": "Nenhuma fonte normativa de estrutura organizacional no registro (G03); kind autoral do #787 (M01)."
+    },
+    {
+      "target": "787:relation_type:legal_ownership",
+      "reason": "Nenhuma fonte normativa de hierarquia de entidade jurídica no registro (G03); critérios jurídicos fora de escopo (M02)."
+    },
+    {
+      "target": "787:relation_type:operational_responsibility",
+      "reason": "Nenhuma fonte do registro trata responsabilidade operacional entre unidades; relação autoral do #787."
+    },
+    {
+      "target": "787:relation_type:shared_service_provision",
+      "reason": "Nenhuma fonte do registro trata serviços compartilhados; relação autoral do #787."
+    },
+    {
+      "target": "matrix:domain:airports",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:aviation",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:construction",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:energy_utilities",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:field_service",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:hospitality",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:hospitals",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:insurance",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:itsm",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:mro",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:record_to_report",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:subscription_saas",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:transit",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "matrix:domain:warehouse_management",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
+      "target": "sose:contract:process_maturity",
+      "reason": "PC0–PC6 é maturidade de evidência SOSE; a única fonte de maturidade do registro (ISO 37004) é de governança e exclui PC0–PC6."
+    }
+  ],
+  "incompatibilities": [
+    {
+      "id": "XI01",
+      "frameworks": [
+        "mit_cisr_operating_models_2005",
+        "apqc_pcf_cross_industry_v8_0"
+      ],
+      "incompatibility": "Uma classifica operating models de empresas, a outra classifica processos independentemente de organização: um operating model não se converte em categorias de processo nem o contrário.",
+      "consequence": "Nenhuma relação entre arquétipos #788 e categorias de processo ou domínios."
+    },
+    {
+      "id": "XI02",
+      "frameworks": [
+        "apqc_pcf_cross_industry_v8_0",
+        "ascm_scor_ds"
+      ],
+      "incompatibility": "Taxonomia transversal a indústrias × referencial funcional de supply chain, com granularidades próprias; sobreposições de áreas de processo não são reconciliadas sem acesso às fontes (G01, G06).",
+      "consequence": "Um domínio pode ter candidatas das duas fontes, sem fusão de códigos nem hierarquia comum."
+    },
+    {
+      "id": "XI03",
+      "frameworks": [
+        "isa_95_00_01_2025",
+        "iec_62264"
+      ],
+      "incompatibility": "Mesma família segundo a issue, mas o registro não assume equivalência de edição nem de conteúdo.",
+      "consequence": "Só a ISA-95 registrada ancora `manufacturing`; IEC 62264 aguarda entrada própria."
+    },
+    {
+      "id": "XI04",
+      "frameworks": [
+        "tmf_etom_gb921_v26_0",
+        "bian_service_landscape_v14_0"
+      ],
+      "incompatibility": "Setores diferentes e unidades de descrição diferentes: o registro situa eTOM em processos e BIAN em service domains/capabilities.",
+      "consequence": "Nenhum mapeamento entre as duas; cada uma só toca domínios do próprio setor."
+    },
+    {
+      "id": "XI05",
+      "frameworks": [
+        "ascm_scor_ds",
+        "isa_95_00_01_2025"
+      ],
+      "incompatibility": "Supply chain entre parceiros × integração entre negócio e controle dentro da manufatura: fronteiras distintas.",
+      "consequence": "As duas tocam `manufacturing` por aspectos diferentes (XM13, XM17), sem equivalência entre elas."
+    },
+    {
+      "id": "XI06",
+      "frameworks": [
+        "iso_37000_2021",
+        "mit_cisr_operating_models_2005"
+      ],
+      "incompatibility": "Governança (autoridade, accountability) × tipologia de operating model; o registro diz que MIT CISR não define direitos de decisão.",
+      "consequence": "Arquétipo não implica alocação de autoridade; o #789 mantém autoridade separada do arquétipo."
+    },
+    {
+      "id": "XI07",
+      "frameworks": [
+        "iso_37004_2023",
+        "iso_37000_2021"
+      ],
+      "incompatibility": "Maturidade de governança e orientação de governança são registros distintos; nenhuma das duas mede maturidade de processo.",
+      "consequence": "PC0–PC6 fica sem âncora externa (XA13)."
+    },
+    {
+      "id": "XI08",
+      "frameworks": [
+        "ms_d365_org_hierarchies",
+        "iso_dis_37014"
+      ],
+      "incompatibility": "Documentação de produto ilustrativa × draft de normalização: nenhuma das duas é fonte normativa de hierarquia de entidade jurídica (G03).",
+      "consequence": "A estrutura legal do #787 permanece autoral (XA04)."
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "XA01",
+      "dimension": "Eixos integração e padronização (#788)",
+      "targets": [
+        "788:dimension:integration",
+        "788:dimension:standardization"
+      ],
+      "anchors": [
+        {
+          "source": "mit_cisr_operating_models_2005",
+          "role": "primary"
+        }
+      ],
+      "supporting_mappings": [
+        "XM01",
+        "XM02"
+      ],
+      "status": "ancorar_com_ressalva",
+      "justification": "Única fonte do registro que nomeia os dois eixos, citável com ressalva; ancora os nomes das dimensões.",
+      "not_anchored": "Facetas, escalas, polos, observáveis e limiares: nenhuma fonte do registro os define, e permanecem hipóteses SOSE (resposta à lacuna D02 do #788)."
+    },
+    {
+      "id": "XA02",
+      "dimension": "Arquétipos de referência (#788)",
+      "targets": [
+        "788:archetype:diversification",
+        "788:archetype:coordination",
+        "788:archetype:replication",
+        "788:archetype:unification"
+      ],
+      "anchors": [
+        {
+          "source": "mit_cisr_operating_models_2005",
+          "role": "primary"
+        }
+      ],
+      "supporting_mappings": [
+        "XM03",
+        "XM04",
+        "XM05",
+        "XM06"
+      ],
+      "status": "ancorar_com_ressalva",
+      "justification": "Os quatro nomes vêm da fonte, que o registro permite citar como hipótese de classificação de arquétipos.",
+      "not_anchored": "A partição em polos e a regra de leitura (H03, H04) são SOSE; nenhum dos dez arquétipos propostos da matriz é ancorado por esta recomendação (#782)."
+    },
+    {
+      "id": "XA03",
+      "dimension": "Autonomia local (#788)",
+      "targets": [
+        "788:dimension:autonomy"
+      ],
+      "anchors": [],
+      "supporting_mappings": [],
+      "status": "sem_ancora_externa",
+      "justification": "Nenhuma fonte do registro define autonomia; MIT CISR não trata direitos de decisão e ISO 37000 trata autoridade formal, que o #788 separa de autonomia observada.",
+      "not_anchored": "Facetas e escala de autonomia inteiras."
+    },
+    {
+      "id": "XA04",
+      "dimension": "Estrutura legal, grupos e hierarquias (#787)",
+      "targets": [
+        "787:kind:legal_entity",
+        "787:kind:organizational_group",
+        "787:kind:operating_unit",
+        "787:relation_type:legal_ownership",
+        "787:relation_type:control",
+        "787:relation_type:organizational_membership"
+      ],
+      "anchors": [
+        {
+          "source": "iso_dis_37014",
+          "role": "watch_only"
+        },
+        {
+          "source": "ms_d365_org_hierarchies",
+          "role": "illustrative_only"
+        }
+      ],
+      "supporting_mappings": [
+        "XM28",
+        "XM29",
+        "XM30",
+        "XM31",
+        "XM32"
+      ],
+      "status": "sem_ancora_externa",
+      "justification": "O registro não tem fonte normativa de hierarquia de entidade jurídica (G03): o draft só é acompanhado e a documentação de produto só ilustra.",
+      "not_anchored": "Todas as definições de kind, relação e visão do #787 continuam autorais (M01)."
+    },
+    {
+      "id": "XA05",
+      "dimension": "Unidades internas e relações operacionais (#787)",
+      "targets": [
+        "787:kind:business_unit",
+        "787:kind:department",
+        "787:kind:shared_service_unit",
+        "787:relation_type:operational_responsibility",
+        "787:relation_type:shared_service_provision"
+      ],
+      "anchors": [],
+      "supporting_mappings": [],
+      "status": "sem_ancora_externa",
+      "justification": "Nenhuma fonte do registro trata unidades internas, responsabilidade operacional ou serviços compartilhados.",
+      "not_anchored": "Os cinco alvos."
+    },
+    {
+      "id": "XA06",
+      "dimension": "Autoridade, delegação e accountability (#787 delegation, #789)",
+      "targets": [
+        "787:relation_type:delegation",
+        "789:role:decision_right",
+        "789:role:accountability"
+      ],
+      "anchors": [
+        {
+          "source": "iso_37000_2021",
+          "role": "primary"
+        }
+      ],
+      "supporting_mappings": [
+        "XM23",
+        "XM24",
+        "XM25"
+      ],
+      "status": "ancorar_com_ressalva",
+      "justification": "Norma de governança citável com ressalva cujo registro lista autoridade e accountability; ancora os nomes, como o #789 já faz.",
+      "not_anchored": "Modos, classes de decisão, regras e camadas de política do #789; supervisão (XM26) não tem alvo."
+    },
+    {
+      "id": "XA07",
+      "dimension": "Âncora transversal de processos dos domínios",
+      "targets": [
+        "sose:contract:domain_definition"
+      ],
+      "anchors": [
+        {
+          "source": "apqc_pcf_cross_industry_v8_0",
+          "role": "candidate_after_verification"
+        }
+      ],
+      "supporting_mappings": [
+        "XM07"
+      ],
+      "status": "bloqueado_ate_verificacao",
+      "justification": "Única taxonomia transversal registrada, mas data ausente (G04) e uso de códigos a verificar (G02).",
+      "not_anchored": "Nenhum domínio recebe categoria PCF até a verificação; versões setoriais (XM08) não ancoram."
+    },
+    {
+      "id": "XA08",
+      "dimension": "Domínio `manufacturing`",
+      "targets": [
+        "matrix:domain:manufacturing"
+      ],
+      "anchors": [
+        {
+          "source": "isa_95_00_01_2025",
+          "role": "primary"
+        },
+        {
+          "source": "ascm_scor_ds",
+          "role": "candidate_after_verification"
+        }
+      ],
+      "supporting_mappings": [
+        "XM13",
+        "XM17",
+        "XM18"
+      ],
+      "status": "ancorar_com_ressalva",
+      "justification": "ISA-95 registrada com designação e ano é citável com ressalva para vocabulário e fronteira de manufatura; SCOR toca a produção só pelo nome de topo e está bloqueado.",
+      "not_anchored": "IEC 62264 não ancora até entrada com parte e edição (XM19)."
+    },
+    {
+      "id": "XA09",
+      "dimension": "Domínio `telecom`",
+      "targets": [
+        "matrix:domain:telecom"
+      ],
+      "anchors": [
+        {
+          "source": "tmf_etom_gb921_v26_0",
+          "role": "candidate_after_verification"
+        }
+      ],
+      "supporting_mappings": [
+        "XM20"
+      ],
+      "status": "bloqueado_ate_verificacao",
+      "justification": "eTOM é o referencial setorial registrado para service providers, mas sem data (G08).",
+      "not_anchored": "Todo o domínio até a verificação."
+    },
+    {
+      "id": "XA10",
+      "dimension": "Domínios de serviços financeiros",
+      "targets": [
+        "matrix:domain:cards_payments",
+        "matrix:domain:credit_loans"
+      ],
+      "anchors": [
+        {
+          "source": "bian_service_landscape_v14_0",
+          "role": "primary"
+        }
+      ],
+      "supporting_mappings": [
+        "XM21",
+        "XM22"
+      ],
+      "status": "ancorar_com_ressalva",
+      "justification": "BIAN com versão e mês registrados é citável com ressalva e o registro já a indica para estes dois domínios.",
+      "not_anchored": "Service domain BIAN não vira domínio, componente, processo nem unidade SOSE; `insurance` não é coberto (XA12)."
+    },
+    {
+      "id": "XA11",
+      "dimension": "Domínios de supply chain",
+      "targets": [
+        "matrix:domain:p2p",
+        "matrix:domain:order_to_cash",
+        "matrix:domain:warehouse_fulfillment",
+        "matrix:domain:logistics"
+      ],
+      "anchors": [
+        {
+          "source": "ascm_scor_ds",
+          "role": "candidate_after_verification"
+        }
+      ],
+      "supporting_mappings": [
+        "XM11",
+        "XM12",
+        "XM14",
+        "XM15"
+      ],
+      "status": "bloqueado_ate_verificacao",
+      "justification": "SCOR é o referencial funcional registrado para supply chain, mas sem edição nem data (G06).",
+      "not_anchored": "Os quatro domínios até a verificação; Orchestrate, Plan e Return não têm alvo."
+    },
+    {
+      "id": "XA12",
+      "dimension": "Domínios sem referencial setorial registrado",
+      "targets": [
+        "matrix:domain:airports",
+        "matrix:domain:aviation",
+        "matrix:domain:construction",
+        "matrix:domain:energy_utilities",
+        "matrix:domain:field_service",
+        "matrix:domain:hospitality",
+        "matrix:domain:hospitals",
+        "matrix:domain:insurance",
+        "matrix:domain:itsm",
+        "matrix:domain:mro",
+        "matrix:domain:record_to_report",
+        "matrix:domain:subscription_saas",
+        "matrix:domain:transit",
+        "matrix:domain:warehouse_management"
+      ],
+      "anchors": [],
+      "supporting_mappings": [],
+      "status": "sem_ancora_externa",
+      "justification": "O registro #785 não tem referencial setorial para estes domínios; nenhum outro referencial registrado é estendido a setores que não declara.",
+      "not_anchored": "Os catorze domínios."
+    },
+    {
+      "id": "XA13",
+      "dimension": "Maturidade de processo PC0–PC6",
+      "targets": [
+        "sose:contract:process_maturity"
+      ],
+      "anchors": [],
+      "supporting_mappings": [],
+      "status": "sem_ancora_externa",
+      "justification": "A única fonte de maturidade registrada (ISO 37004) é de governança e o registro a exclui de PC0–PC6 (XM27).",
+      "not_anchored": "Toda a escala PC0–PC6, que é evidência SOSE."
+    }
+  ],
+  "invariants": [
+    {
+      "code": "unknown_field",
+      "rule": "Cada registro (conceito, relação, recomendação, âncora) só aceita os campos do seu tipo e traz todos os obrigatórios."
+    },
+    {
+      "code": "protected_content",
+      "rule": "Conteúdo protegido não entra no crosswalk: os campos `external_code`, `external_definition` e `external_hierarchy` são recusados em qualquer registro."
+    },
+    {
+      "code": "duplicate_id",
+      "rule": "Identificadores de conceitos, relações e recomendações são únicos."
+    },
+    {
+      "code": "unknown_framework",
+      "rule": "Todo conceito e toda âncora citam uma fonte do registro #785 citada neste crosswalk."
+    },
+    {
+      "code": "concept_not_in_registry",
+      "rule": "O rótulo do conceito aparece literalmente no campo declarado da entrada do registro (`title`, `abstraction_level`, `reference_for` ou `semantic_limits`): nada além da identificação curta registrada."
+    },
+    {
+      "code": "unknown_concept",
+      "rule": "Toda relação cita um conceito externo declarado."
+    },
+    {
+      "code": "unknown_relation",
+      "rule": "O tipo de relação pertence ao vocabulário fechado."
+    },
+    {
+      "code": "unknown_target",
+      "rule": "Alvos de relações (exceto `no_mapping`) e de recomendações pertencem ao vocabulário de alvos SOSE."
+    },
+    {
+      "code": "no_mapping_with_target",
+      "rule": "`no_mapping` não tem alvo."
+    },
+    {
+      "code": "missing_rationale",
+      "rule": "Toda relação traz justificativa não vazia."
+    },
+    {
+      "code": "gate_mismatch",
+      "rule": "O `claim_gate` da relação é exatamente o da fonte no registro: nenhum claim é promovido."
+    },
+    {
+      "code": "standing_mismatch",
+      "rule": "A postura da relação é a derivada do gate (`standing_by_gate`)."
+    },
+    {
+      "code": "category_target_mismatch",
+      "rule": "`equivalent`, `broader` e `narrower` só ligam a categoria da fonte aos grupos de alvos compatíveis (`strong_relation_targets`); fora deles só `related` ou `no_mapping`."
+    },
+    {
+      "code": "equivalence_without_shared_source",
+      "rule": "`equivalent` exige que o alvo SOSE cite a mesma entrada do registro como fonte (`source` ou `external_anchor` no #788)."
+    },
+    {
+      "code": "unknown_mapping",
+      "rule": "Relações de suporte de uma recomendação existem."
+    },
+    {
+      "code": "anchor_role_gate_mismatch",
+      "rule": "O papel da âncora é o permitido pelo gate da fonte (`anchor_roles`): só `citavel_com_ressalva` é `primary`."
+    },
+    {
+      "code": "anchor_without_mapping",
+      "rule": "Cada âncora tem relação de suporte (não `no_mapping`) da mesma fonte para um alvo da recomendação."
+    },
+    {
+      "code": "status_mismatch",
+      "rule": "O status da recomendação é o derivado dos papéis das âncoras."
+    }
+  ],
+  "counterexamples": [
+    {
+      "id": "bian_service_domain_equals_sose_domain",
+      "violates": "equivalence_without_shared_source",
+      "description": "Trata service domain BIAN como equivalente ao domínio `cards_payments`; o domínio não cita a BIAN e o registro diz que não são sinônimos.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC01",
+          "concept": "bian_service_domains",
+          "relation": "equivalent",
+          "target": "matrix:domain:cards_payments",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Mesmo setor."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "d365_legal_entity_equals_787_kind",
+      "violates": "equivalence_without_shared_source",
+      "description": "Trata o objeto legal entity do produto como equivalente ao kind `legal_entity` do #787, que é autoral e não cita a documentação.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC02",
+          "concept": "d365_legal_entities",
+          "relation": "equivalent",
+          "target": "787:kind:legal_entity",
+          "claim_gate": "somente_ilustrativo",
+          "standing": "ilustrativa",
+          "rationale": "Mesmo nome."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "etom_process_as_operating_unit",
+      "violates": "category_target_mismatch",
+      "description": "Usa um referencial setorial de processos para definir uma unidade organizacional do #787.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC03",
+          "concept": "etom_service_provider_processes",
+          "relation": "broader",
+          "target": "787:kind:operating_unit",
+          "claim_gate": "bloqueado_ate_verificacao",
+          "standing": "candidata_bloqueada",
+          "rationale": "Processos são executados por unidades."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "pcf_as_standardization_measure",
+      "violates": "category_target_mismatch",
+      "description": "Usa a taxonomia de processos como medida da dimensão de padronização do #788.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC04",
+          "concept": "pcf_cross_industry_taxonomy",
+          "relation": "narrower",
+          "target": "788:dimension:standardization",
+          "claim_gate": "bloqueado_ate_verificacao",
+          "standing": "candidata_bloqueada",
+          "rationale": "Processo classificado seria processo padronizado."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "governance_maturity_as_pc_scale",
+      "violates": "category_target_mismatch",
+      "description": "Lê maturidade de governança (ISO 37004) como parte da escala PC0–PC6.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC05",
+          "concept": "iso37004_governance_maturity",
+          "relation": "narrower",
+          "target": "sose:contract:process_maturity",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Ambas são maturidade."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "scor_cited_above_its_gate",
+      "violates": "gate_mismatch",
+      "description": "Cita SCOR (gate `bloqueado_ate_verificacao`) como `citavel_com_ressalva`.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC06",
+          "concept": "scor_source",
+          "relation": "related",
+          "target": "matrix:domain:p2p",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "candidata_bloqueada",
+          "rationale": "Nome de topo."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "draft_cited_as_standard",
+      "violates": "standing_mismatch",
+      "description": "Mantém o gate do draft ISO/DIS 37014 mas apresenta a relação como claim sustentado.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC07",
+          "concept": "iso37014_controlled_groups",
+          "relation": "related",
+          "target": "787:kind:organizational_group",
+          "claim_gate": "somente_como_draft",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Grupo controlado."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "scor_unregistered_element_name",
+      "violates": "concept_not_in_registry",
+      "description": "Introduz um nome de elemento SCOR que o registro não lista.",
+      "concepts": [
+        {
+          "id": "scor_make",
+          "framework": "ascm_scor_ds",
+          "label": "Make",
+          "registry_field": "reference_for"
+        }
+      ],
+      "mappings": [],
+      "recommendations": []
+    },
+    {
+      "id": "framework_outside_registry",
+      "violates": "unknown_framework",
+      "description": "Cita uma fonte que não está no registro #785.",
+      "concepts": [
+        {
+          "id": "togaf_capability",
+          "framework": "togaf_10",
+          "label": "capability",
+          "registry_field": "reference_for"
+        }
+      ],
+      "mappings": [],
+      "recommendations": []
+    },
+    {
+      "id": "bian_service_domain_as_new_kind",
+      "violates": "unknown_target",
+      "description": "Cria um kind `service_domain` no #787 para receber o conceito BIAN.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC08",
+          "concept": "bian_service_domains",
+          "relation": "related",
+          "target": "787:kind:service_domain",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Service domain como unidade."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "no_mapping_with_target",
+      "violates": "no_mapping_with_target",
+      "description": "Declara `no_mapping` e ainda assim aponta um domínio.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC09",
+          "concept": "scor_plan",
+          "relation": "no_mapping",
+          "target": "matrix:domain:p2p",
+          "claim_gate": "bloqueado_ate_verificacao",
+          "standing": "candidata_bloqueada",
+          "rationale": "Sem alvo."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "exact_match_relation",
+      "violates": "unknown_relation",
+      "description": "Usa um tipo de relação exata, fora do vocabulário (equivalência é sempre aproximada).",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC10",
+          "concept": "cisr_unification",
+          "relation": "exact_match",
+          "target": "788:archetype:unification",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Mesmo nome."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "mapping_without_rationale",
+      "violates": "missing_rationale",
+      "description": "Relação sem justificativa.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC11",
+          "concept": "etom_service_provider_processes",
+          "relation": "broader",
+          "target": "matrix:domain:telecom",
+          "claim_gate": "bloqueado_ate_verificacao",
+          "standing": "candidata_bloqueada",
+          "rationale": "  "
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "pcf_element_code_copied",
+      "violates": "protected_content",
+      "description": "Copia o código de um elemento da PCF para o crosswalk.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC12",
+          "concept": "pcf_cross_industry_taxonomy",
+          "relation": "related",
+          "target": "sose:contract:domain_definition",
+          "claim_gate": "bloqueado_ate_verificacao",
+          "standing": "candidata_bloqueada",
+          "rationale": "Categoria copiada.",
+          "external_code": "<código de elemento>"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "mapping_with_confidence_field",
+      "violates": "unknown_field",
+      "description": "Acrescenta um campo de confiança próprio, que poderia contradizer o registro.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC13",
+          "concept": "isa95_manufacturing_vocabulary",
+          "relation": "broader",
+          "target": "matrix:domain:manufacturing",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Vocabulário setorial.",
+          "confidence": "alta"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "duplicate_mapping_id",
+      "violates": "duplicate_id",
+      "description": "Duas relações válidas com o mesmo identificador.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC14",
+          "concept": "bian_service_domains",
+          "relation": "broader",
+          "target": "matrix:domain:cards_payments",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Setor."
+        },
+        {
+          "id": "XC14",
+          "concept": "bian_service_domains",
+          "relation": "broader",
+          "target": "matrix:domain:credit_loans",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Setor."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "mapping_unknown_concept",
+      "violates": "unknown_concept",
+      "description": "Relação com conceito externo não declarado.",
+      "concepts": [],
+      "mappings": [
+        {
+          "id": "XC15",
+          "concept": "bian_service_operation",
+          "relation": "related",
+          "target": "matrix:domain:cards_payments",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
+          "rationale": "Operação de serviço."
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "id": "etom_as_primary_anchor",
+      "violates": "anchor_role_gate_mismatch",
+      "description": "Recomenda eTOM, ainda bloqueado, como âncora primária de `telecom`.",
+      "concepts": [],
+      "mappings": [],
+      "recommendations": [
+        {
+          "id": "XR01",
+          "dimension": "Domínio `telecom`",
+          "targets": [
+            "matrix:domain:telecom"
+          ],
+          "anchors": [
+            {
+              "source": "tmf_etom_gb921_v26_0",
+              "role": "primary"
+            }
+          ],
+          "supporting_mappings": [
+            "XM20"
+          ],
+          "status": "ancorar_com_ressalva",
+          "justification": "Referencial do setor.",
+          "not_anchored": "Nada."
+        }
+      ]
+    },
+    {
+      "id": "anchor_without_supporting_mapping",
+      "violates": "anchor_without_mapping",
+      "description": "Recomenda BIAN para `telecom` sem relação da BIAN com esse domínio.",
+      "concepts": [],
+      "mappings": [],
+      "recommendations": [
+        {
+          "id": "XR02",
+          "dimension": "Domínio `telecom`",
+          "targets": [
+            "matrix:domain:telecom"
+          ],
+          "anchors": [
+            {
+              "source": "bian_service_landscape_v14_0",
+              "role": "primary"
+            }
+          ],
+          "supporting_mappings": [
+            "XM20"
+          ],
+          "status": "ancorar_com_ressalva",
+          "justification": "Fonte citável.",
+          "not_anchored": "Nada."
+        }
+      ]
+    },
+    {
+      "id": "unknown_supporting_mapping",
+      "violates": "unknown_mapping",
+      "description": "Recomendação apoiada em relação inexistente.",
+      "concepts": [],
+      "mappings": [],
+      "recommendations": [
+        {
+          "id": "XR03",
+          "dimension": "Autonomia local (#788)",
+          "targets": [
+            "788:dimension:autonomy"
+          ],
+          "anchors": [],
+          "supporting_mappings": [
+            "XM99"
+          ],
+          "status": "sem_ancora_externa",
+          "justification": "Sem fonte.",
+          "not_anchored": "Tudo."
+        }
+      ]
+    },
+    {
+      "id": "status_not_derived_from_anchors",
+      "violates": "status_mismatch",
+      "description": "Declara a autonomia ancorada sem nenhuma âncora primária.",
+      "concepts": [],
+      "mappings": [],
+      "recommendations": [
+        {
+          "id": "XR04",
+          "dimension": "Autonomia local (#788)",
+          "targets": [
+            "788:dimension:autonomy"
+          ],
+          "anchors": [],
+          "supporting_mappings": [],
+          "status": "ancorar_com_ressalva",
+          "justification": "Sem fonte.",
+          "not_anchored": "Tudo."
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "XG01",
+      "depends_on": null,
+      "gap": "Nenhuma fonte primária foi acessada (registro G01, G02): toda relação se apoia em nome, escopo ou nível de abstração declarados no registro, nunca no conteúdo da fonte."
+    },
+    {
+      "id": "XG02",
+      "depends_on": 785,
+      "gap": "Não há mapeamento elemento a elemento (códigos, hierarquias, definições): reprodução a verificar (G02) e gates bloqueados de APQC, SCOR, eTOM e IEC 62264."
+    },
+    {
+      "id": "XG03",
+      "depends_on": 785,
+      "gap": "Catorze domínios do catálogo não têm referencial setorial no registro (XA12); cobri-los exige novas entradas no #785."
+    },
+    {
+      "id": "XG04",
+      "depends_on": 789,
+      "gap": "O #789 entrou na main pelo PR #863: os alvos `789:*` resolvem contra o snapshot de vocabulário fixado, e o teste confere que a JSON do #789 tem a mesma versão e o mesmo vocabulário."
+    },
+    {
+      "id": "XG05",
+      "depends_on": null,
+      "gap": "Não há fonte normativa para estrutura legal nem para unidades internas (registro G03, #787 M01): XA04 e XA05 ficam sem âncora."
+    },
+    {
+      "id": "XG06",
+      "depends_on": null,
+      "gap": "Mesmo as âncoras primárias (MIT CISR, ISO 37000, ISA-95, BIAN) têm metadados `declarado_na_issue` e carregam a ressalva."
+    }
+  ],
+  "follow_ups": [
+    {
+      "id": "XF01",
+      "issue": 788,
+      "action": "Reescrever a lacuna D02 com o resultado do crosswalk: só os nomes dos eixos e dos quatro modelos têm âncora (XA01, XA02); facetas, escalas, polos, observáveis e autonomia não têm fonte no registro e permanecem hipóteses SOSE (XA03). O modelo #788 não é editado aqui."
+    },
+    {
+      "id": "XF02",
+      "issue": 789,
+      "action": "Quando o #789 entrar na main, atualizar a lacuna DRG02 com XA06 e conferir o pino `decision_rights_model`."
+    },
+    {
+      "id": "XF03",
+      "issue": 785,
+      "action": "Verificar fontes primárias para tirar APQC, SCOR, eTOM e IEC 62264 de `bloqueado_ate_verificacao` e registrar referenciais para os setores de XA12; depois reavaliar as relações candidatas, sem promoção automática."
+    },
+    {
+      "id": "XF04",
+      "issue": 782,
+      "action": "Ao catalogar arquétipos, citar as âncoras pelas recomendações (XA01, XA02) e nunca por código ou definição externa."
+    }
+  ],
+  "update_policy": {
+    "crosswalk_versioning": "SemVer em `crosswalk_version`: MAJOR muda o esquema ou remove conceito, alvo, relação, tipo de relação ou invariante; MINOR adiciona conceito, alvo, relação, recomendação ou contraexemplo; PATCH corrige texto sem mudar semântica.",
+    "pins": "`registry`, `structure_model`, `operating_model` e `decision_rights_model` fixam versões; mudança de gate ou de verificação no registro exige revisar as relações da fonte na mesma entrega, e um MAJOR dos modelos fixados exige revisar os alvos.",
+    "gates": "Nenhuma relação tem gate ou postura acima do registro; quando uma fonte sai de `bloqueado_ate_verificacao`, as relações candidatas são reavaliadas, não promovidas automaticamente.",
+    "counterexamples": "Todo invariante tem pelo menos um contraexemplo que o viola sozinho; remover um invariante exige remover seus contraexemplos na mesma versão MAJOR.",
+    "runtime": "O crosswalk não altera contratos de runtime nem os modelos #787, #788 e #789; adotar uma âncora como requisito exige ADR própria."
+  }
+}

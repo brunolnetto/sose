@@ -137,7 +137,9 @@ These are per-domain workload attribute distributions:
 - `subscription_saas` needs plan prices and sampled cancellations and plan changes.
   This covers MRR, ARR, churn and retention.
 - `record_to_report` needs cost and cash accounts. This covers margins, cash flow,
-  burn and runway.
+  burn and runway. The consolidation itself exists
+  ([financial-consolidation.md](financial-consolidation.md), #740); it reports these
+  metrics as not derivable until the chart maps cost, expense and payment sources.
 
 ### Phase 3 — New domains: tier 3, 96 metrics
 

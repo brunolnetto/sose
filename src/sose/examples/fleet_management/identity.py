@@ -78,3 +78,12 @@ def vehicle_id(tenant: str, ordinal: int) -> str:
 def driver_id(tenant: str, ordinal: int) -> str:
     """Driver ``ordinal`` (0-based, over the whole tenant) of a tenant (#771)."""
     return _scoped("sose.fleet.driver", tenant, ordinal)
+
+
+def assignment_id(tenant: str, ordinal: int) -> str:
+    """Assignment ``ordinal`` (0-based, over the whole tenant) of a tenant (#764).
+
+    Scoped by the tenant and the assignment ordinal (specification, section 4.5), not
+    by the vehicle or the driver, so a transfer never renames an earlier assignment.
+    """
+    return _scoped("sose.fleet.assignment", tenant, ordinal)

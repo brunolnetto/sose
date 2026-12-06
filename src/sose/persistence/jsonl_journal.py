@@ -238,6 +238,14 @@ class JSONLJournalPersistence(MemoryPersistence):
         self._refresh_from_journal()
         return super().business_effects()
 
+    def posting_entry(self, entry_id: str):
+        self._refresh_from_journal()
+        return super().posting_entry(entry_id)
+
+    def posting_entries(self):
+        self._refresh_from_journal()
+        return super().posting_entries()
+
     def job_states(self):
         self._refresh_from_journal()
         return super().job_states()
