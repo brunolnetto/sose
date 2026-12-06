@@ -56,6 +56,20 @@ def test_two_overlapping_holds_on_a_single_unit_break_sf01(store):
     assert any(v.startswith("SF-04") for v in found)
 
 
+def test_two_open_checkouts_in_one_session_break_sf04(store):
+    # Exactly two open checkouts: one more than allowed, so a bound of "more than two"
+    # would miss it.
+    import copy
+
+    latecomer = session_id("latecomer")
+    _edit(store, CHECKOUT, LATECOMER, state="started")
+    second = copy.deepcopy(store.entity(CHECKOUT, LATECOMER))
+    second.id = checkout_id(latecomer, 3)
+    with store.transaction() as uow:
+        uow.save_entity(second)
+    assert f"SF-04 session {latecomer} has 2 open checkouts" in violations(store)
+
+
 def test_an_order_whose_value_differs_from_its_authorization_breaks_sf02(store):
     _edit(store, PAYMENT, payment_id(BUYER), amount_minor=1)
     assert violations(store) == [f"SF-02 order {order_id(BUYER)} value differs from its authorization"]
