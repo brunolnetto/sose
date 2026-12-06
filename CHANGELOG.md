@@ -176,6 +176,20 @@
   and verify. `TransitionAuthority.verify_history` now takes `events=` (the
   entity's chain events in commit order) instead of
   `transitions=`/`receipts_by_source=`.
+- Organization component job assembly (#715, #496).
+  `build_attested_component_jobs` now checks every declared job's owner binding
+  before it builds any job runner, so one misbound job refuses the whole
+  assembly. A new conformance suite runs on memory, SQLite and PostgreSQL
+  (`test_component_job_assembly_conformance.py`). It shows that:
+  - a refused assembly persists nothing and fences no worker;
+  - every field of `OrganizationJobAttestation` binds a job checkpoint before
+    its lease is claimed;
+  - two organizations in one namespace share no job, lease or trigger record;
+  - the organization snapshot reports absent, unattested and attested job
+    checkpoints separately.
+
+  The P496 runtime note documents this. It also states that `owner_id == job_id`
+  is a constraint of the current runtime, not a merger of the two namespaces.
 - Ed25519 transition receipts (#494, #545): `Ed25519TransitionAuthority` signs
   transition and attribute receipts with a private key, and
   `Ed25519TransitionVerifier` checks them from the public key alone and cannot issue
