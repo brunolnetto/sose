@@ -1,0 +1,37 @@
+{
+  "contract": "sose.forecast",
+  "contract_version": "1.0",
+  "cutoff_at": "2026-01-08T00:00:00+00:00",
+  "data_origin": "simulated",
+  "forecast_id": "a41ff843-bd7c-5629-820f-896f8f9cfa3f",
+  "inputs": [],
+  "issued_at": "2026-01-08T00:00:00+00:00",
+  "owner_id": "example-owner",
+  "period_end": "2026-01-10T00:00:00+00:00",
+  "period_start": "2026-01-09T00:00:00+00:00",
+  "policy": {
+    "contract_version": "1.0",
+    "history_source": "entity.sales_order: count by arrived_at per day",
+    "horizon": 2,
+    "kind": "demand",
+    "method": "exponential_smoothing",
+    "name": "demand.ses_a03_w4",
+    "origin": "2026-01-05T00:00:00+00:00",
+    "params": {
+      "alpha": 0.3,
+      "window": 4
+    },
+    "period_us": 86400000000,
+    "target": "example.demand.orders"
+  },
+  "policy_sha256": "bbf83bf62c8d0e54efa9ff80bcad432d13b7005895d9ea9f7abf38ebbe7263cb",
+  "provenance": {
+    "config_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "seed": 11,
+    "workload_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+  },
+  "reason": "window of 4 needs 4 buckets before the cutoff; only 3 exist",
+  "status": "insufficient_data",
+  "target_index": 4,
+  "value": null
+}

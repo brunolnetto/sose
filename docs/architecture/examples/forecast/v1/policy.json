@@ -1,0 +1,15 @@
+{
+  "contract_version": "1.0",
+  "history_source": "entity.sales_order: count by arrived_at per day",
+  "horizon": 2,
+  "kind": "demand",
+  "method": "exponential_smoothing",
+  "name": "demand.ses_a03_w4",
+  "origin": "2026-01-05T00:00:00+00:00",
+  "params": {
+    "alpha": 0.3,
+    "window": 4
+  },
+  "period_us": 86400000000,
+  "target": "example.demand.orders"
+}
