@@ -4,6 +4,16 @@
 
 ### Added
 
+- Standalone jobs: opt-in owner stamping of the resource queue (ADR-0019 accepted; #838 gap 3).
+  `SimulationJob(stamp_resource_owner=True)` fixes the flag at `initialize` and stores it in the
+  job checkpoint (omitted when off); a runner configured differently from the checkpoint is
+  refused, so the flag cannot change for the life of the job. With it on, the job's demands,
+  reservations and release intents carry its `job_id` as owner, its grants record occupancy
+  history, and its canonical export includes `resource_interval` and `resource_occupancy`
+  datasets, byte-identical across retry, restart and rebuild on memory, SQLite and PostgreSQL.
+  The default is unchanged: canonical runs stamp no owner and the #702 baseline is untouched.
+  Unstamped records are never attributed to a job. Preemptive resources (gap 4) move to #909.
+
 - Audit, CAPA and complaints reference domain (#738, child of #711). New
   `audit_capa_complaints` domain, admitted only by `metric_domain_catalog()`; the #702 builtin
   baseline is unchanged.
