@@ -75,6 +75,16 @@ def vehicle_id(tenant: str, ordinal: int) -> str:
     return _scoped("sose.fleet.vehicle", tenant, ordinal)
 
 
+def maintenance_id(vehicle: str, ordinal: int) -> str:
+    """Maintenance link ``ordinal`` (0-based, over the vehicle) of a vehicle (#768).
+
+    The identity of the Fleet-side association of one MRO work order with the
+    vehicle, not of the work order: the work order keeps its MRO identity
+    (specification, section 4.10).
+    """
+    return _scoped("sose.fleet.maintenance", vehicle, ordinal)
+
+
 def driver_id(tenant: str, ordinal: int) -> str:
     """Driver ``ordinal`` (0-based, over the whole tenant) of a tenant (#771)."""
     return _scoped("sose.fleet.driver", tenant, ordinal)
@@ -96,3 +106,24 @@ def trip_id(vehicle: str, ordinal: int) -> str:
     the assignment, so the trips of a vehicle are numbered across its assignments.
     """
     return _scoped("sose.fleet.trip", vehicle, ordinal)
+
+
+def _external(kind: str, tenant: str, source: str, external_id: str) -> str:
+    if not source or not external_id:
+        raise ValueError("source and external_id must not be empty")
+    return deterministic_id(kind, tenant, source, external_id)
+
+
+def fuel_transaction_id(tenant: str, source: str, external_id: str) -> str:
+    """The fuel transaction ``external_id`` reported by ``source`` to a tenant (#767).
+
+    Scoped by the tenant (specification, section 4.8) and keyed by the reporting card
+    issuer and its own record identifier, so a redelivered record has the same
+    identity and a correction, which the issuer reports as a new record, has another.
+    """
+    return _external("sose.fleet.fuel_transaction", tenant, source, external_id)
+
+
+def toll_transaction_id(tenant: str, source: str, external_id: str) -> str:
+    """The toll transaction ``external_id`` posted by toll operator ``source`` (#767)."""
+    return _external("sose.fleet.toll_transaction", tenant, source, external_id)
