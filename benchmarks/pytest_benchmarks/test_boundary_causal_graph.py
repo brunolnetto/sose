@@ -159,13 +159,19 @@ def test_claim_skips_causally_blocked(benchmark, tmp_path, adapter, blocker, blo
             ))
 
         benchmark.pedantic(claim, rounds=ROUNDS, iterations=1)
-        assert sorted(lease.message_id for lease in leases) == sorted(
-            m.message_id for m in ready
-        )
+        # `--benchmark-disable` runs the target once; assert on the calls that ran.
+        # Ready messages share produced_at, so the claim order is by delivery ID.
+        ready_order = sorted(ready, key=lambda m: BoundaryDelivery.pending(m).delivery_id)
+        assert leases
+        assert [lease.message_id for lease in leases] == [
+            m.message_id for m in ready_order[:len(leases)]
+        ]
         blocked_ids = {m.message_id for m in children}
         statuses = {d.message_id: d.status for d in _deliveries(persistence)}
         assert {statuses[i] for i in blocked_ids} == {DeliveryStatus.PENDING}
-    _record(benchmark, adapter, blocked_deliveries=blocked, blocker=blocker, claims=ROUNDS)
+    _record(
+        benchmark, adapter, blocked_deliveries=blocked, blocker=blocker, claims=len(leases),
+    )
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -185,14 +191,18 @@ def test_publish_leaf(benchmark, tmp_path, adapter, shape, size):
             for index in range(ROUNDS)
         )
 
-        delivery = benchmark.pedantic(
-            lambda: service.publish(next(leaves)), rounds=ROUNDS, iterations=1,
+        published = []
+        benchmark.pedantic(
+            lambda: published.append(service.publish(next(leaves))),
+            rounds=ROUNDS, iterations=1,
         )
-        assert delivery.status is DeliveryStatus.PENDING
-        assert len(_deliveries(persistence)) == size + ROUNDS
+        # `--benchmark-disable` runs the target once; assert on the calls that ran.
+        assert published
+        assert {d.status for d in published} == {DeliveryStatus.PENDING}
+        assert len(_deliveries(persistence)) == size + len(published)
     _record(
         benchmark, adapter, graph_shape=shape, messages=size,
-        ancestry_depth=depths[deepest] + 1, published=ROUNDS,
+        ancestry_depth=depths[deepest] + 1, published=len(published),
     )
 
 
@@ -235,14 +245,22 @@ def test_descendant_check(benchmark, tmp_path, adapter, fanout):
         service = BoundaryService(persistence)
         late = iter(parents)
 
-        delivery = benchmark.pedantic(
-            lambda: service.publish(next(late)), rounds=ROUNDS, iterations=1,
+        published = []
+        benchmark.pedantic(
+            lambda: published.append(service.publish(next(late))),
+            rounds=ROUNDS, iterations=1,
         )
-        assert delivery.status is DeliveryStatus.PENDING
-        assert len(_deliveries(persistence)) == ROUNDS * (fanout + 1)
-        # No descendant is accepted before its predecessor: only parents are claimable.
-        lease = service.claim_next(owner_id="worker", now=NOW, lease_duration=LEASE)
-        assert lease.message_id in {parent.message_id for parent in parents}
+        # `--benchmark-disable` runs the target once; assert on the calls that ran.
+        assert published
+        assert {d.status for d in published} == {DeliveryStatus.PENDING}
+        assert len(_deliveries(persistence)) == ROUNDS * fanout + len(published)
+        # No descendant is accepted before its predecessor: only the published parents
+        # are claimable, and nothing else is.
+        published_ids = {d.message_id for d in published}
+        for _ in published:
+            lease = service.claim_next(owner_id="worker", now=NOW, lease_duration=LEASE)
+            assert lease.message_id in published_ids
+        assert service.claim_next(owner_id="worker", now=NOW, lease_duration=LEASE) is None
     _record(benchmark, adapter, waiting_children=fanout, durable_children=ROUNDS * fanout)
 
 

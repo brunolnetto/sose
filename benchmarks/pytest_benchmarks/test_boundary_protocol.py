@@ -151,14 +151,17 @@ def test_publish_new_message(benchmark, tmp_path, adapter, backlog):
         _backlog(persistence, backlog)
         service = BoundaryService(persistence)
         fresh = iter(_message(index, prefix="fresh") for index in range(ROUNDS))
+        published = []
 
         def publish_next():
-            return service.publish(next(fresh))
+            published.append(service.publish(next(fresh)))
 
-        delivery = benchmark.pedantic(publish_next, rounds=ROUNDS, iterations=1)
-        assert delivery.status is DeliveryStatus.PENDING
-        assert len(_deliveries(persistence)) == backlog + ROUNDS
-    _record(benchmark, adapter, backlog_deliveries=backlog, published=ROUNDS)
+        benchmark.pedantic(publish_next, rounds=ROUNDS, iterations=1)
+        # `--benchmark-disable` runs the target once; assert on the calls that ran.
+        assert published
+        assert {d.status for d in published} == {DeliveryStatus.PENDING}
+        assert len(_deliveries(persistence)) == backlog + len(published)
+    _record(benchmark, adapter, backlog_deliveries=backlog, published=len(published))
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -226,11 +229,15 @@ def test_claim_next(benchmark, tmp_path, adapter, selector, backlog):
 
         leases = []
         benchmark.pedantic(lambda: leases.append(claim()), rounds=ROUNDS, iterations=1)
-        assert [lease.message_id for lease in leases] == _protocol_order(eligible)[:ROUNDS]
+        # `--benchmark-disable` runs the target once; assert on the calls that ran.
+        assert leases
+        assert [lease.message_id for lease in leases] == (
+            _protocol_order(eligible)[:len(leases)]
+        )
         assert all(lease.epoch == 1 for lease in leases)
     _record(
         benchmark, adapter, backlog_deliveries=backlog, eligible_deliveries=len(eligible),
-        destinations=FANOUT, correlations=FANOUT, selector=selector, claims=ROUNDS,
+        destinations=FANOUT, correlations=FANOUT, selector=selector, claims=len(leases),
     )
 
 
@@ -251,17 +258,19 @@ def test_consume_ack(benchmark, tmp_path, adapter, backlog):
             lambda **kwargs: consumed.append(service.consume(**kwargs)),
             setup=claim, rounds=ROUNDS, iterations=1,
         )
-        assert [c.message_id for c in consumed] == _protocol_order(messages)[:ROUNDS]
+        # `--benchmark-disable` runs the setup and target once; assert on the calls that ran.
+        assert consumed
+        assert [c.message_id for c in consumed] == _protocol_order(messages)[:len(consumed)]
         assert [c.consumer_effect_id for c in consumed] == [
             f"effect-{c.message_id}" for c in consumed
         ]
         statuses = [d.status for d in _deliveries(persistence)]
-        assert statuses.count(DeliveryStatus.CONSUMED) == ROUNDS
+        assert statuses.count(DeliveryStatus.CONSUMED) == len(consumed)
         # ACK is idempotent: a replay returns the durable receipt.
         lease = service.claim_next(owner_id="replay", now=NOW, lease_duration=LEASE)
         first = service.consume(lease=lease, registry=registry, now=NOW)
         assert service.consume(lease=lease, registry=registry, now=NOW) == first
-    _record(benchmark, adapter, backlog_deliveries=backlog, acks=ROUNDS)
+    _record(benchmark, adapter, backlog_deliveries=backlog, acks=len(consumed))
 
 
 @pytest.mark.parametrize("adapter", ADAPTERS)
@@ -294,7 +303,11 @@ def test_reclaim_expired_lease(benchmark, tmp_path, adapter, backlog):
             ))
 
         benchmark.pedantic(reclaim, setup=expire_first_claim, rounds=ROUNDS, iterations=1)
-        assert [lease.message_id for lease in reclaimed] == _protocol_order(messages)[:ROUNDS]
+        # `--benchmark-disable` runs the setup and target once; assert on the calls that ran.
+        assert reclaimed
+        assert [lease.message_id for lease in reclaimed] == (
+            _protocol_order(messages)[:len(reclaimed)]
+        )
         assert [lease.delivery_id for lease in reclaimed] == [
             lease.delivery_id for lease in expired
         ]
@@ -307,8 +320,8 @@ def test_reclaim_expired_lease(benchmark, tmp_path, adapter, backlog):
         deliveries = _deliveries(persistence)
         # Retries are attempts on the same delivery, never new messages.
         assert len(deliveries) == backlog
-        assert sum(d.attempts for d in deliveries) == 2 * ROUNDS
-    _record(benchmark, adapter, backlog_deliveries=backlog, reclaims=ROUNDS)
+        assert sum(d.attempts for d in deliveries) == 2 * len(reclaimed)
+    _record(benchmark, adapter, backlog_deliveries=backlog, reclaims=len(reclaimed))
 
 
 class _CountingStore:
