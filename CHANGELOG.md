@@ -676,6 +676,22 @@
   The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
   the calls actually made. They also pass with `--benchmark-disable` in full mode,
   where 39 failed before, and record the adapter and temporal backend in `extra_info`.
+- Monte Carlo, initialization and long-horizon benchmarks (#730, part of #610):
+  - `benchmarks/pytest_benchmarks/test_monte_carlo_replications.py` times one `tutorial_job`
+    workload replication, R replications in series, and the same replications on a warm pool of
+    W spawned processes, plus the pool start. It asserts seed reproducibility across processes,
+    replication independence (same outcome per seed in any order, worker or completion order;
+    distinct runs for distinct seeds) and convergence of the mean arrival count and the cancel
+    fraction within a pre-declared 4 standard errors of their analytical values.
+  - `test_startup_and_model_initialization.py` times cold interpreter starts, configuration
+    parsing, the domain catalog and, per domain, `initialize` and the runtime rebuilt every tick.
+  - `test_long_horizon.py` times H ticks with and without an analytical sink on the memory and
+    SQLite incremental adapters, the next tick after H, and a resume from an H-tick checkpoint.
+    It asserts the same engine state on every adapter and profile, no leaked scheduled work,
+    exactly-once in-order sink delivery and restart equivalence; per-tick cost growth and history
+    size go to `extra_info`. No compaction case: no adapter compacts its history.
+  - Quick mode is a smoke test with no timing thresholds. No production code changed.
+
 - Durable job and orchestration benchmarks (#729, part of #610):
   `test_durable_job_ticks.py` times `SimulationJob` runtime initialization (from
   config, `initialize` alone, reopen), the same ticks run through `run_tick`, a
