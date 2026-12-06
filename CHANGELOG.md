@@ -4,6 +4,17 @@
 
 ### Added
 
+- Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
+  forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
+  a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order
+  stream (orders and units requested per bucket); each forecast is issued when its cutoff bucket
+  begins, from buckets that have already ended, as an immutable `sose.forecast` record.
+  `sose.workload.forecast.evaluate` computes the contract's bias, MAE, RMSE, WAPE, accuracy and
+  MAPE with their ground-truth claims; the bias claim is mechanistic only for order counts under
+  Poisson arrivals. P2P, Logistics, O2C, Warehouse Management, Manufacturing and MRO are
+  documented as having no suitable demand series. Workload specs without a forecast block, and
+  canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
+
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
   - Policy: declared before the run, with target, demand kind, method,
@@ -647,6 +658,20 @@
   recipes, canonical row encoding, `validate_dataset_file` and the
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
+
+- Exogenous input contract v1 (#710, ADR-0018 Accepted): new `sose.exogenous` package and
+  `docs/architecture/exogenous-input-contract.md`. Typed, versioned input series for values
+  SOSE does not simulate (market size, competitor share, wallet size, search volume, KPI targets,
+  external forecasts, configured values), each with a unit (money in integer minor units of an
+  ISO 4217 currency, count, quantity, duration, ratio), one UTC calendar granularity with
+  contiguous coverage, dimensions, provenance and a content hash. Every series, result and
+  document is labelled `input_dependent` (the `Derivability` of `sose.accounting.financial_metrics`),
+  `data_origin: exogenous` and `ground_truth: ineligible`, recomputed on read. Gaps are explicit
+  and never filled; ratios and differences refuse operands that differ in unit, currency, period
+  or dimensions. Durable versions are immutable and consecutive (SQLite and PostgreSQL tested).
+  The `sose.exogenous_inputs` v1 document accompanies a canonical export, linked by export id,
+  run id and manifest SHA-256, and replays byte for byte. Canonical runs and the export and
+  bindings v1 contracts are unchanged.
 
 - Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
   from the posting ledger to per-period statements and financial metrics. A `StatementMapping`

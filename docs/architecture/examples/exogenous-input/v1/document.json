@@ -1,0 +1,415 @@
+{
+  "contract": "sose.exogenous_inputs",
+  "contract_version": "1.0",
+  "data_origin": "exogenous",
+  "derivability": "input_dependent",
+  "export": {
+    "export_id": "a19bf676-fd46-5361-9972-4972514c506c",
+    "manifest_sha256": "2126b1dc023bc4e465a962b180a067c3fa3de82e6aa316ad79f141d35bf0d78a",
+    "run_id": "0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b"
+  },
+  "ground_truth": "ineligible",
+  "results": [
+    {
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "formula": "sose revenue - exogenous target",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "inputs": [
+        {
+          "content_sha256": "f54cde54e226f6d8cf387bd384fbf7100fdc94df36ba4d5e9cf14582fe010b67",
+          "name": "strategy.revenue_target",
+          "series_id": "aafa99cf-4eca-5161-aa79-d1bb4bcc222f",
+          "source": "Acme Market Research",
+          "version": 1
+        }
+      ],
+      "metric_id": "strategy.revenue_target_gap",
+      "operands": [
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "sose",
+          "period": "2026-01",
+          "ref": null,
+          "source": "sose.metric:finance.revenue (accrual, minor units)",
+          "unit": "money:BRL",
+          "value": 100000
+        },
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "exogenous",
+          "period": "2026-01",
+          "ref": {
+            "content_sha256": "f54cde54e226f6d8cf387bd384fbf7100fdc94df36ba4d5e9cf14582fe010b67",
+            "name": "strategy.revenue_target",
+            "series_id": "aafa99cf-4eca-5161-aa79-d1bb4bcc222f",
+            "source": "Acme Market Research",
+            "version": 1
+          },
+          "source": "exogenous:strategy.revenue_target@v1",
+          "unit": "money:BRL",
+          "value": 120000
+        }
+      ],
+      "operation": "difference",
+      "period": "2026-01",
+      "reason": null,
+      "simulated_by_sose": false,
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "status": "published",
+      "unit": "money:BRL",
+      "value": -20000
+    },
+    {
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "formula": "sose revenue / exogenous market size",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "inputs": [
+        {
+          "content_sha256": "831941209bea258b36cfea62cfe797f7c1d89bc041f5694e5212e3001327cf64",
+          "name": "br.retail.market_size",
+          "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+          "source": "Acme Market Research",
+          "version": 2
+        }
+      ],
+      "metric_id": "strategy.market_share",
+      "operands": [
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "sose",
+          "period": "2026-02",
+          "ref": null,
+          "source": "sose.metric:finance.revenue (accrual, minor units)",
+          "unit": "money:BRL",
+          "value": 90000
+        },
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "exogenous",
+          "period": "2026-02",
+          "ref": {
+            "content_sha256": "831941209bea258b36cfea62cfe797f7c1d89bc041f5694e5212e3001327cf64",
+            "name": "br.retail.market_size",
+            "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+            "source": "Acme Market Research",
+            "version": 2
+          },
+          "source": "exogenous:br.retail.market_size@v2",
+          "unit": "money:BRL",
+          "value": 450000
+        }
+      ],
+      "operation": "ratio",
+      "period": "2026-02",
+      "reason": null,
+      "simulated_by_sose": false,
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "status": "published",
+      "unit": "ratio:fraction",
+      "value": 0.2
+    },
+    {
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "formula": "sose revenue / exogenous market size",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "inputs": [
+        {
+          "content_sha256": "9df4c979cebac183347c8001e0e01c03cc60e54cdef0fbf127078eb33cd3f4e5",
+          "name": "br.retail.market_size",
+          "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+          "source": "Acme Market Research",
+          "version": 1
+        }
+      ],
+      "metric_id": "strategy.market_share",
+      "operands": [
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "sose",
+          "period": "2026-01",
+          "ref": null,
+          "source": "sose.metric:finance.revenue (accrual, minor units)",
+          "unit": "money:BRL",
+          "value": 100000
+        },
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "exogenous",
+          "period": "2026-01",
+          "ref": {
+            "content_sha256": "9df4c979cebac183347c8001e0e01c03cc60e54cdef0fbf127078eb33cd3f4e5",
+            "name": "br.retail.market_size",
+            "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+            "source": "Acme Market Research",
+            "version": 1
+          },
+          "source": "exogenous:br.retail.market_size@v1",
+          "unit": "money:BRL",
+          "value": 400000
+        }
+      ],
+      "operation": "ratio",
+      "period": "2026-01",
+      "reason": null,
+      "simulated_by_sose": false,
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "status": "published",
+      "unit": "ratio:fraction",
+      "value": 0.25
+    },
+    {
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "formula": "sose revenue / exogenous market size",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "inputs": [
+        {
+          "content_sha256": "9df4c979cebac183347c8001e0e01c03cc60e54cdef0fbf127078eb33cd3f4e5",
+          "name": "br.retail.market_size",
+          "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+          "source": "Acme Market Research",
+          "version": 1
+        }
+      ],
+      "metric_id": "strategy.market_share",
+      "operands": [
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": null,
+          "origin": "sose",
+          "period": "2026-02",
+          "ref": null,
+          "source": "sose.metric:finance.revenue (accrual, minor units)",
+          "unit": "money:BRL",
+          "value": 100000
+        },
+        {
+          "dimensions": {
+            "region": "BR",
+            "segment": "retail"
+          },
+          "granularity": "month",
+          "missing_reason": "source did not publish February",
+          "origin": "exogenous",
+          "period": "2026-02",
+          "ref": {
+            "content_sha256": "9df4c979cebac183347c8001e0e01c03cc60e54cdef0fbf127078eb33cd3f4e5",
+            "name": "br.retail.market_size",
+            "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+            "source": "Acme Market Research",
+            "version": 1
+          },
+          "source": "exogenous:br.retail.market_size@v1",
+          "unit": "money:BRL",
+          "value": null
+        }
+      ],
+      "operation": "ratio",
+      "period": "2026-02",
+      "reason": "missing exogenous input (exogenous:br.retail.market_size@v1 2026-02: source did not publish February)",
+      "simulated_by_sose": false,
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "status": "missing_input",
+      "unit": "ratio:fraction",
+      "value": null
+    }
+  ],
+  "series": [
+    {
+      "content_sha256": "9df4c979cebac183347c8001e0e01c03cc60e54cdef0fbf127078eb33cd3f4e5",
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "data_origin": "exogenous",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "end": "2026-03",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "kind": "market_size",
+      "missing_policy": "mark",
+      "name": "br.retail.market_size",
+      "points": [
+        {
+          "missing_reason": null,
+          "period": "2026-01",
+          "value": 400000
+        },
+        {
+          "missing_reason": "source did not publish February",
+          "period": "2026-02",
+          "value": null
+        },
+        {
+          "missing_reason": null,
+          "period": "2026-03",
+          "value": 500000
+        }
+      ],
+      "provenance": {
+        "as_of": "2026-04-01",
+        "ingested_on": "2026-04-03",
+        "note": null,
+        "reference": "acme-br-retail-2026-q1",
+        "source": "Acme Market Research"
+      },
+      "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+      "start": "2026-01",
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "unit": "money:BRL",
+      "version": 1
+    },
+    {
+      "content_sha256": "831941209bea258b36cfea62cfe797f7c1d89bc041f5694e5212e3001327cf64",
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "data_origin": "exogenous",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "end": "2026-03",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "kind": "market_size",
+      "missing_policy": "mark",
+      "name": "br.retail.market_size",
+      "points": [
+        {
+          "missing_reason": null,
+          "period": "2026-01",
+          "value": 400000
+        },
+        {
+          "missing_reason": null,
+          "period": "2026-02",
+          "value": 450000
+        },
+        {
+          "missing_reason": null,
+          "period": "2026-03",
+          "value": 500000
+        }
+      ],
+      "provenance": {
+        "as_of": "2026-04-15",
+        "ingested_on": "2026-04-16",
+        "note": null,
+        "reference": "acme-br-retail-2026-q1-rev1",
+        "source": "Acme Market Research"
+      },
+      "series_id": "0a301ee9-3092-5c3a-b797-369eefa1b5aa",
+      "start": "2026-01",
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "unit": "money:BRL",
+      "version": 2
+    },
+    {
+      "content_sha256": "f54cde54e226f6d8cf387bd384fbf7100fdc94df36ba4d5e9cf14582fe010b67",
+      "contract": "sose.exogenous_input",
+      "contract_version": "1.0",
+      "data_origin": "exogenous",
+      "derivability": "input_dependent",
+      "dimensions": {
+        "region": "BR",
+        "segment": "retail"
+      },
+      "end": "2026-02",
+      "granularity": "month",
+      "ground_truth": "ineligible",
+      "kind": "kpi_target",
+      "missing_policy": "reject",
+      "name": "strategy.revenue_target",
+      "points": [
+        {
+          "missing_reason": null,
+          "period": "2026-01",
+          "value": 120000
+        },
+        {
+          "missing_reason": null,
+          "period": "2026-02",
+          "value": 130000
+        }
+      ],
+      "provenance": {
+        "as_of": "2026-04-01",
+        "ingested_on": "2026-04-03",
+        "note": null,
+        "reference": "acme-br-retail-2026-q1",
+        "source": "Acme Market Research"
+      },
+      "series_id": "aafa99cf-4eca-5161-aa79-d1bb4bcc222f",
+      "start": "2026-01",
+      "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated).",
+      "unit": "money:BRL",
+      "version": 1
+    }
+  ],
+  "simulated_by_sose": false,
+  "statement": "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated)."
+}
