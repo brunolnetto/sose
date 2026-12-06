@@ -224,7 +224,8 @@ def test_attributes_use_the_vocabulary() -> None:
         for vehicle in tenant.vehicles:
             row = classes[vehicle.attribute("vehicle_class")]
             assert vehicle.attribute("fuel_type") in row[4]
-            assert vehicle.attribute("tank_capacity_l") == row[3]
+            # Tank capacity follows the class (#763): derived, never stored.
+            assert "tank_capacity_l" not in dict(vehicle.attributes)
             assert len(vehicle.attribute("vin")) == 17
             assert len(vehicle.attribute("plate")) == 7
             assert 0 <= vehicle.attribute("initial_odometer_km") < 300_000

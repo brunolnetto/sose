@@ -2,8 +2,13 @@
 
 Every value is a ``CounterRandomSource`` draw on the ``population`` stream, keyed by
 the identity of the entity it belongs to and named by mechanism, so it does not
-depend on the order in which entities are generated. Labels, plates and VINs are
-synthetic; they are configured attributes, not keys (specification, section 8.1).
+depend on the order in which entities are generated. Plates and VINs are synthetic
+configured attributes, not keys (specification, section 8.1).
+
+Values that are a pure function of another attribute are not drawn and not stored:
+labels follow the entity's ordinal, and tank capacity and the licence class a
+vehicle requires follow its vehicle class (#763). ``label``, ``tank_capacity_l`` and
+``required_licence_class`` derive them.
 """
 
 from __future__ import annotations
@@ -55,13 +60,39 @@ def _integer(draw: float, bound: int) -> int:
     return int(draw * bound)
 
 
-def tenant_attributes(source: CounterRandomSource, tenant: str, index: int) -> dict[str, object]:
+_LABELS = {
+    "fleet_tenant": "Customer {:05d}",
+    "fleet_fleet": "Fleet {:03d}",
+    "fleet_driver": "Driver {:06d}",
+}
+_CLASSES = {row[0]: row for row in VEHICLE_CLASSES}
+
+
+def label(entity_type: str, ordinal: int) -> str:
+    """The synthetic display label of a tenant, fleet or driver: its 1-based ordinal."""
+    return _LABELS[entity_type].format(ordinal + 1)
+
+
+def vehicle_class(name: str) -> tuple[str, int, str, float, tuple[str, ...]]:
+    """The vocabulary row of a vehicle class; ``KeyError`` for an unknown class."""
+    return _CLASSES[name]
+
+
+def tank_capacity_l(vehicle_class_name: str) -> float:
+    return vehicle_class(vehicle_class_name)[3]
+
+
+def required_licence_class(vehicle_class_name: str) -> str:
+    return vehicle_class(vehicle_class_name)[2]
+
+
+def tenant_attributes(source: CounterRandomSource, tenant: str) -> dict[str, object]:
     currency = CURRENCIES[_pick(_draw(source, tenant, "currency"), (1,) * len(CURRENCIES))]
-    return {"label": f"Customer {index + 1:05d}", "currency": currency}
+    return {"currency": currency}
 
 
 def vehicle_attributes(source: CounterRandomSource, vehicle: str) -> dict[str, object]:
-    kind, _, _, tank, fuels = VEHICLE_CLASSES[
+    kind, _, _, _, fuels = VEHICLE_CLASSES[
         _pick(_draw(source, vehicle, "vehicle_class"), [row[1] for row in VEHICLE_CLASSES])
     ]
     fuel = fuels[_pick(_draw(source, vehicle, "fuel_type"), (1,) * len(fuels))]
@@ -71,7 +102,6 @@ def vehicle_attributes(source: CounterRandomSource, vehicle: str) -> dict[str, o
     return {
         "vehicle_class": kind,
         "fuel_type": fuel,
-        "tank_capacity_l": tank,
         # Mercosur layout LLLNLNN.
         "plate": f"{head[:3]}{digits // 100}{head[3]}{digits % 100:02d}",
         "vin": "9" + "".join(
@@ -84,6 +114,6 @@ def vehicle_attributes(source: CounterRandomSource, vehicle: str) -> dict[str, o
     }
 
 
-def driver_attributes(source: CounterRandomSource, driver: str, ordinal: int) -> dict[str, object]:
+def driver_attributes(source: CounterRandomSource, driver: str) -> dict[str, object]:
     licence = LICENCE_CLASSES[_pick(_draw(source, driver, "licence_class"), LICENCE_WEIGHTS)]
-    return {"label": f"Driver {ordinal + 1:06d}", "licence_class": licence}
+    return {"licence_class": licence}

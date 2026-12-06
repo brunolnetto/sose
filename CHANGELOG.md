@@ -255,6 +255,22 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
+  `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
+  `Entity` classes.
+  - `validate_entity` checks attributes against the vocabulary and recomputes each
+    deterministic identity from `(tenant_id, ordinal)`.
+  - `persist_population` validates every entity before the FLEET-R1 tenant-isolation
+    check, and saves nothing if any entity fails.
+  - `tenant_entity` and the now-typed `tenant_entities` are tenant-scoped reads on
+    memory, SQLite and PostgreSQL.
+  - No entity has a StateChart until the vehicle lifecycle (#765).
+  - `fixture_population` builds small seeded populations for tests.
+  - Labels, tank capacity and a vehicle's required licence class are derived from the
+    ordinal or the vehicle class, and are no longer stored on population records.
+
+  No random draw, identity or configuration hash changes. See
+  `docs/examples/fleet-management/entities.md`.
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
@@ -286,6 +302,18 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
+  closed when an attributed transition's `event_id` names more than one event in
+  the read view (memory and SQLite incremental accept a repeated id on write;
+  PostgreSQL refuses it). The digest of valid state is unchanged. A new conformance
+  suite on memory, SQLite incremental and PostgreSQL covers owner and type
+  attribution, one StateChart type shared by two owners, machines moved only
+  outside the organization staying unattributed, checkpoints attested to another
+  binding, ownerless and foreign resource records, a pending release intent not
+  reported as a release, read-only access and the canonical digest form. The
+  architecture note documents each field's source and the snapshot's temporal
+  scope: one coherent read of one store, not a global cut of the components' clocks.
+
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
@@ -337,6 +365,21 @@
   `transition_authority`. `authenticated` means a complete chain signed by that key
   and ending at the stored entity. It is not bound to the store: receipts copied
   with their entity into another store authenticate there too.
+- Organization boundary conformance and recovery (#716). Adversarial tests certify the
+  owner-qualified boundary protocol on memory, SQLite, SQLite incremental and
+  PostgreSQL. They cover:
+  - the source event's owner, entity type, correlation and order;
+  - predecessors, which must be durable, from the same flow and organization, and
+    certified, including the business certificate for terminal contracts;
+  - duplicate publish, claim and consume;
+  - stale, expired and forged leases;
+  - wrong routes, and the generic path refused in both directions;
+  - crash and restart at every transaction boundary, including worker processes killed
+    mid-transaction, and racing workers.
+
+  The published guarantee is at-least-once delivery with an exactly-once logical effect
+  inside the consume transaction. It is documented with the failure matrix in
+  `docs/architecture/organization-boundary-delivery-guarantees.md`.
 - Attested attribute-only saves (#494, #545): under a `transition_authority`, a job's
   domain persistence attests every save that changes an entity's attributes without
   a transition. `Entity.attribute_revision` (omitted by the codec when 0) counts them
@@ -434,6 +477,19 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Dataset bindings manifest for downstream catalogs (#753). A published canonical
+  export can now carry a `sose.dataset_bindings` v1 document (`sose export --bindings
+  FILE`, or `write_bindings`) for catalogs such as `meta_metrics`. It is derived from
+  the export manifest. It lists every dataset with its identity, schema version,
+  schema hash and run provenance. It binds every column to a semantic id, a value
+  kind and a fidelity (exact, assumed, proxy or missing). It also lists the dataset
+  kinds missing from the export and the coverage gaps tracked by #838.
+  `sose check-bindings` (or `check_published_bindings`) validates the document
+  against the export files and fails on any disagreement. The document is written
+  outside the export partition, so export files stay byte-identical.
+  `AttributeColumn` gains optional `meaning` and `value_kind`. See
+  `docs/architecture/dataset-bindings-manifest.md`.
+
 - Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
   `sose.sinks.canonical_export.export_job` and the new
   `sose export --config sose.toml --output DIR` command write a job's canonical
@@ -476,6 +532,25 @@
   1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
   Durable storage and Record to Report integration follow in a later PR. No domain
   behavior or canonical output changes.
+- Fleet Management: seeded operational quantity distributions (#773).
+  `sose.examples.fleet_management.distributions` provides bounded fixed, uniform,
+  triangular, truncated-normal and truncated-log-normal families, evaluated by inverse
+  CDF. `sose.examples.fleet_management.quantities` (`QuantityModel` v1) declares nine
+  variables: trip distance and speed, refuel fill fraction, fuel unit price, fuel
+  recording delay, toll base tariff, toll posting delay, maintenance duration and the
+  telemetry interval factor.
+  - Each variable has a unit, bounds, a key and parameters labelled assumed-synthetic.
+  - Every value is one `CounterRandomSource` draw keyed by stream, case identity,
+    mechanism and draw index, so it does not depend on draw order.
+  - Helpers derive trip duration, fuel volume and amount, toll amount, maintenance
+    duration and telemetry intervals while keeping FLEET-P1, T4 and T5.
+  - A deterministic scenario and a pinned model fingerprint support tests and
+    versioning.
+
+  Kolmogorov-Smirnov and mean z-tests on three seeds check every distribution, and
+  mutation tests reject wrong parameters and swapped families. No configuration field,
+  population draw, identity, `config_sha256` or canonical output changes. See
+  `docs/examples/fleet-management/quantities.md`.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
@@ -519,6 +594,17 @@
     SHA-256, with a verified fixture.
 
   The domain is not yet in the catalog, and canonical mode is unchanged.
+- Durable Store and Container benchmarks (#722):
+  `test_durable_store_operations.py` and `test_durable_container_operations.py` time:
+  - put/get on FIFO, priority and filter stores as live items or consumed history grow;
+  - container level operations as completed history grows;
+  - handoff to waiting getters and blocked putters, and container wake fan-out;
+  - rebuild with pending waiters and crash replay of pending operations;
+  - idempotent `ensure_put`/`ensure_selection` replays.
+
+  Durable state is seeded outside the timed region. Each case asserts serving order,
+  conservation and idempotence, and records the adapter and cardinalities. No timing
+  thresholds.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
@@ -558,6 +644,10 @@
 
 ### Fixed
 
+- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
+  naming a different message, letting a caller ACK a message that was never consumed
+  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
+  (#716).
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
@@ -572,6 +662,16 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
+- SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
+  On restart, a restored holder and a pending urgent preemptive demand are replayed in
+  the same SimPy step. The holder was preempted before its lifecycle resumed from its
+  resource request, and the `simpy.Interrupt` escaped the process, crashing
+  `SimPyBackend.run_until`. The same crash happened without a restart whenever both
+  were submitted in one step. The backend now reports this case as a grant followed
+  by a preemption, with the same callbacks and order as an ordinary preemption, so the
+  durable two-callback handshake commits exactly one preemption result. Regression
+  tests restart at each handshake point on memory, SQLite and PostgreSQL. Every case
+  matches an uninterrupted run.
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the

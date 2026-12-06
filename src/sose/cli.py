@@ -5,6 +5,7 @@ import sys
 
 from sose.cli_commands import (
     _cmd_apply,
+    _cmd_check_bindings,
     _cmd_composition_recovery,
     _cmd_config_set,
     _cmd_config_show,
@@ -162,7 +163,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--store-namespace",
         help="Namespace of a store that has none (decision 3 of the export contract).",
     )
+    export.add_argument(
+        "--bindings",
+        help="Also write the dataset bindings manifest (#753) to this file, outside the export.",
+    )
     export.set_defaults(handler=_cmd_export)
+
+    check_bindings = subparsers.add_parser(
+        "check-bindings",
+        help="Check a dataset bindings manifest against a published export partition.",
+    )
+    check_bindings.add_argument("--bindings", required=True)
+    check_bindings.add_argument(
+        "--export", required=True,
+        help="Partition directory holding manifest.json (.../run_id=<id>/next_tick=<n>/).",
+    )
+    check_bindings.set_defaults(handler=_cmd_check_bindings)
 
     inspect = subparsers.add_parser(
         "inspect",

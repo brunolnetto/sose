@@ -104,8 +104,12 @@ def case_export_columns(case_type: str) -> tuple[AttributeColumn, ...]:
     ``workload_index`` and ``arrived_at`` are authoritative case attributes
     (TRD-0007); ``arrived_at`` is stored as ``datetime.isoformat()`` text.
     """
-    return (AttributeColumn(case_type, "workload_index", "integer"),
-            AttributeColumn(case_type, "arrived_at", "timestamp"))
+    return (AttributeColumn(case_type, "workload_index", "integer", value_kind="ordinal",
+                            meaning="0-based position of the case in the workload's arrival "
+                                    "sequence"),
+            AttributeColumn(case_type, "arrived_at", "timestamp", value_kind="timestamp",
+                            meaning="Logical arrival time of the case, stored when the "
+                                    "workload driver creates it"))
 
 
 def arrived_at_attribute(value: datetime) -> str:
