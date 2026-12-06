@@ -1,0 +1,3324 @@
+{
+  "schema_version": 1,
+  "model_version": "1.0.0",
+  "purpose": "Vocabulário tipado e modelo conceitual de unidades organizacionais, identidades legais e relações estruturais, com exemplos, contraexemplos e mapeamento para os contratos SOSE atuais.",
+  "traceability": {
+    "issue": 787,
+    "parent": 781,
+    "epic": 779,
+    "depends_on": [784, 785],
+    "related": [783, 788, 789]
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "runtime_change_required": false,
+    "provenance": "sose_autoral",
+    "semantics": "Modelo de referência e vocabulário: não é API de runtime, não amplia OrganizationDefinition, não admite organizações e não afirma fatos legais."
+  },
+  "categories": [
+    {
+      "id": "grouping",
+      "label": "Perímetro e grupo"
+    },
+    {
+      "id": "legal",
+      "label": "Identidade legal"
+    },
+    {
+      "id": "unit",
+      "label": "Unidade interna"
+    },
+    {
+      "id": "location",
+      "label": "Local"
+    },
+    {
+      "id": "arrangement",
+      "label": "Arranjo interorganizacional"
+    },
+    {
+      "id": "external",
+      "label": "Parte externa"
+    }
+  ],
+  "terms": [
+    {
+      "id": "organization",
+      "term_type": "kind",
+      "label": "Organização",
+      "category": "grouping",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Perímetro de análise nomeado: o conjunto de entidades, unidades e locais que um modelo trata como uma organização. Pode corresponder a uma entidade legal, a várias ou a nenhuma.",
+      "examples": ["Uma organização de varejo analisada como o conjunto de duas entidades legais e suas lojas."],
+      "counterexamples": [
+        "Um `organization_id` de `OrganizationDefinition` não é, por si, uma organização deste modelo: é identidade de configuração/admissão de uma composição."
+      ],
+      "sose_mapping": "Pode ser vinculada a uma `OrganizationDefinition` por binding explícito; `organization_id` continua identidade de configuração e nunca identidade legal.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "organizational_group",
+      "term_type": "kind",
+      "label": "Grupo organizacional / econômico",
+      "category": "grouping",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Conjunto de entidades legais tratadas em conjunto por estarem ligadas por controle ou ownership declarados. O grupo não tem capacidade jurídica própria neste modelo.",
+      "examples": ["Uma holding e as entidades que ela controla, agrupadas na visão legal."],
+      "counterexamples": [
+        "Uma rede de franquias sem controle societário entre os membros (é `franchise_network`, não grupo)."
+      ],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "legal_entity",
+      "term_type": "kind",
+      "label": "Entidade legal",
+      "category": "legal",
+      "legal_person": true,
+      "internal": true,
+      "definition": "Ente com identidade legal própria reconhecida por uma autoridade de registro, capaz de ser parte em contratos e de ser possuído ou controlado. SOSE não define regras jurídicas de nenhuma jurisdição; a identidade é sempre acompanhada da fonte que a reconhece.",
+      "examples": ["Uma sociedade registrada com identificador e autoridade de registro declarados."],
+      "counterexamples": [
+        "Uma unidade operacional, um departamento ou uma loja (não têm identidade legal própria neste modelo).",
+        "Uma rede de franquias ou um consórcio sem veículo legal."
+      ],
+      "sose_mapping": "Nenhum contrato SOSE atual carrega identidade legal; `legal_identity` existe só neste modelo e é separada de `organization_id`, `owner_id`, `component_id` e `correlation_id`.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "business_unit",
+      "term_type": "kind",
+      "label": "Unidade de negócio",
+      "category": "unit",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Agrupamento interno orientado a um negócio, mercado ou linha de produto, com responsabilidade por resultados. Pode atravessar várias entidades legais.",
+      "examples": ["Uma unidade de varejo que reúne operações de duas entidades legais do mesmo grupo."],
+      "counterexamples": ["Uma subsidiária (é `legal_entity` no papel `controlled_entity`)."],
+      "sose_mapping": "Pode ser vinculada a componentes de uma `OrganizationDefinition` por binding; não é `owner_id`.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "operating_unit",
+      "term_type": "kind",
+      "label": "Unidade operacional",
+      "category": "unit",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Unidade interna que executa operações (processos, atendimento, produção). Na visão legal pertence a no máximo uma entidade legal em cada instante; uma operação que atravessa entidades é uma `business_unit` ou um conjunto de unidades. Não é pessoa jurídica: quando existe uma entidade legal dedicada, ela é outro nó, ligado por relação explícita.",
+      "examples": ["Um centro de distribuição operado por uma entidade legal que também opera outras unidades."],
+      "counterexamples": [
+        "Uma unidade operacional com registro legal próprio modelada como um único nó (a entidade legal deve ser um nó separado)."
+      ],
+      "sose_mapping": "É o alvo natural de binding com `ProcessComponent` (`component_id`/`owner_id`): a unidade responde pela operação do componente; o componente não vira unidade.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "department",
+      "term_type": "kind",
+      "label": "Departamento",
+      "category": "unit",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Subdivisão funcional interna (finanças, compras, TI) de uma entidade legal ou unidade.",
+      "examples": ["O departamento de compras de uma unidade de negócio."],
+      "counterexamples": ["Um fornecedor externo que executa compras (é `external_party` com papel `outsourcer`)."],
+      "sose_mapping": "Pode ser vinculado a componentes por binding; sem contrato SOSE próprio.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "shared_service_unit",
+      "term_type": "kind",
+      "label": "Unidade de serviços compartilhados",
+      "category": "unit",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Unidade interna que presta serviços a outras unidades ou entidades do mesmo perímetro. Prestar serviço não confere propriedade, controle nem autoridade sobre os consumidores.",
+      "examples": ["Um centro de serviços financeiros que processa contas a pagar para duas subsidiárias."],
+      "counterexamples": ["Um prestador terceirizado (é `external_party` com papel `outsourcer`)."],
+      "sose_mapping": "Pode ser vinculada a componentes por binding. Recursos compartilhados em SOSE (`PhysicalPoolRef` com escopo `shared`) são escopo de recurso, não unidade de serviço.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "site",
+      "term_type": "kind",
+      "label": "Site",
+      "category": "location",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Local físico onde a organização opera.",
+      "examples": ["Um endereço com armazém e escritório."],
+      "counterexamples": ["Uma região comercial (é `region`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "plant",
+      "term_type": "kind",
+      "label": "Planta",
+      "category": "location",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Site dedicado a produção ou transformação.",
+      "examples": ["Uma fábrica."],
+      "counterexamples": ["A entidade legal dona da fábrica (é `legal_entity`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "branch",
+      "term_type": "kind",
+      "label": "Filial",
+      "category": "location",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Ponto local de atendimento ou operação de uma entidade legal, sem identidade legal própria neste modelo.",
+      "examples": ["Uma agência local de atendimento."],
+      "counterexamples": ["Uma subsidiária local com registro próprio (é `legal_entity`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "region",
+      "term_type": "kind",
+      "label": "Região",
+      "category": "location",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Agrupamento geográfico de locais e unidades; usado como contêiner da visão geográfica.",
+      "examples": ["Região Sul contendo três sites."],
+      "counterexamples": [
+        "Uma jurisdição usada como fonte de identidade legal (é atributo de `legal_identity`, não região)."
+      ],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "local_operation",
+      "term_type": "kind",
+      "label": "Operação local",
+      "category": "location",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Presença operacional em um local sem site próprio (quiosque, operação em instalação de terceiro).",
+      "examples": ["Uma operação de coleta dentro do armazém de um cliente."],
+      "counterexamples": ["O cliente que hospeda a operação (é `external_party`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "franchise_network",
+      "term_type": "kind",
+      "label": "Rede de franquia",
+      "category": "arrangement",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Arranjo de entidades legais independentes ligadas por contratos de franquia e afiliação. Não implica hierarquia societária.",
+      "examples": ["Um franqueador e dois franqueados independentes afiliados à mesma rede."],
+      "counterexamples": ["Um grupo em que o franqueador controla os franqueados (então há `control`, declarado à parte)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "joint_venture",
+      "term_type": "kind",
+      "label": "Joint venture",
+      "category": "arrangement",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Arranjo entre parceiros para um empreendimento comum. Quando existe veículo legal, ele é um nó `legal_entity` próprio, afiliado com papel `jv_vehicle` e sob controle conjunto declarado.",
+      "examples": ["Dois parceiros com controle conjunto sobre um veículo legal afiliado à joint venture."],
+      "counterexamples": ["A joint venture modelada como pessoa jurídica sem nó `legal_entity` separado."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "consortium",
+      "term_type": "kind",
+      "label": "Consórcio",
+      "category": "arrangement",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Arranjo contratual entre entidades para executar um objeto comum, com ou sem líder, sem veículo legal implícito.",
+      "examples": ["Duas entidades afiliadas a um consórcio, uma no papel de líder."],
+      "counterexamples": ["Um consórcio tratado como controlador dos membros."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "alliance",
+      "term_type": "kind",
+      "label": "Aliança",
+      "category": "arrangement",
+      "legal_person": false,
+      "internal": true,
+      "definition": "Arranjo de cooperação entre entidades legais independentes, sem controle nem ownership implícitos.",
+      "examples": ["Duas transportadoras que compartilham rotas por acordo de aliança."],
+      "counterexamples": ["Uma subsidiária descrita como \"aliada\" da controladora."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "external_party",
+      "term_type": "kind",
+      "label": "Parte externa",
+      "category": "external",
+      "legal_person": null,
+      "internal": false,
+      "definition": "Ente fora do perímetro analisado (cliente, fornecedor, regulador, terceirizado, parceiro contratual). Participa de contratos, troca de informação e prestação de serviço, mas nunca de hierarquias internas. Sua natureza jurídica não é modelada.",
+      "examples": ["Um regulador que recebe relatórios.", "Um terceirizado que presta serviço de folha."],
+      "counterexamples": ["Um cliente membro de um departamento.", "Um fornecedor com delegação interna de autoridade."],
+      "sose_mapping": "Cliente/fornecedor em SOSE aparecem como entidades de domínio (`entity_id`) ou como `instance_key` de fixtures; nenhum deles é unidade organizacional.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "controlling_entity",
+      "term_type": "role",
+      "label": "Entidade controladora",
+      "defined_by": "control.source",
+      "definition": "Papel da entidade legal na origem de uma relação `control` vigente.",
+      "examples": ["Holding com controle exclusivo (`sole`) de uma subsidiária."],
+      "counterexamples": [
+        "Entidade que só detém participação minoritária sem controle declarado (é origem de `legal_ownership`, não de `control`)."
+      ],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "controlled_entity",
+      "term_type": "role",
+      "label": "Entidade controlada",
+      "defined_by": "control.target",
+      "definition": "Papel da entidade legal no destino de uma relação `control` vigente.",
+      "examples": ["Veículo de joint venture sob controle conjunto de dois parceiros."],
+      "counterexamples": ["Unidade operacional (não pode ser destino de `control`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "subsidiary",
+      "term_type": "role",
+      "label": "Subsidiária",
+      "defined_by": "control.target",
+      "definition": "Entidade controlada por outra entidade legal. SOSE não fixa limiar de participação nem critério jurídico: a relação `control` cita a fonte de autoridade que a sustenta.",
+      "examples": ["Entidade controlada por uma holding desde uma data declarada."],
+      "counterexamples": [
+        "Entidade com 30% detidos por outra sem `control` declarado.",
+        "Filial sem identidade legal (é `branch`)."
+      ],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "franchisor",
+      "term_type": "role",
+      "label": "Franqueador",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal afiliada a uma `franchise_network` que concede a franquia, normalmente também parte de contratos `franchise`.",
+      "examples": ["Entidade que licencia marca e padrão operacional a franqueados."],
+      "counterexamples": ["Franqueador tratado como controlador dos franqueados sem `control` declarado."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "franchisee",
+      "term_type": "role",
+      "label": "Franqueado",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal independente afiliada a uma `franchise_network` que opera sob contrato de franquia.",
+      "examples": ["Entidade independente que opera duas lojas da rede."],
+      "counterexamples": ["Loja própria do franqueador (é `site`/`operating_unit` do franqueador)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "jv_partner",
+      "term_type": "role",
+      "label": "Parceiro de joint venture",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal afiliada a uma `joint_venture` como parceira.",
+      "examples": ["Parceiro com controle conjunto sobre o veículo da joint venture."],
+      "counterexamples": ["O próprio veículo legal (papel `jv_vehicle`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "jv_vehicle",
+      "term_type": "role",
+      "label": "Veículo de joint venture",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel da entidade legal criada para a joint venture, afiliada a ela e normalmente sob controle conjunto declarado dos parceiros.",
+      "examples": ["Sociedade de propósito específico controlada em conjunto por dois parceiros."],
+      "counterexamples": ["A joint venture (arranjo) tratada como se fosse o próprio veículo legal."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "consortium_leader",
+      "term_type": "role",
+      "label": "Líder de consórcio",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal afiliada a um `consortium` que o representa ou coordena, sem controlar os demais membros.",
+      "examples": ["Entidade que coordena a execução do objeto do consórcio."],
+      "counterexamples": ["Líder tratado como controlador dos membros."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "consortium_member",
+      "term_type": "role",
+      "label": "Membro de consórcio",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal afiliada a um `consortium` (o líder usa `consortium_leader`).",
+      "examples": ["Entidade que executa parte do objeto do consórcio."],
+      "counterexamples": ["Entidade controlada pelo líder do consórcio por esse motivo."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "alliance_partner",
+      "term_type": "role",
+      "label": "Parceiro de aliança",
+      "defined_by": "affiliation.arrangement_role",
+      "definition": "Papel de entidade legal afiliada a uma `alliance`.",
+      "examples": ["Transportadora que compartilha rotas com outra."],
+      "counterexamples": ["Parceiro de aliança tratado como membro da hierarquia interna."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "contractual_partner",
+      "term_type": "role",
+      "label": "Parceiro contratual",
+      "defined_by": "contract.source, contract.target, external_party.external_roles",
+      "definition": "Papel de qualquer parte (entidade legal ou parte externa) em uma relação `contract` vigente. Unidades não são partes de contrato.",
+      "examples": ["Fornecedor com contrato de fornecimento com uma entidade legal."],
+      "counterexamples": ["Departamento como parte de contrato (o contrato é da entidade legal)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "customer",
+      "term_type": "role",
+      "label": "Cliente",
+      "defined_by": "external_party.external_roles",
+      "definition": "Papel de parte externa que adquire bens ou serviços.",
+      "examples": ["Parte externa com contrato `sale` com uma entidade legal."],
+      "counterexamples": ["Cliente como membro da visão operacional."],
+      "sose_mapping": "Clientes em SOSE são entidades de domínio (por exemplo pedidos O2C), não unidades organizacionais.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "supplier",
+      "term_type": "role",
+      "label": "Fornecedor",
+      "defined_by": "external_party.external_roles",
+      "definition": "Papel de parte externa que fornece bens ou serviços.",
+      "examples": ["Parte externa com contrato `supply`."],
+      "counterexamples": ["Fornecedor que recebe delegação de autoridade interna."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "regulator",
+      "term_type": "role",
+      "label": "Regulador",
+      "defined_by": "external_party.external_roles",
+      "definition": "Papel de parte externa com autoridade regulatória sobre a organização; recebe informação ou emite decisões citáveis como fonte de autoridade.",
+      "examples": ["Regulador que recebe relatório periódico (`information_exchange`)."],
+      "counterexamples": ["Regulador como controlador de uma entidade legal."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    },
+    {
+      "id": "outsourcer",
+      "term_type": "role",
+      "label": "Terceirizado",
+      "defined_by": "external_party.external_roles",
+      "definition": "Papel de parte externa que presta serviço operacional à organização (origem de `shared_service_provision` externa).",
+      "examples": ["Prestador externo de processamento de folha."],
+      "counterexamples": ["Unidade de serviços compartilhados interna (é `shared_service_unit`)."],
+      "sose_mapping": "Sem contrato SOSE correspondente; só existe neste modelo de referência.",
+      "provenance": "sose_autoral"
+    }
+  ],
+  "relation_types": [
+    {
+      "id": "legal_ownership",
+      "label": "Ownership legal",
+      "definition": "A origem detém participação societária (ou direito de propriedade equivalente reconhecido) no destino.",
+      "source_kinds": ["legal_entity", "external_party"],
+      "target_kinds": ["legal_entity"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "required",
+      "attributes": {},
+      "hierarchy_views": [],
+      "does_not_imply": ["control", "operational_responsibility", "delegation"]
+    },
+    {
+      "id": "control",
+      "label": "Controle",
+      "definition": "A origem controla o destino segundo a fonte de autoridade citada; `control_mode` distingue controle exclusivo (`sole`) de conjunto (`joint`). SOSE não fixa limiar nem critério jurídico.",
+      "source_kinds": ["legal_entity"],
+      "target_kinds": ["legal_entity"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..1 sole ou 0..n joint, sem mistura"
+      },
+      "authority": "required",
+      "attributes": {
+        "control_mode": ["sole", "joint"]
+      },
+      "hierarchy_views": ["legal"],
+      "does_not_imply": ["legal_ownership", "operational_responsibility", "delegation"]
+    },
+    {
+      "id": "operational_responsibility",
+      "label": "Responsabilidade operacional",
+      "definition": "A origem responde pela operação do destino (unidade ou local).",
+      "source_kinds": ["legal_entity", "business_unit", "operating_unit", "department", "shared_service_unit"],
+      "target_kinds": ["operating_unit", "department", "site", "plant", "branch", "local_operation"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..1"
+      },
+      "authority": "optional",
+      "attributes": {},
+      "hierarchy_views": [],
+      "does_not_imply": ["legal_ownership", "control", "organizational_membership"]
+    },
+    {
+      "id": "organizational_membership",
+      "label": "Pertencimento organizacional",
+      "definition": "A origem pertence ao destino em uma visão declarada (`view`). Cada visão é uma hierarquia própria.",
+      "source_kinds": [
+        "organizational_group",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "region",
+        "local_operation"
+      ],
+      "target_kinds": [
+        "organization",
+        "organizational_group",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "region"
+      ],
+      "cardinality": {
+        "per_source": "0..1 por visão",
+        "per_target": "0..n"
+      },
+      "authority": "optional",
+      "attributes": {
+        "view": ["legal", "operational", "functional", "geographic"]
+      },
+      "hierarchy_views": ["legal", "operational", "functional", "geographic"],
+      "does_not_imply": ["legal_ownership", "control", "delegation"]
+    },
+    {
+      "id": "delegation",
+      "label": "Delegação",
+      "definition": "A origem delega ao destino uma autoridade de escopo declarado (`scope`), por instrumento citado. O detalhe de direitos de decisão é do #789.",
+      "source_kinds": [
+        "organization",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit"
+      ],
+      "target_kinds": ["legal_entity", "business_unit", "operating_unit", "department", "shared_service_unit"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "required",
+      "attributes": {
+        "scope": "texto"
+      },
+      "hierarchy_views": [],
+      "does_not_imply": ["legal_ownership", "control", "organizational_membership"]
+    },
+    {
+      "id": "contract",
+      "label": "Contrato",
+      "definition": "A origem e o destino são partes de um contrato de tipo declarado; a direção vai de quem concede/fornece para quem recebe. Só entidades legais e partes externas são partes; pelo menos uma parte é interna.",
+      "source_kinds": ["legal_entity", "external_party"],
+      "target_kinds": ["legal_entity", "external_party"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "required",
+      "attributes": {
+        "contract_type": [
+          "franchise",
+          "supply",
+          "sale",
+          "outsourcing",
+          "service_level",
+          "joint_venture_agreement",
+          "consortium_agreement",
+          "alliance_agreement",
+          "other"
+        ]
+      },
+      "hierarchy_views": [],
+      "does_not_imply": ["legal_ownership", "control", "delegation", "organizational_membership"]
+    },
+    {
+      "id": "affiliation",
+      "label": "Afiliação",
+      "definition": "A entidade legal de origem participa do arranjo de destino com o papel declarado (`arrangement_role`).",
+      "source_kinds": ["legal_entity"],
+      "target_kinds": ["franchise_network", "joint_venture", "consortium", "alliance"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "optional",
+      "attributes": {
+        "arrangement_role": [
+          "franchisor",
+          "franchisee",
+          "jv_partner",
+          "jv_vehicle",
+          "consortium_leader",
+          "consortium_member",
+          "alliance_partner"
+        ]
+      },
+      "hierarchy_views": [],
+      "does_not_imply": ["legal_ownership", "control", "organizational_membership"]
+    },
+    {
+      "id": "shared_service_provision",
+      "label": "Provisão de serviço compartilhado",
+      "definition": "A origem presta ao destino o serviço declarado (`scope`). Origem externa precisa do papel `outsourcer`.",
+      "source_kinds": ["legal_entity", "shared_service_unit", "external_party"],
+      "target_kinds": ["legal_entity", "business_unit", "operating_unit", "department", "shared_service_unit"],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "optional",
+      "attributes": {
+        "scope": "texto"
+      },
+      "hierarchy_views": [],
+      "does_not_imply": ["legal_ownership", "control", "delegation", "organizational_membership"]
+    },
+    {
+      "id": "information_exchange",
+      "label": "Troca de informação",
+      "definition": "A origem envia informação ao destino. Não implica nenhuma outra relação; pelo menos uma das partes é interna.",
+      "source_kinds": [
+        "organization",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "region",
+        "local_operation",
+        "external_party"
+      ],
+      "target_kinds": [
+        "organization",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "region",
+        "local_operation",
+        "external_party"
+      ],
+      "cardinality": {
+        "per_source": "0..n",
+        "per_target": "0..n"
+      },
+      "authority": "optional",
+      "attributes": {},
+      "hierarchy_views": [],
+      "does_not_imply": [
+        "legal_ownership",
+        "control",
+        "delegation",
+        "organizational_membership",
+        "operational_responsibility"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "id": "legal",
+      "label": "Legal",
+      "relation_types": ["organizational_membership", "control"],
+      "member_kinds": [
+        "organizational_group",
+        "legal_entity",
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "local_operation"
+      ],
+      "container_kinds": ["organization", "organizational_group", "legal_entity"],
+      "purpose": "Em qual entidade legal cada unidade/local está e a que grupo cada entidade pertence; o controle entre entidades legais é um grafo acíclico separado."
+    },
+    {
+      "id": "operational",
+      "label": "Operacional",
+      "relation_types": ["organizational_membership"],
+      "member_kinds": [
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "local_operation"
+      ],
+      "container_kinds": ["organization", "business_unit", "operating_unit", "shared_service_unit"],
+      "purpose": "Como a operação é organizada, possivelmente atravessando entidades legais."
+    },
+    {
+      "id": "functional",
+      "label": "Funcional",
+      "relation_types": ["organizational_membership"],
+      "member_kinds": ["operating_unit", "department", "shared_service_unit"],
+      "container_kinds": ["organization", "business_unit", "operating_unit", "department", "shared_service_unit"],
+      "purpose": "Linhas funcionais (finanças, compras, TI) independentes da estrutura legal."
+    },
+    {
+      "id": "geographic",
+      "label": "Geográfica",
+      "relation_types": ["organizational_membership"],
+      "member_kinds": [
+        "business_unit",
+        "operating_unit",
+        "department",
+        "shared_service_unit",
+        "site",
+        "plant",
+        "branch",
+        "region",
+        "local_operation"
+      ],
+      "container_kinds": ["region"],
+      "purpose": "Agrupamento de unidades e locais por região; regiões podem se aninhar."
+    }
+  ],
+  "authority_kinds": [
+    "registry_record",
+    "shareholder_record",
+    "shareholder_agreement",
+    "contract_document",
+    "board_resolution",
+    "delegation_instrument",
+    "regulatory_decision",
+    "internal_policy",
+    "declared_by_modeler"
+  ],
+  "record_fields": {
+    "node": {
+      "required": ["id", "kind", "label"],
+      "optional": ["legal_identity", "external_roles"]
+    },
+    "legal_identity": {
+      "required": ["scheme", "identifier", "jurisdiction", "authority_source"],
+      "optional": []
+    },
+    "authority_source": {
+      "required": ["kind", "reference"],
+      "optional": []
+    },
+    "relation": {
+      "required": ["id", "type", "source", "target", "valid_from", "valid_to", "authority_source"],
+      "optional": ["view", "control_mode", "contract_type", "arrangement_role", "scope"]
+    },
+    "binding": {
+      "required": ["id", "node", "organization_id", "component_id", "owner_id"],
+      "optional": []
+    }
+  },
+  "binding_kinds": [
+    "organization",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit",
+    "site",
+    "plant",
+    "branch",
+    "local_operation"
+  ],
+  "arrangement_roles": {
+    "franchise_network": ["franchisor", "franchisee"],
+    "joint_venture": ["jv_partner", "jv_vehicle"],
+    "consortium": ["consortium_leader", "consortium_member"],
+    "alliance": ["alliance_partner"]
+  },
+  "identities": [
+    {
+      "id": "node_id",
+      "scope": "modelo de referência",
+      "sose_contract": null,
+      "role": "Identidade de um nó deste modelo (organização, entidade, unidade, local, arranjo, parte externa).",
+      "is_not": "Não é identidade legal nem identidade de runtime SOSE."
+    },
+    {
+      "id": "legal_identity",
+      "scope": "modelo de referência",
+      "sose_contract": null,
+      "role": "Identidade legal de um nó `legal_entity`: esquema, identificador, jurisdição e fonte de autoridade.",
+      "is_not": "Não existe em nenhum contrato SOSE atual; não pode coincidir com `organization_id`, `owner_id`, `component_id` nem `correlation_id`."
+    },
+    {
+      "id": "organization_id",
+      "scope": "runtime SOSE",
+      "sose_contract": [
+        "src/sose/composition/organization.py::OrganizationDefinition.organization_id",
+        "src/sose/composition/organization_snapshot.py::OrganizationSnapshot.organization_id",
+        "src/sose/core/resource_identity.py::ResourceAddress.organization_id"
+      ],
+      "role": "Identidade de configuração/admissão de uma composição e chave de escopo de recurso físico.",
+      "is_not": "Não é entidade legal, grupo nem unidade; um nó só se relaciona a ele por binding explícito."
+    },
+    {
+      "id": "owner_id",
+      "scope": "runtime SOSE",
+      "sose_contract": [
+        "src/sose/composition/organization.py::ProcessComponent.owner_id",
+        "src/sose/composition/organization.py::PhysicalPoolRef.owner_id",
+        "src/sose/core/events.py::DomainEvent.owner_id"
+      ],
+      "role": "Namespace de escrita durável de um componente (e, em `PhysicalPoolRef`, escopo do pool).",
+      "is_not": "Não é ownership legal nem responsabilidade operacional; ownership legal é a relação `legal_ownership`."
+    },
+    {
+      "id": "component_id",
+      "scope": "runtime SOSE",
+      "sose_contract": [
+        "src/sose/composition/organization.py::ProcessComponent.component_id",
+        "src/sose/composition/organization.py::ScheduledJob.component_id"
+      ],
+      "role": "Identidade de um componente de processo dentro de uma `OrganizationDefinition`.",
+      "is_not": "Não é unidade organizacional; uma unidade responde por componentes via binding."
+    },
+    {
+      "id": "correlation_id",
+      "scope": "runtime SOSE",
+      "sose_contract": [
+        "src/sose/core/events.py::Command.correlation_id",
+        "src/sose/core/events.py::DomainEvent.correlation_id"
+      ],
+      "role": "Agrupa eventos de um fluxo de negócio.",
+      "is_not": "Não tem significado estrutural: nenhum nó, relação ou binding é derivado dele, e ele não é campo de nenhum registro deste modelo."
+    },
+    {
+      "id": "job_id",
+      "scope": "runtime SOSE",
+      "sose_contract": ["src/sose/composition/organization.py::ScheduledJob.job_id"],
+      "role": "Identidade de um job agendado de componente.",
+      "is_not": "Não é organização nem unidade."
+    }
+  ],
+  "sose_mapping": [
+    {
+      "concept": "organization (nó) ↔ OrganizationDefinition",
+      "sose_contract": "src/sose/composition/organization.py::OrganizationDefinition",
+      "mapping": "Binding opcional `node` → `organization_id`. A definição continua sendo só configuração de componentes, fronteiras, jobs e pools; não ganha campos."
+    },
+    {
+      "concept": "operating_unit / business_unit / department / shared_service_unit / local ↔ ProcessComponent",
+      "sose_contract": "src/sose/composition/organization.py::ProcessComponent",
+      "mapping": "Binding `node` → (`organization_id`, `component_id`, `owner_id`): a unidade responde pela operação do componente. Cada componente tem no máximo um nó vinculado."
+    },
+    {
+      "concept": "information_exchange ↔ BoundaryBinding",
+      "sose_contract": "src/sose/composition/organization.py::BoundaryBinding",
+      "mapping": "Uma `BoundaryBinding` entre componentes vinculados a nós distintos é uma instância possível de `information_exchange` entre esses nós; nunca de `control`, `delegation` nem `legal_ownership`."
+    },
+    {
+      "concept": "shared_service_provision ↔ PhysicalPoolRef (escopo `shared`)",
+      "sose_contract": "src/sose/composition/organization.py::PhysicalPoolRef",
+      "mapping": "Um pool físico compartilhado é escopo de recurso. Usá-lo não cria `shared_service_provision`, ownership nem controle; a provisão de serviço é declarada à parte."
+    },
+    {
+      "concept": "external_party ↔ entidades de domínio",
+      "sose_contract": "src/sose/core/events.py::DomainEvent",
+      "mapping": "Clientes e fornecedores nos domínios SOSE são `entity_id` de StateCharts; o modelo não os transforma em unidades nem em nós internos."
+    }
+  ],
+  "invariants": [
+    {
+      "code": "unknown_field",
+      "rule": "Cada registro (nó, identidade legal, relação, fonte de autoridade, binding) só aceita os campos do seu tipo e traz todos os obrigatórios; `correlation_id`, `owner_id` ou qualquer campo extra em nó/relação é recusado."
+    },
+    {
+      "code": "derived_relation",
+      "rule": "Relações são declaradas, nunca derivadas: o campo `derived_from` é recusado."
+    },
+    {
+      "code": "duplicate_id",
+      "rule": "Identificadores de nó, relação e binding são únicos no modelo."
+    },
+    {
+      "code": "unknown_kind",
+      "rule": "Todo nó tem exatamente um `kind` do glossário (papéis não são kinds)."
+    },
+    {
+      "code": "unknown_relation_type",
+      "rule": "Toda relação tem um `type` do catálogo de relações."
+    },
+    {
+      "code": "dangling_endpoint",
+      "rule": "Origem e destino de toda relação são nós do modelo."
+    },
+    {
+      "code": "self_relation",
+      "rule": "Nenhuma relação liga um nó a ele mesmo."
+    },
+    {
+      "code": "kind_not_allowed_for_relation",
+      "rule": "Origem e destino respeitam os kinds permitidos do tipo de relação."
+    },
+    {
+      "code": "external_only_relation",
+      "rule": "`contract` e `information_exchange` têm pelo menos uma parte interna."
+    },
+    {
+      "code": "legal_identity_on_non_legal_entity",
+      "rule": "Só `legal_entity` carrega `legal_identity`: unidade, local, arranjo, grupo ou organização com identidade legal funde conceitos e é recusada."
+    },
+    {
+      "code": "legal_entity_without_legal_identity",
+      "rule": "Toda `legal_entity` declara `legal_identity` com fonte de autoridade."
+    },
+    {
+      "code": "kind_field_mismatch",
+      "rule": "`external_roles` só existe (e é obrigatório e não vazio) em `external_party`; origem externa de `shared_service_provision` tem papel `outsourcer`."
+    },
+    {
+      "code": "missing_validity",
+      "rule": "Toda relação tem `valid_from` (data ISO)."
+    },
+    {
+      "code": "invalid_interval",
+      "rule": "`valid_from` e `valid_to` são datas ISO e `valid_to`, quando presente, é posterior a `valid_from` (intervalo semiaberto)."
+    },
+    {
+      "code": "missing_authority",
+      "rule": "Tipos com autoridade `required` exigem `authority_source` com `kind` do vocabulário e `reference`."
+    },
+    {
+      "code": "missing_attribute",
+      "rule": "Atributos obrigatórios do tipo (`view`, `control_mode`, `contract_type`, `arrangement_role`, `scope`) estão presentes."
+    },
+    {
+      "code": "invalid_attribute",
+      "rule": "Atributos enumerados usam valores do vocabulário do tipo."
+    },
+    {
+      "code": "view_not_allowed",
+      "rule": "Em `organizational_membership`, membro e contêiner respeitam os kinds da visão declarada."
+    },
+    {
+      "code": "arrangement_role_mismatch",
+      "rule": "O `arrangement_role` é compatível com o kind do arranjo."
+    },
+    {
+      "code": "multiple_containers_in_view",
+      "rule": "Em cada instante, um nó tem no máximo um contêiner por visão."
+    },
+    {
+      "code": "multiple_operational_responsibles",
+      "rule": "Em cada instante, um destino tem no máximo um responsável operacional."
+    },
+    {
+      "code": "hierarchy_cycle",
+      "rule": "Em cada instante, cada visão e o grafo de controle são acíclicos."
+    },
+    {
+      "code": "conflicting_sole_control",
+      "rule": "Em cada instante, uma entidade tem no máximo um controlador `sole` e não mistura `sole` com `joint`."
+    },
+    {
+      "code": "binding_unknown_node",
+      "rule": "Todo binding aponta para um nó do modelo."
+    },
+    {
+      "code": "binding_kind_not_allowed",
+      "rule": "Bindings só apontam para estrutura operacional (organização, unidades, locais pontuais), nunca para entidade legal, grupo, região, arranjo ou parte externa."
+    },
+    {
+      "code": "component_bound_twice",
+      "rule": "Cada (`organization_id`, `component_id`) é vinculado a no máximo um nó."
+    },
+    {
+      "code": "legal_identifier_reuses_sose_id",
+      "rule": "Nenhum identificador legal coincide com `organization_id`, `owner_id` ou `component_id` usados em bindings."
+    }
+  ],
+  "examples": [
+    {
+      "id": "group_with_multiple_views",
+      "description": "Holding controla duas subsidiárias; uma entidade legal contém duas unidades operacionais; uma unidade de negócio atravessa as duas subsidiárias; uma unidade de serviços compartilhados presta serviço às duas; visões legal, operacional, funcional e geográfica divergem. A segunda subsidiária passa a ser controlada em 2025.",
+      "demonstrates": [
+        "Uma entidade legal pode conter múltiplas unidades operacionais.",
+        "Uma organização pode ter várias hierarquias (legal, operacional, funcional, geográfica).",
+        "Uma unidade operacional não é pessoa jurídica.",
+        "Relações têm validade temporal e fonte de autoridade."
+      ],
+      "nodes": [
+        {
+          "id": "org",
+          "kind": "organization",
+          "label": "Organização exemplo"
+        },
+        {
+          "id": "grp",
+          "kind": "organizational_group",
+          "label": "Grupo exemplo"
+        },
+        {
+          "id": "hold",
+          "kind": "legal_entity",
+          "label": "Holding exemplo",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-HOLD",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/HOLD"
+            }
+          }
+        },
+        {
+          "id": "sub_a",
+          "kind": "legal_entity",
+          "label": "Subsidiária A",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-SUBA",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/SUBA"
+            }
+          }
+        },
+        {
+          "id": "sub_b",
+          "kind": "legal_entity",
+          "label": "Subsidiária B",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-SUBB",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/SUBB"
+            }
+          }
+        },
+        {
+          "id": "bu_retail",
+          "kind": "business_unit",
+          "label": "Unidade de negócio varejo"
+        },
+        {
+          "id": "ou_dc",
+          "kind": "operating_unit",
+          "label": "Centro de distribuição"
+        },
+        {
+          "id": "ou_store",
+          "kind": "operating_unit",
+          "label": "Operação de lojas"
+        },
+        {
+          "id": "ou_b",
+          "kind": "operating_unit",
+          "label": "Operação da subsidiária B"
+        },
+        {
+          "id": "ssc",
+          "kind": "shared_service_unit",
+          "label": "Centro de serviços financeiros"
+        },
+        {
+          "id": "dept_ap",
+          "kind": "department",
+          "label": "Contas a pagar"
+        },
+        {
+          "id": "reg_south",
+          "kind": "region",
+          "label": "Região Sul"
+        },
+        {
+          "id": "site_dc",
+          "kind": "site",
+          "label": "Site do centro de distribuição"
+        },
+        {
+          "id": "plant_b",
+          "kind": "plant",
+          "label": "Planta da subsidiária B"
+        },
+        {
+          "id": "branch_1",
+          "kind": "branch",
+          "label": "Filial 1"
+        },
+        {
+          "id": "kiosk",
+          "kind": "local_operation",
+          "label": "Quiosque em instalação de terceiro"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m_grp_org",
+          "type": "organizational_membership",
+          "source": "grp",
+          "target": "org",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "m_hold",
+          "type": "organizational_membership",
+          "source": "hold",
+          "target": "grp",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "m_sub_a",
+          "type": "organizational_membership",
+          "source": "sub_a",
+          "target": "grp",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "m_sub_b",
+          "type": "organizational_membership",
+          "source": "sub_b",
+          "target": "grp",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "own_a",
+          "type": "legal_ownership",
+          "source": "hold",
+          "target": "sub_a",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:own_a"
+          }
+        },
+        {
+          "id": "own_b",
+          "type": "legal_ownership",
+          "source": "hold",
+          "target": "sub_b",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:own_b"
+          }
+        },
+        {
+          "id": "ctl_a",
+          "type": "control",
+          "source": "hold",
+          "target": "sub_a",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:ctl_a"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "ctl_b",
+          "type": "control",
+          "source": "hold",
+          "target": "sub_b",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:ctl_b"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "l_dc",
+          "type": "organizational_membership",
+          "source": "ou_dc",
+          "target": "sub_a",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "l_store",
+          "type": "organizational_membership",
+          "source": "ou_store",
+          "target": "sub_a",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "l_b",
+          "type": "organizational_membership",
+          "source": "ou_b",
+          "target": "sub_b",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "l_ssc",
+          "type": "organizational_membership",
+          "source": "ssc",
+          "target": "hold",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "o_bu",
+          "type": "organizational_membership",
+          "source": "bu_retail",
+          "target": "org",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "operational"
+        },
+        {
+          "id": "o_dc",
+          "type": "organizational_membership",
+          "source": "ou_dc",
+          "target": "bu_retail",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "operational"
+        },
+        {
+          "id": "o_store",
+          "type": "organizational_membership",
+          "source": "ou_store",
+          "target": "bu_retail",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "operational"
+        },
+        {
+          "id": "o_b",
+          "type": "organizational_membership",
+          "source": "ou_b",
+          "target": "bu_retail",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "operational"
+        },
+        {
+          "id": "f_ap",
+          "type": "organizational_membership",
+          "source": "dept_ap",
+          "target": "ssc",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "functional"
+        },
+        {
+          "id": "g_site",
+          "type": "organizational_membership",
+          "source": "site_dc",
+          "target": "reg_south",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "geographic"
+        },
+        {
+          "id": "g_branch",
+          "type": "organizational_membership",
+          "source": "branch_1",
+          "target": "reg_south",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "geographic"
+        },
+        {
+          "id": "g_plant",
+          "type": "organizational_membership",
+          "source": "plant_b",
+          "target": "reg_south",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "geographic"
+        },
+        {
+          "id": "op_site",
+          "type": "operational_responsibility",
+          "source": "ou_dc",
+          "target": "site_dc",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "op_branch",
+          "type": "operational_responsibility",
+          "source": "ou_store",
+          "target": "branch_1",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "op_kiosk",
+          "type": "operational_responsibility",
+          "source": "ou_store",
+          "target": "kiosk",
+          "valid_from": "2022-03-01",
+          "valid_to": "2024-03-01",
+          "authority_source": null
+        },
+        {
+          "id": "op_plant",
+          "type": "operational_responsibility",
+          "source": "ou_b",
+          "target": "plant_b",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "ss_a",
+          "type": "shared_service_provision",
+          "source": "ssc",
+          "target": "sub_a",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "scope": "contas a pagar"
+        },
+        {
+          "id": "ss_b",
+          "type": "shared_service_provision",
+          "source": "ssc",
+          "target": "sub_b",
+          "valid_from": "2025-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "scope": "contas a pagar"
+        },
+        {
+          "id": "del_ap",
+          "type": "delegation",
+          "source": "sub_a",
+          "target": "ssc",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "delegation_instrument",
+            "reference": "synthetic:del_ap"
+          },
+          "scope": "aprovar pagamentos até limite interno declarado"
+        },
+        {
+          "id": "ix_dc",
+          "type": "information_exchange",
+          "source": "ou_dc",
+          "target": "ssc",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null
+        }
+      ],
+      "bindings": [
+        {
+          "id": "bind_dc",
+          "node": "ou_dc",
+          "organization_id": "example-retail-ops",
+          "component_id": "warehouse-fulfillment-a",
+          "owner_id": "owner-wf-a"
+        },
+        {
+          "id": "bind_store",
+          "node": "ou_store",
+          "organization_id": "example-retail-ops",
+          "component_id": "order-to-cash-a",
+          "owner_id": "owner-o2c-a"
+        }
+      ]
+    },
+    {
+      "id": "franchise_network_without_ownership",
+      "description": "Franqueador e dois franqueados independentes afiliados a uma rede; contratos de franquia e troca de informação, sem ownership nem controle.",
+      "demonstrates": [
+        "Uma rede/franquia pode não ter hierarquia societária.",
+        "Compartilhar dados não implica propriedade, controle ou autoridade."
+      ],
+      "nodes": [
+        {
+          "id": "fzor",
+          "kind": "legal_entity",
+          "label": "Franqueador exemplo",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-FZOR",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/FZOR"
+            }
+          }
+        },
+        {
+          "id": "fzee_1",
+          "kind": "legal_entity",
+          "label": "Franqueado 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-FZE1",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/FZE1"
+            }
+          }
+        },
+        {
+          "id": "fzee_2",
+          "kind": "legal_entity",
+          "label": "Franqueado 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-FZE2",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/FZE2"
+            }
+          }
+        },
+        {
+          "id": "net",
+          "kind": "franchise_network",
+          "label": "Rede exemplo"
+        },
+        {
+          "id": "store_1",
+          "kind": "site",
+          "label": "Loja do franqueado 1"
+        },
+        {
+          "id": "ou_1",
+          "kind": "operating_unit",
+          "label": "Operação do franqueado 1"
+        }
+      ],
+      "relations": [
+        {
+          "id": "a_fzor",
+          "type": "affiliation",
+          "source": "fzor",
+          "target": "net",
+          "valid_from": "2021-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "franchisor"
+        },
+        {
+          "id": "a_1",
+          "type": "affiliation",
+          "source": "fzee_1",
+          "target": "net",
+          "valid_from": "2021-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "franchisee"
+        },
+        {
+          "id": "a_2",
+          "type": "affiliation",
+          "source": "fzee_2",
+          "target": "net",
+          "valid_from": "2023-06-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "franchisee"
+        },
+        {
+          "id": "k_1",
+          "type": "contract",
+          "source": "fzor",
+          "target": "fzee_1",
+          "valid_from": "2021-01-01",
+          "valid_to": "2031-01-01",
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_1"
+          },
+          "contract_type": "franchise"
+        },
+        {
+          "id": "k_2",
+          "type": "contract",
+          "source": "fzor",
+          "target": "fzee_2",
+          "valid_from": "2023-06-01",
+          "valid_to": "2033-06-01",
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_2"
+          },
+          "contract_type": "franchise"
+        },
+        {
+          "id": "ix_1",
+          "type": "information_exchange",
+          "source": "fzee_1",
+          "target": "fzor",
+          "valid_from": "2021-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "ix_2",
+          "type": "information_exchange",
+          "source": "fzee_2",
+          "target": "fzor",
+          "valid_from": "2023-06-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "l_ou_1",
+          "type": "organizational_membership",
+          "source": "ou_1",
+          "target": "fzee_1",
+          "valid_from": "2021-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "op_store_1",
+          "type": "operational_responsibility",
+          "source": "ou_1",
+          "target": "store_1",
+          "valid_from": "2021-01-01",
+          "valid_to": null,
+          "authority_source": null
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "joint_venture_consortium_alliance",
+      "description": "Dois parceiros exercem controle conjunto sobre o veículo legal de uma joint venture; os mesmos parceiros participam de um consórcio sem veículo legal e de uma aliança.",
+      "demonstrates": [
+        "Controle conjunto sem controlador exclusivo.",
+        "Arranjos sem veículo legal não são pessoas jurídicas."
+      ],
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "legal_entity",
+          "label": "Parceiro 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-PRT1",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/PRT1"
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "kind": "legal_entity",
+          "label": "Parceiro 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-PRT2",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/PRT2"
+            }
+          }
+        },
+        {
+          "id": "jv_co",
+          "kind": "legal_entity",
+          "label": "Veículo da joint venture",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-JVCO",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/JVCO"
+            }
+          }
+        },
+        {
+          "id": "jv",
+          "kind": "joint_venture",
+          "label": "Joint venture exemplo"
+        },
+        {
+          "id": "cons",
+          "kind": "consortium",
+          "label": "Consórcio exemplo"
+        },
+        {
+          "id": "all",
+          "kind": "alliance",
+          "label": "Aliança exemplo"
+        }
+      ],
+      "relations": [
+        {
+          "id": "own_p1",
+          "type": "legal_ownership",
+          "source": "p1",
+          "target": "jv_co",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:own_p1"
+          }
+        },
+        {
+          "id": "own_p2",
+          "type": "legal_ownership",
+          "source": "p2",
+          "target": "jv_co",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:own_p2"
+          }
+        },
+        {
+          "id": "jc_1",
+          "type": "control",
+          "source": "p1",
+          "target": "jv_co",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:jc_1"
+          },
+          "control_mode": "joint"
+        },
+        {
+          "id": "jc_2",
+          "type": "control",
+          "source": "p2",
+          "target": "jv_co",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:jc_2"
+          },
+          "control_mode": "joint"
+        },
+        {
+          "id": "a_jv_1",
+          "type": "affiliation",
+          "source": "p1",
+          "target": "jv",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "jv_partner"
+        },
+        {
+          "id": "a_jv_2",
+          "type": "affiliation",
+          "source": "p2",
+          "target": "jv",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "jv_partner"
+        },
+        {
+          "id": "a_jv_v",
+          "type": "affiliation",
+          "source": "jv_co",
+          "target": "jv",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "jv_vehicle"
+        },
+        {
+          "id": "k_jv",
+          "type": "contract",
+          "source": "p1",
+          "target": "p2",
+          "valid_from": "2022-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_jv"
+          },
+          "contract_type": "joint_venture_agreement"
+        },
+        {
+          "id": "a_c_1",
+          "type": "affiliation",
+          "source": "p1",
+          "target": "cons",
+          "valid_from": "2024-01-01",
+          "valid_to": "2026-01-01",
+          "authority_source": null,
+          "arrangement_role": "consortium_leader"
+        },
+        {
+          "id": "a_c_2",
+          "type": "affiliation",
+          "source": "p2",
+          "target": "cons",
+          "valid_from": "2024-01-01",
+          "valid_to": "2026-01-01",
+          "authority_source": null,
+          "arrangement_role": "consortium_member"
+        },
+        {
+          "id": "k_cons",
+          "type": "contract",
+          "source": "p1",
+          "target": "p2",
+          "valid_from": "2024-01-01",
+          "valid_to": "2026-01-01",
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_cons"
+          },
+          "contract_type": "consortium_agreement"
+        },
+        {
+          "id": "a_al_1",
+          "type": "affiliation",
+          "source": "p1",
+          "target": "all",
+          "valid_from": "2023-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "alliance_partner"
+        },
+        {
+          "id": "a_al_2",
+          "type": "affiliation",
+          "source": "p2",
+          "target": "all",
+          "valid_from": "2023-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "alliance_partner"
+        },
+        {
+          "id": "k_al",
+          "type": "contract",
+          "source": "p2",
+          "target": "p1",
+          "valid_from": "2023-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_al"
+          },
+          "contract_type": "alliance_agreement"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "external_parties_and_outsourcing",
+      "description": "Uma entidade legal com uma unidade operacional e um departamento; cliente, fornecedor, regulador, terceirizado e investidor minoritário externos participam só de contratos, ownership minoritário, provisão de serviço e troca de informação.",
+      "demonstrates": ["Parte externa não é unidade interna.", "Ownership minoritário sem controle declarado."],
+      "nodes": [
+        {
+          "id": "co",
+          "kind": "legal_entity",
+          "label": "Entidade exemplo",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-CO01",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/CO01"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Operação exemplo"
+        },
+        {
+          "id": "dept_hr",
+          "kind": "department",
+          "label": "Pessoas"
+        },
+        {
+          "id": "cust",
+          "kind": "external_party",
+          "label": "Cliente exemplo",
+          "external_roles": ["customer"]
+        },
+        {
+          "id": "supp",
+          "kind": "external_party",
+          "label": "Fornecedor exemplo",
+          "external_roles": ["supplier", "contractual_partner"]
+        },
+        {
+          "id": "reg",
+          "kind": "external_party",
+          "label": "Regulador exemplo",
+          "external_roles": ["regulator"]
+        },
+        {
+          "id": "payroll",
+          "kind": "external_party",
+          "label": "Terceirizado de folha",
+          "external_roles": ["outsourcer"]
+        },
+        {
+          "id": "inv",
+          "kind": "external_party",
+          "label": "Investidor minoritário",
+          "external_roles": ["contractual_partner"]
+        }
+      ],
+      "relations": [
+        {
+          "id": "l_ou",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "co",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "f_hr",
+          "type": "organizational_membership",
+          "source": "dept_hr",
+          "target": "ou",
+          "valid_from": "2020-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "functional"
+        },
+        {
+          "id": "k_sale",
+          "type": "contract",
+          "source": "co",
+          "target": "cust",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_sale"
+          },
+          "contract_type": "sale"
+        },
+        {
+          "id": "k_supply",
+          "type": "contract",
+          "source": "supp",
+          "target": "co",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_supply"
+          },
+          "contract_type": "supply"
+        },
+        {
+          "id": "k_out",
+          "type": "contract",
+          "source": "payroll",
+          "target": "co",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k_out"
+          },
+          "contract_type": "outsourcing"
+        },
+        {
+          "id": "ss_pay",
+          "type": "shared_service_provision",
+          "source": "payroll",
+          "target": "dept_hr",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "scope": "processamento de folha"
+        },
+        {
+          "id": "ix_reg",
+          "type": "information_exchange",
+          "source": "co",
+          "target": "reg",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "ix_cust",
+          "type": "information_exchange",
+          "source": "cust",
+          "target": "ou",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "own_inv",
+          "type": "legal_ownership",
+          "source": "inv",
+          "target": "co",
+          "valid_from": "2023-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:own_inv"
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "id": "bind_ou",
+          "node": "ou",
+          "organization_id": "example-single-entity",
+          "component_id": "order-to-cash-x",
+          "owner_id": "owner-o2c-x"
+        }
+      ]
+    },
+    {
+      "id": "change_of_control_over_time",
+      "description": "Uma entidade troca de controlador exclusivo: o controle de A termina no mesmo dia em que o de B começa (intervalos semiabertos), e a entidade muda de grupo na visão legal.",
+      "demonstrates": ["Relações temporais: mesma estrutura em instantes diferentes."],
+      "nodes": [
+        {
+          "id": "ctl_a",
+          "kind": "legal_entity",
+          "label": "Controladora A",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-CTLA",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/CTLA"
+            }
+          }
+        },
+        {
+          "id": "ctl_b",
+          "kind": "legal_entity",
+          "label": "Controladora B",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-CTLB",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/CTLB"
+            }
+          }
+        },
+        {
+          "id": "target",
+          "kind": "legal_entity",
+          "label": "Entidade alvo",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-TRGT",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/TRGT"
+            }
+          }
+        },
+        {
+          "id": "grp_a",
+          "kind": "organizational_group",
+          "label": "Grupo A"
+        },
+        {
+          "id": "grp_b",
+          "kind": "organizational_group",
+          "label": "Grupo B"
+        }
+      ],
+      "relations": [
+        {
+          "id": "c_a",
+          "type": "control",
+          "source": "ctl_a",
+          "target": "target",
+          "valid_from": "2019-01-01",
+          "valid_to": "2024-07-01",
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c_a"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "c_b",
+          "type": "control",
+          "source": "ctl_b",
+          "target": "target",
+          "valid_from": "2024-07-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c_b"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "m_a",
+          "type": "organizational_membership",
+          "source": "target",
+          "target": "grp_a",
+          "valid_from": "2019-01-01",
+          "valid_to": "2024-07-01",
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "m_b",
+          "type": "organizational_membership",
+          "source": "target",
+          "target": "grp_b",
+          "valid_from": "2024-07-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    }
+  ],
+  "counterexamples": [
+    {
+      "id": "relation_with_correlation_id",
+      "violates": "unknown_field",
+      "description": "Troca de informação carrega `correlation_id` como se o fluxo definisse a relação estrutural.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "ix",
+          "type": "information_exchange",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "correlation_id": "FLOW-1"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "control_derived_from_data_sharing",
+      "violates": "derived_relation",
+      "description": "Controle inferido de troca de informação.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "ix",
+          "type": "information_exchange",
+          "source": "e2",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "c",
+          "type": "control",
+          "source": "e1",
+          "target": "e2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "declared_by_modeler",
+            "reference": "synthetic:c"
+          },
+          "control_mode": "sole",
+          "derived_from": "ix"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "duplicate_node",
+      "violates": "duplicate_id",
+      "description": "Dois nós com o mesmo id.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "role_used_as_kind",
+      "violates": "unknown_kind",
+      "description": "`subsidiary` usado como kind (é papel derivado de `control`).",
+      "nodes": [
+        {
+          "id": "s",
+          "kind": "subsidiary",
+          "label": "Subsidiária"
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "unknown_relation",
+      "violates": "unknown_relation_type",
+      "description": "Relação `owns_data` inexistente.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "x",
+          "type": "owns_data",
+          "source": "e1",
+          "target": "e2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "dangling_target",
+      "violates": "dangling_endpoint",
+      "description": "Relação aponta para nó ausente.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "missing",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "self_control",
+      "violates": "self_relation",
+      "description": "Entidade controla a si mesma.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "c",
+          "type": "control",
+          "source": "e1",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c"
+          },
+          "control_mode": "sole"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "customer_member_of_department",
+      "violates": "kind_not_allowed_for_relation",
+      "description": "Cliente externo tratado como membro de um departamento.",
+      "nodes": [
+        {
+          "id": "d",
+          "kind": "department",
+          "label": "Departamento"
+        },
+        {
+          "id": "cust",
+          "kind": "external_party",
+          "label": "Cliente",
+          "external_roles": ["customer"]
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "cust",
+          "target": "d",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "functional"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "unit_as_contract_party",
+      "violates": "kind_not_allowed_for_relation",
+      "description": "Unidade operacional como parte de contrato (unidades não têm capacidade jurídica).",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "k",
+          "type": "contract",
+          "source": "e1",
+          "target": "ou",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k"
+          },
+          "contract_type": "service_level"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "ownership_of_operating_unit",
+      "violates": "kind_not_allowed_for_relation",
+      "description": "Ownership legal de uma unidade operacional.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "o",
+          "type": "legal_ownership",
+          "source": "e1",
+          "target": "ou",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_record",
+            "reference": "synthetic:o"
+          }
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "contract_between_externals",
+      "violates": "external_only_relation",
+      "description": "Contrato entre duas partes externas, fora do perímetro.",
+      "nodes": [
+        {
+          "id": "x1",
+          "kind": "external_party",
+          "label": "Externo 1",
+          "external_roles": ["supplier"]
+        },
+        {
+          "id": "x2",
+          "kind": "external_party",
+          "label": "Externo 2",
+          "external_roles": ["customer"]
+        }
+      ],
+      "relations": [
+        {
+          "id": "k",
+          "type": "contract",
+          "source": "x1",
+          "target": "x2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "contract_document",
+            "reference": "synthetic:k"
+          },
+          "contract_type": "supply"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "operating_unit_with_legal_identity",
+      "violates": "legal_identity_on_non_legal_entity",
+      "description": "Unidade operacional com identidade legal (funde unidade e entidade legal).",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "franchise_network_as_legal_person",
+      "violates": "legal_identity_on_non_legal_entity",
+      "description": "Rede de franquia com identidade legal sem veículo legal separado.",
+      "nodes": [
+        {
+          "id": "net",
+          "kind": "franchise_network",
+          "label": "Rede",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "legal_entity_without_identity",
+      "violates": "legal_entity_without_legal_identity",
+      "description": "Entidade legal sem identidade legal declarada.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade"
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "external_party_without_role",
+      "violates": "kind_field_mismatch",
+      "description": "Parte externa sem papel declarado.",
+      "nodes": [
+        {
+          "id": "x",
+          "kind": "external_party",
+          "label": "Externo"
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "internal_unit_with_external_role",
+      "violates": "kind_field_mismatch",
+      "description": "Unidade interna marcada como fornecedora externa.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade",
+          "external_roles": ["supplier"]
+        }
+      ],
+      "relations": [],
+      "bindings": []
+    },
+    {
+      "id": "non_outsourcer_provides_service",
+      "violates": "kind_field_mismatch",
+      "description": "Cliente externo como provedor de serviço compartilhado.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        },
+        {
+          "id": "cust",
+          "kind": "external_party",
+          "label": "Cliente",
+          "external_roles": ["customer"]
+        }
+      ],
+      "relations": [
+        {
+          "id": "s",
+          "type": "shared_service_provision",
+          "source": "cust",
+          "target": "ou",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "scope": "atendimento"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "relation_without_start",
+      "violates": "missing_validity",
+      "description": "Pertencimento sem `valid_from`.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": null,
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "interval_ends_before_start",
+      "violates": "invalid_interval",
+      "description": "`valid_to` anterior a `valid_from`.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": "2023-01-01",
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "control_without_authority",
+      "violates": "missing_authority",
+      "description": "Controle sem fonte de autoridade.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "c",
+          "type": "control",
+          "source": "e1",
+          "target": "e2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "control_mode": "sole"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "membership_without_view",
+      "violates": "missing_attribute",
+      "description": "Pertencimento sem visão declarada (hierarquia única implícita).",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "unknown_control_mode",
+      "violates": "invalid_attribute",
+      "description": "Modo de controle fora do vocabulário.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "c",
+          "type": "control",
+          "source": "e1",
+          "target": "e2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c"
+          },
+          "control_mode": "majority"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "unit_member_of_region_in_legal_view",
+      "violates": "view_not_allowed",
+      "description": "Região usada como contêiner na visão legal.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        },
+        {
+          "id": "reg",
+          "kind": "region",
+          "label": "Região"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "reg",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "franchisee_in_alliance",
+      "violates": "arrangement_role_mismatch",
+      "description": "Papel de franqueado em uma aliança.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "all",
+          "kind": "alliance",
+          "label": "Aliança"
+        }
+      ],
+      "relations": [
+        {
+          "id": "a",
+          "type": "affiliation",
+          "source": "e1",
+          "target": "all",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "arrangement_role": "franchisee"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "unit_in_two_legal_entities",
+      "violates": "multiple_containers_in_view",
+      "description": "Unidade em duas entidades legais ao mesmo tempo na visão legal.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m1",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        },
+        {
+          "id": "m2",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e2",
+          "valid_from": "2024-06-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "two_operators_for_one_site",
+      "violates": "multiple_operational_responsibles",
+      "description": "Dois responsáveis operacionais simultâneos pelo mesmo site.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        },
+        {
+          "id": "ou2",
+          "kind": "operating_unit",
+          "label": "Unidade 2"
+        },
+        {
+          "id": "s",
+          "kind": "site",
+          "label": "Site"
+        }
+      ],
+      "relations": [
+        {
+          "id": "o1",
+          "type": "operational_responsibility",
+          "source": "ou",
+          "target": "s",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        },
+        {
+          "id": "o2",
+          "type": "operational_responsibility",
+          "source": "ou2",
+          "target": "s",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "control_cycle",
+      "violates": "hierarchy_cycle",
+      "description": "A controla B e B controla A.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "c1",
+          "type": "control",
+          "source": "e1",
+          "target": "e2",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c1"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "c2",
+          "type": "control",
+          "source": "e2",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c2"
+          },
+          "control_mode": "sole"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "overlapping_sole_control",
+      "violates": "conflicting_sole_control",
+      "description": "Dois controladores exclusivos com intervalos sobrepostos.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "e2",
+          "kind": "legal_entity",
+          "label": "Entidade 2",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E002",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E002"
+            }
+          }
+        },
+        {
+          "id": "e3",
+          "kind": "legal_entity",
+          "label": "Entidade 3",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E003",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E003"
+            }
+          }
+        }
+      ],
+      "relations": [
+        {
+          "id": "c1",
+          "type": "control",
+          "source": "e1",
+          "target": "e3",
+          "valid_from": "2024-01-01",
+          "valid_to": "2024-12-01",
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c1"
+          },
+          "control_mode": "sole"
+        },
+        {
+          "id": "c2",
+          "type": "control",
+          "source": "e2",
+          "target": "e3",
+          "valid_from": "2024-06-01",
+          "valid_to": null,
+          "authority_source": {
+            "kind": "shareholder_agreement",
+            "reference": "synthetic:c2"
+          },
+          "control_mode": "sole"
+        }
+      ],
+      "bindings": []
+    },
+    {
+      "id": "binding_to_missing_node",
+      "violates": "binding_unknown_node",
+      "description": "Binding para nó inexistente.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [],
+      "bindings": [
+        {
+          "id": "bd",
+          "node": "ghost",
+          "organization_id": "example-org",
+          "component_id": "comp-1",
+          "owner_id": "owner-1"
+        }
+      ]
+    },
+    {
+      "id": "legal_entity_bound_as_organization",
+      "violates": "binding_kind_not_allowed",
+      "description": "Entidade legal vinculada diretamente a uma composição (funde identidade legal e `organization_id`).",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        }
+      ],
+      "relations": [],
+      "bindings": [
+        {
+          "id": "bd",
+          "node": "e1",
+          "organization_id": "example-org",
+          "component_id": "comp-1",
+          "owner_id": "owner-1"
+        }
+      ]
+    },
+    {
+      "id": "component_bound_to_two_units",
+      "violates": "component_bound_twice",
+      "description": "O mesmo componente vinculado a duas unidades.",
+      "nodes": [
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        },
+        {
+          "id": "ou2",
+          "kind": "operating_unit",
+          "label": "Unidade 2"
+        }
+      ],
+      "relations": [],
+      "bindings": [
+        {
+          "id": "bd1",
+          "node": "ou",
+          "organization_id": "example-org",
+          "component_id": "comp-1",
+          "owner_id": "owner-1"
+        },
+        {
+          "id": "bd2",
+          "node": "ou2",
+          "organization_id": "example-org",
+          "component_id": "comp-1",
+          "owner_id": "owner-1"
+        }
+      ]
+    },
+    {
+      "id": "legal_identifier_equals_organization_id",
+      "violates": "legal_identifier_reuses_sose_id",
+      "description": "Identificador legal reutilizado como `organization_id`.",
+      "nodes": [
+        {
+          "id": "e1",
+          "kind": "legal_entity",
+          "label": "Entidade 1",
+          "legal_identity": {
+            "scheme": "synthetic",
+            "identifier": "SYN-E001",
+            "jurisdiction": "synthetic",
+            "authority_source": {
+              "kind": "registry_record",
+              "reference": "synthetic:registry/E001"
+            }
+          }
+        },
+        {
+          "id": "ou",
+          "kind": "operating_unit",
+          "label": "Unidade"
+        }
+      ],
+      "relations": [
+        {
+          "id": "m",
+          "type": "organizational_membership",
+          "source": "ou",
+          "target": "e1",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "authority_source": null,
+          "view": "legal"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "bd",
+          "node": "ou",
+          "organization_id": "SYN-E001",
+          "component_id": "comp-1",
+          "owner_id": "owner-1"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "id": "M01",
+      "depends_on": null,
+      "gap": "Nenhuma fonte normativa sustenta as definições: todas são autorais SOSE (hipótese de modelagem). O registro #785 não tem fonte normativa para hierarquia de entidade jurídica (lacuna G03 do registro)."
+    },
+    {
+      "id": "M02",
+      "depends_on": null,
+      "gap": "Critérios jurídicos de controle, subsidiária e consolidação (limiares, jurisdições) não são definidos; a relação `control` só cita a fonte de autoridade declarada."
+    },
+    {
+      "id": "M03",
+      "depends_on": 788,
+      "gap": "Dimensões de operating model (integração, padronização, autonomia) não fazem parte deste modelo; serão anexadas a nós/visões pelo #788."
+    },
+    {
+      "id": "M04",
+      "depends_on": 789,
+      "gap": "`delegation` registra só escopo e instrumento; direitos de decisão, autoridade de política e separação de autoridade/responsabilidade são do #789."
+    },
+    {
+      "id": "M05",
+      "depends_on": 783,
+      "gap": "Os bindings dos exemplos usam ids sintéticos; vincular nós a `OrganizationDefinition` reais e reconciliar a matriz canônicos × domínios × organizações é do #783."
+    },
+    {
+      "id": "M06",
+      "depends_on": null,
+      "gap": "Pessoas naturais, cargos e atores não são modelados (guardrail do #781); ownership por pessoa natural aparece apenas como `external_party`."
+    }
+  ],
+  "update_policy": {
+    "model_versioning": "SemVer em `model_version`: MAJOR muda esquema ou remove kind/relação/invariante; MINOR adiciona termo, relação, visão, invariante ou exemplo; PATCH corrige texto sem mudar semântica.",
+    "examples": "Exemplos e contraexemplos são sintéticos: identificadores legais com esquema `synthetic` e prefixo `SYN-`, jurisdição `synthetic`, referências de autoridade `synthetic:`. Nenhum fato legal real entra no modelo.",
+    "counterexamples": "Todo invariante tem pelo menos um contraexemplo que o viola sozinho; remover um invariante exige remover seus contraexemplos na mesma versão MAJOR.",
+    "runtime": "Este modelo não altera contratos de runtime SOSE; qualquer campo novo em `OrganizationDefinition` exige ADR própria."
+  }
+}

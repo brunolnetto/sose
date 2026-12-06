@@ -293,6 +293,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organizational structure reference model (#787):
+  `docs/architecture/organization-structure-model.md` and its machine-readable
+  `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
+  conceptual model that separates organization, group, legal entity, units, locations,
+  arrangements (franchise, joint venture, consortium, alliance) and external parties.
+  - Nine typed relations, each with direction, per-instant cardinality, temporal
+    validity and authority source.
+  - Legal, operational, functional and geographic hierarchies.
+  - Legal identity exists only on legal entities and stays apart from
+    `organization_id`, `owner_id`, `component_id` and `correlation_id`.
+  - Operating structure binds to existing `ProcessComponent` identities, with no
+    runtime change.
+
+  Tests validate the synthetic examples, require each counterexample to break exactly
+  the invariant it declares, resolve every mapped SOSE field against the code, and keep
+  the Markdown in sync with the JSON.
 - Transition receipt verification in the organization snapshot (#494, #545):
   `TransitionAuthority.verify_history` authenticates one entity's whole chain of HMAC
   receipts, ending at the stored entity. `snapshot_organization(...,
@@ -460,6 +476,17 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
+  covers:
+  - `Engine.dispatch()` as entity attributes and command payload grow;
+  - live `dispatch_scheduled()` and `DurableScheduler.schedule()` behind a pending
+    backlog, with and without an attached backend;
+  - an end-to-end SimPy `run_until()` draining work rebuilt by
+    `Engine.rebuild_backend()`, with setup kept outside the timed region.
+
+  The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
+  the calls actually made. They also pass with `--benchmark-disable` in full mode,
+  where 39 failed before, and record the adapter and temporal backend in `extra_info`.
 - Fleet Management: domain specification and dataset contract (#762, #770).
   - `docs/examples/fleet-management/specification.md` defines the Fleet
     vocabulary, aggregates, relations, identifier and timestamp rules,
