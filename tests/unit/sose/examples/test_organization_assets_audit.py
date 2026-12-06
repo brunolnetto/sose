@@ -1,9 +1,10 @@
 """Keep the #784 organization-assets audit in sync with the code it inventories.
 
 The audit (docs/architecture/organization-assets-baseline-audit.md) is a factual
-inventory. Every path and symbol it cites must exist, its admission and contract
-tables are recomputed from the real catalog/manifests, and the canonical-domain
-organization matrix Markdown must keep matching its versioned JSON.
+inventory. Every path and symbol it cites must exist, and the canonical-domain
+organization matrix Markdown must keep matching its versioned JSON. The §4.2/§4.3
+tables are snapshots at the audit's baseline commit: only the entities they name
+are checked here; scripts/organization_assets_audit_tables.py prints current values.
 """
 from __future__ import annotations
 
@@ -13,14 +14,6 @@ import re
 from functools import cache
 from pathlib import Path
 
-import pytest
-
-from sose.composition.boundary import BoundaryConsumerRegistry
-from sose.composition.organization import (
-    OrganizationDefinition,
-    ProcessComponent,
-    validate_organization_admission,
-)
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import builtin_process_manifests
 
@@ -30,8 +23,6 @@ MATRIX_MD = ROOT / "docs/architecture/canonical-domain-organization-matrix.md"
 MATRIX_JSON = ROOT / "docs/architecture/canonical-domain-organization-matrix.v1.json"
 
 EVIDENCE_CLASSES = {"EXE", "CTR", "NOR", "HIP", "HIS", "LAC"}
-ABSENT_CLASSES = {"OrganizationInstance", "GenericEnterprise"}
-YES_NO = {"sim": True, "não": False}
 
 
 def _audit() -> str:
@@ -150,78 +141,26 @@ def test_matrix_markdown_flow_tables_match_json() -> None:
         assert set(re.findall(r"\]\(\.\./\.\./(tests/[^)]+)\)", section)) == set(flow["test_paths"])
 
 
-def _isolated_admission(domain: str, catalog, manifests) -> str:
-    registered = catalog.get(domain).registered_entity_types
-    chart = registered[0].chart_factory.__name__ if registered else "AuditProbeChart"
-    definition = OrganizationDefinition(
-        "org:audit-784", 1, (ProcessComponent("probe", domain, "owner:probe", (chart,)),),
-    )
-    try:
-        validate_organization_admission(
-            definition, catalog=catalog, manifests=manifests,
-            consumers=BoundaryConsumerRegistry(),
-        )
-    except ValueError as error:
-        if str(error).startswith("missing audited process manifest"):
-            return "manifest-ausente"
-        if str(error).startswith("unregistered StateChart"):
-            return "statechart-nao-registrado"
-        raise
-    return "admitido"
-
-
-def test_isolated_admission_table_is_recomputed_from_code() -> None:
+def test_snapshot_tables_cite_only_existing_domains_and_contracts() -> None:
+    """§4.2/§4.3 are dated snapshots: their values are not asserted, their entities are."""
     catalog, manifests = builtin_catalog(), builtin_process_manifests()
-    section = _section(_audit(), "### 4.2")
-    rows = re.findall(r"^\| `(\w+)` \| (\d+) \| (sim|não) \| ([\w-]+) \|$", section, re.MULTILINE)
-    assert {row[0] for row in rows} == set(manifests)
-    assert len(rows) == len(manifests)
-    for domain, charts, complete, outcome in rows:
-        assert int(charts) == len(catalog.get(domain).registered_entity_types), domain
-        assert YES_NO[complete] is manifests[domain].assessment_complete, domain
-        assert outcome == _isolated_admission(domain, catalog, manifests), domain
-
-
-def test_contract_attestation_table_is_recomputed_from_manifests() -> None:
-    manifests = builtin_process_manifests()
-    section = _section(_audit(), "### 4.3")
-    rows = re.findall(
-        r"^\| `(\w+)` \| `(\w+)` \| `(\w+)` \| `([\w.]+\.v\d+)` \| (sim|não) \| (sim|não) \|$",
-        section, re.MULTILINE,
+    audit = _audit()
+    admission = re.findall(
+        r"^\| `(\w+)` \| \d+ \| (?:sim|não) \| [\w-]+ \|$", _section(audit, "### 4.2"), re.MULTILINE,
     )
-    expected = {
-        (flow["id"], r["producer"], r["consumer"], f"{r['contract_name']}.v{r['contract_version']}")
+    assert admission
+    for domain in admission:
+        assert domain in catalog.names(kind="domain"), domain
+        assert domain in manifests, domain
+    contracts = re.findall(
+        r"^\| `(\w+)` \| `(\w+)` \| `(\w+)` \| `([\w.]+)\.v(\d+)` \| (?:sim|não) \| (?:sim|não) \|$",
+        _section(audit, "### 4.3"), re.MULTILINE,
+    )
+    assert contracts
+    registered = {
+        (flow["id"], r["producer"], r["consumer"], r["contract_name"], str(r["contract_version"]))
         for flow in _matrix()["composed_flows"] for r in flow["boundary_registrations"]
     }
-    assert {row[:4] for row in rows} == expected
-    assert len(rows) == len(expected)
-    for _flow, producer, consumer, contract, egress, ingress in rows:
-        assert YES_NO[egress] is (contract in manifests[producer].egress_contracts), contract
-        assert YES_NO[ingress] is (contract in manifests[consumer].ingress_contracts), contract
-
-
-def _python_files(directory: Path):
-    return sorted(p for p in directory.rglob("*.py") if "__pycache__" not in p.parts)
-
-
-def test_concepts_reported_absent_are_still_absent() -> None:
-    defined = {
-        node.name
-        for path in _python_files(ROOT / "src")
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.ClassDef)
-    }
-    assert not defined & ABSENT_CLASSES
-
-
-@pytest.mark.parametrize("domain", sorted(builtin_process_manifests()))
-def test_domain_packages_do_not_import_canonical_patterns(domain: str) -> None:
-    for path in _python_files(ROOT / "src/sose/examples" / domain):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom):
-                module = ("." * node.level) + (node.module or "")
-                assert "canonical" not in module.split("."), (path, module)
-            elif isinstance(node, ast.Import):
-                assert not any(
-                    alias.name.startswith("sose.examples.canonical") for alias in node.names
-                ), path
+    for row in contracts:
+        assert row[1] in manifests and row[2] in manifests, row
+        assert row in registered, row

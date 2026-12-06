@@ -3,7 +3,7 @@
 - **Status:** inventário factual (auditoria); **não** é PRD, TRD nem ADR e não altera nenhuma decisão aceita.
 - **Base auditada:** `origin/main` em `69359a47` (2026-12-06).
 - **Rastreamento:** #784 → #780 → #779. Sub-épicos consumidores: #781 (semântica/metamodelo), #782 (arquétipos), #783 (catálogo e reconciliação).
-- **Verificação:** `tests/unit/sose/examples/test_organization_assets_audit.py` confere que cada caminho e símbolo citado existe, que a matriz Markdown e a JSON concordam, e que as tabelas de admissão (§4.2) e de contratos (§4.3) são recalculadas a partir do código. Se o código mudar, o teste falha e este inventário precisa ser atualizado, nunca o contrário.
+- **Verificação:** `tests/unit/sose/examples/test_organization_assets_audit.py` confere que cada caminho e símbolo citado existe, que a matriz Markdown e a JSON concordam e que todo domínio e contrato citado nas tabelas §4.2/§4.3 existe no catálogo, nos manifests ou nos registros de fronteira da matriz. As tabelas §4.2 e §4.3 são **retratos na base `69359a47`**: o trabalho do #496 (#715–#718) pode mudá-las legitimamente, por isso não são comparadas com o código em teste. `scripts/organization_assets_audit_tables.py` imprime os valores atuais para comparação.
 - **Impacto documental:** nenhum (auditoria; nenhuma decisão de produto, contrato técnico ou arquitetura muda).
 
 Esta auditoria não reescreve documentos existentes, não reabre issues, não promove maturidade PC e não admite arquétipos. Um item fechado como `not_planned` aparece como **histórico**, nunca como entrega.
@@ -81,9 +81,9 @@ Esta auditoria não reescreve documentos existentes, não reabre issues, não pr
 | D11 | O roadmap de composição declara `job_id` e `owner_id` namespaces distintos; o runtime exige que coincidam (§3). | §3 | Restrição de runtime não refletida no contrato estático nem no roadmap. |
 | D12 | Layout do catálogo de exemplos: especificação de Warehouse Management em `src/sose/examples/warehouse_management/specification.md` (sem diretório correspondente sob `docs/examples/`); `p2p` documentado como `procure-to-pay`; wire alias `procure_to_pay` na fronteira. | A22; matriz §4 | Três nomes para o mesmo domínio; o alias de fronteira é testado, o de documentação não. |
 
-### 4.2 Admissão isolada por domínio (recalculada pelo teste)
+### 4.2 Admissão isolada por domínio (retrato em `69359a47`, 2026-12-06)
 
-Cada linha é o resultado de `validate_organization_admission` sobre uma `OrganizationDefinition` com um único `ProcessComponent` do domínio, usando `builtin_catalog()`, `builtin_process_manifests()` e um registro de handlers vazio. O nome de chart usado é o primeiro de `registered_entity_types` ou, quando não há nenhum, um nome qualquer.
+Retrato histórico; não é atualizado com o código. Para o estado atual, execute `scripts/organization_assets_audit_tables.py`. Cada linha é o resultado de `validate_organization_admission` sobre uma `OrganizationDefinition` com um único `ProcessComponent` do domínio, usando `builtin_catalog()`, `builtin_process_manifests()` e um registro de handlers vazio. O nome de chart usado é o primeiro de `registered_entity_types` ou, quando não há nenhum, um nome qualquer.
 
 | Domínio | Charts registrados | Manifest completo | Admissão isolada |
 | --- | --- | --- | --- |
@@ -112,9 +112,9 @@ Cada linha é o resultado de `validate_organization_admission` sobre uma `Organi
 
 Consequência: das sete componentes do arquétipo `trading_company`, só duas podem entrar numa organização admitida. Os testes de runtime do #496 que atravessam fronteira substituem o manifest de Warehouse Management por um manifest hipotético (por exemplo `tests/unit/sose/composition/test_organization_boundary_runtime.py`), o que ADR-0008 declara explicitamente como fixture, não como promoção.
 
-### 4.3 Contratos executados × atestados (recalculada pelo teste)
+### 4.3 Contratos executados × atestados (retrato em `69359a47`, 2026-12-06)
 
-"Egress atestado" significa contrato em `egress_contracts` do manifest do produtor; "ingress atestado" significa contrato em `ingress_contracts` do manifest do consumidor. ADR-0008 (decisão 3) exige os dois.
+Retrato histórico; não é atualizado com o código. Para o estado atual, execute `scripts/organization_assets_audit_tables.py`. "Egress atestado" significa contrato em `egress_contracts` do manifest do produtor; "ingress atestado" significa contrato em `ingress_contracts` do manifest do consumidor. ADR-0008 (decisão 3) exige os dois.
 
 | Fluxo | Produtor | Consumidor | Contrato | Egress atestado | Ingress atestado |
 | --- | --- | --- | --- | --- | --- |
@@ -161,8 +161,7 @@ O teste `tests/unit/sose/examples/test_organization_assets_audit.py`:
 
 1. resolve cada caminho entre crases que começa com `src/`, `tests/` ou `docs/`, e cada `caminho::Símbolo`, contra a árvore e a AST;
 2. aceita só os códigos da §1 na coluna "Classe";
-3. compara linha a linha as tabelas de domínios, arquétipos e fluxos da matriz Markdown com a JSON;
-4. recalcula a §4.2 com `validate_organization_admission` e a §4.3 com `builtin_process_manifests()`;
-5. confirma que continuam ausentes uma classe `OrganizationInstance` ou `GenericEnterprise` em `src/` e imports de `sose.examples.canonical` em pacotes de domínio.
+3. compara linha a linha as tabelas de domínios, arquétipos e fluxos da matriz Markdown com a JSON (invariante durável, não retrato);
+4. exige que todo domínio citado em §4.2/§4.3 exista em `builtin_catalog()` e nos manifests, e que todo contrato da §4.3 seja um registro de fronteira da matriz JSON (por sua vez conferido contra `BoundaryConsumerRegistry.register` real pelo teste da matriz). Assim o documento não pode citar entidades inexistentes.
 
-Quando um desses fatos mudar no código, atualize a seção correspondente e a data/base no topo deste documento.
+Os valores das §4.2/§4.3 e a ausência de `OrganizationInstance`/`GenericEnterprise` são fatos da base `69359a47`, não invariantes. `scripts/organization_assets_audit_tables.py` recalcula as duas tabelas com `validate_organization_admission` e `builtin_process_manifests()` e informa se as classes ausentes passaram a existir, sem afirmar nada em teste. Uma auditoria nova, e não a edição deste retrato, deve registrar o progresso posterior.
