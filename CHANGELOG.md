@@ -472,6 +472,22 @@
 
 ### Fixed
 
+- Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
+  `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
+  `Entity` classes.
+  - `validate_entity` checks attributes against the vocabulary and recomputes each
+    deterministic identity from `(tenant_id, ordinal)`.
+  - `persist_population` validates every entity before the FLEET-R1 tenant-isolation
+    check, and saves nothing if any entity fails.
+  - `tenant_entity` and the now-typed `tenant_entities` are tenant-scoped reads on
+    memory, SQLite and PostgreSQL.
+  - No entity has a StateChart until the vehicle lifecycle (#765).
+  - `fixture_population` builds small seeded populations for tests.
+  - Labels, tank capacity and a vehicle's required licence class are derived from the
+    ordinal or the vehicle class, and are no longer stored on population records.
+
+  No random draw, identity or configuration hash changes. See
+  `docs/examples/fleet-management/entities.md`.
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
