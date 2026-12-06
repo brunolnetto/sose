@@ -266,6 +266,19 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Sales Pipeline reference domain (#732, workload mode pending). New executable domain
+  `sose.examples.sales_pipeline`: leads, opportunities and contracts as StateCharts, a durable
+  portfolio-capacity resource per sales rep, and quotas as exogenous input. It runs as a
+  recurring job on memory, SQLite and PostgreSQL and is admitted by the new
+  `sose.examples.catalog.metric_domain_catalog()`, not by `builtin_catalog`, so the #702
+  canonical byte-identity baseline is unchanged. `history.open_pipeline` rebuilds opportunity
+  stage, amount and expected close as of any instant without reading later facts (the base for
+  #757), and `invariants.check_invariants` reports violations by specification id. The twenty
+  `sales.*` metrics are declared with formula, timestamp, evidence class and derivability:
+  twelve derivable, three proxies (bookings, not revenue), four that need quotas or assumed
+  stage probabilities, and forecast accuracy not derivable until #757. See
+  `docs/examples/sales-pipeline/`.
+
 - Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
   `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
   `Entity` classes.
@@ -356,6 +369,18 @@
   declared jobs (with `attested`), the organization's owner-qualified boundary
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
+
+- Fleet Management: trip lifecycle (#766). Adds the `fleet_trip` aggregate (`trip_id` scoped by
+  vehicle and ordinal) and a flat `TripChart` (`planned`, `in_progress`, `interrupted`,
+  `completed`, `aborted`, `cancelled`). A trip is planned under a scheduled or active assignment
+  and starts only while the assignment is active and the vehicle is `assigned`. Transitions record
+  `departed_at`, `arrived_at` and interruptions at logical time, and guards keep them in order. The
+  trip step precedes the vehicle's `depart` / `arrive`, both correlated by the trip id. Only the two
+  process branches are sampled through `Engine.choose_transition` (`trip_progress`,
+  `trip_interruption`); `start` and `cancel` are deterministic. Activity intervals and the trip of
+  an observation (`trip_at`) are derived, not stored. Replay writes nothing, an interrupted step
+  completes when called again, and a restarted engine continues the same history on memory, SQLite
+  and PostgreSQL. See `docs/examples/fleet-management/trip-lifecycle.md`.
 
 - Fleet Management: assignment history (#764). Adds the `fleet_assignment` aggregate
   and `AssignmentChart` (`scheduled`, `active`, `ended`, `cancelled`). Driver-to-vehicle

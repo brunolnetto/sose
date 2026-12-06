@@ -441,6 +441,12 @@ states the bridge that would make that product metric derivable.
 | `sales.weighted_pipeline` | 3 | new sales-pipeline domain (lead, opportunity, contract, quota) |
 | `sales.win_rate` | 3 | new sales-pipeline domain (lead, opportunity, contract, quota) |
 
+The sales-pipeline domain exists (#732, [specification](../examples/sales-pipeline/specification.md)).
+[Its derivation table](../examples/sales-pipeline/metrics.md) gives each metric above a
+formula, a timestamp, an evidence class and a derivability. Twelve are derivable, three
+are proxies (bookings, not revenue), four need an input the simulation does not produce
+(quotas or stage probabilities), and forecast accuracy stays not derivable until #757.
+
 #### Security
 
 | Metric | Tier | SOSE source or gap |
