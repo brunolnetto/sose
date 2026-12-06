@@ -573,6 +573,19 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Accounting: durable postings, replay and the Record to Report period gate (#739,
+  ADR-0017; provisional API). Posting entries now persist through every SOSE
+  persistence adapter as an append-only `posting_entries` record family.
+  `sose.accounting.DurablePostingLedger` keeps the in-memory ledger's rules: an
+  identical duplicate is a no-op and the same identity with other content raises
+  `PostingConflict`, across restarts and between concurrent PostgreSQL writers, whose
+  inserts meet at the primary key. `record_in` posts inside the caller's unit of work,
+  and `replay()` rebuilds balances and the trial balance identically after a restart.
+  `R2RPeriodGate` makes Record to Report's `accounting_period` lifecycle the authority
+  for new postings: only `open` and `reopened` periods accept them, and exact replays
+  stay no-ops. A store holding postings is refused by older SOSE versions (unknown
+  durable record collection). Domain behaviour and canonical output are unchanged.
+
 - Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
   `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
   posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
