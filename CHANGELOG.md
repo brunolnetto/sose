@@ -22,6 +22,22 @@
     with exact mechanistic claims for the on-time and complaint rates.
   - Specification: `docs/examples/audit-capa-complaints/specification.md`.
 
+- Software delivery reference domain (#735, child of #711). New `software_delivery` domain:
+  - Change requests are reviewed, built by CI on shared runners and merged. Releases roll out
+    to production under a deploy lock and then wait out a bake window.
+  - A failed deployment opens an incident. The on-call responder restores it by rollback or by
+    hotfix, and falls back to a rollback when the hotfix fails.
+  - Three finite resources bind: `ci_runner`, `production_deploy_lock` and
+    `on_call_responder`. The process manifest audits at PC5.
+  - The canonical job is equivalent across restarts and crashes on memory, SQLite and
+    PostgreSQL.
+  - Opt-in workload mode (ADR-0012) samples review, build, rollout, bake and recovery
+    decisions. `engineering.change_fail_rate` and `engineering.release_success_rate` have
+    mechanistic ground truth.
+  - Seven Engineering metrics are derived from persisted transitions. `service_availability`
+    is a labelled proxy and `error_rate` is reported as not derivable.
+  - Admitted by `metric_domain_catalog()` only, so canonical byte identity (#702) is
+    unchanged. See `docs/examples/software-delivery/`.
 
 - Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
   domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
