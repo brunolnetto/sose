@@ -12,29 +12,28 @@ Per component (``owner_id``) the snapshot holds:
   stored entity state. It fails closed when ANY transition of the machine belongs to
   another owner (for example another organization in the namespace), when an owner
   of this organization moves a StateChart type of another component (attributed or
-  not), or when the stored state contradicts its last transition. Entities of the components' types
-  with no transition by any of the organization's owners are listed once, as
+  not), or when the stored state contradicts its last transition. Entities of the
+  components' types no organization owner transitioned are listed once, as
   ``unattributed_machines``: they carry no owner evidence;
-- **transition_event_ids** (commit order), and the owner's **scheduled_work** with
-  the **pending_commands** it names (a scheduled work naming a missing command
-  fails closed);
-- **jobs**: the declared jobs' checkpoints, including whether each is ``attested``.
+- **transition_event_ids** (commit order), **scheduled_work** and the
+  **pending_commands** it names (a missing command fails closed);
+- **jobs**: the declared jobs' checkpoints, including whether each is ``attested``;
+- **resource_queue**: its stamped records; a release intent is not a release.
 
-For the organization it holds the owner-qualified (v2) **boundary** messages,
-their delivery status and consumption, and a ``digest``: SHA-256 over the
-canonical JSON of everything else. The same durable state yields the same digest
-on every adapter and after a restart.
+For the organization: the owner-qualified (v2) **boundary** messages, their delivery
+status and consumption, and a ``digest`` (SHA-256 over the canonical JSON of the
+rest), the same on every adapter and after a restart. Not a global cut of clocks.
 
-Not included: the job-local resource queue (it has no owner); physical pools only with
-``physical_ledger`` (below),
-operational policy/calendar/cost references, and any claim of authority (#545).
+Not included: unowned or foreign resource records; physical pools unless
+``physical_ledger`` (below); policy/calendar/cost references; any authority (#545).
 Refused: components sharing one ``owner_id`` (owner-qualified attribution needs
-distinct owners), and jobs whose entities live in a domain warehouse rather than the
-namespace (their transitioned machines have no stored state here and fail closed).
+distinct owners), and jobs whose entities live in a domain warehouse (their
+transitioned machines have no stored state here and fail closed).
 """
 from __future__ import annotations
 
 import json
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from hashlib import sha256
@@ -288,7 +287,16 @@ def _last_transitions(events, types_by_owner):
     for key, (owner, _event_id, _state) in last.items():
         if movers[key] != {owner}:
             raise ValueError(f"machine {key} was transitioned by two owners")
+    _require_unique_identities(events, transitions)
     return last, transitions
+
+
+def _require_unique_identities(events, transitions) -> None:
+    """Memory/SQLite accept a repeated event_id; an attributed one fails closed (#717)."""
+    counts = Counter(event.event_id for event in events)
+    repeated = [i for ids in transitions.values() for i in ids if counts[i] > 1]
+    if repeated:
+        raise ValueError(f"duplicate durable event identity {repeated[0]!r}")
 
 
 def _require_declared(event, declared, known_types) -> None:

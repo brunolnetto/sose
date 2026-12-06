@@ -93,51 +93,23 @@ class _SimPyPreemptiveOperations:
             self._scheduled_preemptive_requests.discard(request_id)
             lease_id: str | None = None
             try:
-                yield request
+                # A granted request can be preempted before this process resumes
+                # from ``yield request`` (#845: a restart replays the restored
+                # holder and the urgent demand in one step). That is a grant
+                # followed by a preemption, reported exactly like the later case.
+                interrupt = yield from _interruptible(request)
                 if request_id in self._cancelled_preemptive_requests:
                     self._cancelled_preemptive_requests.discard(request_id)
                     return
-                lease = ResourceLease(
-                    lease_id=deterministic_id("resource-lease", name, request_id),
-                    request_id=request_id,
-                    resource_name=name,
-                    acquired_at=self.now,
-                )
-                hold = self._env.event()
-                state.holds[request_id] = hold
-                self._preemptive_leases[lease.lease_id] = _PreemptiveLeaseState(
-                    resource_name=name,
-                    request=request,
-                    lease=lease,
-                    hold=hold,
-                )
-                self._request_to_lease[request_id] = lease.lease_id
+                lease, hold = self._register_preemptive_lease(state, name, request_id, request)
                 lease_id = lease.lease_id
                 on_acquired(lease)
-                try:
-                    yield hold
-                except simpy.Interrupt as interrupt:
-                    on_preempted(
-                        ResourcePreemption(
-                            lease_id=lease.lease_id,
-                            request_id=request_id,
-                            resource_name=name,
-                            preempted_at=self.now,
-                            preempted_by=self._preemptive_process_to_request.get(
-                                getattr(interrupt.cause, "by", None)
-                            ),
-                        )
-                    )
+                if interrupt is None:
+                    interrupt = yield from _interruptible(hold)
+                if interrupt is not None:
+                    on_preempted(self._preemption_of(lease, interrupt))
             finally:
-                self._scheduled_preemptive_requests.discard(request_id)
-                state.requests.pop(request_id, None)
-                state.holds.pop(request_id, None)
-                self._preemptive_process_to_request.pop(process, None)
-                if lease_id is not None:
-                    self._preemptive_leases.pop(lease_id, None)
-                    self._request_to_lease.pop(request_id, None)
-                if request in state.resource.users:
-                    state.resource.release(request)
+                self._finish_preemptive_lifecycle(state, request_id, process, request, lease_id)
 
         self._env.process(lifecycle())
         return public_request
@@ -190,8 +162,72 @@ class _SimPyPreemptiveOperations:
             queued=len(resource.queue),
         )
 
+    def _register_preemptive_lease(
+        self,
+        state: _PreemptiveResourceState,
+        name: str,
+        request_id: str,
+        request: PriorityRequest,
+    ) -> tuple[ResourceLease, Event]:
+        lease = ResourceLease(
+            lease_id=deterministic_id("resource-lease", name, request_id),
+            request_id=request_id,
+            resource_name=name,
+            acquired_at=self.now,
+        )
+        hold = self._env.event()
+        state.holds[request_id] = hold
+        self._preemptive_leases[lease.lease_id] = _PreemptiveLeaseState(
+            resource_name=name,
+            request=request,
+            lease=lease,
+            hold=hold,
+        )
+        self._request_to_lease[request_id] = lease.lease_id
+        return lease, hold
+
+    def _preemption_of(
+        self, lease: ResourceLease, interrupt: simpy.Interrupt
+    ) -> ResourcePreemption:
+        return ResourcePreemption(
+            lease_id=lease.lease_id,
+            request_id=lease.request_id,
+            resource_name=lease.resource_name,
+            preempted_at=self.now,
+            preempted_by=self._preemptive_process_to_request.get(
+                getattr(interrupt.cause, "by", None)
+            ),
+        )
+
+    def _finish_preemptive_lifecycle(
+        self,
+        state: _PreemptiveResourceState,
+        request_id: str,
+        process: simpy.Process,
+        request: PriorityRequest,
+        lease_id: str | None,
+    ) -> None:
+        self._scheduled_preemptive_requests.discard(request_id)
+        state.requests.pop(request_id, None)
+        state.holds.pop(request_id, None)
+        self._preemptive_process_to_request.pop(process, None)
+        if lease_id is not None:
+            self._preemptive_leases.pop(lease_id, None)
+            self._request_to_lease.pop(request_id, None)
+        if request in state.resource.users:
+            state.resource.release(request)
+
     def _preemptive_resource(self, name: str) -> _PreemptiveResourceState:
         try:
             return self._preemptive_resources[name]
         except KeyError as exc:
             raise KeyError(f"unknown preemptive resource: {name}") from exc
+
+
+def _interruptible(event: Event):
+    """Wait for ``event``; return the ``Interrupt`` that cut the wait short, if any."""
+    try:
+        yield event
+    except simpy.Interrupt as interrupt:
+        return interrupt
+    return None

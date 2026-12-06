@@ -286,6 +286,18 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
+  closed when an attributed transition's `event_id` names more than one event in
+  the read view (memory and SQLite incremental accept a repeated id on write;
+  PostgreSQL refuses it). The digest of valid state is unchanged. A new conformance
+  suite on memory, SQLite incremental and PostgreSQL covers owner and type
+  attribution, one StateChart type shared by two owners, machines moved only
+  outside the organization staying unattributed, checkpoints attested to another
+  binding, ownerless and foreign resource records, a pending release intent not
+  reported as a release, read-only access and the canonical digest form. The
+  architecture note documents each field's source and the snapshot's temporal
+  scope: one coherent read of one store, not a global cut of the components' clocks.
+
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
@@ -337,6 +349,21 @@
   `transition_authority`. `authenticated` means a complete chain signed by that key
   and ending at the stored entity. It is not bound to the store: receipts copied
   with their entity into another store authenticate there too.
+- Organization boundary conformance and recovery (#716). Adversarial tests certify the
+  owner-qualified boundary protocol on memory, SQLite, SQLite incremental and
+  PostgreSQL. They cover:
+  - the source event's owner, entity type, correlation and order;
+  - predecessors, which must be durable, from the same flow and organization, and
+    certified, including the business certificate for terminal contracts;
+  - duplicate publish, claim and consume;
+  - stale, expired and forged leases;
+  - wrong routes, and the generic path refused in both directions;
+  - crash and restart at every transaction boundary, including worker processes killed
+    mid-transaction, and racing workers.
+
+  The published guarantee is at-least-once delivery with an exactly-once logical effect
+  inside the consume transaction. It is documented with the failure matrix in
+  `docs/architecture/organization-boundary-delivery-guarantees.md`.
 - Attested attribute-only saves (#494, #545): under a `transition_authority`, a job's
   domain persistence attests every save that changes an entity's attributes without
   a transition. `Entity.attribute_revision` (omitted by the codec when 0) counts them
@@ -476,6 +503,25 @@
   1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
   Durable storage and Record to Report integration follow in a later PR. No domain
   behavior or canonical output changes.
+- Fleet Management: seeded operational quantity distributions (#773).
+  `sose.examples.fleet_management.distributions` provides bounded fixed, uniform,
+  triangular, truncated-normal and truncated-log-normal families, evaluated by inverse
+  CDF. `sose.examples.fleet_management.quantities` (`QuantityModel` v1) declares nine
+  variables: trip distance and speed, refuel fill fraction, fuel unit price, fuel
+  recording delay, toll base tariff, toll posting delay, maintenance duration and the
+  telemetry interval factor.
+  - Each variable has a unit, bounds, a key and parameters labelled assumed-synthetic.
+  - Every value is one `CounterRandomSource` draw keyed by stream, case identity,
+    mechanism and draw index, so it does not depend on draw order.
+  - Helpers derive trip duration, fuel volume and amount, toll amount, maintenance
+    duration and telemetry intervals while keeping FLEET-P1, T4 and T5.
+  - A deterministic scenario and a pinned model fingerprint support tests and
+    versioning.
+
+  Kolmogorov-Smirnov and mean z-tests on three seeds check every distribution, and
+  mutation tests reject wrong parameters and swapped families. No configuration field,
+  population draw, identity, `config_sha256` or canonical output changes. See
+  `docs/examples/fleet-management/quantities.md`.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
@@ -494,6 +540,18 @@
     and shipped per order and in aggregate (stock drawn = shipped + WIP), and
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
+
+- Runtime diagnostics and observability benchmarks (#723, part of #610):
+  `benchmarks/pytest_benchmarks/test_runtime_diagnostics_observability.py` times
+  `collect_runtime_diagnostics` as each record family grows (resources, stores,
+  containers, preemptive resources, scenario state, sink deliveries), every family on
+  each local adapter, healthy versus degraded at fixed cardinality, and by the observed
+  owner's share among foreign owners. It compares `OwnerEventCount` with a scan of
+  `events()`, runs diagnostics with and without the optional capabilities and inside an
+  open snapshot, and times opening a read snapshot as unrelated state grows. Counts,
+  issue codes, owner scoping, branch equivalence and unchanged durable state are
+  asserted. No timing thresholds; no runtime behaviour change. The owner-scoping gap it
+  found is tracked as #857.
 
 - Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
   covers:
@@ -519,6 +577,17 @@
     SHA-256, with a verified fixture.
 
   The domain is not yet in the catalog, and canonical mode is unchanged.
+- Durable Store and Container benchmarks (#722):
+  `test_durable_store_operations.py` and `test_durable_container_operations.py` time:
+  - put/get on FIFO, priority and filter stores as live items or consumed history grow;
+  - container level operations as completed history grows;
+  - handoff to waiting getters and blocked putters, and container wake fan-out;
+  - rebuild with pending waiters and crash replay of pending operations;
+  - idempotent `ensure_put`/`ensure_selection` replays.
+
+  Durable state is seeded outside the timed region. Each case asserts serving order,
+  conservation and idempotence, and records the adapter and cardinalities. No timing
+  thresholds.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
@@ -533,6 +602,21 @@
   New tests prove that each frozen Manufacturing, O2C and MRO v1 source
   predates the pre-ADR-0012 baseline and contains no `WorkloadSpec`. No freeze,
   digest or source identity changed.
+- Preemptive resource benchmarks (#721):
+  `benchmarks/pytest_benchmarks/test_resource_preemption.py` covers
+  `DurablePreemptiveResourceManager`:
+  - grant with its callback, and release;
+  - withdrawing a queued request;
+  - the two-callback preemption handshake beside N holders and waiters;
+  - request cost as the preemption history grows;
+  - restart over holders, waiters, history and interrupted releases;
+  - preemption of a restored holder after a rebuild;
+  - contention under escalating, queued, mixed and skewed profiles;
+  - cross-resource skew for both resource managers.
+
+  Assertions check ordering, idempotence and transaction counts under both
+  `--benchmark-only` and `--benchmark-disable`. A restart between the two handshake
+  callbacks crashes the SimPy backend (#845); it is not benchmarked until that is fixed.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
@@ -543,6 +627,10 @@
 
 ### Fixed
 
+- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
+  naming a different message, letting a caller ACK a message that was never consumed
+  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
+  (#716).
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
@@ -557,6 +645,16 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
+- SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
+  On restart, a restored holder and a pending urgent preemptive demand are replayed in
+  the same SimPy step. The holder was preempted before its lifecycle resumed from its
+  resource request, and the `simpy.Interrupt` escaped the process, crashing
+  `SimPyBackend.run_until`. The same crash happened without a restart whenever both
+  were submitted in one step. The backend now reports this case as a grant followed
+  by a preemption, with the same callbacks and order as an ordinary preemption, so the
+  durable two-callback handshake commits exactly one preemption result. Regression
+  tests restart at each handshake point on memory, SQLite and PostgreSQL. Every case
+  matches an uninterrupted run.
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the
