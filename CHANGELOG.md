@@ -79,6 +79,25 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
+  `sose.examples.subscription_saas.survey` binds the behavioral response contract
+  (#745) to the persisted subscription lifecycle. The respondent is the customer
+  account (`customer_id`), never the subscription or a person.
+  - Plan-change CSAT (`saas-plan-change-csat` 1.0, 1–5, MAR non-response): one record
+    per applied change whose entitlement switch was committed.
+  - Relationship NPS (`saas-relationship-nps` 1.0, 0–10, MCAR): one record per account
+    with a subscription not ended by the window end.
+  - Signals come only from persisted facts: the wait between applying a change and its
+    entitlement switch, and tenure. Cancellation is deliberately not a survey signal.
+  - Lifecycle health (`saas-lifecycle-health` 1.0) is a derived composite on 0–100 with
+    assumed weights. It reads no survey response and is labelled not observed.
+
+  `job_experience_metrics(job)` reports each metric with coverage by exclusion reason; a
+  metric is `None` unless coverage is exact. Responses are seeded by the job's
+  `random_seed`, identical after a restart, and computed on demand without being
+  written to the store. Usage, billing, renewals, request time and individual persons
+  are not persisted; they are documented as gaps and not proxied. See
+  `docs/architecture/subscription-saas-survey-experience.md`.
 - Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
   TRD-0007). A `[domain.workload]` section declares an arrival process
   (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
