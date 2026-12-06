@@ -447,6 +447,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
+  and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
+  archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
+  selected against explicit criteria: semantic distinction, property coverage, external
+  evidence, SOSE domain mapping and falsifiability.
+  - Each summary card is defined only by #788 facets and poles. The #788 reader re-derives its
+    exclusion boundaries and falsifiers, and #788/#789 examples witness it.
+  - The document also gives a coverage matrix, the case against per-industry archetypes, the
+    disposition of the ten matrix organizations, and hybrid and uncovered cases.
+  - Trading Company is recorded as a partial Unification candidate. Its demonstrated
+    properties, which cite code and tests, are kept apart from the merely desired ones.
+  - `test_organization_anchor_archetypes.py` validates every reference, domain and quadrant,
+    with a counterexample per invariant. `test_organization_anchor_archetypes_docs.py` keeps the
+    Markdown in sync with the JSON. No runtime, model or matrix change.
+
+
 - Decision rights, delegation, policies and shared services (#789). Adds
   `docs/architecture/organization-decision-rights-model.md` and its machine-readable
   `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
