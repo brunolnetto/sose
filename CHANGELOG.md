@@ -244,6 +244,13 @@
   New tests prove that each frozen Manufacturing, O2C and MRO v1 source
   predates the pre-ADR-0012 baseline and contains no `WorkloadSpec`. No freeze,
   digest or source identity changed.
+- Archived three expiring GitHub Actions artifacts byte for byte under
+  `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
+  the defective Stage-1 bootstrap (its digest is the one main already cites), the
+  Stage-2 holdout state after checkpoint 002 (the predecessor of checkpoint-003)
+  and the superseded A1 v1 result. They expire on 2027-01-04/05 and were not
+  otherwise in the repository. A test pins each zip to GitHub's digest and checks
+  both links into main's existing evidence.
 
 ### Fixed
 
