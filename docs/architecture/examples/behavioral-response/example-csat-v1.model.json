@@ -1,0 +1,43 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "example-incident-csat",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "Illustrative v1 contract example only. Every threshold, coefficient and rate is ASSUMED to show the contract shape; none is calibrated or empirical, and ITSM adapter parameters belong to #746.",
+  "instrument": {
+    "instrument_id": "example-incident-csat",
+    "question_id": "csat-overall",
+    "kind": "csat",
+    "wording": "How satisfied are you with how your incident was handled?",
+    "scale": {"low": 1, "high": 5},
+    "respondent_role": "customer",
+    "population": {
+      "domain": "itsm",
+      "entity_type": "incident",
+      "trigger": "incident.closed",
+      "description": "Every incident that reached the closed state; one requester per incident."
+    }
+  },
+  "signals": [
+    {"name": "resolution_hours", "source": "incident.resolution_time", "kind": "duration", "unit": "hour", "center": 8.0, "spread": 8.0, "cap": 3.0},
+    {"name": "escalated", "source": "incident.escalated", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "reopened", "source": "incident.reopened", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "sla_breached", "source": "incident.sla_breached", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-2.5, -1.5, -0.5, 1.0],
+    "terms": {
+      "resolution_hours": {"coefficient": -0.6, "effect": "negative"},
+      "escalated": {"coefficient": -0.4, "effect": "negative"},
+      "reopened": {"coefficient": -0.9, "effect": "negative"},
+      "sla_breached": {"coefficient": -0.7, "effect": "negative"}
+    }
+  },
+  "response": {
+    "mechanism": "mar",
+    "base_rate": 0.3,
+    "terms": {"reopened": 0.4, "sla_breached": 0.3},
+    "latent_weight": 0.0
+  }
+}
