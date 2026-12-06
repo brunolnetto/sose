@@ -1,0 +1,3218 @@
+{
+  "schema_version": 1,
+  "catalog_version": "1.0.0",
+  "purpose": "Catálogo versionado e fechado das fontes, conceitos, arquétipos, relações tipadas e claims de evidência da modelagem organizacional SOSE (#779): cada relação e claim aponta para fonte ou é marcada como hipótese/assunção; é read-model de referência, não autoridade executável.",
+  "traceability": {
+    "issue": 796,
+    "parent": 783,
+    "epic": 779,
+    "depends_on": [
+      786,
+      787,
+      788,
+      789,
+      790,
+      791,
+      792,
+      793,
+      794
+    ],
+    "related": [
+      785,
+      795,
+      797
+    ]
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "executable": false,
+    "runtime_change_required": false,
+    "admits_organizations": false,
+    "provenance": "sose_hipotese",
+    "semantics": "O catálogo indexa e tipifica o que os documentos #785–#794 já declaram e qualifica cada afirmação por status de evidência; não altera DomainCatalog, ProcessManifest, OrganizationDefinition, admissão nem runtime, e nenhum status de arquétipo implica OrganizationDefinition admitida.",
+    "no_content_copy": true
+  },
+  "lifecycle": {
+    "status": "draft",
+    "reader_schema_versions": [
+      1
+    ],
+    "history": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-06",
+        "change": "Primeira versão: esquema fechado, fontes, conceitos, arquétipos, relações, claims, lacunas e fingerprint canônico."
+      }
+    ],
+    "retired_ids": []
+  },
+  "schema": {
+    "id_pattern": "^[a-z][a-z0-9_]*$",
+    "semver_pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+    "date_pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+    "ref_form": "<prefixo>:<grupo>:<termo>, com prefixo e grupo declarados em `ref_grammar`.",
+    "field_types": {
+      "id": "Identificador estável no padrão `id_pattern`; nunca reutilizado (ver `lifecycle.retired_ids`).",
+      "text": "Texto não vazio.",
+      "nullable_text": "Texto não vazio ou `null`.",
+      "version": "Versão não vazia; `null` ou vazio é `missing_version`.",
+      "date": "Data ISO `AAAA-MM-DD`.",
+      "ref": "Referência tipada `prefixo:grupo:termo`.",
+      "nullable_ref": "Referência tipada ou `null`.",
+      "id_set": "Conjunto (ordem irrelevante) de ids de fontes do catálogo.",
+      "ref_set": "Conjunto (ordem irrelevante) de referências tipadas.",
+      "text_set": "Conjunto (ordem irrelevante) de textos não vazios.",
+      "enum:<vocabulário>": "Id de um termo de `vocabularies.<vocabulário>`."
+    },
+    "records": {
+      "source": {
+        "collection": "sources",
+        "fields": {
+          "id": "id",
+          "kind": "enum:source_kinds",
+          "title": "text",
+          "publisher": "text",
+          "version": "version",
+          "version_key": "nullable_text",
+          "date": "nullable_text",
+          "locator": "nullable_text",
+          "use_constraints": "text",
+          "registry_entry": "nullable_ref",
+          "recorded_on": "date",
+          "verification": "enum:verification_states",
+          "since": "version"
+        }
+      },
+      "concept": {
+        "collection": "concepts",
+        "fields": {
+          "id": "id",
+          "label": "text",
+          "kind": "enum:concept_kinds",
+          "term": "ref",
+          "defined_in": "id",
+          "since": "version"
+        }
+      },
+      "archetype": {
+        "collection": "archetypes",
+        "fields": {
+          "id": "id",
+          "label": "text",
+          "quadrant": "ref",
+          "anchor": "ref",
+          "reference_model": "ref",
+          "status": "enum:archetype_statuses",
+          "admission": "enum:admission_states",
+          "organization_definition": "nullable_text",
+          "candidate_organization": "nullable_ref",
+          "candidate_status": "text",
+          "since": "version"
+        }
+      },
+      "relation": {
+        "collection": "relations",
+        "fields": {
+          "id": "id",
+          "type": "enum:relation_types",
+          "subject": "ref",
+          "object": "ref",
+          "evidence_status": "enum:evidence_statuses",
+          "sources": "id_set",
+          "rationale": "nullable_text",
+          "since": "version"
+        }
+      },
+      "claim": {
+        "collection": "claims",
+        "fields": {
+          "id": "id",
+          "subject": "ref",
+          "statement": "text",
+          "evidence_status": "enum:evidence_statuses",
+          "confidence": "enum:confidence_levels",
+          "scope": "text",
+          "caveats": "text_set",
+          "sources": "id_set",
+          "evidence": "text_set",
+          "derived_from": "ref_set",
+          "rationale": "nullable_text",
+          "since": "version"
+        }
+      },
+      "gap": {
+        "collection": "gaps",
+        "fields": {
+          "id": "id",
+          "gap": "text",
+          "subject": "nullable_ref",
+          "since": "version"
+        }
+      }
+    },
+    "canonical_sequences": [
+      "lifecycle.history",
+      "vocabularies.confidence_levels"
+    ]
+  },
+  "ref_grammar": {
+    "catalog": {
+      "document": null,
+      "groups": [
+        "source",
+        "concept",
+        "archetype",
+        "relation",
+        "claim",
+        "gap"
+      ]
+    },
+    "785": {
+      "document": "sose_reference_frameworks",
+      "groups": [
+        "source"
+      ]
+    },
+    "786": {
+      "document": "sose_framework_crosswalk",
+      "groups": [
+        "concept",
+        "mapping"
+      ]
+    },
+    "787": {
+      "document": "sose_structure_model",
+      "groups": [
+        "kind",
+        "relation_type"
+      ]
+    },
+    "788": {
+      "document": "sose_operating_model",
+      "groups": [
+        "dimension",
+        "archetype"
+      ]
+    },
+    "789": {
+      "document": "sose_decision_rights_model",
+      "groups": [
+        "role",
+        "mode",
+        "provider_role"
+      ]
+    },
+    "790": {
+      "document": "sose_anchor_archetypes",
+      "groups": [
+        "anchor"
+      ]
+    },
+    "models": {
+      "document": "sose_archetype_models",
+      "groups": [
+        "model"
+      ]
+    },
+    "matrix": {
+      "document": "sose_domain_matrix",
+      "groups": [
+        "domain",
+        "organization"
+      ]
+    }
+  },
+  "vocabularies": {
+    "source_kinds": [
+      {
+        "id": "external_framework",
+        "definition": "Fonte externa registrada no #785, citada por `registry_entry`; metadados espelham o registro."
+      },
+      {
+        "id": "sose_document",
+        "definition": "Documento versionado do repositório SOSE; `version_key` nomeia o campo de versão do arquivo em `locator`."
+      }
+    ],
+    "verification_states": [
+      {
+        "id": "declarado_na_issue",
+        "definition": "Metadado declarado na issue #785, não conferido na fonte primária."
+      },
+      {
+        "id": "verificado_na_fonte_primaria",
+        "definition": "Metadado conferido na fonte primária."
+      },
+      {
+        "id": "ausente",
+        "definition": "Metadado ausente; registrado como lacuna."
+      },
+      {
+        "id": "fixado_por_versao",
+        "definition": "Documento SOSE fixado pela versão declarada."
+      }
+    ],
+    "concept_kinds": [
+      {
+        "id": "operating_model_dimension",
+        "groups": [
+          "788:dimension"
+        ],
+        "definition": "Dimensão de operating model (#788)."
+      },
+      {
+        "id": "operating_model_archetype",
+        "groups": [
+          "788:archetype"
+        ],
+        "definition": "Quadrante de operating model (#788), leitura de referência."
+      },
+      {
+        "id": "organizational_unit_kind",
+        "groups": [
+          "787:kind"
+        ],
+        "definition": "Tipo de unidade organizacional ou identidade (#787)."
+      },
+      {
+        "id": "structural_relation",
+        "groups": [
+          "787:relation_type"
+        ],
+        "definition": "Tipo de relação estrutural tipada (#787)."
+      },
+      {
+        "id": "decision_mode",
+        "groups": [
+          "789:mode"
+        ],
+        "definition": "Modo de autoridade de decisão (#789)."
+      },
+      {
+        "id": "decision_role",
+        "groups": [
+          "789:role"
+        ],
+        "definition": "Papel de decisão (#789)."
+      },
+      {
+        "id": "shared_service_role",
+        "groups": [
+          "789:provider_role"
+        ],
+        "definition": "Papel de provedor de serviço compartilhado (#789)."
+      },
+      {
+        "id": "sose_domain",
+        "groups": [
+          "matrix:domain"
+        ],
+        "definition": "Domínio SOSE registrado na matriz e no catálogo executável."
+      }
+    ],
+    "archetype_statuses": [
+      {
+        "id": "proposed_archetype",
+        "admits_organization_definition": false,
+        "definition": "Modelo de referência proposto (#790/#791–#794); não é OrganizationDefinition, admissão nem runtime."
+      }
+    ],
+    "admission_states": [
+      {
+        "id": "not_admitted",
+        "definition": "Nenhuma OrganizationDefinition admitida corresponde ao registro."
+      },
+      {
+        "id": "admitted",
+        "definition": "Existe OrganizationDefinition admitida; nunca derivável de um status de arquétipo do catálogo."
+      }
+    ],
+    "relation_types": [
+      {
+        "id": "classified_as",
+        "subject": "archetype",
+        "object": "concept:operating_model_archetype",
+        "definition": "O arquétipo é lido no quadrante; o leitor do #788 deriva o mesmo quadrante da avaliação principal do modelo de referência."
+      },
+      {
+        "id": "uses_domain",
+        "subject": "archetype",
+        "object": "concept:sose_domain",
+        "definition": "Mapeamento capacidade × domínio SOSE: o modelo de referência tem capacidade nesse domínio."
+      },
+      {
+        "id": "decision_allocation",
+        "subject": "archetype",
+        "object": "concept:decision_mode",
+        "definition": "Direito de decisão/autonomia: o modelo de referência aloca decisões nesse modo."
+      },
+      {
+        "id": "shared_service",
+        "subject": "archetype",
+        "object": "concept:shared_service_role",
+        "definition": "Serviço compartilhado: o modelo de referência declara um provedor nesse papel (serviço compartilhado ou centro de excelência)."
+      },
+      {
+        "id": "distinct_from",
+        "subject": "archetype",
+        "object": "archetype",
+        "definition": "O modelo de referência declara distinção por polo em relação ao outro arquétipo."
+      },
+      {
+        "id": "framework_mapping",
+        "subject": "concept",
+        "object": "786:mapping",
+        "definition": "Mapeamento do crosswalk #786 cujo alvo é o termo do conceito."
+      }
+    ],
+    "evidence_statuses": [
+      {
+        "id": "external_reference",
+        "label": "Referência externa normativa/de referência",
+        "applies_to": [
+          "claim",
+          "relation"
+        ],
+        "requires": [
+          "sources"
+        ],
+        "forbids": [
+          "evidence",
+          "derived_from"
+        ],
+        "source_kinds": [
+          "external_framework"
+        ],
+        "max_confidence": "media",
+        "rule": "Toda fonte tem gate `citavel_com_ressalva` no #785 (recalculado pela regra do registro) e, enquanto a fonte não for verificada na primária, a claim carrega a ressalva do crosswalk; em relação de crosswalk, o mapeamento sustenta claim e sua fonte está entre as fontes."
+      },
+      {
+        "id": "sose_executable",
+        "label": "Evidência executável SOSE",
+        "applies_to": [
+          "claim"
+        ],
+        "requires": [
+          "sources",
+          "evidence"
+        ],
+        "forbids": [
+          "derived_from"
+        ],
+        "source_kinds": [
+          "sose_document"
+        ],
+        "max_confidence": "alta",
+        "rule": "Cita `caminho::símbolo` existentes com pelo menos um teste e declara o escopo em que vale."
+      },
+      {
+        "id": "observed",
+        "label": "Observado em documento SOSE",
+        "applies_to": [
+          "claim",
+          "relation"
+        ],
+        "requires": [
+          "sources"
+        ],
+        "forbids": [
+          "evidence",
+          "derived_from"
+        ],
+        "source_kinds": [
+          "sose_document"
+        ],
+        "max_confidence": "alta",
+        "rule": "Registrado num documento SOSE versionado; não é comportamento executável."
+      },
+      {
+        "id": "inferable",
+        "label": "Inferível",
+        "applies_to": [
+          "claim"
+        ],
+        "requires": [
+          "derived_from"
+        ],
+        "forbids": [
+          "evidence"
+        ],
+        "source_kinds": [
+          "sose_document"
+        ],
+        "max_confidence": "alta",
+        "rule": "Deriva só de claims `external_reference`, `sose_executable`, `observed` ou `inferable`, sem ciclo, e não excede a menor confiança delas."
+      },
+      {
+        "id": "assumed",
+        "label": "Assunção SOSE",
+        "applies_to": [
+          "claim",
+          "relation"
+        ],
+        "requires": [
+          "rationale"
+        ],
+        "forbids": [
+          "evidence",
+          "derived_from"
+        ],
+        "source_kinds": [
+          "external_framework",
+          "sose_document"
+        ],
+        "max_confidence": "media",
+        "rule": "Decisão autoral explícita com justificativa; fontes só contextualizam."
+      },
+      {
+        "id": "proposed",
+        "label": "Proposta / hipótese",
+        "applies_to": [
+          "claim",
+          "relation"
+        ],
+        "requires": [
+          "rationale"
+        ],
+        "forbids": [
+          "evidence",
+          "derived_from"
+        ],
+        "source_kinds": [
+          "external_framework",
+          "sose_document"
+        ],
+        "max_confidence": "media",
+        "rule": "Hipótese pendente de falsificação ou verificação, com justificativa."
+      },
+      {
+        "id": "unknown",
+        "label": "Desconhecido",
+        "applies_to": [
+          "claim"
+        ],
+        "requires": [
+          "rationale"
+        ],
+        "forbids": [
+          "sources",
+          "evidence",
+          "derived_from"
+        ],
+        "source_kinds": [],
+        "max_confidence": "baixa",
+        "rule": "Lacuna explícita: nada a citar, confiança baixa e justificativa do porquê."
+      }
+    ],
+    "confidence_levels": [
+      "baixa",
+      "media",
+      "alta"
+    ],
+    "catalog_statuses": [
+      {
+        "id": "draft",
+        "definition": "Catálogo em construção; IDs já são estáveis."
+      },
+      {
+        "id": "active",
+        "definition": "Catálogo publicado para leitura por outras entregas."
+      },
+      {
+        "id": "deprecated",
+        "definition": "Substituído; mantido para proveniência."
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "mit_cisr_operating_models_2005",
+      "kind": "external_framework",
+      "title": "Forget Strategy: Focus IT on Your Operating Model",
+      "publisher": "MIT CISR",
+      "version": "publicação de 2005 (sem número de versão)",
+      "version_key": null,
+      "date": "2005",
+      "locator": "https://cisr.mit.edu/publication/2005_12_3C_OperatingModels",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:mit_cisr_operating_models_2005",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "apqc_pcf_cross_industry_v8_0",
+      "kind": "external_framework",
+      "title": "Process Classification Framework (PCF), Cross-Industry",
+      "publisher": "APQC",
+      "version": "v8.0",
+      "version_key": null,
+      "date": null,
+      "locator": "https://www.apqc.org/process-frameworks",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo). Reutilização de códigos/IDs de elementos do PCF depende dos termos de uso (a verificar).",
+      "registry_entry": "785:source:apqc_pcf_cross_industry_v8_0",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "isa_95_00_01_2025",
+      "kind": "external_framework",
+      "title": "ANSI/ISA-95.00.01-2025 (série ISA-95; título oficial da parte a verificar)",
+      "publisher": "ISA (aprovação ANSI indicada pelo prefixo da designação)",
+      "version": "ANSI/ISA-95.00.01-2025",
+      "version_key": null,
+      "date": "2025",
+      "locator": "https://www.isa.org/standards-and-publications/isa-standards/isa-95-standard",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:isa_95_00_01_2025",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "tmf_etom_gb921_v26_0",
+      "kind": "external_framework",
+      "title": "Business Process Framework (eTOM), GB921 Suite",
+      "publisher": "TM Forum",
+      "version": "v26.0",
+      "version_key": null,
+      "date": null,
+      "locator": "https://www.tmforum.org/resources/collection/gb921-business-process-framework-etom-suite-v26-0/",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:tmf_etom_gb921_v26_0",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "bian_service_landscape_v14_0",
+      "kind": "external_framework",
+      "title": "BIAN Service Landscape",
+      "publisher": "BIAN",
+      "version": "v14.0",
+      "version_key": null,
+      "date": "2026-02",
+      "locator": "https://bian.org/deliverables/service-landscape/",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:bian_service_landscape_v14_0",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "iso_37000_2021",
+      "kind": "external_framework",
+      "title": "ISO 37000:2021 (orientação de governança de organizações; título oficial a verificar)",
+      "publisher": "ISO",
+      "version": "ISO 37000:2021",
+      "version_key": null,
+      "date": "2021",
+      "locator": "https://www.iso.org/standard/65036.html",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:iso_37000_2021",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "iso_37004_2023",
+      "kind": "external_framework",
+      "title": "ISO 37004:2023 (modelo de maturidade de governança; título oficial a verificar)",
+      "publisher": "ISO",
+      "version": "ISO 37004:2023",
+      "version_key": null,
+      "date": "2023",
+      "locator": null,
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:iso_37004_2023",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "iso_dis_37014",
+      "kind": "external_framework",
+      "title": "ISO/DIS 37014 (grupos controlados de entidades organizacionais; título oficial a verificar)",
+      "publisher": "ISO",
+      "version": "DIS (Draft International Standard), em desenvolvimento",
+      "version_key": null,
+      "date": null,
+      "locator": null,
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:iso_dis_37014",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "ms_d365_org_hierarchies",
+      "kind": "external_framework",
+      "title": "Microsoft Dynamics 365, organizational hierarchies (página plan-organizational-hierarchy; título exato a verificar)",
+      "publisher": "Microsoft",
+      "version": "documentação online contínua, sem número de versão",
+      "version_key": null,
+      "date": null,
+      "locator": "https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/plan-organizational-hierarchy",
+      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "registry_entry": "785:source:ms_d365_org_hierarchies",
+      "recorded_on": "2026-12-06",
+      "verification": "declarado_na_issue",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_reference_frameworks",
+      "kind": "sose_document",
+      "title": "Registro de frameworks externos de referência (#785)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "registry_version",
+      "date": null,
+      "locator": "docs/architecture/organization-reference-frameworks.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_framework_crosswalk",
+      "kind": "sose_document",
+      "title": "Crosswalk de frameworks organizacionais (#786)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "crosswalk_version",
+      "date": null,
+      "locator": "docs/architecture/organization-framework-crosswalk.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_structure_model",
+      "kind": "sose_document",
+      "title": "Modelo estrutural de unidades e relações organizacionais (#787)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "model_version",
+      "date": null,
+      "locator": "docs/architecture/organization-structure-model.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_operating_model",
+      "kind": "sose_document",
+      "title": "Dimensões de operating model (#788)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "model_version",
+      "date": null,
+      "locator": "docs/architecture/organization-operating-model.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_decision_rights_model",
+      "kind": "sose_document",
+      "title": "Modelo de direitos de decisão (#789)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "model_version",
+      "date": null,
+      "locator": "docs/architecture/organization-decision-rights-model.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_anchor_archetypes",
+      "kind": "sose_document",
+      "title": "Seleção de arquétipos âncora (#790)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "selection_version",
+      "date": null,
+      "locator": "docs/architecture/organization-anchor-archetypes.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_archetype_models",
+      "kind": "sose_document",
+      "title": "Modelos de referência dos arquétipos âncora (#791–#794)",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "models_version",
+      "date": null,
+      "locator": "docs/architecture/organization-archetype-models.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    },
+    {
+      "id": "sose_domain_matrix",
+      "kind": "sose_document",
+      "title": "Matriz canônicos × domínios × organizações",
+      "publisher": "SOSE",
+      "version": "1",
+      "version_key": "schema_version",
+      "date": null,
+      "locator": "docs/architecture/canonical-domain-organization-matrix.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.0.0"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "dim_integration",
+      "label": "Integração de processos",
+      "kind": "operating_model_dimension",
+      "term": "788:dimension:integration",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "dim_standardization",
+      "label": "Padronização de processos",
+      "kind": "operating_model_dimension",
+      "term": "788:dimension:standardization",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "dim_autonomy",
+      "label": "Autonomia local",
+      "kind": "operating_model_dimension",
+      "term": "788:dimension:autonomy",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "quadrant_unification",
+      "label": "Quadrante Unification",
+      "kind": "operating_model_archetype",
+      "term": "788:archetype:unification",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "quadrant_coordination",
+      "label": "Quadrante Coordination",
+      "kind": "operating_model_archetype",
+      "term": "788:archetype:coordination",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "quadrant_replication",
+      "label": "Quadrante Replication",
+      "kind": "operating_model_archetype",
+      "term": "788:archetype:replication",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "quadrant_diversification",
+      "label": "Quadrante Diversification",
+      "kind": "operating_model_archetype",
+      "term": "788:archetype:diversification",
+      "defined_in": "sose_operating_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unit_legal_entity",
+      "label": "Entidade legal",
+      "kind": "organizational_unit_kind",
+      "term": "787:kind:legal_entity",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unit_organizational_group",
+      "label": "Grupo organizacional",
+      "kind": "organizational_unit_kind",
+      "term": "787:kind:organizational_group",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unit_operating_unit",
+      "label": "Unidade operacional",
+      "kind": "organizational_unit_kind",
+      "term": "787:kind:operating_unit",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unit_shared_service_unit",
+      "label": "Unidade de serviço compartilhado",
+      "kind": "organizational_unit_kind",
+      "term": "787:kind:shared_service_unit",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "structure_control",
+      "label": "Controle",
+      "kind": "structural_relation",
+      "term": "787:relation_type:control",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "structure_delegation",
+      "label": "Delegação",
+      "kind": "structural_relation",
+      "term": "787:relation_type:delegation",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "structure_shared_service_provision",
+      "label": "Provisão de serviço compartilhado",
+      "kind": "structural_relation",
+      "term": "787:relation_type:shared_service_provision",
+      "defined_in": "sose_structure_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "mode_central",
+      "label": "Autoridade central",
+      "kind": "decision_mode",
+      "term": "789:mode:central",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "mode_delegated",
+      "label": "Autoridade delegada",
+      "kind": "decision_mode",
+      "term": "789:mode:delegated",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "mode_local",
+      "label": "Autoridade local",
+      "kind": "decision_mode",
+      "term": "789:mode:local",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "mode_joint",
+      "label": "Autoridade conjunta",
+      "kind": "decision_mode",
+      "term": "789:mode:joint",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "role_decision_right",
+      "label": "Direito de decisão",
+      "kind": "decision_role",
+      "term": "789:role:decision_right",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "role_accountability",
+      "label": "Accountability",
+      "kind": "decision_role",
+      "term": "789:role:accountability",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "provider_shared_service",
+      "label": "Serviço compartilhado (provedor)",
+      "kind": "shared_service_role",
+      "term": "789:provider_role:shared_service",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "provider_center_of_excellence",
+      "label": "Centro de excelência (provedor)",
+      "kind": "shared_service_role",
+      "term": "789:provider_role:center_of_excellence",
+      "defined_in": "sose_decision_rights_model",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_order_to_cash",
+      "label": "Domínio order_to_cash",
+      "kind": "sose_domain",
+      "term": "matrix:domain:order_to_cash",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_warehouse_fulfillment",
+      "label": "Domínio warehouse_fulfillment",
+      "kind": "sose_domain",
+      "term": "matrix:domain:warehouse_fulfillment",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_warehouse_management",
+      "label": "Domínio warehouse_management",
+      "kind": "sose_domain",
+      "term": "matrix:domain:warehouse_management",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_logistics",
+      "label": "Domínio logistics",
+      "kind": "sose_domain",
+      "term": "matrix:domain:logistics",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_cards_payments",
+      "label": "Domínio cards_payments",
+      "kind": "sose_domain",
+      "term": "matrix:domain:cards_payments",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_p2p",
+      "label": "Domínio p2p",
+      "kind": "sose_domain",
+      "term": "matrix:domain:p2p",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_record_to_report",
+      "label": "Domínio record_to_report",
+      "kind": "sose_domain",
+      "term": "matrix:domain:record_to_report",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_manufacturing",
+      "label": "Domínio manufacturing",
+      "kind": "sose_domain",
+      "term": "matrix:domain:manufacturing",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_hospitality",
+      "label": "Domínio hospitality",
+      "kind": "sose_domain",
+      "term": "matrix:domain:hospitality",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "domain_insurance",
+      "label": "Domínio insurance",
+      "kind": "sose_domain",
+      "term": "matrix:domain:insurance",
+      "defined_in": "sose_domain_matrix",
+      "since": "1.0.0"
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "archetype_unification",
+      "label": "Organização integrada (Unification)",
+      "quadrant": "catalog:concept:quadrant_unification",
+      "anchor": "790:anchor:anchor_unification",
+      "reference_model": "models:model:model_unification",
+      "status": "proposed_archetype",
+      "admission": "not_admitted",
+      "organization_definition": null,
+      "candidate_organization": "matrix:organization:trading_company",
+      "candidate_status": "candidato_parcial",
+      "since": "1.0.0"
+    },
+    {
+      "id": "archetype_coordination",
+      "label": "Grupo federado (Coordination)",
+      "quadrant": "catalog:concept:quadrant_coordination",
+      "anchor": "790:anchor:anchor_coordination",
+      "reference_model": "models:model:model_coordination",
+      "status": "proposed_archetype",
+      "admission": "not_admitted",
+      "organization_definition": null,
+      "candidate_organization": "matrix:organization:industrial_manufacturer",
+      "candidate_status": "condicional",
+      "since": "1.0.0"
+    },
+    {
+      "id": "archetype_replication",
+      "label": "Rede replicada (Replication)",
+      "quadrant": "catalog:concept:quadrant_replication",
+      "anchor": "790:anchor:anchor_replication",
+      "reference_model": "models:model:model_replication",
+      "status": "proposed_archetype",
+      "admission": "not_admitted",
+      "organization_definition": null,
+      "candidate_organization": "matrix:organization:hospitality_operator",
+      "candidate_status": "condicional",
+      "since": "1.0.0"
+    },
+    {
+      "id": "archetype_diversification",
+      "label": "Holding diversificada (Diversification)",
+      "quadrant": "catalog:concept:quadrant_diversification",
+      "anchor": "790:anchor:anchor_diversification",
+      "reference_model": "models:model:model_diversification",
+      "status": "proposed_archetype",
+      "admission": "not_admitted",
+      "organization_definition": null,
+      "candidate_organization": null,
+      "candidate_status": "condicional",
+      "since": "1.0.0"
+    }
+  ],
+  "relations": [
+    {
+      "id": "unification_quadrant",
+      "type": "classified_as",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:quadrant_unification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_operating_model",
+        "sose_archetype_models"
+      ],
+      "rationale": "A leitura de quadrante é a hipótese H03 do #788 aplicada à avaliação principal do modelo de referência; o nome vem da fonte, a combinação de polos é leitura SOSE.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_order_to_cash",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_order_to_cash",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_cards_payments",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_cards_payments",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_warehouse_fulfillment",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_warehouse_fulfillment",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_warehouse_management",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_warehouse_management",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_logistics",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_logistics",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_p2p",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_p2p",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_uses_record_to_report",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:domain_record_to_report",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_decides_central",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:mode_central",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_decides_delegated",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:mode_delegated",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_decides_local",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:mode_local",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_provider_shared_service",
+      "type": "shared_service",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:concept:provider_shared_service",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Provedor do modelo de referência: executa para as consumidoras sem ser dono nem controlador (#789).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_distinct_coordination",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:archetype:archetype_coordination",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_distinct_replication",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_unification",
+      "object": "catalog:archetype:archetype_replication",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_quadrant",
+      "type": "classified_as",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:quadrant_coordination",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_operating_model",
+        "sose_archetype_models"
+      ],
+      "rationale": "A leitura de quadrante é a hipótese H03 do #788 aplicada à avaliação principal do modelo de referência; o nome vem da fonte, a combinação de polos é leitura SOSE.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_uses_manufacturing",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:domain_manufacturing",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_uses_p2p",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:domain_p2p",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_uses_warehouse_management",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:domain_warehouse_management",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_uses_order_to_cash",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:domain_order_to_cash",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_uses_logistics",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:domain_logistics",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_decides_central",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:mode_central",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_decides_joint",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:mode_joint",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_decides_local",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:mode_local",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_provider_shared_service",
+      "type": "shared_service",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:concept:provider_shared_service",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Provedor do modelo de referência: executa para as consumidoras sem ser dono nem controlador (#789).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_distinct_unification",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:archetype:archetype_unification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_distinct_diversification",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_coordination",
+      "object": "catalog:archetype:archetype_diversification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_quadrant",
+      "type": "classified_as",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:quadrant_replication",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_operating_model",
+        "sose_archetype_models"
+      ],
+      "rationale": "A leitura de quadrante é a hipótese H03 do #788 aplicada à avaliação principal do modelo de referência; o nome vem da fonte, a combinação de polos é leitura SOSE.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_uses_hospitality",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:domain_hospitality",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_uses_warehouse_management",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:domain_warehouse_management",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_uses_p2p",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:domain_p2p",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_uses_cards_payments",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:domain_cards_payments",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_decides_central",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:mode_central",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_decides_local",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:mode_local",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_provider_center_of_excellence",
+      "type": "shared_service",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:provider_center_of_excellence",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Provedor do modelo de referência: executa para as consumidoras sem ser dono nem controlador (#789).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_provider_shared_service",
+      "type": "shared_service",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:concept:provider_shared_service",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Provedor do modelo de referência: executa para as consumidoras sem ser dono nem controlador (#789).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_distinct_unification",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:archetype:archetype_unification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_distinct_diversification",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_replication",
+      "object": "catalog:archetype:archetype_diversification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_quadrant",
+      "type": "classified_as",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:quadrant_diversification",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_operating_model",
+        "sose_archetype_models"
+      ],
+      "rationale": "A leitura de quadrante é a hipótese H03 do #788 aplicada à avaliação principal do modelo de referência; o nome vem da fonte, a combinação de polos é leitura SOSE.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_uses_insurance",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:domain_insurance",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_uses_manufacturing",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:domain_manufacturing",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_uses_order_to_cash",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:domain_order_to_cash",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_uses_record_to_report",
+      "type": "uses_domain",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:domain_record_to_report",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "rationale": "Mapeamento capacidade × domínio SOSE declarado no modelo de referência; o status de cada capacidade (demonstrated/modeled/desired) fica no modelo, não nesta relação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_decides_central",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:mode_central",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_decides_local",
+      "type": "decision_allocation",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:mode_local",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Alocação de direito de decisão do modelo de referência sintético, validada pelo #789; não descreve uma organização real.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_provider_shared_service",
+      "type": "shared_service",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:concept:provider_shared_service",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_decision_rights_model"
+      ],
+      "rationale": "Provedor do modelo de referência: executa para as consumidoras sem ser dono nem controlador (#789).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_distinct_coordination",
+      "type": "distinct_from",
+      "subject": "catalog:archetype:archetype_diversification",
+      "object": "catalog:archetype:archetype_coordination",
+      "evidence_status": "assumed",
+      "sources": [
+        "sose_archetype_models",
+        "sose_anchor_archetypes"
+      ],
+      "rationale": "Distinção por polo declarada no modelo de referência e re-derivada pelo leitor do #788.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "integration_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:dim_integration",
+      "object": "786:mapping:XM01",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "standardization_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:dim_standardization",
+      "object": "786:mapping:XM02",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "diversification_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:quadrant_diversification",
+      "object": "786:mapping:XM03",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "coordination_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:quadrant_coordination",
+      "object": "786:mapping:XM04",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "replication_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:quadrant_replication",
+      "object": "786:mapping:XM05",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "unification_cisr",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:quadrant_unification",
+      "object": "786:mapping:XM06",
+      "evidence_status": "external_reference",
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "order_to_cash_scor",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:domain_order_to_cash",
+      "object": "786:mapping:XM11",
+      "evidence_status": "proposed",
+      "sources": [],
+      "rationale": "SCOR DS não tem edição nem data declaradas no registro #785 e fica fora deste catálogo (lacuna); o mapeamento do crosswalk é candidata bloqueada até a verificação.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "manufacturing_isa95",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:domain_manufacturing",
+      "object": "786:mapping:XM18",
+      "evidence_status": "external_reference",
+      "sources": [
+        "isa_95_00_01_2025"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "cards_payments_bian",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:domain_cards_payments",
+      "object": "786:mapping:XM21",
+      "evidence_status": "external_reference",
+      "sources": [
+        "bian_service_landscape_v14_0"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "decision_right_iso37000",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:role_decision_right",
+      "object": "786:mapping:XM24",
+      "evidence_status": "external_reference",
+      "sources": [
+        "iso_37000_2021"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "accountability_iso37000",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:role_accountability",
+      "object": "786:mapping:XM25",
+      "evidence_status": "external_reference",
+      "sources": [
+        "iso_37000_2021"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "organizational_group_iso37014",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:unit_organizational_group",
+      "object": "786:mapping:XM28",
+      "evidence_status": "proposed",
+      "sources": [
+        "iso_dis_37014"
+      ],
+      "rationale": "ISO/DIS 37014 é draft: só acompanhamento (`acompanhamento_de_draft`), nunca citado como norma.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "legal_entity_d365",
+      "type": "framework_mapping",
+      "subject": "catalog:concept:unit_legal_entity",
+      "object": "786:mapping:XM30",
+      "evidence_status": "assumed",
+      "sources": [
+        "ms_d365_org_hierarchies"
+      ],
+      "rationale": "Documentação de implementação: só ilustra a distinção entre entidade legal e unidade; não sustenta claim normativo.",
+      "since": "1.0.0"
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim_cisr_axes",
+      "subject": "catalog:concept:dim_integration",
+      "statement": "Integração de processos e padronização de processos são os dois eixos nomeados pela tipologia de operating models do MIT CISR.",
+      "evidence_status": "external_reference",
+      "confidence": "media",
+      "scope": "Nomes dos eixos; não as facetas, escalas, polos nem limiares do #788.",
+      "caveats": [
+        "metadados não verificados na fonte primária"
+      ],
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_cisr_quadrants",
+      "subject": "catalog:source:mit_cisr_operating_models_2005",
+      "statement": "A fonte nomeia quatro operating models: Unification, Coordination, Replication e Diversification.",
+      "evidence_status": "external_reference",
+      "confidence": "media",
+      "scope": "Nomes dos quatro modelos; a combinação de polos de cada quadrante é leitura SOSE (H03).",
+      "caveats": [
+        "metadados não verificados na fonte primária"
+      ],
+      "sources": [
+        "mit_cisr_operating_models_2005"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_isa95_manufacturing",
+      "subject": "catalog:relation:manufacturing_isa95",
+      "statement": "O vocabulário de manufatura do ISA-95 é mais amplo que o domínio SOSE manufacturing.",
+      "evidence_status": "external_reference",
+      "confidence": "media",
+      "scope": "Relação de cobertura entre vocabulários; não importa a hierarquia nem os modelos da norma.",
+      "caveats": [
+        "metadados não verificados na fonte primária"
+      ],
+      "sources": [
+        "isa_95_00_01_2025"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_bian_cards_payments",
+      "subject": "catalog:relation:cards_payments_bian",
+      "statement": "O BIAN Service Landscape cobre mais do que o domínio SOSE cards_payments.",
+      "evidence_status": "external_reference",
+      "confidence": "media",
+      "scope": "Cobertura parcial; nenhum service domain do BIAN é copiado.",
+      "caveats": [
+        "metadados não verificados na fonte primária"
+      ],
+      "sources": [
+        "bian_service_landscape_v14_0"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_iso37000_authority",
+      "subject": "catalog:relation:decision_right_iso37000",
+      "statement": "A noção de autoridade da ISO 37000 se relaciona ao papel decision_right do #789.",
+      "evidence_status": "external_reference",
+      "confidence": "media",
+      "scope": "Relação conceitual de governança; o modelo #789 permanece autoral.",
+      "caveats": [
+        "metadados não verificados na fonte primária"
+      ],
+      "sources": [
+        "iso_37000_2021"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_trading_flow",
+      "subject": "catalog:archetype:archetype_unification",
+      "statement": "O pedido O2C compõe-se com fulfillment, estoque do WM e logística num único fluxo correlacionado.",
+      "evidence_status": "sose_executable",
+      "confidence": "alta",
+      "scope": "entre componentes de domínio",
+      "caveats": [
+        "Integração entre componentes de domínio de um único owner, não entre unidades #787."
+      ],
+      "sources": [
+        "sose_archetype_models",
+        "sose_domain_matrix"
+      ],
+      "evidence": [
+        "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock",
+        "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_preserves_boundary_and_domain_causality",
+        "src/sose/composition/trading_company_customer.py::run_customer_demand_path"
+      ],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_consolidation",
+      "subject": "catalog:archetype:archetype_diversification",
+      "statement": "A consolidação é projeção somente-leitura sobre lançamentos e soma cada componente uma vez, com proveniência; não cria estado operacional agregado.",
+      "evidence_status": "sose_executable",
+      "confidence": "alta",
+      "scope": "entre componentes de um owner SOSE; não entre subsidiárias #787",
+      "caveats": [
+        "Consolidação somente leitura; não demonstra controle societário entre subsidiárias."
+      ],
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "evidence": [
+        "tests/unit/sose/accounting/test_accounting_financial_report.py::test_consolidation_is_read_only_and_deterministic",
+        "tests/unit/sose/accounting/test_accounting_financial_report.py::test_owner_adds_each_component_once_and_keeps_provenance",
+        "src/sose/accounting/consolidate.py::consolidate"
+      ],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_matrix_not_admission",
+      "subject": "catalog:source:sose_domain_matrix",
+      "statement": "A matriz declara que templates de organização não são admissão nem OrganizationDefinition assinada (`governance.not_an_admission`).",
+      "evidence_status": "observed",
+      "confidence": "alta",
+      "scope": "Governança da matriz na versão fixada.",
+      "caveats": [],
+      "sources": [
+        "sose_domain_matrix"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_archetypes_not_executable",
+      "subject": "catalog:archetype:archetype_coordination",
+      "statement": "Os arquétipos âncora são templates de referência não executáveis: não geram OrganizationDefinition nem admissão.",
+      "evidence_status": "observed",
+      "confidence": "alta",
+      "scope": "Governança da seleção #790 e dos modelos #791–#794.",
+      "caveats": [],
+      "sources": [
+        "sose_anchor_archetypes",
+        "sose_archetype_models"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_unification_coupled",
+      "subject": "catalog:archetype:archetype_unification",
+      "statement": "No modelo de referência Unification, a falha de uma unidade alcança outra unidade pelas dependências declaradas.",
+      "evidence_status": "observed",
+      "confidence": "alta",
+      "scope": "modelo de referência sintético; não é evidência empírica sobre organizações reais",
+      "caveats": [],
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_replication_uncoupled",
+      "subject": "catalog:archetype:archetype_replication",
+      "statement": "No modelo de referência Replication, nenhuma unidade está no raio de falha de outra.",
+      "evidence_status": "observed",
+      "confidence": "alta",
+      "scope": "modelo de referência sintético; não é evidência empírica sobre organizações reais",
+      "caveats": [],
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_integration_splits_coupling",
+      "subject": "catalog:concept:dim_integration",
+      "statement": "Nos modelos de referência, o polo de integração separa unidades acopladas (Unification) de unidades desacopladas (Replication).",
+      "evidence_status": "inferable",
+      "confidence": "media",
+      "scope": "modelo de referência sintético; não é evidência empírica sobre organizações reais",
+      "caveats": [
+        "Inferência sobre dois modelos sintéticos; não generaliza para organizações reais."
+      ],
+      "sources": [],
+      "evidence": [],
+      "derived_from": [
+        "catalog:claim:claim_unification_coupled",
+        "catalog:claim:claim_replication_uncoupled"
+      ],
+      "rationale": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_facets_authorial",
+      "subject": "catalog:concept:dim_integration",
+      "statement": "As facetas de integração, padronização e autonomia são decomposição autoral SOSE.",
+      "evidence_status": "assumed",
+      "confidence": "media",
+      "scope": "Hipótese H01 do #788.",
+      "caveats": [],
+      "sources": [
+        "sose_operating_model"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": "Nenhuma fonte do registro #785 define as facetas; o #788 as declara como hipótese SOSE.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_coordination_candidate",
+      "subject": "catalog:archetype:archetype_coordination",
+      "statement": "Um grupo industrial com supply chain integrado e execução local heterogênea é candidato condicional a Coordination.",
+      "evidence_status": "proposed",
+      "confidence": "baixa",
+      "scope": "Caso candidato do modelo #792.",
+      "caveats": [],
+      "sources": [
+        "sose_archetype_models"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": "Só se as plantas dependerem de cadastro, planejamento ou fluxo comuns com processos próprios; nenhuma empresa real é tomada como réplica fiel.",
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_scor_order",
+      "subject": "catalog:relation:order_to_cash_scor",
+      "statement": "O processo Order do SCOR se relaciona ao domínio SOSE order_to_cash.",
+      "evidence_status": "proposed",
+      "confidence": "baixa",
+      "scope": "Candidata bloqueada até verificação da fonte.",
+      "caveats": [],
+      "sources": [],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": "SCOR DS está fora do catálogo por falta de edição declarada (lacuna gap_missing_edition).",
+      "since": "1.0.0"
+    },
+    {
+      "id": "claim_cisr_terms_of_use",
+      "subject": "catalog:source:mit_cisr_operating_models_2005",
+      "statement": "Os termos de acesso e licença da publicação MIT CISR 2005 não são conhecidos.",
+      "evidence_status": "unknown",
+      "confidence": "baixa",
+      "scope": "Metadados de acesso da fonte.",
+      "caveats": [],
+      "sources": [],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": "O registro #785 declara o acesso como \"a verificar\"; nenhuma URL foi acessada.",
+      "since": "1.0.0"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "gap_missing_edition",
+      "gap": "Fontes do registro #785 sem edição declarada ficam fora do catálogo até a lacuna ser fechada: `apqc_pcf_industry_specific`, `ascm_scor_ds`, `iec_62264`.",
+      "subject": null,
+      "since": "1.0.0"
+    },
+    {
+      "id": "gap_primary_sources",
+      "gap": "Nenhuma fonte externa foi verificada na fonte primária; toda claim `external_reference` carrega a ressalva de metadados não verificados.",
+      "subject": "catalog:source:mit_cisr_operating_models_2005",
+      "since": "1.0.0"
+    },
+    {
+      "id": "gap_matrix_reconciliation",
+      "gap": "A reconciliação da matriz canônicos × domínios × organizações com este catálogo é escopo do #797; aqui só a governança da matriz é citada.",
+      "subject": "catalog:source:sose_domain_matrix",
+      "since": "1.0.0"
+    },
+    {
+      "id": "gap_no_runtime_projection",
+      "gap": "O catálogo não tem projeção para DomainCatalog, ProcessManifest, OrganizationDefinition nem runtime; qualquer projeção exige ADR própria.",
+      "subject": null,
+      "since": "1.0.0"
+    }
+  ],
+  "update_policy": {
+    "catalog_versioning": "SemVer em `catalog_version`, com uma entrada em `lifecycle.history` por versão: MAJOR muda o esquema, remove ou aposenta id; MINOR adiciona registro ou termo de vocabulário; PATCH corrige texto sem mudar semântica.",
+    "stable_ids": "Ids nunca são renomeados nem reutilizados: um registro removido tem o id movido para `lifecycle.retired_ids` (MAJOR); `since` registra a versão em que entrou.",
+    "fingerprint": "Toda mudança semântica muda o fingerprint canônico; o valor registrado é atualizado na mesma entrega e a reordenação de conjuntos não o altera.",
+    "sources": "Fonte externa entra só com edição declarada no #785 e espelha seus metadados; nova edição é nova fonte com id próprio.",
+    "promotion": "Promover claim ou relação a status mais forte exige a proveniência do novo status; nenhum arquétipo é promovido a OrganizationDefinition por este catálogo."
+  },
+  "invariants": [
+    {
+      "code": "unknown_field",
+      "rule": "Esquema fechado: nenhum campo fora do declarado em `schema.records` (nem chave de topo fora das do catálogo)."
+    },
+    {
+      "code": "missing_field",
+      "rule": "Todo campo declarado está presente (listas vazias e `null` são explícitos)."
+    },
+    {
+      "code": "invalid_value",
+      "rule": "Cada valor tem o tipo do campo; enums só aceitam termos do vocabulário; `version_key`/`registry_entry` seguem o tipo da fonte."
+    },
+    {
+      "code": "invalid_id",
+      "rule": "Ids seguem `schema.id_pattern`."
+    },
+    {
+      "code": "duplicate_id",
+      "rule": "Ids são únicos em todo o catálogo e ids aposentados nunca são reutilizados."
+    },
+    {
+      "code": "unresolved_ref",
+      "rule": "Toda referência resolve: prefixo e grupo da gramática, termo existente no documento fixado, `caminho::símbolo` existente."
+    },
+    {
+      "code": "type_mismatch",
+      "rule": "Endpoints tipados concordam: tipo de conceito × grupo do termo e documento que o define, sujeito/objeto de cada tipo de relação, e o que a relação afirma existe no documento citado."
+    },
+    {
+      "code": "missing_version",
+      "rule": "Versão do catálogo, de cada fonte e o `since` de cada registro são declarados."
+    },
+    {
+      "code": "version_mismatch",
+      "rule": "Versões concordam: documento SOSE × arquivo, fonte externa × edição do #785, histórico × `catalog_version`, `since` ∈ histórico."
+    },
+    {
+      "code": "unsupported_schema",
+      "rule": "`schema_version` é lido por este validador e listado em `lifecycle.reader_schema_versions`."
+    },
+    {
+      "code": "mirror_mismatch",
+      "rule": "Campos espelhados (metadados do #785, caso candidato do modelo #791–#794) são iguais à origem."
+    },
+    {
+      "code": "missing_provenance",
+      "rule": "Claim ou relação traz a proveniência que seu status exige (fontes, evidência, derivação ou justificativa)."
+    },
+    {
+      "code": "incompatible_status",
+      "rule": "Status de evidência compatível com o registro: aplica-se ao tipo, campos proibidos vazios, tipos de fonte, gate e ressalva, confiança máxima, derivação."
+    },
+    {
+      "code": "proposed_as_admitted",
+      "rule": "Um `proposed_archetype` nunca é admitido nem aponta OrganizationDefinition; admissão não se deriva do catálogo."
+    }
+  ],
+  "counterexamples": [
+    {
+      "id": "smuggled_organization_definitions",
+      "violates": "unknown_field",
+      "description": "Uma lista de OrganizationDefinition é anexada ao topo do catálogo.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "organization_definitions"
+          ],
+          "value": [
+            {
+              "organization_id": "trading_company"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown_claim_field",
+      "violates": "unknown_field",
+      "description": "Uma claim ganha um campo `admitted` fora do esquema.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_trading_flow",
+            "admitted"
+          ],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "claim_without_scope",
+      "violates": "missing_field",
+      "description": "A claim perde o campo `scope`.",
+      "mutations": [
+        {
+          "op": "delete",
+          "path": [
+            "claims",
+            "#claim_cisr_axes",
+            "scope"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "status_outside_vocabulary",
+      "violates": "invalid_value",
+      "description": "Uma relação usa um status de evidência fora do vocabulário.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#unification_quadrant",
+            "evidence_status"
+          ],
+          "value": "certified"
+        }
+      ]
+    },
+    {
+      "id": "sose_document_without_version_key",
+      "violates": "invalid_value",
+      "description": "Um documento SOSE perde `version_key`, de que depende a verificação de versão.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#sose_operating_model",
+            "version_key"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "unstable_id",
+      "violates": "invalid_id",
+      "description": "Um conceito recebe id com maiúscula e espaço.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "concepts",
+            "#dim_autonomy",
+            "id"
+          ],
+          "value": "Dim Autonomy"
+        }
+      ]
+    },
+    {
+      "id": "duplicate_record_id",
+      "violates": "duplicate_id",
+      "description": "Uma lacuna reutiliza o id de uma claim.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "gaps",
+            "#gap_no_runtime_projection",
+            "id"
+          ],
+          "value": "claim_scor_order"
+        }
+      ]
+    },
+    {
+      "id": "retired_id_reused",
+      "violates": "duplicate_id",
+      "description": "Um id aposentado volta a ser usado.",
+      "mutations": [
+        {
+          "op": "append",
+          "path": [
+            "lifecycle",
+            "retired_ids"
+          ],
+          "value": "claim_cisr_terms_of_use"
+        }
+      ]
+    },
+    {
+      "id": "broken_catalog_reference",
+      "violates": "unresolved_ref",
+      "description": "Uma claim inferível deriva de uma claim inexistente.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_integration_splits_coupling",
+            "derived_from",
+            1
+          ],
+          "value": "catalog:claim:claim_missing"
+        }
+      ]
+    },
+    {
+      "id": "broken_upstream_term",
+      "violates": "unresolved_ref",
+      "description": "Um conceito aponta para um tipo de unidade que o #787 não define.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "concepts",
+            "#unit_operating_unit",
+            "term"
+          ],
+          "value": "787:kind:division"
+        }
+      ]
+    },
+    {
+      "id": "unknown_evidence_symbol",
+      "violates": "unresolved_ref",
+      "description": "Uma evidência executável cita um símbolo inexistente.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_consolidation",
+            "evidence",
+            0
+          ],
+          "value": "tests/unit/sose/accounting/test_accounting_financial_report.py::test_missing"
+        }
+      ]
+    },
+    {
+      "id": "relation_object_wrong_kind",
+      "violates": "type_mismatch",
+      "description": "Uma relação `uses_domain` aponta para um modo de decisão.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#replication_uses_hospitality",
+            "object"
+          ],
+          "value": "catalog:concept:mode_local"
+        }
+      ]
+    },
+    {
+      "id": "concept_kind_wrong_group",
+      "violates": "type_mismatch",
+      "description": "Um conceito de domínio aponta para uma dimensão do #788.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "concepts",
+            "#domain_insurance",
+            "term"
+          ],
+          "value": "788:dimension:autonomy"
+        },
+        {
+          "op": "set",
+          "path": [
+            "concepts",
+            "#domain_insurance",
+            "defined_in"
+          ],
+          "value": "sose_operating_model"
+        }
+      ]
+    },
+    {
+      "id": "domain_not_in_reference_model",
+      "violates": "type_mismatch",
+      "description": "Replication passa a usar um domínio sem capacidade no seu modelo de referência.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#replication_uses_hospitality",
+            "object"
+          ],
+          "value": "catalog:concept:domain_insurance"
+        }
+      ]
+    },
+    {
+      "id": "quadrant_not_read",
+      "violates": "type_mismatch",
+      "description": "O arquétipo Replication é classificado em Unification, que o leitor do #788 não deriva.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#replication_quadrant",
+            "object"
+          ],
+          "value": "catalog:concept:quadrant_unification"
+        }
+      ]
+    },
+    {
+      "id": "mapping_for_other_term",
+      "violates": "type_mismatch",
+      "description": "O conceito de integração é mapeado para o mapeamento do crosswalk da padronização.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#integration_cisr",
+            "object"
+          ],
+          "value": "786:mapping:XM02"
+        }
+      ]
+    },
+    {
+      "id": "catalog_without_version",
+      "violates": "missing_version",
+      "description": "O catálogo perde `catalog_version`.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "catalog_version"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "source_without_version",
+      "violates": "missing_version",
+      "description": "Uma fonte externa perde a versão.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#iso_37000_2021",
+            "version"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "record_without_since",
+      "violates": "missing_version",
+      "description": "Um arquétipo perde `since`.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_diversification",
+            "since"
+          ],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "stale_document_version",
+      "violates": "version_mismatch",
+      "description": "O documento do #788 é declarado numa versão diferente da do arquivo.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#sose_operating_model",
+            "version"
+          ],
+          "value": "2.0.0"
+        }
+      ]
+    },
+    {
+      "id": "edition_differs_from_registry",
+      "violates": "version_mismatch",
+      "description": "A edição de uma fonte externa difere da edição do #785.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#bian_service_landscape_v14_0",
+            "version"
+          ],
+          "value": "v15.0"
+        }
+      ]
+    },
+    {
+      "id": "history_behind_catalog",
+      "violates": "version_mismatch",
+      "description": "`catalog_version` sobe sem entrada no histórico.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "catalog_version"
+          ],
+          "value": "1.1.0"
+        }
+      ]
+    },
+    {
+      "id": "unreadable_schema",
+      "violates": "unsupported_schema",
+      "description": "O catálogo declara um `schema_version` que o validador não lê.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "schema_version"
+          ],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "title_differs_from_registry",
+      "violates": "mirror_mismatch",
+      "description": "O título de uma fonte externa diverge do #785.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#iso_37004_2023",
+            "title"
+          ],
+          "value": "ISO 37004"
+        }
+      ]
+    },
+    {
+      "id": "candidate_promoted",
+      "violates": "mirror_mismatch",
+      "description": "O caso candidato do Unification aparece promovido em relação ao modelo #791.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_unification",
+            "candidate_status"
+          ],
+          "value": "demonstrado"
+        }
+      ]
+    },
+    {
+      "id": "external_claim_without_source",
+      "violates": "missing_provenance",
+      "description": "Uma claim de referência externa perde todas as fontes.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_cisr_axes",
+            "sources"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "assumption_without_rationale",
+      "violates": "missing_provenance",
+      "description": "Uma relação assumida perde a justificativa que a marca como assunção.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#coordination_quadrant",
+            "rationale"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "executable_without_evidence",
+      "violates": "missing_provenance",
+      "description": "Uma claim executável perde a evidência.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_consolidation",
+            "evidence"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "blocked_source_as_reference",
+      "violates": "incompatible_status",
+      "description": "Uma claim externa cita uma fonte com gate `bloqueado_ate_verificacao`.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_bian_cards_payments",
+            "sources"
+          ],
+          "value": [
+            "tmf_etom_gb921_v26_0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "draft_mapping_as_reference",
+      "violates": "incompatible_status",
+      "description": "O mapeamento do draft ISO/DIS 37014 é promovido a referência externa.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#organizational_group_iso37014",
+            "evidence_status"
+          ],
+          "value": "external_reference"
+        },
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#organizational_group_iso37014",
+            "rationale"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "external_without_caveat",
+      "violates": "incompatible_status",
+      "description": "Uma claim externa de fonte não verificada perde a ressalva.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_iso37000_authority",
+            "caveats"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "hypothesis_with_high_confidence",
+      "violates": "incompatible_status",
+      "description": "Uma proposta declara confiança alta.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_coordination_candidate",
+            "confidence"
+          ],
+          "value": "alta"
+        }
+      ]
+    },
+    {
+      "id": "inference_from_assumption",
+      "violates": "incompatible_status",
+      "description": "Uma claim inferível deriva de uma assunção.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_integration_splits_coupling",
+            "derived_from",
+            1
+          ],
+          "value": "catalog:claim:claim_facets_authorial"
+        }
+      ]
+    },
+    {
+      "id": "executable_without_test",
+      "violates": "incompatible_status",
+      "description": "Uma claim executável cita só código de produção.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_consolidation",
+            "evidence"
+          ],
+          "value": [
+            "src/sose/accounting/consolidate.py::consolidate"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unknown_with_source",
+      "violates": "incompatible_status",
+      "description": "Uma claim desconhecida cita fonte.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_cisr_terms_of_use",
+            "sources"
+          ],
+          "value": [
+            "mit_cisr_operating_models_2005"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "history_entry_without_date",
+      "violates": "invalid_value",
+      "description": "Uma entrada do histórico de versões perde a data.",
+      "mutations": [
+        {
+          "op": "delete",
+          "path": [
+            "lifecycle",
+            "history",
+            0,
+            "date"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catalog_version_not_semver",
+      "violates": "invalid_value",
+      "description": "`catalog_version` deixa de ser SemVer.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "catalog_version"
+          ],
+          "value": "1.0"
+        }
+      ]
+    },
+    {
+      "id": "claim_about_upstream_term",
+      "violates": "type_mismatch",
+      "description": "Uma claim tem como sujeito um termo do #788 em vez de um registro do catálogo.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_facets_authorial",
+            "subject"
+          ],
+          "value": "788:dimension:integration"
+        }
+      ]
+    },
+    {
+      "id": "concept_defined_by_external_source",
+      "violates": "type_mismatch",
+      "description": "Um conceito SOSE é declarado como definido pela fonte externa.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "concepts",
+            "#dim_integration",
+            "defined_in"
+          ],
+          "value": "mit_cisr_operating_models_2005"
+        }
+      ]
+    },
+    {
+      "id": "inferable_relation",
+      "violates": "incompatible_status",
+      "description": "Uma relação usa o status `inferable`, que só se aplica a claims.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#unification_quadrant",
+            "evidence_status"
+          ],
+          "value": "inferable"
+        }
+      ]
+    },
+    {
+      "id": "self_derived_inference",
+      "violates": "incompatible_status",
+      "description": "Uma claim inferível deriva de si mesma.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_integration_splits_coupling",
+            "derived_from",
+            1
+          ],
+          "value": "catalog:claim:claim_integration_splits_coupling"
+        }
+      ]
+    },
+    {
+      "id": "inference_stronger_than_premises",
+      "violates": "incompatible_status",
+      "description": "Uma claim inferível é mais confiante que a premissa mais fraca.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "claims",
+            "#claim_replication_uncoupled",
+            "confidence"
+          ],
+          "value": "baixa"
+        }
+      ]
+    },
+    {
+      "id": "executable_cites_external_source",
+      "violates": "incompatible_status",
+      "description": "Uma claim executável usa uma fonte externa como proveniência.",
+      "mutations": [
+        {
+          "op": "append",
+          "path": [
+            "claims",
+            "#claim_trading_flow",
+            "sources"
+          ],
+          "value": "isa_95_00_01_2025"
+        }
+      ]
+    },
+    {
+      "id": "mapping_without_its_framework",
+      "violates": "incompatible_status",
+      "description": "Uma relação de crosswalk externa cita fonte que não é a do mapeamento.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#manufacturing_isa95",
+            "sources"
+          ],
+          "value": [
+            "iso_37000_2021"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lifecycle_with_extra_key",
+      "violates": "unknown_field",
+      "description": "O ciclo de vida ganha uma chave fora do esquema.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "lifecycle",
+            "admitted_on"
+          ],
+          "value": "2026-12-06"
+        }
+      ]
+    },
+    {
+      "id": "catalog_without_claims",
+      "violates": "missing_field",
+      "description": "O catálogo perde a coleção de claims.",
+      "mutations": [
+        {
+          "op": "delete",
+          "path": [
+            "claims"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empty_history",
+      "violates": "missing_version",
+      "description": "O histórico de versões fica vazio.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "lifecycle",
+            "history"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "duplicate_history_version",
+      "violates": "version_mismatch",
+      "description": "O histórico repete a versão corrente.",
+      "mutations": [
+        {
+          "op": "append",
+          "path": [
+            "lifecycle",
+            "history"
+          ],
+          "value": {
+            "version": "1.0.0",
+            "date": "2026-12-06",
+            "change": "Entrada repetida."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pinned_document_removed",
+      "violates": "unresolved_ref",
+      "description": "A fonte do modelo estrutural (#787) é removida, e os termos que ela fixa deixam de resolver.",
+      "mutations": [
+        {
+          "op": "remove",
+          "path": [
+            "sources",
+            "#sose_structure_model"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "moved_document",
+      "violates": "unresolved_ref",
+      "description": "O documento do #789 aponta para um caminho inexistente.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#sose_decision_rights_model",
+            "locator"
+          ],
+          "value": "docs/architecture/organization-decision-rights.v1.json"
+        }
+      ]
+    },
+    {
+      "id": "unknown_reference_prefix",
+      "violates": "unresolved_ref",
+      "description": "Uma relação aponta para um prefixo fora da gramática.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#integration_cisr",
+            "object"
+          ],
+          "value": "crosswalk:mapping:XM01"
+        }
+      ]
+    },
+    {
+      "id": "archetype_anchor_missing",
+      "violates": "unresolved_ref",
+      "description": "Um arquétipo cita uma ficha âncora que o #790 não seleciona.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_coordination",
+            "anchor"
+          ],
+          "value": "790:anchor:anchor_holding"
+        }
+      ]
+    },
+    {
+      "id": "archetype_anchor_is_a_model",
+      "violates": "type_mismatch",
+      "description": "O campo `anchor` de um arquétipo aponta para um modelo de referência.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_coordination",
+            "anchor"
+          ],
+          "value": "models:model:model_coordination"
+        }
+      ]
+    },
+    {
+      "id": "archetype_model_is_an_anchor",
+      "violates": "type_mismatch",
+      "description": "O campo `reference_model` de um arquétipo aponta para uma ficha âncora.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_replication",
+            "reference_model"
+          ],
+          "value": "790:anchor:anchor_replication"
+        }
+      ]
+    },
+    {
+      "id": "registry_entry_broken",
+      "violates": "unresolved_ref",
+      "description": "Uma fonte externa cita uma entrada inexistente do #785.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "sources",
+            "#iso_37000_2021",
+            "registry_entry"
+          ],
+          "value": "785:source:iso_37000_2018"
+        }
+      ]
+    },
+    {
+      "id": "record_from_future_version",
+      "violates": "version_mismatch",
+      "description": "Uma relação declara ter entrado numa versão ausente do histórico.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#diversification_provider_shared_service",
+            "since"
+          ],
+          "value": "1.1.0"
+        }
+      ]
+    },
+    {
+      "id": "decision_mode_not_allocated",
+      "violates": "type_mismatch",
+      "description": "Diversification passa a decidir em modo conjunto, que seu modelo não aloca.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#diversification_decides_local",
+            "object"
+          ],
+          "value": "catalog:concept:mode_joint"
+        }
+      ]
+    },
+    {
+      "id": "provider_not_declared",
+      "violates": "type_mismatch",
+      "description": "Unification passa a ter um centro de excelência que seu modelo não declara.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#unification_provider_shared_service",
+            "object"
+          ],
+          "value": "catalog:concept:provider_center_of_excellence"
+        }
+      ]
+    },
+    {
+      "id": "distinction_not_declared",
+      "violates": "type_mismatch",
+      "description": "Diversification declara distinção de Replication, que seu modelo não registra.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "relations",
+            "#diversification_distinct_coordination",
+            "object"
+          ],
+          "value": "catalog:archetype:archetype_replication"
+        }
+      ]
+    },
+    {
+      "id": "archetype_on_wrong_card",
+      "violates": "type_mismatch",
+      "description": "O arquétipo Replication aponta para a ficha âncora de Unification.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_replication",
+            "anchor"
+          ],
+          "value": "790:anchor:anchor_unification"
+        }
+      ]
+    },
+    {
+      "id": "proposed_archetype_admitted",
+      "violates": "proposed_as_admitted",
+      "description": "Um arquétipo proposto é marcado como admitido.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_replication",
+            "admission"
+          ],
+          "value": "admitted"
+        }
+      ]
+    },
+    {
+      "id": "proposed_archetype_bound_to_definition",
+      "violates": "proposed_as_admitted",
+      "description": "Um arquétipo proposto aponta para uma OrganizationDefinition existente.",
+      "mutations": [
+        {
+          "op": "set",
+          "path": [
+            "archetypes",
+            "#archetype_unification",
+            "organization_definition"
+          ],
+          "value": "src/sose/composition/organization.py::OrganizationDefinition"
+        }
+      ]
+    }
+  ],
+  "fingerprint": {
+    "algorithm": "sha256",
+    "value": "6360e0002ad2171e0daeea041b2a35b82e56831bcc98576d2f78940cc6ae6d29"
+  }
+}
