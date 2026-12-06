@@ -35,6 +35,7 @@ from . import vocabulary as v
 from .config import SalesCase, SalesPipelineConfig
 from .entities import new_entity
 
+
 @dataclass(frozen=True, slots=True)
 class SalesPipelineSeed:
     """The bootstrap state of a canonical run: the pipeline that owns its records."""
