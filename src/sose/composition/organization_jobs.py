@@ -116,15 +116,8 @@ def build_attested_component_jobs(
         definition, catalog=catalog, manifests=manifests, consumers=consumers,
         physical_ledger=ledger_for(persistence, physical_ledger, definition),
     )
-    components = {component.component_id: component for component in definition.components}
     built = []
-    for scheduled in sorted(definition.jobs, key=lambda item: item.job_id):
-        component = components[scheduled.component_id]
-        if scheduled.job_id != component.owner_id:
-            raise ValueError(
-                f"component job {scheduled.job_id!r} must use its component's process "
-                f"owner {component.owner_id!r} as job_id: a SimulationJob writes as its job_id"
-            )
+    for scheduled, component in _writing_owner_jobs(definition):
         attestation = component_job_attestation(definition, fingerprint, scheduled, component)
         job = SimulationJob(
             job_id=scheduled.job_id,
@@ -140,3 +133,26 @@ def build_attested_component_jobs(
             runner=PersistentJobRunner(job=job, owner_id=worker_id),
         ))
     return tuple(built)
+
+
+def _writing_owner_jobs(
+    definition: OrganizationDefinition,
+) -> tuple[tuple[ScheduledJob, ProcessComponent], ...]:
+    """Every declared job with its component, checked as a whole before any is built.
+
+    A ``SimulationJob`` writes as Engine owner ``job_id``, so each declared job must
+    use its component's process owner as ``job_id``. One misbound job refuses the
+    whole assembly: no runner is built for any job (#715).
+    """
+    components = {component.component_id: component for component in definition.components}
+    pairs = tuple(
+        (scheduled, components[scheduled.component_id])
+        for scheduled in sorted(definition.jobs, key=lambda item: item.job_id)
+    )
+    for scheduled, component in pairs:
+        if scheduled.job_id != component.owner_id:
+            raise ValueError(
+                f"component job {scheduled.job_id!r} must use its component's process "
+                f"owner {component.owner_id!r} as job_id: a SimulationJob writes as its job_id"
+            )
+    return pairs
