@@ -230,6 +230,25 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
+  `sose.sinks.canonical_export.export_job` and the new
+  `sose export --config sose.toml --output DIR` command write a job's canonical
+  export at its current cut under
+  `sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/`:
+  - one `entity.<type>.jsonl` per entity type the run transitioned (a snapshot
+    with typed attribute columns);
+  - one `state_entry.<type>.jsonl` (one row per transition, with
+    `entry_ordinal` for re-entries and a derived `entered_at`);
+  - `manifest.json`, written last.
+
+  Rows are selected by the job's owner, never the whole store, and
+  runtime-internal `sose.*` types are excluded. Re-exporting a cut is a
+  byte-identical no-op; different content for an exported cut is an error.
+  Domains can declare attribute column types with
+  `DomainDefinition.export_attributes` (`sose.export.AttributeColumn`).
+  Undeclared attributes are inferred, and mixed types fail the export.
+  `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
+  unchanged.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
