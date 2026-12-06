@@ -68,11 +68,7 @@ class DurableScheduler:
         with self._persistence.transaction(owner_id=self._owner_id) as uow:
             if uow.get_command(command.command_id) is not None:
                 raise ValueError(f"command already scheduled: {command.command_id}")
-            existing = uow.scheduled_work()
-            sequence = max(
-                (work.sequence for work in existing if work.owner_id == self._owner_id),
-                default=0,
-            ) + 1
+            sequence = self._max_sequence(uow) + 1
             work = ScheduledWork(
                 work_id=deterministic_id("scheduled-work", self._owner_id, command.command_id),
                 due_at=command.due_at,
@@ -111,10 +107,7 @@ class DurableScheduler:
         """
         if not commands:
             return ()
-        sequence = max(
-            (work.sequence for work in uow.scheduled_work() if work.owner_id == self._owner_id),
-            default=0,
-        )
+        sequence = self._max_sequence(uow)
         scheduled = []
         for command in commands:
             if command.owner_id != self._owner_id:
@@ -134,6 +127,21 @@ class DurableScheduler:
             uow.save_scheduled_work(work)
             scheduled.append(work)
         return tuple(scheduled)
+
+    def _max_sequence(self, uow) -> int:
+        """This owner's highest pending sequence in the caller's UoW snapshot, or 0.
+
+        Sequences are ``max(pending) + 1``, not a persisted counter: the frozen
+        canonical bytes (#702) depend on that. Units of work that offer
+        ``max_scheduled_sequence`` answer without copying the backlog (#842).
+        """
+        reader = getattr(uow, "max_scheduled_sequence", None)
+        if callable(reader):
+            return reader(owner_id=self._owner_id)
+        return max(
+            (work.sequence for work in uow.scheduled_work() if work.owner_id == self._owner_id),
+            default=0,
+        )
 
     def find_pending(
         self,

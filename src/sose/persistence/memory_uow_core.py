@@ -78,6 +78,22 @@ class CoreRecordsUnitOfWorkMixin:
     def scheduled_work(self) -> tuple[ScheduledWork, ...]:
         return tuple(sorted(deepcopy(tuple(self._working.scheduled_work.values()))))
 
+    def max_scheduled_sequence(self, *, owner_id: str) -> int:
+        """Highest pending scheduled-work sequence of ``owner_id`` in this snapshot, or 0.
+
+        Same value as ``max(work.sequence ...)`` over ``scheduled_work()`` filtered by
+        owner, staged writes included, but reads the records in place instead of
+        deep-copying and sorting every pending item (#842).
+        """
+        return max(
+            (
+                work.sequence
+                for work in self._working.scheduled_work.values()
+                if work.owner_id == owner_id
+            ),
+            default=0,
+        )
+
     def get_scheduled_work(self, work_id: str) -> ScheduledWork | None:
         value = self._working.scheduled_work.get(work_id)
         return deepcopy(value) if value else None
