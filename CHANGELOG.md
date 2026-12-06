@@ -222,6 +222,17 @@
   source has been checked yet: unverified metadata is recorded as gaps, never
   guessed, and entries missing an edition or date are blocked from citation. A
   test keeps the Markdown and the JSON in sync and enforces these rules.
+- Persistence benchmarks (#719): new pytest-benchmark families for persistence:
+  - write batching: one transaction against one transaction per entity;
+  - point and collection reads outside a read snapshot, with copy semantics asserted
+    and allocation peaks recorded;
+  - read cache states on file adapters: warm, invalidated by an independent writer,
+    and reopen/recovery;
+  - the cost of committed-history growth;
+  - an opt-in PostgreSQL file (`SOSE_BENCHMARK_POSTGRES_DSN`) with the same workloads
+    plus concurrent writers on disjoint entities.
+
+  No timing thresholds. Results record the adapter and cardinalities.
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
