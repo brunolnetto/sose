@@ -24,6 +24,22 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: high-volume telemetry (#774). `fleet_management.telemetry_generation`
+  streams telemetry observations (position, odometer, speed, fuel level, ignition) derived from
+  the stored vehicle and trip history.
+  - A vehicle reports only inside its trip intervals, and values follow the trip's #773
+    quantities and its interruptions.
+  - Every draw is a `CounterRandomSource` draw keyed by vehicle or trip and sample ordinal.
+  - Each record has a deterministic `observation_id`, distinct `observed_at` and
+    `ingested_at`, and derived `trip_id` and `assignment_id` columns.
+  - `TelemetryPolicy` adds opt-in latency, gaps, late delivery (with ingestion-time
+    ordering), duplicates and odometer counter resets. Each is traceable through flags, the
+    counter epoch or missing ordinals.
+  - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
+    is unchanged. A `slow` stress test generates over a million records with an exact count.
+  - See `docs/examples/fleet-management/telemetry.md`.
+
+
 - Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
   pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
   (`history.open_pipeline`).
