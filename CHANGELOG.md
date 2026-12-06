@@ -256,20 +256,6 @@
   and verify. `TransitionAuthority.verify_history` now takes `events=` (the
   entity's chain events in commit order) instead of
   `transitions=`/`receipts_by_source=`.
-- Canonical export: resource intervals and job triggers (#752, ADR-0013). `sose export`
-  and `sose.sinks.canonical_export` now also write `resource_interval.<resource>.jsonl`
-  and `job_trigger.jsonl`:
-  - `resource_interval.<resource>.jsonl`: one row per request of the run on the
-    durable resource queue at the cut. Each row is `waiting` or `occupying` and is
-    attributed by `owner_id`. Occupancy starts at the grant, and a release intent never
-    ends it.
-  - `job_trigger.jsonl`: the job's completed triggers.
-
-  Retrying or restarting re-exports identical bytes. Records of other owners are never
-  attributed to the run. What the runtime does not persist is documented in TRD-0008
-  §3.4 and tracked in #838: the effective release time, the request time after a
-  grant, the owner of a standalone job's queue, preemptive resources and failed
-  triggers. Additive: no persisted record or existing dataset changes.
 - Ed25519 transition receipts (#494, #545): `Ed25519TransitionAuthority` signs
   transition and attribute receipts with a private key, and
   `Ed25519TransitionVerifier` checks them from the public key alone and cannot issue
@@ -293,6 +279,20 @@
   Setup is excluded from timing. The benchmarks assert ordering, fencing,
   idempotence, retry accounting and causal blocking, and pass with or without
   `--benchmark-disable`. There are no timing thresholds.
+- Canonical export: resource intervals and job triggers (#752, ADR-0013). `sose export`
+  and `sose.sinks.canonical_export` now also write `resource_interval.<resource>.jsonl`
+  and `job_trigger.jsonl`:
+  - `resource_interval.<resource>.jsonl`: one row per request of the run on the
+    durable resource queue at the cut. Each row is `waiting` or `occupying` and is
+    attributed by `owner_id`. Occupancy starts at the grant, and a release intent never
+    ends it.
+  - `job_trigger.jsonl`: the job's completed triggers.
+
+  Retrying or restarting re-exports identical bytes. Records of other owners are never
+  attributed to the run. What the runtime does not persist is documented in TRD-0008
+  §3.4 and tracked in #838: the effective release time, the request time after a
+  grant, the owner of a standalone job's queue, preemptive resources and failed
+  triggers. Additive: no persisted record or existing dataset changes.
 - Physical pools in the organization snapshot (#494, #496):
   `snapshot_organization(..., physical_ledger=True)` admits each `PhysicalPoolRef`
   against the PostgreSQL temporal resource ledger. The pool must exist in the scope
