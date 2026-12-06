@@ -137,17 +137,19 @@ def test_engine_dispatch_scaling(
 
     benchmark.pedantic(dispatch_next, rounds=ROUNDS, iterations=1)
 
+    # --benchmark-disable runs the target once, so assert on the actual calls.
+    assert cursor >= 1
     stored = persistence.entity("benchmark", target.id)
     assert stored is not None
-    assert stored.state == expected_states[ROUNDS - 1]
-    assert len(persistence.events()) == ROUNDS
+    assert stored.state == expected_states[cursor - 1]
+    assert len(persistence.events()) == cursor
 
     benchmark.extra_info["total_entities"] = size
     benchmark.extra_info["chart_states"] = (
         5 if chart_factory is WorkflowChart else 2
     )
-    benchmark.extra_info["dispatches"] = ROUNDS
-    benchmark.extra_info["events_emitted"] = ROUNDS
+    benchmark.extra_info["dispatches"] = cursor
+    benchmark.extra_info["events_emitted"] = cursor
     benchmark.extra_info["persistence_adapter"] = "memory"
 
 
@@ -179,7 +181,9 @@ def test_engine_dispatch_scheduled_stale_callback(benchmark):
 
     benchmark.pedantic(dispatch_stale, rounds=ROUNDS, iterations=1)
 
-    assert results == [False] * ROUNDS
+    assert results
+    assert results == [False] * len(results)
     assert persistence.events() == ()
     assert persistence.scheduled_work() == ()
-    benchmark.extra_info["stale_callbacks"] = ROUNDS
+    benchmark.extra_info["persistence_adapter"] = "memory"
+    benchmark.extra_info["stale_callbacks"] = len(results)

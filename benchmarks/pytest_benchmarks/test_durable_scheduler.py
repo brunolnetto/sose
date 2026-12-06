@@ -65,6 +65,7 @@ def test_durable_scheduler_due_future_ratio(benchmark, size, due_fraction):
     benchmark.extra_info["due_work"] = due_count
     benchmark.extra_info["future_work"] = size - due_count
     benchmark.extra_info["due_fraction"] = due_fraction
+    benchmark.extra_info["persistence_adapter"] = "memory"
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -93,6 +94,7 @@ def test_durable_scheduler_find_pending_scaling(benchmark, size):
     assert found.command.entity_id == target_id
     benchmark.extra_info["total_scheduled_work"] = size
     benchmark.extra_info["target_position"] = size - 1
+    benchmark.extra_info["persistence_adapter"] = "memory"
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -111,7 +113,10 @@ def test_durable_scheduler_cancel_scaling(benchmark, size):
 
     benchmark.pedantic(cancel_next, rounds=ROUNDS, iterations=1)
 
+    # --benchmark-disable runs the target once, so assert on the actual calls.
+    assert cancelled
     assert all(cancelled)
-    assert len(scheduler.pending()) == size - ROUNDS
+    assert len(scheduler.pending()) == size - cursor
     benchmark.extra_info["total_scheduled_work_before"] = size
-    benchmark.extra_info["cancel_operations"] = ROUNDS
+    benchmark.extra_info["cancel_operations"] = cursor
+    benchmark.extra_info["persistence_adapter"] = "memory"

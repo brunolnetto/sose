@@ -460,6 +460,17 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
+  covers:
+  - `Engine.dispatch()` as entity attributes and command payload grow;
+  - live `dispatch_scheduled()` and `DurableScheduler.schedule()` behind a pending
+    backlog, with and without an attached backend;
+  - an end-to-end SimPy `run_until()` draining work rebuilt by
+    `Engine.rebuild_backend()`, with setup kept outside the timed region.
+
+  The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
+  the calls actually made. They also pass with `--benchmark-disable` in full mode,
+  where 39 failed before, and record the adapter and temporal backend in `extra_info`.
 - Fleet Management: domain specification and dataset contract (#762, #770).
   - `docs/examples/fleet-management/specification.md` defines the Fleet
     vocabulary, aggregates, relations, identifier and timestamp rules,
