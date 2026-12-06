@@ -29,6 +29,21 @@
   configuration default and a failed run are each detected. See
   `docs/testing/canonical-byte-identity.md`.
 
+- Behavioral response contract v1 (#745, ADR-0014 Accepted). The new
+  `sose.survey` package has typed, validated models for synthetic survey
+  responses driven by simulated operational experience:
+  - separate CSAT (1–5), NPS (0–10), CES (1–7) and engagement (1–5)
+    instruments, each with its own metric;
+  - an ordered-logit score over declared experience signals, with no fixed
+    distributions, no leakage and no imputation;
+  - explicit MCAR, MAR or MNAR non-response;
+  - seeded, order-independent draws keyed by respondent and case identity;
+  - records labelled `synthetic` and `assumed`, with model version, parameter
+    hash and seed.
+
+  Only MECHANISTIC and INVARIANT claims are accepted. The contract is
+  `docs/architecture/behavioral-response-contract.md`, with an example model
+  and responses. No domain behaviour or persisted data changes.
 - Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
   TRD-0007). A `[domain.workload]` section declares an arrival process
   (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
@@ -230,21 +245,6 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
-- Behavioral response contract v1 (#745, ADR-0014 Accepted). The new
-  `sose.survey` package has typed, validated models for synthetic survey
-  responses driven by simulated operational experience:
-  - separate CSAT (1–5), NPS (0–10), CES (1–7) and engagement (1–5)
-    instruments, each with its own metric;
-  - an ordered-logit score over declared experience signals, with no fixed
-    distributions, no leakage and no imputation;
-  - explicit MCAR, MAR or MNAR non-response;
-  - seeded, order-independent draws keyed by respondent and case identity;
-  - records labelled `synthetic` and `assumed`, with model version, parameter
-    hash and seed.
-
-  Only MECHANISTIC and INVARIANT claims are accepted. The contract is
-  `docs/architecture/behavioral-response-contract.md`, with an example model
-  and responses. No domain behaviour or persisted data changes.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
