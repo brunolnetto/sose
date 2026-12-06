@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
+from sose.workload.support import case_export_columns
 
 from .config import TutorialJobConfig
 from .simulation import (
@@ -11,7 +13,7 @@ from .simulation import (
     seed_job,
     start_and_schedule_completion,
 )
-from .workload import workload_support
+from .workload import CASE_TYPE, workload_support
 
 
 def _build(
@@ -63,4 +65,9 @@ definition = DomainDefinition(
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step", "random_seed", "auto_complete"]),
     workload=workload_support,
+    export_attributes=(
+        AttributeColumn("tutorial_job", "job_key", "string"),
+        AttributeColumn(CASE_TYPE, "job_key", "string"),
+        *case_export_columns(CASE_TYPE),
+    ),
 )

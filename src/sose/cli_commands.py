@@ -32,6 +32,7 @@ from sose.jobs.storage_edit import (
     set_authoritative_storage,
 )
 from sose.persistence.registry import builtin_persistence_registry
+from sose.sinks.canonical_export import export_job
 from sose.sinks.registry import builtin_sink_registry
 
 
@@ -136,6 +137,18 @@ def _cmd_trigger(args: argparse.Namespace) -> int:
                 recover=args.recover,
             )
         print(_json(asdict(result)))
+        return 0
+    finally:
+        job.close()
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    job = build_job_from_file(args.config)
+    try:
+        result = export_job(job, args.output, namespace=args.store_namespace)
+        print(_json({"export_id": result.manifest.export_id, "path": str(result.path),
+                     "written": result.written,
+                     "datasets": [entry.schema.name for entry in result.manifest.datasets]}))
         return 0
     finally:
         job.close()

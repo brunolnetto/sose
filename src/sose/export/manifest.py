@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import PurePosixPath
 
@@ -92,6 +92,16 @@ class DatasetEntry:
         if self.row_count < 0 or not _sha256(self.content_sha256):
             raise ExportContractError(f"{self.schema.name}: invalid row_count or content_sha256")
 
+    def to_dict(self) -> dict:
+        """The ``datasets[]`` entry of ``manifest.json``, in contract field order."""
+        schema = self.schema
+        return {"dataset_id": self.dataset_id, "batch_id": self.batch_id, "name": schema.name,
+                "kind": schema.kind, "entity_type": schema.entity_type,
+                "schema_version": schema.schema_version, "row_key": list(schema.row_key),
+                "columns": [column.to_dict() for column in schema.columns],
+                "row_count": self.row_count, "path": self.path,
+                "content_sha256": self.content_sha256}
+
     @classmethod
     def from_dict(cls, data: Mapping) -> DatasetEntry:
         schema = DatasetSchema(
@@ -125,6 +135,21 @@ class Manifest:
             raise ExportContractError("dataset names must be unique")
         for entry in self.datasets:
             entry.check(self.run.run_id, self.cut.next_tick)
+
+    def to_dict(self) -> dict:
+        """The ``manifest.json`` document; ``parse_manifest`` reads it back unchanged."""
+        run = asdict(self.run)
+        run["organization"] = None if self.run.organization is None else dict(self.run.organization)
+        cut = {"next_tick": self.cut.next_tick, "logical_time": self.cut.logical_time,
+               "source_event_offsets": dict(self.cut.source_event_offsets)}
+        return {"contract": CONTRACT, "contract_version": self.contract_version,
+                "export_id": self.export_id, "run": run, "cut": cut,
+                "producer": dict(self.producer),
+                "datasets": [entry.to_dict() for entry in self.datasets]}
+
+    def to_json(self) -> bytes:
+        """``manifest.json`` bytes: two-space indent, UTF-8, a final newline."""
+        return (json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
     def schemas(self) -> dict[str, DatasetSchema]:
         return {entry.schema.name: entry.schema for entry in self.datasets}
