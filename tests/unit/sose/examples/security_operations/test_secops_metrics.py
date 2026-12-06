@@ -153,8 +153,10 @@ def test_the_latest_control_test_in_the_window_decides() -> None:
                           control_tests=(test("a", 1, "passed"), test("a", 5, "failed"),
                                          test("b", 2, "failed"), test("b", 3, "passed"),
                                          test("c", 30, "failed"),
+                                         test("e", 1, "passed"), test("e", 2, "failed"),
                                          ControlTestFacts("d0", "d", None)))
-    assert _value("security.security_control_compliance", Window(T0, T0 + D), facts) == Fraction(1, 2)
+    # Latest wins: a failed, b passed, e failed. Earliest-wins would give 2/3.
+    assert _value("security.security_control_compliance", Window(T0, T0 + D), facts) == Fraction(1, 3)
 
 
 def test_a_window_is_ordered_and_timezone_aware() -> None:
