@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from sose.domain.config import DomainDefinition
+from sose.forecast import register_forecast_types
 from sose.jobs.model import SimulationJobState
 from sose.workload.driver import register_workload_types, tick_case_ids, top_up
+from sose.workload.forecast import issue_due
 from sose.workload.spec import WorkloadSpec
 from sose.workload.support import WorkloadRun, require_workload_support
 
@@ -70,6 +72,8 @@ class _WorkloadMixin:
     def _register_tick_workload(self, engine) -> None:
         if self._tick_workload is not None:
             register_workload_types(engine.registry, self.definition.workload)
+            if self._tick_workload.forecast is not None:
+                register_forecast_types(engine.registry)
 
     def _top_up_workload(self, engine, config) -> None:
         if self._tick_workload is None:
@@ -88,4 +92,6 @@ class _WorkloadMixin:
         )
         run = WorkloadRun(spec=self._tick_workload, domain=self.definition.name, support=support)
         support.reconcile_cases(self.domain_persistence, engine, backend, config, case_ids, run)
+        # Opt-in (#755): forecasts whose cutoff is now, from buckets that already ended.
+        issue_due(engine.persistence, engine, run=run, config=config)
         return True

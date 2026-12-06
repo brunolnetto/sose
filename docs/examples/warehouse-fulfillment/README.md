@@ -38,6 +38,15 @@ A partial pick may commit one lot movement while another allocation remains
 unpicked. Rebuild must continue from the durable Allocation and occurrence
 states without decrementing the already-picked lot again.
 
+## Demand forecast (workload mode, opt-in)
+
+In workload mode, the customer order stream is the domain's demand series:
+each order's arrival time and requested units. A `forecast` block in the workload
+spec issues demand forecasts at their cutoff and evaluates them against the
+demand observed later (#755). Canonical mode has one configured order and no
+series. See
+[`supply-chain-demand-forecast.md`](../../architecture/supply-chain-demand-forecast.md).
+
 ## Stopping rule
 
 The Reference stops after proving atomic allocation planning, substitution,
