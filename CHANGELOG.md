@@ -4,6 +4,15 @@
 
 ### Added
 
+- Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
+  domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
+  time, with offers that expire on a durable schedule; the hire is then followed through
+  onboarding, absence, role change, notice and exit. It derives the twelve `hr.*` catalog metrics
+  (eight exact, absenteeism as a labelled proxy, three reported as not derivable), exposes the
+  employee experience events #748 will use, and has an opt-in, seeded workload mode with ground
+  truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
+  and canonical byte identity (#702) are unchanged.
+
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
   a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order
@@ -55,6 +64,20 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
+  demand, built from the seeded arrival process: work orders requested and requested repair
+  minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
+  unchanged.
+  - A forecast policy can declare, before the run, a `baseline` policy with the same target and
+    horizon. `evaluate` then reports a paired comparison on their common buckets
+    (`relative_mae`, `mae_skill`).
+  - `docs/architecture/operations-demand-forecast.md` documents the admissibility audit:
+    Manufacturing is excluded because its orders are a plan, and Warehouse Fulfillment is already
+    used by #755. It also documents a seed matrix that includes a run worse than the naive
+    baseline, and restart reproduction on SQLite and PostgreSQL.
+  - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival

@@ -86,7 +86,7 @@ def test_warehouse_fulfillment_declares_two_demand_targets():
     require_workload_support(WF, _spec())
 
 
-@pytest.mark.parametrize("domain", ["manufacturing", "mro", "tutorial_job"])
+@pytest.mark.parametrize("domain", ["manufacturing", "tutorial_job"])
 def test_domains_without_forecast_targets_refuse_a_forecast_block(domain):
     definition = CATALOG.get(domain)
     assert "forecast_targets" not in definition.describe_config()["workload"]

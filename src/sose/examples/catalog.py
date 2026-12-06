@@ -31,6 +31,7 @@ from sose.examples.transit.definition import definition as transit
 from sose.examples.tutorial_job.definition import definition as tutorial_job
 from sose.examples.warehouse_fulfillment.definition import definition as warehouse_fulfillment
 from sose.examples.warehouse_management.definition import definition as warehouse_management
+from sose.examples.workforce_recruiting.definition import definition as workforce_recruiting
 
 
 def builtin_catalog() -> DomainCatalog:
@@ -76,4 +77,5 @@ def metric_domain_catalog() -> DomainCatalog:
     catalog = DomainCatalog()
     catalog.register(sales_pipeline)
     catalog.register(product_usage)
+    catalog.register(workforce_recruiting)
     return catalog

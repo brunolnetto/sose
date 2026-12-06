@@ -41,6 +41,13 @@ flowchart LR
 - finite scenario interventions and expiry cleanup;
 - deterministic restart equivalence across representative recovery boundaries.
 
+## Workload demand forecast (opt-in)
+
+In workload mode, maintenance requests (work orders and their requested repair
+minutes) form a demand series that a `[domain.workload.forecast]` block can
+forecast and score against a declared baseline. See
+[operations-demand-forecast.md](../../architecture/operations-demand-forecast.md) (#756).
+
 ## Happy and sad paths
 
 - happy: release → acquire capacity → issue part → maintain → complete → close;
