@@ -135,9 +135,9 @@ through the triage.
   Whether an assignment ends when its vehicle goes out of service is #764's rule; the
   vehicle supports both. #764 keeps the assignment open
   ([assignment-history.md](assignment-history.md), section 6).
-- **Trips (#766).** #766 dispatches `depart` / `arrive` with `trip_in_progress`. A
-  fault during a trip is reported after the trip ends: `report_fault` is not legal in
-  `in_operation` (VEH-3).
+- **Trips (#766).** #766 dispatches `depart` / `arrive` with `trip_in_progress`
+  ([trip-lifecycle.md](trip-lifecycle.md), section 3). A fault during a trip is
+  reported after the trip ends: `report_fault` is not legal in `in_operation` (VEH-3).
 - **MRO (#768).** `request_maintenance` and `schedule_maintenance` are the points
   where Fleet raises a work order; `maintenance_completed` is dispatched when it
   completes. A cancelled work order has no vehicle event in v1; #768 adds one if the
@@ -155,7 +155,8 @@ cover the flat shape on memory, SQLite and PostgreSQL.
 
 ## 8. Not in v1
 
-- No trip or work-order records: #766, #768. Assignments are recorded by #764
-  ([assignment-history.md](assignment-history.md)).
+- No work-order records: #768. Assignments are recorded by #764
+  ([assignment-history.md](assignment-history.md)) and trips by #766
+  ([trip-lifecycle.md](trip-lifecycle.md)).
 - No workload reconciler takes the triage yet: #772.
 - No state-entry times are exported: #777 derives them from the transition events.
