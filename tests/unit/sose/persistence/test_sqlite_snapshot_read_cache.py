@@ -87,8 +87,10 @@ def test_a_commit_from_another_process_is_seen(stores):
             ))
         store.close()
     """)
+    count = len(loads)
     subprocess.run([sys.executable, "-c", script], check=True)
     assert _updates(reader, "remote") == 7
+    assert len(loads) == count + 1
 
 
 def test_own_commits_are_served_from_memory_and_later_foreign_commits_still_seen(stores):
@@ -114,8 +116,10 @@ def test_a_failed_transaction_and_a_replaced_state_force_a_reload(stores):
     assert _updates(reader, "staged") is None
     assert _updates(reader, "a") == 1
 
+    count = len(loads)
     reader._state = _State()  # any assignment the cache did not make
     assert _updates(reader, "a") == 1
+    assert len(loads) == count + 1
 
 
 def test_read_snapshots_stay_isolated_from_later_commits(stores):
