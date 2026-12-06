@@ -164,6 +164,15 @@
     reservation-based utilization from persisted data.
   - The canonical `warehouse_fulfillment_order` reference is byte-identical.
 
+- Baseline audit of organization, domain and composition assets (#784):
+  `docs/architecture/organization-assets-baseline-audit.md` classifies each
+  asset by evidence class (executed, contract, normative, hypothesis, historical,
+  gap), lists where the organization matrix Markdown, its JSON and the code
+  diverge, and names the gaps the organization epic must close. A test checks
+  that every cited path and symbol exists, that the matrix Markdown matches its
+  v1 JSON, and that every domain and contract named in the dated §4.2/§4.3
+  snapshot tables exists; `scripts/organization_assets_audit_tables.py` prints
+  their current values.
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
   `ScheduledJob` of an admitted organization as its own `SimulationJob` behind its own
@@ -253,6 +262,23 @@
   any. Install with `sose[attestation]` (`cryptography`). HMAC `TransitionAuthority`
   receipts are unchanged; both schemes now share `ReceiptAuthority`, and `Engine` and
   `SimulationJob` accept any `ReceiptAuthority`.
+- Boundary protocol and causal graph benchmarks (#727, part of #610).
+  pytest-benchmark coverage of the boundary protocol:
+  - publish (new message and idempotent replay) and consumer contract
+    resolution;
+  - `claim_next` with no selector, by destination and by correlation;
+  - ACK, and reclaim of an expired lease;
+  - a drain workload per worker, destination and correlation profile.
+
+  And of the causal graph:
+  - claims that skip causally blocked deliveries;
+  - leaf publication, ancestry replay and causal audit over chain, tree and
+    fan-out graphs of equal size;
+  - late-parent descendant checks and cycle rejection.
+
+  Setup is excluded from timing. The benchmarks assert ordering, fencing,
+  idempotence, retry accounting and causal blocking, and pass with or without
+  `--benchmark-disable`. There are no timing thresholds.
 - Physical pools in the organization snapshot (#494, #496):
   `snapshot_organization(..., physical_ledger=True)` admits each `PhysicalPoolRef`
   against the PostgreSQL temporal resource ledger. The pool must exist in the scope
