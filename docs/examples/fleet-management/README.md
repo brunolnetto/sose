@@ -16,6 +16,7 @@ by the #758 umbrella (#759 domain model, #760 dataset generation).
 |---|---|---|
 | [specification.md](specification.md) | #762 | vocabulary, aggregates, relations, identifiers, timestamps, invariants and boundaries with MRO, Logistics and Payments |
 | [quantities.md](quantities.md) | #773 | seeded, versioned distributions of operational quantities (trip distance, speed and duration, fuel, tolls, maintenance, delays, telemetry interval) with units, bounds and assumed-synthetic parameters |
+| [maintenance.md](maintenance.md) | #768 | maintenance composed with MRO: the Fleet-side association of an MRO work order with a vehicle, raising and linking work orders, return to service, derived unavailability windows, replay and restart, MRO gaps |
 | [dataset.md](dataset.md) | #770 | dataset configuration, profiles, identities and manifest, built on the canonical export contract |
 | [population.md](population.md) | #771 | multi-tenant population of tenants, fleets, vehicles and drivers: sizing, skew, identities, persistence |
 | [assignment-history.md](assignment-history.md) | #764 | temporal driver-to-vehicle assignments: lifecycle, non-overlap rules, effective and recording time, transfers, replay and reconstruction through the Engine |

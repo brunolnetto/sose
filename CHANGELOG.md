@@ -407,6 +407,17 @@
   when called again. See `docs/examples/fleet-management/assignment-history.md`.
   Canonical mode and the dataset-v1 fixtures are unchanged.
 
+- Fleet Management: maintenance composed with MRO (#768). Fleet sends a vehicle to MRO and back
+  without copying MRO's lifecycle: `build_composed_registry()` runs the Fleet charts and MRO's own
+  `WorkOrderChart` and `PartDemandChart` in one `Engine`. Fleet owns only an immutable
+  `fleet_maintenance` record linking a vehicle to an MRO work order, the vehicle's
+  `schedule_maintenance` / `maintenance_completed` events, and maintenance windows derived from the
+  vehicle's state changes (`windows`, `window_at`). `raise_work_order` records a planned MRO work
+  order and its part demand, `link_work_order` attaches an existing one, and
+  `reconcile_maintenance` returns the vehicle to service once MRO completes the work; after a
+  cancellation the vehicle stays out until a successor is linked. MRO's reference flow is
+  unchanged when linked. See `docs/examples/fleet-management/maintenance.md`.
+
 - Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
   probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
   `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
@@ -683,6 +694,17 @@
   recipes, canonical row encoding, `validate_dataset_file` and the
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
+
+- Product usage domain (#731, part of #711). New `product_usage` reference domain modelling a
+  self-serve SaaS user journey: trial, onboarding checklist, activation milestone, sessions,
+  feature uses and purchase or upgrade from the free tier. It runs durably on memory, SQLite and
+  PostgreSQL with restart equivalence and crash recovery. An opt-in workload mode (ADR-0012)
+  samples engagement and purchase decisions, and day-1, day-7 and day-30 retention have
+  mechanistic ground truth. Of the 20 `product.*` catalog metrics, 17 are derived from persisted
+  events, the north star is a labelled proxy, and revenue per user and signup conversion are
+  reported as not derivable. The domain is admitted through
+  `sose.examples.catalog.metric_domain_catalog()`, audits at PC2 (it owns no finite resource),
+  and leaves the canonical byte-identity baseline unchanged.
 
 - Exogenous input contract v1 (#710, ADR-0018 Accepted): new `sose.exogenous` package and
   `docs/architecture/exogenous-input-contract.md`. Typed, versioned input series for values

@@ -374,26 +374,26 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `product.activation_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.avg_session_duration` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.dau` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.dau_mau_ratio` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.feature_adoption_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.feature_usage_frequency` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.free_to_paid_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.mau` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.north_star_value` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.onboarding_completion_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.product_revenue_per_user` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d1` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d30` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d7` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.session_frequency` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.signup_conversion_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.time_to_activation` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.trial_to_paid_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.user_growth_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.wau` | 3 | new product-usage domain (user, session, feature, trial) |
+| `product.activation_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.avg_session_duration` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.dau` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.dau_mau_ratio` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.feature_adoption_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.feature_usage_frequency` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.free_to_paid_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.mau` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.north_star_value` | 3 | `product_usage` (#731): proxy, key-feature uses in the last 7 days; the true north star is business-specific |
+| `product.onboarding_completion_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.product_revenue_per_user` | 3 | not derivable in `product_usage` (#731): no price or invoice; needs subscription_saas (#739) |
+| `product.retention_d1` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.retention_d30` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.retention_d7` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.session_frequency` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.signup_conversion_rate` | 3 | not derivable in `product_usage` (#731): no visitor or landing event; needs #733 |
+| `product.time_to_activation` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.trial_to_paid_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.user_growth_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.wau` | 3 | `product_usage` (#731), derived from persisted events |
 
 #### Quality
 
