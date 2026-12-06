@@ -8,8 +8,11 @@ from dataclasses import dataclass
 
 ROLES = frozenset({"identity", "authoritative", "derived", "projected", "operational"})
 TYPES = frozenset({"string", "integer", "number", "boolean", "timestamp", "json"})
-KINDS = frozenset({"entity", "state_entry", "resource_interval", "job_trigger"})
-ENTITY_SCOPED_KINDS = frozenset({"entity", "state_entry", "resource_interval"})
+# resource_occupancy (#838) is the contract 1.1 addition (a minor: section 9).
+KINDS = frozenset({"entity", "state_entry", "resource_interval", "resource_occupancy",
+                   "job_trigger"})
+ENTITY_SCOPED_KINDS = frozenset({"entity", "state_entry", "resource_interval",
+                                 "resource_occupancy"})
 RESERVED_ENTITY_TYPE_PREFIX = "sose."
 _VERSION = re.compile(r"[1-9][0-9]*\.(0|[1-9][0-9]*)")
 

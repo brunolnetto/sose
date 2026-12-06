@@ -137,6 +137,8 @@ returns, per declared policy:
 
 - Demand forecasts of canonical Warehouse Fulfillment, P2P, Logistics, O2C,
   Warehouse Management, and of Manufacturing and MRO workloads (section 1).
+  MRO maintenance requests are an Operations series instead
+  ([`operations-demand-forecast.md`](operations-demand-forecast.md), #756).
 - A MECHANISTIC bias claim for `units_requested`: per-bucket units are a
   compound Poisson sum. Contract v1 declares only a Poisson count model.
 - Any expectation of accuracy, WAPE, MAPE, MAE or RMSE.

@@ -61,7 +61,7 @@ Each `datasets[]` entry:
 | `name`, `kind`, `entity_type`, `schema_version`, `row_key` | From the export manifest. |
 | `family` | `<name>@<schema major>`. Datasets of one family from different runs share a meaning, never rows: every row carries `run_id`. Families of different majors are not interchangeable. |
 | `domain` | The run's `domain_name`, the owner of the semantics. |
-| `describes`, `grain` | What one row is (`entity`, `state_entry`, `resource_request`, `job_trigger`) and the row grain in words. |
+| `describes`, `grain` | What one row is (`entity`, `state_entry`, `resource_request`, `resource_grant`, `job_trigger`) and the row grain in words. |
 | `schema_sha256` | SHA-256 of the canonical JSON (export row encoding) of `name`, `kind`, `entity_type`, `schema_version`, `row_key`, `columns` as the export manifest declares them. |
 | `bindings[]` | One per column, in column order. |
 
@@ -90,22 +90,30 @@ v1 marks:
 
 - `resource_interval.interval_start` **assumed**: occupancy is assumed to start at the
   grant (`acquired_at`).
-- `resource_interval.interval_end` **missing**: the effective release is not
-  persisted (#838 gap 1).
+- `resource_interval.interval_end` **missing**: that dataset shows the queue at
+  the cut and the queue deletes a reservation on release. The effective release is
+  `resource_occupancy.released_at` (#838).
+- `resource_occupancy.released_at` and `interval_end` **assumed**: the release is
+  recorded at the logical time of its release intent, also when restart recovery
+  finishes it. `interval_start` is **assumed** as in `resource_interval`.
 - `release_requested_at` is exact *as a release intent*; its note says it is never
   the effective release, and the `sose.resource.released_at` gap says it is not a
   proxy of it.
 - `capacity`, `priority`, `requested_at` are exact with notes: capacity is
-  store-wide, and priority and request time are null once a request is granted.
+  store-wide. In `resource_interval`, priority and request time are null once a
+  request is granted. `resource_occupancy` keeps them for granted requests, null
+  only for a grant recorded before the history existed.
 - An entity attribute the domain does not declare is **assumed**: its type was
   inferred from the values at this cut. Its meaning is reported as not declared
   (`meaning_declared: false`); a consumer must get it from the domain owner rather
   than guess it from the name.
 
 Gaps (`gaps[]`, all `missing`, tracked by #838): initial state entry time (proxy
-`entity.created_at`, labelled), state exit time, effective release time, request
-time of a granted request, preemption, a trigger's scheduled or wall-clock time
-(proxy `job_trigger.logical_time`, labelled), failed or active triggers.
+`entity.created_at`, labelled), state exit time, preemption, a trigger's scheduled
+or wall-clock time (proxy `job_trigger.logical_time`, labelled), failed or active
+triggers. The effective release time and the request time of a granted request
+left this list in #838: `resource_occupancy` carries them. TRD-0008 section 3.4
+records the decision on each remaining gap.
 
 ## 4. Registering in the catalog (consumer side)
 

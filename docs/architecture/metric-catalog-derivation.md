@@ -193,7 +193,11 @@ an adapter (#755–#757) supplies a demand series, and they are simulated output
 never empirical evidence. `supply_chain.forecast_accuracy` and
 `supply_chain.forecast_bias` have such an adapter: the opt-in demand forecast of
 Warehouse Fulfillment workload mode
-([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755).
+([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755). `sales.forecast_accuracy`
+has a pipeline forecast instead (expected won amount of the open deals, not a demand
+series): the opt-in forecast of Sales Pipeline workload mode
+([`forecast.md`](../examples/sales-pipeline/forecast.md), #757), compared with a declared
+naive baseline.
 
 ## Validation
 
@@ -317,18 +321,18 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `hr.absenteeism_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.cost_per_hire` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.employee_engagement_score` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.headcount` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.headcount_growth_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.involuntary_turnover_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.offer_acceptance_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.retention_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.revenue_per_employee` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.time_to_fill` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.time_to_hire` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.voluntary_turnover_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
+| `hr.absenteeism_rate` | 3 | `workforce_recruiting` (#734): proxy, unplanned absence time / employed time (no work schedule) |
+| `hr.cost_per_hire` | 3 | `workforce_recruiting` (#734): not derivable, no recruiting cost model |
+| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events; not derived until #745/#748 |
+| `hr.headcount` | 3 | `workforce_recruiting` (#734): employee hire `created_at` to `separate` |
+| `hr.headcount_growth_rate` | 3 | `workforce_recruiting` (#734): headcount at window start and end |
+| `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
+| `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
+| `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) headcount; revenue not derivable (cross-domain or exogenous) |
+| `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
+| `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
+| `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |
 
 #### Marketing
 
@@ -374,26 +378,26 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `product.activation_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.avg_session_duration` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.dau` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.dau_mau_ratio` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.feature_adoption_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.feature_usage_frequency` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.free_to_paid_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.mau` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.north_star_value` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.onboarding_completion_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.product_revenue_per_user` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d1` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d30` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.retention_d7` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.session_frequency` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.signup_conversion_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.time_to_activation` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.trial_to_paid_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.user_growth_rate` | 3 | new product-usage domain (user, session, feature, trial) |
-| `product.wau` | 3 | new product-usage domain (user, session, feature, trial) |
+| `product.activation_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.avg_session_duration` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.dau` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.dau_mau_ratio` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.feature_adoption_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.feature_usage_frequency` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.free_to_paid_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.mau` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.north_star_value` | 3 | `product_usage` (#731): proxy, key-feature uses in the last 7 days; the true north star is business-specific |
+| `product.onboarding_completion_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.product_revenue_per_user` | 3 | not derivable in `product_usage` (#731): no price or invoice; needs subscription_saas (#739) |
+| `product.retention_d1` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.retention_d30` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.retention_d7` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.session_frequency` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.signup_conversion_rate` | 3 | not derivable in `product_usage` (#731): no visitor or landing event; needs #733 |
+| `product.time_to_activation` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.trial_to_paid_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.user_growth_rate` | 3 | `product_usage` (#731), derived from persisted events |
+| `product.wau` | 3 | `product_usage` (#731), derived from persisted events |
 
 #### Quality
 
@@ -435,9 +439,11 @@ The Tier column uses the numbers defined above.
 
 The sales-pipeline domain exists (#732, [specification](../examples/sales-pipeline/specification.md)).
 [Its derivation table](../examples/sales-pipeline/metrics.md) gives each metric above a
-formula, a timestamp, an evidence class and a derivability. Twelve are derivable, three
-are proxies (bookings, not revenue), four need an input the simulation does not produce
-(quotas or stage probabilities), and forecast accuracy stays not derivable until #757.
+formula, a timestamp, an evidence class and a derivability. Thirteen are derivable, three
+are proxies (bookings, not revenue), and four need an input the simulation does not produce
+(quotas or stage probabilities). Forecast accuracy is one of the thirteen only in workload
+mode, from the pipeline forecast of #757
+([forecast.md](../examples/sales-pipeline/forecast.md)); elsewhere it is undefined.
 
 #### Security
 

@@ -39,15 +39,15 @@ def transition(entity_id: str, source: str, target: str, *, tick: int | None = 0
 
 class Store:
     """The read surface the producer uses: ``job_state``, ``events``, ``entity`` and
-    the resource queue families (empty unless given)."""
+    the resource queue and occupancy families (empty unless given)."""
 
     def __init__(self, *, states=(), events=(), entities=(), definitions=(), demands=(),
-                 reservations=(), intents=(), **attributes) -> None:
+                 reservations=(), intents=(), occupancies=(), **attributes) -> None:
         self.states = {s.job_id: s for s in states}
         self._events = tuple(events)
         self._entities = {(e.entity_type, e.id): e for e in entities}
         self._resources = (tuple(definitions), tuple(demands), tuple(reservations),
-                           tuple(intents))
+                           tuple(intents), tuple(occupancies))
         for name, value in attributes.items():
             setattr(self, name, value)
 
@@ -71,3 +71,6 @@ class Store:
 
     def resource_release_intents(self):
         return self._resources[3]
+
+    def resource_occupancies(self):
+        return self._resources[4]

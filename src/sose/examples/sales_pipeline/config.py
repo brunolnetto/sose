@@ -12,13 +12,21 @@ Amounts are integers in minor units of ``currency``; a discount is in basis poin
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from sose.domain.config import DomainConfig
 
 from . import vocabulary as v
+from .forecast_config import SalesForecastConfig
 
 ORIGIN = datetime(2026, 1, 5, 9, tzinfo=UTC)
 DAY = timedelta(days=1)
@@ -116,6 +124,23 @@ class SalesPipelineConfig(DomainConfig):
     delays: StageDelays = StageDelays()
     cases: tuple[SalesCase, ...] = DEFAULT_CASES
     quotas: tuple[QuotaInput, ...] = DEFAULT_QUOTAS
+    # Opt-in pipeline forecast (#757), read by workload mode only; omitted from the
+    # serialized configuration when unset, so canonical configurations are unchanged.
+    forecast: SalesForecastConfig | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_forecast(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.forecast is None:
+            data.pop("forecast", None)
+        return data
+
+    @model_validator(mode="after")
+    def _forecast_on_the_tick_grid(self) -> SalesPipelineConfig:
+        if self.forecast is not None and self.forecast.period % self.tick_step:
+            raise ValueError("forecast period must be a multiple of tick_step: a forecast is "
+                             "issued at the tick that starts its cutoff bucket")
+        return self
 
     @model_validator(mode="after")
     def _references_are_known(self) -> SalesPipelineConfig:

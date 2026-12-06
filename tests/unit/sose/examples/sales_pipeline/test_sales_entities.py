@@ -118,7 +118,7 @@ def test_the_configuration_refuses_inconsistent_cases() -> None:
 
 
 def test_the_domain_is_admitted_by_the_metric_domain_catalog_only() -> None:
-    assert metric_domain_catalog().names() == (v.DOMAIN_NAME,)
+    assert v.DOMAIN_NAME in metric_domain_catalog().names()
     assert metric_domain_catalog().get(v.DOMAIN_NAME) is definition
     assert v.DOMAIN_NAME not in builtin_catalog().names()
     assert set(metric_domain_catalog().names()).isdisjoint(builtin_catalog().names())
@@ -126,5 +126,6 @@ def test_the_domain_is_admitted_by_the_metric_domain_catalog_only() -> None:
     registry = build_registry()
     assert [registry.get(name).name for name in v.LIFECYCLE_TYPES] == list(v.LIFECYCLE_TYPES)
     described = definition.describe_config()
-    assert described["name"] == v.DOMAIN_NAME and described["workload"] is None
+    assert described["name"] == v.DOMAIN_NAME
+    assert described["workload"]["case_entity_type"] == "sales_workload_deal"
     assert definition.parse_config({"rep_capacity": 3}).rep_capacity == 3

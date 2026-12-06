@@ -158,10 +158,12 @@ _RESOURCE = KindSemantics(
                        note="store-wide capacity shared with every owner, not this run's share"),
         "priority": _s("sose.resource.request_priority", "ordinal",
                        "Queue priority of a waiting request.",
-                       note="null once granted: the reservation does not keep it"),
+                       note="null once granted: the reservation does not keep it; "
+                            "resource_occupancy keeps it for a granted request"),
         "requested_at": _s("sose.resource.requested_at", "timestamp",
                            "Logical time a waiting request was made.",
-                           note="null once granted: the reservation does not keep it"),
+                           note="null once granted: the reservation does not keep it; "
+                                "resource_occupancy keeps it for a granted request"),
         "acquired_at": _s("sose.resource.granted_at", "timestamp",
                           "Logical time the request was granted; null while waiting."),
         "release_requested_at": _s(
@@ -178,8 +180,63 @@ _RESOURCE = KindSemantics(
         "interval_end": _s(
             "sose.resource.occupancy_end", "timestamp", "Effective release of the resource.",
             fidelity="missing",
-            note="not persisted: the queue deletes a reservation on release and keeps no "
-                 "release time, so every row holds null (#838 gap 1)"),
+            note="not in this dataset: the queue deletes a reservation on release, so every "
+                 "row holds null; resource_occupancy.released_at has the effective release"),
+    },
+)
+_GRANT = "the request when it was granted"
+_OCCUPANCY = KindSemantics(
+    describes="resource_grant",
+    grain="one row per granted request of the run on the resource's durable queue, still "
+          "occupying at the cut or released; waiting requests have no row",
+    absent_when="the run has no owner-stamped grant on any resource (a standalone job stamps "
+                "no owner on its queue, so it records no occupancy)",
+    columns={
+        "run_id": _RUN, "batch_id": _BATCH,
+        "occupancy_id": _s("sose.resource.occupancy_id", "identifier",
+                           "Identity of the grant: its reservation and grant ordinal."),
+        "reservation_id": _s("sose.resource.reservation_id", "identifier",
+                             "Identity of the reservation the grant created; a request id "
+                             "requested again after its release reuses it."),
+        "grant_ordinal": _s("sose.resource.grant_ordinal", "ordinal",
+                            "1 for the first grant of the reservation identity, 2 for the "
+                            "next one after a release."),
+        "request_id": _s("sose.resource.request_id", "identifier", "Identity of the request."),
+        "owner_id": _s("sose.run.owner_id", "identifier", "Owner of the request: the run's job."),
+        "sequence": _s("sose.resource.request_sequence", "ordinal",
+                       "Order number given when the request was made; it orders requests and "
+                       "is not a time."),
+        "capacity": _s("sose.resource.capacity", "quantity",
+                       "Capacity of the resource definition.",
+                       note="store-wide capacity shared with every owner, not this run's share"),
+        "priority": _s("sose.resource.request_priority", "ordinal",
+                       f"Queue priority of {_GRANT}.",
+                       note="null only for a grant recorded before the occupancy history existed"),
+        "requested_at": _s("sose.resource.requested_at", "timestamp",
+                           "Logical time the request was made; the wait is "
+                           "[requested_at, acquired_at).",
+                           note="null only for a grant recorded before the occupancy history "
+                                "existed"),
+        "acquired_at": _s("sose.resource.granted_at", "timestamp",
+                          "Logical time the request was granted."),
+        "released_at": _s(
+            "sose.resource.released_at", "timestamp",
+            "Logical time of the effective release; null while the reservation is held.",
+            fidelity="assumed",
+            note="the release is recorded at the logical time of its release intent: a live "
+                 "release commits at that time, and a release that restart recovery finishes "
+                 "keeps it, so a crash never moves it"),
+        "phase": _s("sose.resource.grant_phase", "category",
+                    "'occupying' (held at the cut) or 'released'."),
+        "interval_start": _s(
+            "sose.resource.occupancy_start", "timestamp", "Start of occupancy of the resource.",
+            fidelity="assumed",
+            note="assumes occupancy starts at the grant: the value is acquired_at; no separate "
+                 "start-of-service record exists"),
+        "interval_end": _s(
+            "sose.resource.occupancy_end", "timestamp", "Effective release of the resource.",
+            fidelity="assumed",
+            note="the value is released_at, with its assumption; null while held at the cut"),
     },
 )
 _TRIGGER = "the completed job trigger"
@@ -208,6 +265,7 @@ SEMANTICS: dict[tuple[str, int], KindSemantics] = {
     ("entity", 1): _ENTITY,
     ("state_entry", 1): _STATE_ENTRY,
     ("resource_interval", 1): _RESOURCE,
+    ("resource_occupancy", 1): _OCCUPANCY,
     ("job_trigger", 1): _JOB_TRIGGER,
 }
 
@@ -219,12 +277,6 @@ GAPS: tuple[Gap, ...] = (
                    "time, not an observed state entry"),
     Gap("sose.state_entry.exited_at", "state_entry",
         "the exit time of a state is not exported; it is not a column of any dataset"),
-    Gap("sose.resource.released_at", "resource_interval",
-        "the effective release time is not persisted and released reservations have no row",
-        proxy_note="release_requested_at is an intent, not a proxy of the release"),
-    Gap("sose.resource.granted_request_requested_at", "resource_interval",
-        "the request time and priority of a granted request are deleted at the grant, so "
-        "the wait of a granted request cannot be derived"),
     Gap("sose.resource.preemption", "resource_interval",
         "preemptive resource records carry no owner and are not exported"),
     Gap("sose.job.trigger_scheduled_at", "job_trigger",
