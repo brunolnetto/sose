@@ -110,6 +110,27 @@
     A copy whose detected defects differ from its ledger is not published.
 
 
+- Storefront reference domain (#737). New `storefront` domain, registered in
+  `metric_domain_catalog()`:
+  - sessions with product views and cart add/remove;
+  - checkout with an all-or-nothing hold on SKU allocation, the one finite resource, which
+    refuses rivals;
+  - payment authorize/decline with reasons, and order placement;
+  - cancellations and returns with reasons.
+
+  Fulfilment is left to `order_to_cash` / `warehouse_fulfillment` through a declared order
+  hand-over bridge. The domain also has:
+  - a PC5 process audit and invariants SF-01..SF-04;
+  - 15 `ecommerce.*` and 3 `storefront.*` metrics, each with formula, timestamp basis and
+    EvidenceClass; the metrics that cannot be derived and the net-merchandise-value proxy
+    are labelled;
+  - the canonical job on memory, SQLite and PostgreSQL, equivalent across restart and crash;
+  - an opt-in ADR-0012 workload whose cart-add, return and authorization rates pass
+    mechanistic ground-truth claims.
+
+  Canonical output is byte-identical.
+
+
 - Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
   Accepted). The new `sose.export.faults` package injects five fault types into
   a copy of canonical export rows, never into persistence or canonical files:
