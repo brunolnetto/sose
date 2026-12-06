@@ -255,6 +255,22 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
+  `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
+  `Entity` classes.
+  - `validate_entity` checks attributes against the vocabulary and recomputes each
+    deterministic identity from `(tenant_id, ordinal)`.
+  - `persist_population` validates every entity before the FLEET-R1 tenant-isolation
+    check, and saves nothing if any entity fails.
+  - `tenant_entity` and the now-typed `tenant_entities` are tenant-scoped reads on
+    memory, SQLite and PostgreSQL.
+  - No entity has a StateChart until the vehicle lifecycle (#765).
+  - `fixture_population` builds small seeded populations for tests.
+  - Labels, tank capacity and a vehicle's required licence class are derived from the
+    ordinal or the vehicle class, and are no longer stored on population records.
+
+  No random draw, identity or configuration hash changes. See
+  `docs/examples/fleet-management/entities.md`.
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
