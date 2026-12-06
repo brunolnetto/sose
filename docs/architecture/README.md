@@ -39,6 +39,7 @@ SOSE Runtime
 | [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
+| [Forecast contract](forecast-contract.md) | v1 contract for forecasts issued by a simulated planning step: cutoff and horizon, naive / moving-average / exponential-smoothing methods, durable immutable records, error metrics and ground-truth eligibility ([ADR-0016](decisions/adr-0016-forecast-contract.md)). |
 | `factories.md` | Canonical object construction. |
 | [Export fault injection](../technical/requirements/trd-0009-export-fault-injection.md) | Seeded fault profiles applied to a copy of the canonical export, with a fault ledger as ground truth for data-quality metrics ([ADR-0015](decisions/adr-0015-export-fault-injection.md), #707). |
 | `persistence.md` | State, event, schedule, and commit durability. |

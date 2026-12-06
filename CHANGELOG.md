@@ -4,6 +4,27 @@
 
 ### Added
 
+- Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
+  and `docs/architecture/forecast-contract.md`.
+  - Policy: declared before the run, with target, demand kind, method,
+    parameters, horizon, bucket grid and history source.
+  - Methods: three deterministic fixed-window methods (naive, moving average,
+    exponential smoothing). A window that is not fully observed is recorded as
+    insufficient data, never imputed.
+  - Records: immutable, with a `deterministic_id`, the policy hash, cutoff,
+    period, logical issue time, exact inputs and provenance. They are written in
+    the owner's transaction before the forecast period starts.
+  - Guards:
+    - re-issuing different content is a conflict;
+    - retuning a pinned policy is refused;
+    - inputs at or after the cutoff are rejected as leakage.
+  - Error metrics (bias, MAE, RMSE, WAPE and accuracy, MAPE) treat zero
+    denominators and missing actuals as ineligible. A MECHANISTIC zero-bias
+    claim is available only under a declared Poisson demand model.
+  - Pipeline forecasts are reserved and refused.
+
+  The change is purely additive: canonical runs, the export contract and the v1
+  freezes are unchanged.
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
@@ -233,6 +254,21 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management population (#771). `sose.examples.fleet_management` can now
+  generate a deterministic multi-tenant population of tenants, fleets, vehicles
+  and drivers (`population.py`, `vocabulary.py`, `factories.py`).
+  - Totals follow the dataset profiles, including the 300-customer
+    `reference_300` preset.
+  - The new optional `population.tenant_skew` (Zipf exponent, 0 to 4) skews
+    tenant size and keeps the totals exact. The canonical config JSON omits it
+    at 0, so no existing `config_sha256` or `fleet_dataset_id` changes.
+  - Fleet, vehicle and driver identities are scoped by tenant and ordinal.
+  - Attributes are `CounterRandomSource` draws keyed by entity identity, so
+    generation does not depend on order and uses no global random state.
+  - The population is persisted as `fleet_*` entities through the unit of work,
+    with tenant-isolation checks and a tenant-scoped read.
+
+  It is not in the builtin catalog, and canonical mode is unchanged.
 - Transition receipt verification in the organization snapshot (#494, #545):
   `TransitionAuthority.verify_history` authenticates one entity's whole chain of HMAC
   receipts, ending at the stored entity. `snapshot_organization(...,
@@ -256,6 +292,20 @@
   and verify. `TransitionAuthority.verify_history` now takes `events=` (the
   entity's chain events in commit order) instead of
   `transitions=`/`receipts_by_source=`.
+- Organization component job assembly (#715, #496).
+  `build_attested_component_jobs` now checks every declared job's owner binding
+  before it builds any job runner, so one misbound job refuses the whole
+  assembly. A new conformance suite runs on memory, SQLite and PostgreSQL
+  (`test_component_job_assembly_conformance.py`). It shows that:
+  - a refused assembly persists nothing and fences no worker;
+  - every field of `OrganizationJobAttestation` binds a job checkpoint before
+    its lease is claimed;
+  - two organizations in one namespace share no job, lease or trigger record;
+  - the organization snapshot reports absent, unattested and attested job
+    checkpoints separately.
+
+  The P496 runtime note documents this. It also states that `owner_id == job_id`
+  is a constraint of the current runtime, not a merger of the two namespaces.
 - Ed25519 transition receipts (#494, #545): `Ed25519TransitionAuthority` signs
   transition and attribute receipts with a private key, and
   `Ed25519TransitionVerifier` checks them from the public key alone and cannot issue
@@ -290,6 +340,20 @@
   observing an organization's jobs accept the same `physical_ledger=True`, and
   `OrganizationBoundaryConsumerRegistry` a `physical_ledger_view`; without them,
   declared pools are refused as before.
+- Organization composition and recovery benchmarks (#728, part of #610). New
+  pytest-benchmark coverage on local adapters times:
+  - the `_pending_effects()` backlog scan;
+  - the per-organization pending filter, with 0, 4 or 16 foreign
+    organizations;
+  - the recovery trigger lifecycle, for a new occurrence and a replay, by
+    completed-trigger history;
+  - `charge_committed_work` after an interruption in each phase;
+  - one organization's trigger beside others;
+  - `observe_organization_events`, by the organization's own and by foreign
+    history.
+
+  Quick mode runs as a non-blocking smoke, with no timing thresholds. Resource
+  intents and the bounded work loop need PostgreSQL and are not benchmarked yet.
 - A component job's own resource queue in the organization snapshot (#494, #496):
   `ResourceDemand`, `ResourceReservation` and `ResourceReleaseIntent` take an
   optional `owner_id`, which the codec omits when `None`. Organization-attested
