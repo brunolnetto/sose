@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "matrix_version": "1.1.0",
   "purpose": "Evidence-labelled canonical mechanisms x business domains x organization archetypes x physical resource claims x typed causal boundaries",
   "governance": {
     "source_of_truth": [
@@ -10,7 +11,15 @@
     "semantics": "Registered canonicals and domain definitions are executable facts; audited maturity/resources/contract directions reflect ProcessManifest on pinned main; pattern mappings and organization templates are NOT certified executable composition.",
     "not_an_admission": true,
     "unbound_owner_rule": "Template component IDs and domain IDs are not operational owner IDs or signed OrganizationDefinition admission.",
-    "scientific_status": "OD-5a NOT_ADMITTED; this inventory does not change #461 or the #477 promotion gates."
+    "scientific_status": "OD-5a NOT_ADMITTED; this inventory does not change #461 or the #477 promotion gates.",
+    "composition_runtime_authority": [
+      "docs/architecture/organizational-composition-roadmap.md",
+      "docs/architecture/organization-composition-contract-v1.md",
+      "docs/architecture/decisions/adr-0008-organization-composition-admission.md",
+      "docs/architecture/organization-component-boundary-runtime-p496.md"
+    ],
+    "authority_rule": "#494–#496 remain the authority over organization composition and runtime; this matrix only indexes evidence and never restates their contracts, admission or runtime rules.",
+    "operating_model_separation": "The five concurrency canonicals are simulation mechanisms; operating-model quadrants (#788) and anchor archetypes (#790–#796) are organizational readings. Neither is derived from the other."
   },
   "canonicals": [
     {
@@ -530,12 +539,31 @@
         "trading_customer",
         "trading_replenishment"
       ],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "bounded_executable_flows",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "candidato_parcial",
+        "anchor": "anchor_unification",
+        "catalog_archetype": "archetype_unification",
+        "decision": "reclassified_not_replaced",
+        "justification": "Os dois fluxos executáveis demonstram integração entre componentes de domínio sob um único owner (#790 TD1–TD4), mas nenhum componente está vinculado a unidade #787 (#790 TW4): o critério `single_unit` do #795 decide `inconclusive` antes de qualquer leitura (o #790 lê `undetermined`). Reclassificado como template de composição; não é substituído porque seus fluxos são a única evidência executável de fronteira e o id é citado pelo #790 e pelo #796.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "industrial_manufacturer",
       "label": "Industrial Manufacturing Company",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "manufacturing",
@@ -569,12 +597,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "instancia_condicional",
+        "anchor": "anchor_coordination",
+        "catalog_archetype": "archetype_coordination",
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive` e o F2 (`sector_as_definition`) proíbe lê-lo como Coordination pelo setor. Mantém a disposição `instancia_condicional` do #790/#792, válida só sob a condição da ficha; não é substituído porque o cenário `s2_manufatura` do #795 é sintético e não o compara.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "construction_company",
       "label": "Construction Company",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "construction",
@@ -613,12 +660,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "quadrante_nao_atribuido",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o #790 não atribui quadrante e o F2 proíbe atribuí-lo pelo setor. Nenhum cenário do #795 o compara, então não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "airport_ecosystem",
       "label": "Airport Operations Ecosystem",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "airports",
@@ -652,12 +718,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "nao_coberto",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Ecossistema de várias organizações (#790 UC2, `nao_coberto`): só nós internos do #787 são avaliáveis e o #795 só cita ecossistemas como critério, sem cenário (FG05). `single_unit` decide `inconclusive`; não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "transport_operator",
       "label": "Transport Operator",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "transit",
@@ -681,12 +766,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "quadrante_nao_atribuido",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o #790 não atribui quadrante e o F2 proíbe atribuí-lo pelo setor. Nenhum cenário do #795 o compara, então não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "utility_operator",
       "label": "Utility Company",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "energy_utilities",
@@ -715,12 +819,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "quadrante_nao_atribuido",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o #790 não atribui quadrante e o F2 proíbe atribuí-lo pelo setor. Nenhum cenário do #795 o compara, então não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "digital_service_provider",
       "label": "Digital Service Provider",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "telecom",
@@ -749,12 +872,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "quadrante_nao_atribuido",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o #790 não atribui quadrante e o F2 proíbe atribuí-lo pelo setor. Nenhum cenário do #795 o compara, então não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "financial_services_group",
       "label": "Financial Services Group",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "credit_loans",
@@ -778,12 +920,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "instancia_condicional",
+        "anchor": "anchor_diversification",
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem relações de controle nem unidades #787: `single_unit` decide `inconclusive`; o F2 e o caso `n3_legal_group_lookalike` do #795 proíbem ler Diversification pela forma do grupo. O #790 o dispõe como `instancia_condicional` da Diversification, mas o modelo #794 e o catálogo #796 não o tomam como caso candidato (lacuna MG04); não é substituído.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "hospital_network",
       "label": "Hospital Network",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "hospitals",
@@ -817,12 +978,31 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "quadrante_nao_atribuido",
+        "anchor": null,
+        "catalog_archetype": null,
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o #790 não atribui quadrante e o F2 proíbe atribuí-lo pelo setor. Nenhum cenário do #795 o compara, então não há base para substituí-lo.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     },
     {
       "id": "hospitality_operator",
       "label": "Hospitality Operator",
-      "composition_status": "proposed_archetype",
+      "composition_status": "domain_composition_template",
       "process_components": [
         {
           "component_id": "hospitality",
@@ -851,7 +1031,26 @@
         }
       ],
       "flow_ids": [],
-      "physical_pool_bindings": "unbound_not_certified"
+      "physical_pool_bindings": "unbound_not_certified",
+      "previous_composition_status": "proposed_archetype",
+      "reference_classification": {
+        "kind": "domain_composition_template",
+        "verdict": "inconclusive",
+        "criterion": "single_unit",
+        "falsifiers": [
+          "F2"
+        ],
+        "anchor_disposition": "instancia_condicional",
+        "anchor": "anchor_replication",
+        "catalog_archetype": "archetype_replication",
+        "decision": "reclassified_not_replaced",
+        "justification": "Só uma lista de domínios com rótulo de setor, sem unidades #787 nem avaliação: `single_unit` decide `inconclusive`; o caso `n4_franchise_lookalike` do #795 mostra que contrato de franquia não é padronização. Mantém a disposição `instancia_condicional` do #790/#793, válida só sob a condição da ficha; não é substituído.",
+        "sources": [
+          "anchor_archetypes",
+          "archetype_falsification",
+          "reference_catalog"
+        ]
+      }
     }
   ],
   "composed_flows": [
@@ -922,7 +1121,10 @@
           "contract_version": 1
         }
       ],
-      "entrypoint": "run_customer_demand_path"
+      "entrypoint": "run_customer_demand_path",
+      "evidence_scope": "boundary_and_process_execution",
+      "organization_evidence": "not_whole_organization",
+      "evidence_limits": "Prova registros de fronteira tipados e a execução dos processos de domínio do caminho, entre componentes de domínio sob um único owner; não prova unidades #787, padronização entre unidades, OrganizationDefinition admitida nem runtime organizacional genérico (#496)."
     },
     {
       "id": "trading_replenishment",
@@ -956,7 +1158,590 @@
           "contract_version": 1
         }
       ],
-      "entrypoint": "run_replenishment_path"
+      "entrypoint": "run_replenishment_path",
+      "evidence_scope": "boundary_and_process_execution",
+      "organization_evidence": "not_whole_organization",
+      "evidence_limits": "Prova registros de fronteira tipados e a execução dos processos de domínio do caminho, entre componentes de domínio sob um único owner; não prova unidades #787, padronização entre unidades, OrganizationDefinition admitida nem runtime organizacional genérico (#496)."
+    }
+  ],
+  "reconciliation": {
+    "issue": 797,
+    "pins": {
+      "anchor_archetypes": {
+        "path": "docs/architecture/organization-anchor-archetypes.v1.json",
+        "version_key": "selection_version",
+        "version": "1.0.0"
+      },
+      "archetype_models": {
+        "path": "docs/architecture/organization-archetype-models.v1.json",
+        "version_key": "models_version",
+        "version": "1.0.0"
+      },
+      "archetype_falsification": {
+        "path": "docs/architecture/organization-archetype-falsification.v1.json",
+        "version_key": "scenarios_version",
+        "version": "1.0.0"
+      },
+      "reference_catalog": {
+        "path": "docs/architecture/organization-reference-catalog.v1.json",
+        "version_key": "catalog_version",
+        "version": "1.1.0"
+      }
+    },
+    "decisions": [
+      {
+        "id": "reclassified_not_replaced",
+        "rule": "O template mantém id, componentes e histórico; muda só a classificação. Substituir exige um cenário do #795 que compare a própria organização, e nenhum o faz."
+      }
+    ],
+    "archetype_mappings": [
+      {
+        "catalog_archetype": "archetype_unification",
+        "quadrant": "unification",
+        "anchor": "anchor_unification",
+        "reference_model": "model_unification",
+        "status": "proposed_archetype",
+        "admission": "not_admitted",
+        "candidate_organization": "trading_company",
+        "sources": [
+          "reference_catalog",
+          "archetype_models"
+        ],
+        "domains": [
+          {
+            "domain": "order_to_cash",
+            "relation": "unification_uses_order_to_cash",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC1",
+              "UC8",
+              "UC9"
+            ],
+            "evidence_levels": [
+              "demonstrated",
+              "desired"
+            ],
+            "scope": [
+              "entre componentes de domínio"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_customer"
+            ],
+            "evidence": [
+              "src/sose/composition/trading_company_customer.py::run_customer_demand_path",
+              "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock",
+              "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_preserves_boundary_and_domain_causality"
+            ]
+          },
+          {
+            "domain": "cards_payments",
+            "relation": "unification_uses_cards_payments",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC2"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre componentes de domínio"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_customer"
+            ],
+            "evidence": [
+              "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_preserves_boundary_and_domain_causality"
+            ]
+          },
+          {
+            "domain": "warehouse_fulfillment",
+            "relation": "unification_uses_warehouse_fulfillment",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC3"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre componentes de domínio"
+            ],
+            "audited_maturity": "PC6",
+            "flow_evidence": [
+              "trading_customer"
+            ],
+            "evidence": [
+              "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_composes_domains_with_warehouse_owned_stock"
+            ]
+          },
+          {
+            "domain": "warehouse_management",
+            "relation": "unification_uses_warehouse_management",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC4"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre componentes de domínio"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_customer",
+              "trading_replenishment"
+            ],
+            "evidence": [
+              "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_domain_events_share_composition_correlation",
+              "tests/integration/sose/composition/test_trading_company_replenishment_path.py::test_replenishment_path_keeps_warehouse_management_as_stock_owner"
+            ]
+          },
+          {
+            "domain": "logistics",
+            "relation": "unification_uses_logistics",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC5"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre componentes de domínio"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_customer"
+            ],
+            "evidence": [
+              "tests/integration/sose/composition/test_trading_company_customer_path.py::test_customer_demand_path_preserves_boundary_and_domain_causality"
+            ]
+          },
+          {
+            "domain": "p2p",
+            "relation": "unification_uses_p2p",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC6",
+              "UC10"
+            ],
+            "evidence_levels": [
+              "desired",
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_replenishment"
+            ],
+            "evidence": []
+          },
+          {
+            "domain": "record_to_report",
+            "relation": "unification_uses_record_to_report",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "UC7"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [
+              "trading_customer",
+              "trading_replenishment"
+            ],
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "catalog_archetype": "archetype_coordination",
+        "quadrant": "coordination",
+        "anchor": "anchor_coordination",
+        "reference_model": "model_coordination",
+        "status": "proposed_archetype",
+        "admission": "not_admitted",
+        "candidate_organization": "industrial_manufacturer",
+        "sources": [
+          "reference_catalog",
+          "archetype_models"
+        ],
+        "domains": [
+          {
+            "domain": "manufacturing",
+            "relation": "coordination_uses_manufacturing",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "CC1",
+              "CC2",
+              "CC7"
+            ],
+            "evidence_levels": [
+              "desired",
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "p2p",
+            "relation": "coordination_uses_p2p",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "CC3"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "warehouse_management",
+            "relation": "coordination_uses_warehouse_management",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "CC4"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "order_to_cash",
+            "relation": "coordination_uses_order_to_cash",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "CC5"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "logistics",
+            "relation": "coordination_uses_logistics",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "CC6"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre duas organizações SOSE autônomas que compartilham um recurso físico (Logistics)"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": [
+              "tests/e2e/sose/persistence/test_postgres_pc6_federated_recovery.py::test_pg_independent_org_writer_commits_while_another_org_holds_its_lease",
+              "tests/e2e/sose/persistence/test_postgres_pc6_federated_recovery.py::test_pg_real_killed_worker_recovers_two_autonomous_organizations_without_global_lock"
+            ]
+          }
+        ]
+      },
+      {
+        "catalog_archetype": "archetype_replication",
+        "quadrant": "replication",
+        "anchor": "anchor_replication",
+        "reference_model": "model_replication",
+        "status": "proposed_archetype",
+        "admission": "not_admitted",
+        "candidate_organization": "hospitality_operator",
+        "sources": [
+          "reference_catalog",
+          "archetype_models"
+        ],
+        "domains": [
+          {
+            "domain": "hospitality",
+            "relation": "replication_uses_hospitality",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "RC1",
+              "RC2",
+              "RC6"
+            ],
+            "evidence_levels": [
+              "desired",
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC0",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "warehouse_management",
+            "relation": "replication_uses_warehouse_management",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "RC3"
+            ],
+            "evidence_levels": [
+              "demonstrated"
+            ],
+            "scope": [
+              "entre instâncias isoladas de Logistics + WM na mesma persistência; não entre hotéis #787"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": [
+              "tests/integration/sose/composition/test_pc6_scoped_logistics_warehouse.py::test_two_isolated_logistics_and_warehouse_instances_survive_restart"
+            ]
+          },
+          {
+            "domain": "p2p",
+            "relation": "replication_uses_p2p",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "RC4"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "cards_payments",
+            "relation": "replication_uses_cards_payments",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "RC5"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          }
+        ]
+      },
+      {
+        "catalog_archetype": "archetype_diversification",
+        "quadrant": "diversification",
+        "anchor": "anchor_diversification",
+        "reference_model": "model_diversification",
+        "status": "proposed_archetype",
+        "admission": "not_admitted",
+        "candidate_organization": null,
+        "sources": [
+          "reference_catalog",
+          "archetype_models"
+        ],
+        "domains": [
+          {
+            "domain": "insurance",
+            "relation": "diversification_uses_insurance",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "DC1"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC0",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "manufacturing",
+            "relation": "diversification_uses_manufacturing",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "DC2"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "order_to_cash",
+            "relation": "diversification_uses_order_to_cash",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "DC3"
+            ],
+            "evidence_levels": [
+              "modeled"
+            ],
+            "scope": [],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": []
+          },
+          {
+            "domain": "record_to_report",
+            "relation": "diversification_uses_record_to_report",
+            "relation_type": "uses_domain",
+            "relation_status": "assumed",
+            "capabilities": [
+              "DC4",
+              "DC5"
+            ],
+            "evidence_levels": [
+              "demonstrated",
+              "desired"
+            ],
+            "scope": [
+              "entre componentes de um owner SOSE; não entre subsidiárias #787"
+            ],
+            "audited_maturity": "PC5",
+            "flow_evidence": [],
+            "evidence": [
+              "src/sose/accounting/consolidate.py::consolidate",
+              "tests/unit/sose/accounting/test_accounting_financial_report.py::test_consolidation_is_read_only_and_deterministic",
+              "tests/unit/sose/accounting/test_accounting_financial_report.py::test_owner_adds_each_component_once_and_keeps_provenance"
+            ]
+          }
+        ]
+      }
+    ],
+    "coverage": {
+      "domains_without_archetype": [
+        "airports",
+        "aviation",
+        "construction",
+        "credit_loans",
+        "energy_utilities",
+        "field_service",
+        "hospitals",
+        "itsm",
+        "mro",
+        "subscription_saas",
+        "telecom",
+        "transit"
+      ],
+      "organizations_without_anchor": [
+        "construction_company",
+        "airport_ecosystem",
+        "transport_operator",
+        "utility_operator",
+        "digital_service_provider",
+        "hospital_network"
+      ],
+      "unclassified_organizations": [
+        "trading_company",
+        "industrial_manufacturer",
+        "construction_company",
+        "airport_ecosystem",
+        "transport_operator",
+        "utility_operator",
+        "digital_service_provider",
+        "financial_services_group",
+        "hospital_network",
+        "hospitality_operator"
+      ],
+      "mappings_without_demonstrated_evidence": [
+        "archetype_unification:p2p",
+        "archetype_unification:record_to_report",
+        "archetype_coordination:manufacturing",
+        "archetype_coordination:p2p",
+        "archetype_coordination:warehouse_management",
+        "archetype_coordination:order_to_cash",
+        "archetype_replication:hospitality",
+        "archetype_replication:p2p",
+        "archetype_replication:cards_payments",
+        "archetype_diversification:insurance",
+        "archetype_diversification:manufacturing",
+        "archetype_diversification:order_to_cash"
+      ],
+      "mappings_on_unaudited_domains": [
+        "archetype_replication:hospitality",
+        "archetype_diversification:insurance"
+      ]
+    },
+    "gaps": [
+      {
+        "id": "MG01",
+        "gap": "Nenhuma das dez organizações tem unidade #787 vinculada a componente: todas leem `inconclusive` (`single_unit`); nenhuma recebe quadrante até existir avaliação #788 sobre unidades reais."
+      },
+      {
+        "id": "MG02",
+        "gap": "Doze domínios do catálogo não são usados por nenhum dos quatro arquétipos de referência (`domains_without_archetype`); para eles a única associação organizacional é a lista de domínios dos templates, que não classifica (#795 F2)."
+      },
+      {
+        "id": "MG03",
+        "gap": "Os fluxos Trading Company atravessam fronteiras de `p2p` e `record_to_report`, mas o modelo #791 classifica essas capacidades como `modeled`/`desired`: evidência de fronteira não promove capacidade a `demonstrated`."
+      },
+      {
+        "id": "MG04",
+        "gap": "`financial_services_group` é `instancia_condicional` da Diversification no #790, mas o modelo #794 e o catálogo #796 não o tomam como caso candidato (`candidate_organization` nulo); a divergência fica registrada, sem editar #790, #794 nem #796."
+      },
+      {
+        "id": "MG05",
+        "gap": "Dois mapeamentos usam domínios sem auditoria de processo (`hospitality`, `insurance`, PC0*): o vínculo é só do modelo de referência."
+      },
+      {
+        "id": "MG06",
+        "gap": "O #790 TD4 declara escopo `organização inteira` para a identidade de owner único dos caminhos Trading Company; é afirmação de identidade (`owner_id`), não de comportamento organizacional, e não é reclassificada aqui (#790 fora do escopo)."
+      },
+      {
+        "id": "MG07",
+        "gap": "Os cenários do #795 são sintéticos (FG01): justificam reclassificar, não substituir; substituir um template exige cenário que compare a própria organização."
+      }
+    ]
+  },
+  "history": [
+    {
+      "version": "1.0.0",
+      "date": "2026-10-16",
+      "base": "42778f0",
+      "issue": null,
+      "change": "Inventário inicial: cinco canônicos, 22 domínios auditados pelo ProcessManifest, dez organizações como arquétipos propostos e dois fluxos Trading Company."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-06",
+      "base": null,
+      "issue": 797,
+      "change": "Reconciliação com #790–#796: as dez organizações passam a templates de composição de domínios com leitura `inconclusive` (#795 `single_unit`, F2), sem substituição; quatro arquétipos de referência mapeados a domínios com relação, escopo e fonte; fluxos Trading Company limitados a evidência de fronteira/processo; lacunas de cobertura."
     }
   ]
 }
