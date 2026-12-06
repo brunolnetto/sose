@@ -573,3 +573,54 @@ def test_release_preemptive_resource_skips_signaling_when_hold_is_already_trigge
     runtime.release_preemptive_resource("lease-1")
 
     assert called == []
+
+
+def _preemption_trace(*, holder_resumed_first: bool) -> list[tuple]:
+    """Callbacks of a holder preempted by an urgent request on one SimPy backend."""
+    runtime = backend()
+    runtime.create_preemptive_resource("bay", capacity=1)
+    trace = []
+
+    def request(request_id, *, priority, preempt):
+        runtime.request_preemptive_resource(
+            "bay",
+            request_id=request_id,
+            priority=priority,
+            preempt=preempt,
+            on_acquired=lambda lease: trace.append(
+                ("acquired", lease.request_id, lease.lease_id, lease.acquired_at)
+            ),
+            on_preempted=lambda event: trace.append(
+                ("preempted", event.request_id, event.lease_id, event.preempted_by)
+            ),
+        )
+
+    request("holder", priority=100, preempt=False)
+    if holder_resumed_first:
+        runtime.run_until(ORIGIN)
+    request("urgent", priority=0, preempt=True)
+    runtime.run_until(ORIGIN)
+    snapshot = runtime.preemptive_resource_snapshot("bay")
+    assert (snapshot.in_use, snapshot.queued) == (1, 0)
+    return trace
+
+
+def test_holder_preempted_before_its_lifecycle_resumes_still_reports_grant_and_preemption():
+    """#845: a granted holder interrupted while still at ``yield request``.
+
+    A restart replays the restored holder and the urgent demand in one step, so
+    the urgent request preempts the holder before the holder's lifecycle has
+    observed its own grant. The backend must not crash with an unhandled
+    ``Interrupt``; it must report the same callbacks, in the same order, as when
+    the holder had already resumed before the urgent request arrived.
+    """
+    same_step = _preemption_trace(holder_resumed_first=False)
+    resumed = _preemption_trace(holder_resumed_first=True)
+
+    assert same_step == resumed
+    assert [entry[:2] for entry in same_step] == [
+        ("acquired", "holder"),
+        ("preempted", "holder"),
+        ("acquired", "urgent"),
+    ]
+    assert same_step[1][3] == "urgent"
