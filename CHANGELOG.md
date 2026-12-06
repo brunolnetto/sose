@@ -335,6 +335,20 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
+  probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
+  `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
+  in `available` and change state only through `Engine` transitions. Fault triage
+  (`clear_fault`, `request_maintenance`, `write_off`, the last weighted by the vehicle's
+  initial odometer) is the only sampled decision, declared as the `FAULT_TRIAGE`
+  decision point. Assignment, trip, maintenance, incident and decommissioning events
+  are deterministic and excluded from sampling; guards read the `assignment_open` /
+  `trip_in_progress` event keywords. `fleet_management.lifecycle` dispatches through
+  `Engine.dispatch(once=True)`, `Engine.choose_transition()` and
+  `Engine.dispatch_probabilistic()`, and an illegal event raises instead of being
+  ignored. See `docs/examples/fleet-management/vehicle-lifecycle.md`. Canonical mode is
+  unchanged.
+
 - Fleet Management population (#771). `sose.examples.fleet_management` can now
   generate a deterministic multi-tenant population of tenants, fleets, vehicles
   and drivers (`population.py`, `vocabulary.py`, `factories.py`).

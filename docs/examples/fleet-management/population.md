@@ -10,8 +10,9 @@
 
 The population is a pure function of a validated `FleetDatasetConfig`. It creates the
 configured entities of section 4.1 to 4.4 of the specification: tenants, fleets,
-vehicles and drivers. It creates no assignment, trip, telemetry or transaction, and no
-lifecycle state.
+vehicles and drivers. It creates no assignment, trip, telemetry or transaction. A vehicle
+is saved in the initial state of its lifecycle, `available` (#765); later states come only
+from `Engine` transitions.
 
 ## 1. Sizing
 
