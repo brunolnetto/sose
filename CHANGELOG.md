@@ -91,6 +91,21 @@
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
 
 
+- Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
+  (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
+  workload mode:
+  - Trip requests arrive through the ADR-0012 workload driver and are routed by arrival index
+    to staffed vehicles.
+  - They are served through the Fleet assignment, trip, vehicle and MRO-maintenance lifecycles
+    and the #769 reactions. Branches are drawn by the #761 runtime from the charts' own weights.
+  - New `workload_checks.check_job` runs `check_history` per tenant plus request and trip
+    invariants. New `workload_truth.assess_job` gives branch-share MECHANISTIC claims.
+  - Runs are deterministic by seed and equivalent under restart, replay and crash on memory,
+    SQLite and PostgreSQL. Canonical mode records only the population.
+  - Weight overrides are not supported yet, because #698 decision points only apply to the
+    workload case.
+
+
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
