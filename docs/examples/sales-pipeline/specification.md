@@ -2,13 +2,13 @@
 
 ## Status
 
-**Executable reference domain (v1.0), admitted by `metric_domain_catalog`, not by
+**Executable reference domain (v1.1), admitted by `metric_domain_catalog`, not by
 `builtin_catalog`.**
 
 - **Issue:** #732 (child of #711; derivation plan #704)
-- **Version:** 1.0. Renaming a state, event or entity, changing a cardinality or
-  removing an invariant is a new major version. Adding a term, an invariant or an
-  ambiguity is a minor version.
+- **Version:** 1.1. Version 1.1 adds workload mode (section 17). Renaming a state,
+  event or entity, changing a cardinality or removing an invariant is a new major
+  version. Adding a term, an invariant or an ambiguity is a minor version.
 - **Code:** `src/sose/examples/sales_pipeline/`
 - **Related:** [metric catalog derivation plan](../../architecture/metric-catalog-derivation.md),
   [forecast contract](../../architecture/forecast-contract.md) (ADR-0016, #754),
@@ -384,8 +384,9 @@ Here a lead simply arrives.
 
 ## 15. Non-goals
 
-- Workload mode (ADR-0012) is not implemented yet: the canonical run is one configured
-  set of cases, so a rate over it is a property of the configuration.
+- The canonical run is one configured set of cases, so a rate over it is a property of
+  the configuration. Population rates come from workload mode (section 17), whose
+  branch weights are assumed model parameters, not empirical frequencies.
 - No forecast, no revenue recognition, no acquisition cost.
 - No table is shaped for a metric.
 
@@ -395,3 +396,130 @@ Here a lead simply arrives.
 that support it. The tests are under `tests/unit/sose/examples/sales_pipeline/` and
 `tests/integration/sose/examples/sales_pipeline/`; the integration tests run on memory,
 SQLite and PostgreSQL.
+
+## 17. Workload mode
+
+Workload mode (ADR-0012, PRD-0007, TRD-0007) is opt-in: a job initialized with a
+`[domain.workload]` block (or `SimulationJob.initialize(config, workload=...)`) runs a
+seeded population of deals instead of the configured cases. A job without it runs the
+canonical reference above, byte for byte as before: the canonical charts, entities,
+seed and reconciler are unchanged, and the workload case type is registered only for
+workload jobs (`test_the_canonical_job_is_byte_identical_with_or_without_workload_support`).
+Code: `workload_chart.py`, `workload.py`, `workload_invariants.py`.
+
+### 17.1 The deal
+
+A workload case is one `sales_workload_deal`: a prospect that arrives as a lead and,
+once qualified, is the opportunity of the same case. Its chart is the lead chart up to
+qualification followed by the opportunity stages, with a `pending` pre-arrival state:
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> new: arrive
+    new --> working: work
+    working --> qualified: qualify
+    working --> disqualified: disqualify
+    qualified --> qualification: convert
+    qualification --> proposal: propose
+    proposal --> negotiation: negotiate
+    negotiation --> closed_won: win
+    qualification --> closed_lost: lose
+    proposal --> closed_lost: lose
+    negotiation --> closed_lost: lose
+    disqualified --> [*]
+    closed_won --> [*]
+    closed_lost --> [*]
+```
+
+`work` records the rep (round robin over `reps` by arrival index), `disqualify` and
+`lose` their reason, `convert` the expected close date (`delays.expected_cycle` after
+conversion) and `win` the contract; `win` keeps its guard, so a deal is won only with a
+signed contract. The contract is a canonical `sales_contract` (canonical
+`ContractChart`) whose `opportunity_id` is the deal, drafted with a `sales_account` for
+the prospect (`prospect-<index>`) when the deal enters negotiation. The workload seed
+records the reps, their exogenous quotas and each rep's capacity resource, as the
+canonical seed does, and no configured case. Expansions, `revise` and
+`revise_proposal` are not part of workload mode.
+
+### 17.2 Process
+
+Delays are the canonical `delays`: `work` after `delays.work`; the `qualification`
+decision after `delays.qualify`; a qualified deal waits for one unit of its rep's
+capacity and is then converted; the `proposal` decision `delays.propose` after
+conversion and the `negotiation` decision `delays.negotiate` after `propose`; in
+negotiation the contract is drafted and issued, and `delays.sign` after issue the
+`close` decision is taken: the buyer signs (`sign`, then `win`) or does not (`lose`,
+then `withdraw`). A closed deal gives its rep's capacity back in the same tick. Steps
+happen at tick boundaries, so durations are quantized by `tick_step` (TRD-0007 §3.4).
+Capacity waits are deterministic: rep capacity is a durable resource, granted in
+request order.
+
+### 17.3 Sampled decisions
+
+| Point | Reached in | Candidates (default weight) | Default share |
+|---|---|---|---|
+| `qualification` | `working` | `qualify` (0.6), `disqualify` (0.4) | 0.6 / 0.4 |
+| `proposal` | `qualification` | `propose` (3), `lose` (1) | 0.75 / 0.25 |
+| `negotiation` | `proposal` | `negotiate` (2), `lose` (1) | 0.667 / 0.333 |
+| `close` | `negotiation`, contract issued | `win` (1), `lose` (1) | 0.5 / 0.5 |
+
+The weights are assumed model parameters. `lose` has one declared weight and each
+point normalizes it against its own advance event; `[domain.workload.decisions]`
+overrides a weight per point, and a weight of 0 forces a path. The reconciler reaches
+every point with the reason the deal carries, and `close` is drawn with the signature
+it decides, so every candidate is enabled at every point (`always_enabled`). The draw
+is keyed by the workload seed, the deal's index, the point and the deal's version at
+the decision; a retried tick, a restart or a crash between `sign` and `win` replays
+the same choice.
+
+### 17.4 Attributes
+
+| Attribute | Distributions | Default | Meaning |
+|---|---|---|---|
+| `amount_minor` | uniform, constant, categorical | 2 000 000 | opportunity amount, rounded to an int |
+| `discount_bp` | uniform, constant, categorical | 0 | contract discount, in `[0, 10000)` |
+| `term_months` | constant, categorical | 12 | contract term |
+| `loss_reason` | constant, categorical | `no_decision` | reason recorded if the deal is lost |
+| `disqualification_reason` | constant, categorical | `not_a_fit` | reason recorded if it is disqualified |
+
+No attribute encodes an outcome: each is a property of the prospect, and the reasons
+are recorded only when the sampled decision takes that path.
+
+```toml
+[domain.workload.arrival]
+kind = "poisson"
+rate = 6
+per = "P1D"
+
+[domain.workload.horizon]
+until = "P20D"
+
+[domain.workload.attributes.amount_minor]
+kind = "uniform"
+low = 500000
+high = 5000000
+```
+
+### 17.5 Ground truth and invariants
+
+`sose.workload.ground_truth.assess_job` applies the #699 rules unchanged:
+
+- **Invariant claims** (always eligible): index continuity, arrival conservation,
+  arrival replay, transition precedence along the deal chart, horizon.
+- **Mechanistic claims:** the arrival count, and the share of each candidate at each
+  of the four points. They are eligible when the expected count per outcome reaches the
+  `StatisticalRule` minimum (10 by default); a point reached by few deals is reported
+  ineligible with that reason, never passed or failed.
+- **Offered load is ineligible:** the domain declares no service model. The time a
+  deal holds rep capacity depends on sampled decisions, so it is not derivable from
+  the configuration alone.
+
+`workload_invariants.check_job` adds the domain's own checks: rep capacity is never
+exceeded and every open deal holds its rep's capacity (after every tick); one terminal
+state per deal; a deal is won exactly when its contract is signed, signed at or before
+the win, at the deal's amount less its discount; a lost deal's contract is withdrawn;
+a terminal deal holds and requests no capacity; no step happens before its delay.
+
+The canonical `metrics.py` derivations read leads and opportunities and are not
+computed over workload deals.
