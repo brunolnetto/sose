@@ -185,4 +185,5 @@ before and after any later change.
   unchanged.
 - No workload reconciler schedules activations and ends yet (#772).
 - Trips (#766) must start and end inside their assignment (FLEET-T2); ASG-5 is the
-  only part enforced here.
+  part enforced here, and the trip lifecycle enforces the rest
+  ([trip-lifecycle.md](trip-lifecycle.md), TRIP-1 and TRIP-2).
