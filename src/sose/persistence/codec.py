@@ -142,6 +142,12 @@ _LEGACY_OMITTED_NONE_FIELDS = {
     "sose.core.runtime:ResourceReleaseIntent": frozenset({"owner_id"}),
 }
 
+# Opt-in flags added later whose False value is omitted for the same reason:
+# a standalone job's resource owner stamping is fixed at initialization (ADR-0019).
+_LEGACY_OMITTED_FALSE_FIELDS = {
+    "sose.jobs.model:SimulationJobState": frozenset({"stamp_resource_owner"}),
+}
+
 
 def _is_entity(value: object) -> bool:
     """Entities (and their subclasses) omit a zero attribute_revision (#494)."""
@@ -154,18 +160,27 @@ def _encode_dataclass_value(value: object) -> object | None:
     if not (is_dataclass(value) and not isinstance(value, type)):
         return None
     class_path = _class_path(value)
-    omitted = _LEGACY_OMITTED_NONE_FIELDS.get(class_path, frozenset())
-    zero_revision = getattr(value, "attribute_revision", None) == 0 and _is_entity(value)
+    omitted = _omitted_fields(value, class_path)
     return {
         _TAG: "dataclass",
         "class": class_path,
         "fields": {
             field.name: _encode(getattr(value, field.name))
             for field in fields(value)
-            if not (field.name in omitted and getattr(value, field.name) is None)
-            and not (zero_revision and field.name == "attribute_revision")
+            if field.name not in omitted
         },
     }
+
+
+def _omitted_fields(value: object, class_path: str) -> frozenset[str]:
+    """Fields left out so older records keep their tagged JSON bytes."""
+    omitted = {name for name in _LEGACY_OMITTED_NONE_FIELDS.get(class_path, ())
+               if getattr(value, name) is None}
+    omitted.update(name for name in _LEGACY_OMITTED_FALSE_FIELDS.get(class_path, ())
+                   if getattr(value, name) is False)
+    if getattr(value, "attribute_revision", None) == 0 and _is_entity(value):
+        omitted.add("attribute_revision")
+    return frozenset(omitted)
 
 
 def _encode_sequence_or_set(value: object) -> object | None:

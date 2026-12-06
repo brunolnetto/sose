@@ -234,8 +234,9 @@ Notes:
   `resource_interval` is unchanged: its `interval_end` stays null.
 
   Like `resource_interval`, the history exists only for owner-stamped queues.
-  Whether a standalone job may opt in to an owner is
-  [ADR-0019](decisions/adr-0019-standalone-job-resource-owner.md) (Proposed).
+  A standalone job has an owner-stamped queue only when it opted in with
+  `stamp_resource_owner` at initialization
+  ([ADR-0019](decisions/adr-0019-standalone-job-resource-owner.md), Accepted).
 - `job_trigger` copies `SimulationJobState.completed_batch_triggers`. These are
   authoritative job records, not domain facts. The dataset is present, possibly
   empty, at every cut.
