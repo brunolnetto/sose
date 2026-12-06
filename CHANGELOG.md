@@ -230,6 +230,28 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- ITSM customer contacts and exact first-contact resolution (#709).
+  - Contact records:
+    - ITSM workload runs whose spec declares the new `customer` attribute record
+      customer contacts as append-only `itsm_workload.contact_received` and
+      `itsm_workload.contact_responded` events.
+    - Each contact has its own deterministic identity and links to its incident
+      and customer.
+    - A contact comes from the arrival, from a reopen, or from the new sampled
+      `follow_up` decision (declared weights 0.25 and 0.75, overridable).
+    - Contacts are recorded before the transitions that follow from them, so
+      restarts and retried ticks neither lose nor duplicate them.
+  - Metrics: `sose.examples.itsm.contact_metrics.job_contact_metrics` derives,
+    only from persisted records:
+    - contacts per incident;
+    - contact response times;
+    - exact first-contact resolution: closed within a declared window (default
+      24h) with a single contact.
+
+    It reports non-exact results when customer identity or contact linkage is
+    missing. The "no escalation and no reopen" proxy is retired.
+  - Unchanged: canonical mode, and workload runs without `customer` (TRD-0007
+    §14.3).
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
