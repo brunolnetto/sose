@@ -74,8 +74,9 @@ HR_METRICS: tuple[HrMetric, ...] = (
                   "attributes (tier 2), never a configured constant."),
     HrMetric("hr.employee_engagement_score", "missing", "mean engagement response",
              unit="score_1_5",
-             note="Needs the behavioral response contract (#745) and the engagement adapter "
-                  "(#748) over the employee experience events; not derived here."),
+             note="Not derived from the record: engagement is a synthetic survey response "
+                  "with assumed parameters, drawn by the #748 adapter (engagement.py) under "
+                  "the #745 contract from a seed and a model; never observed."),
     HrMetric("hr.headcount", "exact", "employees hired at or before t and not exited by t",
              _EMPLOYED, unit="employees"),
     HrMetric("hr.headcount_growth_rate", "exact",
