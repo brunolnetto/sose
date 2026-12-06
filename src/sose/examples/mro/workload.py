@@ -26,6 +26,9 @@ Readiness, recovery and completion are deterministic; only ``planning`` is
 sampled. Reconciler actions happen at tick boundaries, so planning, waits,
 interruptions and procurement receipts are quantized by ``tick_step`` (TRD-0007
 §3.4); repair completion is exact.
+
+Maintenance demand forecasts (#756, ADR-0016) are opt-in through
+``[domain.workload.forecast]``; their targets are declared in ``workload_forecast``.
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ from sose.workload.support import WorkloadSupport
 
 from .simulation_runtime import PART_CAPACITY, build_runtime
 from .workload_flow import BAY, CASE_TYPE, TECHNICIAN, reconcile_work_orders
+from .workload_forecast import FORECAST_TARGETS
 from .workload_parts import PART_CONTAINER
 
 
@@ -132,4 +136,6 @@ workload_support = WorkloadSupport(
     },
     seed=seed,
     decision_points={PLANNING.name: PLANNING},
+    # Opt-in maintenance demand forecasts (#756): see ``workload_forecast``.
+    forecast_targets=FORECAST_TARGETS,
 )
