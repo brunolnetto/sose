@@ -43,7 +43,7 @@ ARRIVAL_TRIGGER = "arrive"
 FIRST_RESPONSE_TRIGGER = "assign"
 RESOLVED_STATE = "resolved"
 # Open and not yet assigned: a new incident, or a reopened one queued for its next agent.
-WAITING_STATES = frozenset({"opened", "triaged"})
+WAITING_STATES = frozenset({"opened", "triaged", "waiting"})
 RESOURCES = (SUPPORT_AGENT, ESCALATION_MANAGER)
 
 
