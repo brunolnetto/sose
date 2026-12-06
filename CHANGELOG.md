@@ -255,6 +255,19 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Sales Pipeline reference domain (#732, workload mode pending). New executable domain
+  `sose.examples.sales_pipeline`: leads, opportunities and contracts as StateCharts, a durable
+  portfolio-capacity resource per sales rep, and quotas as exogenous input. It runs as a
+  recurring job on memory, SQLite and PostgreSQL and is admitted by the new
+  `sose.examples.catalog.metric_domain_catalog()`, not by `builtin_catalog`, so the #702
+  canonical byte-identity baseline is unchanged. `history.open_pipeline` rebuilds opportunity
+  stage, amount and expected close as of any instant without reading later facts (the base for
+  #757), and `invariants.check_invariants` reports violations by specification id. The twenty
+  `sales.*` metrics are declared with formula, timestamp, evidence class and derivability:
+  twelve derivable, three proxies (bookings, not revenue), four that need quotas or assumed
+  stage probabilities, and forecast accuracy not derivable until #757. See
+  `docs/examples/sales-pipeline/`.
+
 - Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
   `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
   `Entity` classes.
