@@ -34,6 +34,7 @@ SOSE Runtime
 | `statecharts.md` | Legal entity lifecycle behavior. |
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
+| [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
 | `factories.md` | Canonical object construction. |
