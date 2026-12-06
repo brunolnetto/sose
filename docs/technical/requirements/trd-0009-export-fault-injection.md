@@ -3,11 +3,11 @@
 - **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-06
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-06 (PR 2)
 - **Satisfies PRD(s):** none. Exemption: #707 adds a verification aid to an existing
   output and no product capability; its requirements are the issue's acceptance criteria.
 - **Related ADRs:** [ADR-0015](../../architecture/decisions/adr-0015-export-fault-injection.md), [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0012](../../architecture/decisions/adr-0012-seeded-domain-workload-generation.md), [ADR-0003](../../architecture/decisions/adr-0003-ground-truth-taxonomy.md)
-- **Implementation PRs:** #707 PR 1 (profile, injection, ledger, counts: `src/sose/export/faults/`)
+- **Implementation PRs:** #707 PR 1 (profile, injection, ledger, counts: `src/sose/export/faults/`); #707 PR 2 (row-level detection, publication of the faulted copy, retry and restart: `src/sose/export/faults/detect.py`, `src/sose/sinks/fault_export/`, `sose inject-faults`)
 
 
 ## 1. Technical context
@@ -18,19 +18,20 @@
 - `CounterRandomSource` (`src/sose/core/randomness.py`) gives stateless draws keyed
   by logical identity. `deterministic_id` (`src/sose/core/identity.py`) gives identities.
 - The analytical outbox (`src/sose/sinks/outbox.py`) delivers events, not datasets.
-  This TRD does not change it.
+  This TRD does not change it. The faulted copy is not delivered through it
+  (section 7).
 
 ## 2. Requirements mapping (#707 acceptance criteria)
 
 | Criterion | Design response | Verification |
 |---|---|---|
-| Authoritative source stays byte-identical | `apply_faults` deep-copies; reads no persistence; writes no file | input rows and the v1 fixture file are compared before and after |
+| Authoritative source stays byte-identical | `apply_faults` deep-copies; reads no persistence; writes no file. `inject_partition` reads a published partition only, refuses an output inside the canonical tree and checks the partition digest before and after | input rows and the v1 fixture file are compared before and after; the SQLite store file, a dump of the memory store and the whole canonical tree are compared before and after a faulted, a control and a retried publication |
 | Same seed/profile/run → same faults | order-independent counter draws keyed by rule, dataset, cut and row key | same bytes and ledger twice; reversed rows give the same `fault_id`s; another seed or cut differs |
-| Distinct, identifiable semantics | five faults, each detected by one metric (section 4) | each single-fault profile moves only its metric |
-| Provenance per change | one `FaultRecord` per fault (section 6) | each record locates and explains its output row |
-| Declared denominators and rules | section 5; constraints in the profile | measured counts equal the ledger over a seed matrix |
-| Retry/restart does not duplicate or lose fault records | deterministic `fault_id` and `ledger_batch_id`; idempotent publish (section 7) | same envelope on re-apply; publish integration is PR 2 |
-| Clean, comparable baseline | control mode; source must be clean | control has no ledger and zero violations |
+| Distinct, identifiable semantics | five faults, each detected by one metric (section 4); `detect` locates each defect | each single-fault profile moves only its metric; the checks find exactly the rows and cells the ledger names, read back from the published files |
+| Provenance per change | one `FaultRecord` per fault (section 6); the envelope names the canonical batch it copies | each record locates its output row and its original canonical record |
+| Declared denominators and rules | section 5; constraints in the profile; `DENOMINATORS` is published with every measure | measured counts equal the ledger over a seed matrix; published denominators equal the declared rules recomputed from the rows |
+| Retry/restart does not duplicate or lose fault records | deterministic `fault_id` and `ledger_batch_id`; idempotent publish (section 7) | same envelope on re-apply; a crash at every write resumes to the bytes of a clean publication; a restart on memory, SQLite and PostgreSQL republishes nothing; a duplicated, lost or changed ledger is refused |
+| Clean, comparable baseline | control mode; source must be clean; `mode=control` beside `mode=faulted` | control has no ledger and zero violations; its rows are the canonical rows plus the stamp; faulted rows the ledger does not name equal their control rows |
 
 ## 3. Package
 
@@ -39,7 +40,14 @@
 - `profile.py`: `FaultProfile`, `FaultRule`, `parse_profile`, `FaultProfile.check(schema)`.
 - `constraints.py`: `ColumnConstraint`, `FaultProfileError` (an `ExportContractError`).
 - `inject.py`: `apply_faults`, `FaultRecord`, `FaultResult`, `ledger_rows`, `ledger_header`.
-- `score.py`: `measure`, `expected_counts`, `QualityCounts`, `Ratio`.
+- `score.py`: `measure`, `expected_counts`, `QualityCounts`, `Ratio`, `DENOMINATORS`.
+- `detect.py`: `detect`, `expected_findings`, `Finding` (PR 2).
+
+`src/sose/sinks/fault_export/` (PR 2) does the file I/O:
+
+- `build.py`: `build_faults(manifest_bytes, dataset_bytes, profile, control=)`, pure.
+- `publish.py`: `inject_partition`, `publish_faults`, `fault_partition`, `tree_digest`.
+- `command.py`: `sose inject-faults --export PARTITION --profile FILE --output ROOT [--control]`.
 
 ## 4. Fault profile v1
 
@@ -129,6 +137,13 @@ numerator from the ledger alone (conformance counts distinct output rows). For a
 source, `measure` and `expected_counts` agree exactly. `data.data_incident_rate` is not
 covered: it needs an incident model.
 
+`detect(profile, schema, rows, *, logical_time=None)` applies the same rules row by row
+and returns sorted `Finding(metric, output_index, column)`: a cell for completeness and
+validity, a row for the others (a duplicate is every row after the first with its key).
+`expected_findings(ledger)` derives the same findings from the ledger alone; two schema
+violations on one row are one conformance finding. For a clean source the two are equal,
+and the publisher refuses to write a copy where they are not.
+
 ## 6. Fault ledger v1
 
 One record per injected fault, in injection order (`ledger_rows`):
@@ -150,31 +165,61 @@ dataset, next_tick, source_sha256, control)`, profile name/revision/hash, seed,
 `control`, dataset, cut, `ingestion_column`, row counts and SHA-256 of the source rows,
 output rows and ledger rows (canonical JSON Lines), `fault_count` and `expected` counts.
 
-Planned layout (PR 2), separate from the canonical tree:
+Layout (PR 2), separate from the canonical tree:
 
 ```text
-<sink root>/sose_faults/v1/run_id=<run_id>/next_tick=<next_tick>/profile_id=<profile_id>/
-    <dataset>.faulted.jsonl
-    <dataset>.ledger.jsonl
-    <dataset>.ledger.json   (envelope, written last)
+<root>/sose_faults/v1/run_id=<run_id>/next_tick=<next_tick>/profile_id=<profile_id>/mode=<faulted|control>/
+    <dataset>.faulted.jsonl   faulted rows, canonical JSON Lines
+    <dataset>.ledger.jsonl    ledger rows
+    <dataset>.ledger.json     envelope (ledger_header plus source, measured, denominators)
+    faults.json               partition document, written last (commit marker)
 ```
+
+Every dataset of the export is copied; a dataset without a rule gets only the ingestion
+stamp, so a copy is the whole export. The envelope adds:
+
+- `source`: `export_id`, `manifest_sha256`, `dataset_id`, `batch_id`, `path`,
+  `content_sha256` and `row_count` of the canonical batch. With a record's `row_key`
+  this names the original record; faulted rows keep the canonical `batch_id`.
+- `measured`: `measure(...)` of the faulted rows, numerator and denominator per metric.
+- `denominators`: the declared rule of each denominator (section 5).
+
+`faults.json` (`document: "sose.fault_partition"`, `document_version: "1.0"`) holds the
+export id, manifest hash, run, cut, `control`, profile id, hash and document, and per
+dataset its `ledger_batch_id`, `fault_count` and the SHA-256 of its three files. A profile
+naming a dataset the export lacks is refused.
 
 ## 7. Retry and restart
 
 Nothing depends on attempts, wall-clock time or row order. Re-applying the same profile
 to the same source at the same cut gives the same output bytes, ledger and
-`ledger_batch_id`. A publisher (PR 2) must treat `ledger_batch_id` like a canonical
-`batch_id` (contract section 8): same id and hashes is a no-op; same id with a different
-hash is an error.
+`ledger_batch_id`. The publisher treats the partition like a canonical batch (contract
+section 8):
+
+- with no `faults.json`, every file is written by temporary name and rename, unless
+  already present with the same bytes (a resumed attempt); different bytes are an error,
+  never overwritten; `faults.json` is written last;
+- with `faults.json`, the same document and files is a no-op (`written: False`); a
+  different document, or a file lost or changed, is an error.
+
+So a crash at any write resumes to the bytes of a clean run, and a retry neither adds nor
+drops a ledger record. The durable retry state is the partition itself, keyed by the
+document's ledger batch identities. The analytical `SinkOutbox` is not used: it delivers
+event batches whose boundaries depend on flush timing and records its deliveries in
+operational persistence, which this copy must never write (ADR-0015, alternative
+"inject faults inside the analytical sink outbox").
+
+Isolation is checked at run time as well: the publisher refuses an output inside the
+canonical `sose_export` tree or partition, and fails if the partition's digest changed.
 
 ## 8. Remaining work
 
-- **PR 2:** a CLI or producer hook that reads a written canonical export, applies a
-  profile per dataset, and writes the layout of section 6 idempotently, with a
-  restart test. Depends on the producers #751 and #752 being merged.
-- Demonstration on a workload run (ADR-0012) once #751 lands.
-- Overlapping faults on one cell, late duplicates, and an incident model for
-  `data.data_incident_rate` are out of scope for v1.
+- PR 3 of #707 (metrics) is not needed: the measurement layer (`score.py`, `detect.py`)
+  has the same owner and package as the injection, and its counts are published with
+  every copy.
+- A demonstration on a full workload run (ADR-0012), overlapping faults on one cell,
+  late duplicates, and an incident model for `data.data_incident_rate` are out of scope
+  for v1.
 
 ## 9. Open questions
 

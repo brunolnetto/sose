@@ -167,9 +167,11 @@ metrics (completeness, freshness, duplicates, nulls, validity, contracts,
 incidents) can be computed on SOSE's persisted records and sinks. However, these
 records are validated on write, so the values are close to constant by
 construction. They prove the plumbing works; they say little about data quality.
-ADR-0015 (proposed, #707) addresses this with seeded faults injected into a copy
+ADR-0015 (accepted, #707) addresses this with seeded faults injected into a copy
 of the canonical export and a fault ledger that gives each of these metrics an exact
 expected value ([TRD-0009](../technical/requirements/trd-0009-export-fault-injection.md)).
+`sose inject-faults` publishes that copy, its ledger and its measured counts beside a
+fault-free control copy, under `sose_faults/`, never inside the canonical export.
 
 ### Exogenous: tier 5, 8 metrics
 
@@ -339,23 +341,31 @@ The Tier column uses the numbers defined above.
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
 | `marketing.brand_search_share` | 5 | exogenous search-market data |
-| `marketing.campaign_roi` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_lead` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_mql` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_sql` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.customer_acquisition_growth` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.email_click_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.email_open_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.leads_generated` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.marketing_influenced_revenue` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.marketing_sourced_revenue` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.mql_to_sql_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.mql_volume` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.paid_media_roas` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.sql_volume` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.unsubscribe_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.website_conversion_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.website_sessions` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
+| `marketing.campaign_roi` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.cost_per_lead` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.cost_per_mql` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.cost_per_sql` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.customer_acquisition_growth` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.email_click_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.email_open_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.leads_generated` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.marketing_influenced_revenue` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.marketing_sourced_revenue` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.mql_to_sql_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.mql_volume` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.paid_media_roas` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.sql_volume` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.unsubscribe_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.website_conversion_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.website_sessions` | 3 | `marketing_funnel` (#733), derived from persisted events |
+
+The marketing-funnel domain exists (#733, [specification](../examples/marketing-funnel/specification.md)).
+Twelve metrics are derived, with a formula, timestamps, an evidence class and, for five
+rates, mechanistic ground truth in workload mode; the cost metrics rest on an assumed exact
+budget pacing. The five revenue and customer metrics stay not derivable until an SQL is bridged
+to sales_pipeline bookings, and brand search share is exogenous. The domain also records the
+visitors and signups behind `product.signup_conversion_rate`; its specification (section 15)
+states the bridge that would make that product metric derivable.
 
 #### Operations
 

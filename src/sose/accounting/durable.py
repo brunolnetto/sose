@@ -102,6 +102,14 @@ class DurablePostingLedger:
     def chart(self) -> ChartOfAccounts:
         return self._chart
 
+    @property
+    def persistence(self) -> Any:
+        return self._persistence
+
+    @property
+    def period_gate(self) -> R2RPeriodGate | None:
+        return self._period_gate
+
     def record_in(self, uow: Any, entry: PostingEntry) -> RecordOutcome:
         record = PostingRecord.of(entry)
         stored = uow.get_posting_entry(entry.entry_id)
