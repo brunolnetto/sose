@@ -128,6 +128,26 @@
   `docs/benchmarks/runtime-performance.md`.
 
 
+- Organization reference catalog (#796).
+  `docs/architecture/organization-reference-catalog.v1.json` is a versioned, closed catalog of
+  the #779 organization reference models, with a Markdown twin rendered from it. It holds:
+  - sources: external frameworks mirrored from the #785 registry, and pinned SOSE documents;
+  - concepts bound to #787/#788/#789 terms and SOSE domains;
+  - the four anchor archetypes as `proposed_archetype`;
+  - typed relations, and evidence claims with status (external reference, SOSE executable,
+    observed, inferable, assumed, proposed, unknown), confidence, scope, caveats and provenance.
+
+  What it enforces:
+  - The schema is closed and ids are stable. Broken references, missing versions, claims
+    without provenance, incompatible statuses and admitted proposed archetypes are rejected.
+    Each rejection code has counterexamples that yield exactly that code.
+  - Tests prove a `proposed_archetype` never implies an admitted OrganizationDefinition.
+  - Canonical serialization and the SHA-256 fingerprint are deterministic: reordering sets
+    never changes the digest, and semantic changes do.
+  - It reuses the #785, #788, #790 and #791–#794 validators and readers. DomainCatalog,
+    ProcessManifest, OrganizationDefinition and the runtime are unchanged.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
@@ -155,6 +175,27 @@
     SQLite and PostgreSQL. Canonical mode records only the population.
   - Weight overrides are not supported yet, because #698 decision points only apply to the
     workload case.
+
+
+- Matrix reconciliation (#797). The canonical × domain × organization matrix moves to revision
+  `1.1.0`; `schema_version` stays 1.
+  - Its ten organizations are reclassified, not replaced, from "proposed archetypes" to
+    domain-composition templates with verdict `inconclusive`. Under the ordered #795 criteria,
+    `single_unit` applies, because no component is bound to a #787 unit; and F2 forbids
+    reading a quadrant from the sector. Each records its justification, the #790 disposition
+    and the #796 catalog archetype.
+  - The four #790–#796 reference archetypes are mapped to SOSE domains. Each mapping carries
+    the catalog relation, #791–#794 capabilities, evidence levels, scope, audited
+    ProcessManifest maturity, Trading Company flow evidence and pinned sources.
+  - The Trading Company flows are recorded as boundary/process evidence, not proof of a whole
+    organization.
+  - Coverage gaps and unclassified organizations are listed. #494–#496 stay the authority
+    over composition and runtime.
+  - A new validator (`test_canonical_domain_organization_matrix_reconciliation.py`) re-derives
+    every reconciled field from the pinned documents and has one counterexample per rule.
+  - The organization reference catalog moves to `1.1.0`. It pins the #795 scenarios as a
+    source, adds an observed claim for the reclassification, restates the reconciliation gap
+    and updates its fingerprint.
 
 
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
