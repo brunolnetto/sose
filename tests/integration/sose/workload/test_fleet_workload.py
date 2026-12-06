@@ -403,3 +403,9 @@ def test_a_dispatch_before_settlement_breaks_vehicle_order():
     cases[previous.index] = unsettled
     ok, detail = vehicle_order(dataclasses.replace(observation, cases=tuple(cases)), config)
     assert ok is False and f"before request {previous.index} settled" in detail
+
+
+def test_a_dispatch_command_that_is_not_applied_stops_the_tick(monkeypatch):
+    monkeypatch.setattr(fleet_workload, "_request_step", lambda *args, **kwargs: None)
+    with pytest.raises(RuntimeError, match="was not dispatched"):
+        _run(workload=SMALL, triggers=5)

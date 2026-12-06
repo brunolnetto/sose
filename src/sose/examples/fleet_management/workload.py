@@ -240,6 +240,9 @@ def _dispatch(fleet: FleetRun, request: Entity) -> bool:
     start_trip(fleet.engine, trip)
     _request_step(fleet, request, "dispatch", tenant_id=slot.tenant,
                   vehicle_id=slot.vehicle_id, trip_id=trip.id)
+    if fleet.store.entity(CASE_TYPE, request.id).state == "waiting":
+        # The at-most-once command was consumed elsewhere: its key does not name the request.
+        raise RuntimeError(f"request {index} was not dispatched: its command was not applied")
     return True
 
 
