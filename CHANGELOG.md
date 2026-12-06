@@ -94,6 +94,22 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Fault injection at the export boundary (#707, PR 2). `sose inject-faults`
+  (`sose.sinks.fault_export.inject_partition`) reads a published canonical export partition. It
+  writes a seeded, faulted copy of every dataset under
+  `sose_faults/v1/run_id=…/next_tick=…/profile_id=…/mode=<faulted|control>/`.
+  - Each copy carries its fault ledger, a provenance link to the canonical batch, the expected
+    and measured data-quality counts, and the declared denominators
+    (`sose.export.faults.DENOMINATORS`). `faults.json` is written last, as the commit marker.
+  - Publication is idempotent. A retry or restart resumes to the same bytes, and a duplicated,
+    lost or changed fault file is refused, never overwritten.
+  - `--control` writes the comparable fault-free baseline.
+  - The job store and the canonical export are never written, and an output directory inside
+    the canonical tree is refused.
+  - The new row-level detection (`detect`, `expected_findings`) locates every injected defect.
+    A copy whose detected defects differ from its ledger is not published.
+
+
 - Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
   Accepted). The new `sose.export.faults` package injects five fault types into
   a copy of canonical export rows, never into persistence or canonical files:
