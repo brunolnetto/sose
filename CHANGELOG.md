@@ -311,6 +311,20 @@
   observing an organization's jobs accept the same `physical_ledger=True`, and
   `OrganizationBoundaryConsumerRegistry` a `physical_ledger_view`; without them,
   declared pools are refused as before.
+- Organization composition and recovery benchmarks (#728, part of #610). New
+  pytest-benchmark coverage on local adapters times:
+  - the `_pending_effects()` backlog scan;
+  - the per-organization pending filter, with 0, 4 or 16 foreign
+    organizations;
+  - the recovery trigger lifecycle, for a new occurrence and a replay, by
+    completed-trigger history;
+  - `charge_committed_work` after an interruption in each phase;
+  - one organization's trigger beside others;
+  - `observe_organization_events`, by the organization's own and by foreign
+    history.
+
+  Quick mode runs as a non-blocking smoke, with no timing thresholds. Resource
+  intents and the bounded work loop need PostgreSQL and are not benchmarked yet.
 - A component job's own resource queue in the organization snapshot (#494, #496):
   `ResourceDemand`, `ResourceReservation` and `ResourceReleaseIntent` take an
   optional `owner_id`, which the codec omits when `None`. Organization-attested
