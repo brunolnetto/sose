@@ -310,9 +310,13 @@ writes nothing.
 
 **Not included:**
 
-- resources and physical pools (admission still refuses physical pools);
+- resource records without an owner (a standalone job's queue), or stamped with an
+  owner outside this organization. They are not counted as any component's use and
+  do not change the digest;
+- physical pools, unless `physical_ledger=True` (PostgreSQL ledger only);
 - operational policy/calendar/cost references;
-- any authority claim (#545).
+- any authority claim (#545). The snapshot is a projection: it grants no resource,
+  authorizes no transition and is not proof of an external authorization.
 
 **Refused:**
 - components that share one `owner_id`; admission allows it, but owner-qualified
@@ -321,6 +325,49 @@ writes nothing.
   transitioned machines have no stored state here, so the snapshot fails closed.
 
 **What it is not:** an atomic cut across *separate* namespaces or databases.
+
+### Snapshot conformance (#717)
+
+Each field and its durable source, all read from the one `read_snapshot()` view:
+
+| Field | Source | Attribution | Absent or not attributable |
+| --- | --- | --- | --- |
+| `machines` | `entity.state_transition` events and stored entities | the single admitted owner that moved the machine, of a type its component declares | `unattributed_machines` (seeded, or moved only by an owner outside the organization) |
+| `transition_event_ids` | the owner's transition events, commit order | event `owner_id` and `entity_type` | not listed |
+| `scheduled_work_ids`, `pending_commands` | the owner's `ScheduledWork` and the commands it names | `ScheduledWork.owner_id` | a work item naming a missing command fails closed |
+| `jobs` | the declared jobs' checkpoints | the declared component; `attested` only for this exact binding | `checkpoint_present=False`, every observed field `None` |
+| `resource_queue` | demands, reservations, release intents | the stamped `owner_id` | ownerless or foreign records are left out |
+| `boundary` | v2 boundary messages, deliveries, consumptions | `organization_id` of the message | another organization's messages are left out |
+| `physical_pools` | PostgreSQL resource ledger | admitted pool refs | only with `physical_ledger=True` |
+
+The snapshot **fails closed** when a machine has transitions by two owners, when an
+owner of the organization moves a type its component does not declare, when the
+stored state contradicts the last transition, when an attributed transition's
+`event_id` names more than one event in the view (SQLite and memory accept a
+repeated id on write; PostgreSQL refuses it), when a checkpoint is attested to
+another binding or names another domain, and when a work item names a missing
+command.
+
+**Release intent.** A `release_intent` record is a durable request to release, not a
+release. While it is pending, the reservation it targets is still listed; both
+leave the snapshot only when the release is finalized.
+
+**Read-only.** All reads go through the coherent view; no write transaction is
+opened and no durable family changes. The result is an immutable value.
+
+**Digest.** SHA-256 over canonical JSON (sorted keys, compact separators, UTF-8) of
+every field except `digest`. `resource_queue` and `physical_pools` enter only when
+nonempty, so snapshots without them keep their earlier digest.
+
+**Temporal scope.** The snapshot is one coherent read of one store
+(`REPEATABLE READ, READ ONLY` on PostgreSQL; one read transaction on SQLite
+incremental; the current committed state on memory). Each component keeps its own logical clock, and the snapshot orders
+nothing across components. It is not a global consistent snapshot of the
+components' clocks.
+
+Evidence: `tests/integration/sose/composition/test_organization_snapshot.py` and
+`test_organization_snapshot_conformance.py`, on memory, SQLite incremental and
+PostgreSQL.
 
 ## Composed run equivalence on PostgreSQL
 
