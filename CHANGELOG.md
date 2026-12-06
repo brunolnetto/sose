@@ -230,6 +230,20 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
+  Accepted). The new `sose.export.faults` package injects five fault types into
+  a copy of canonical export rows, never into persistence or canonical files:
+  duplicate, late arrival, missing value, invalid value and schema violation.
+  It provides:
+  - `parse_profile` for a versioned `FaultProfile`;
+  - `apply_faults`, with seeded, order-independent selection, a control mode
+    and no input mutation;
+  - a fault ledger linking each fault to its original row, with
+    `ledger_header`;
+  - `measure` and `expected_counts`, each with declared numerators and
+    denominators.
+
+  CLI and producer wiring follow in a later PR.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
