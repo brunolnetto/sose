@@ -1,9 +1,9 @@
 # Fleet batch validation (v1)
 
 - **Status:** Implemented. Validates one tenant partition of any Fleet store (a #769
-  scenario, a #772 workload run) together with one telemetry batch (#774). Not wired
-  into an export yet (#777); anomaly profiles (#776) plug in through allowances
-  (section 5).
+  scenario, a #772 workload run) together with one telemetry batch (#774). The export
+  ([export.md](export.md), #777) records the reports of the reference data and of each
+  anomaly variant (#776), whose marks it maps to flags and allowances (section 5).
 - **Issue:** #775 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/validation.py` (partitions, the
   composition, reports), `validation_rules.py` (record, reference, existence,

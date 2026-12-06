@@ -2,8 +2,8 @@
 
 - **Status:** Implemented as a streaming generator over stored trip histories, of the
   integrated scenarios (#769) and of workload runs (#772, section 9). Validated against
-  the stored trips by the batch validator ([validation.md](validation.md), #775). Not
-  exported yet (#777).
+  the stored trips by the batch validator ([validation.md](validation.md), #775). Exported
+  with a workload run ([export.md](export.md), #777).
 - **Issue:** #774 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/telemetry.py` (record, delivery
   policy, inputs), `telemetry_generation.py` (sampling and delivery, the stream),
@@ -160,8 +160,8 @@ count.
 Telemetry is not persisted as entities: at millions of records per day it is
 regenerated, deterministically, from the stored trip history and the seed, and
 generating it writes nothing to the store. The canonical modes and their bytes are
-unchanged. Whether the export (#777) writes it as an entity dataset or a new export
-kind is decided there; `as_row()` is the row it starts from.
+unchanged. The export (#777) writes it as the record table `telemetry_observation`,
+partitioned by tenant, with `as_row()` as its row ([export.md](export.md), section 4.2).
 
 ## 9. Integration with the workload mode (#772)
 
@@ -193,7 +193,7 @@ at every trigger.
 - No refuelling, idling or ignition outside a trip; no device clock skew.
 - No `caused_by` event on a record: the trip is its derived cause (specification
   6.3, 6.4).
-- No export dataset (#777). Declared anomaly profiles are applied to generated
+- The export dataset is [export.md](export.md) (#777). Declared anomaly profiles are applied to generated
   observations by [anomalies.md](anomalies.md) (#776), not here; the validator
   classifies flagged anomalies through its allowances ([validation.md](validation.md),
   section 5).

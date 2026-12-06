@@ -5,6 +5,11 @@ job. ``fleet_manifest.json`` names the seed, versions, resolved configuration,
 enabled anomalies and row counts, and pins each export manifest by its SHA-256.
 The export manifests carry the dataset schemas, files and file hashes. Nothing
 here runs a simulation or writes files.
+
+Contract 1.1 (#777, ``export.md``) adds optional fields: the record tables written
+next to the exports (``records``, each file pinned by its SHA-256), the telemetry
+policy, the anomaly manifest of #776, the validation summary of #775 and the
+partitioning. A 1.0 manifest has none of them and stays valid unchanged.
 """
 
 from __future__ import annotations
@@ -27,9 +32,14 @@ from sose.export.manifest import FORBIDDEN_FIELDS
 
 from . import identity
 from .config import GENERATOR_NAME, FleetConfigError, FleetDatasetConfig, load_fleet_config
+from .export_files import FleetRecordError, RecordDataset, verify_record_dataset
+from .export_schemas import DIAGNOSTIC, REFERENCE, VARIANT_SCHEMAS
 
 CONTRACT = "sose.fleet_dataset"
 CONTRACT_VERSION = "1.0"
+# The minor that adds the export fields (#777); a manifest without them stays 1.0.
+EXPORT_CONTRACT_VERSION = "1.1"
+EXTENSION_FIELDS = ("telemetry", "anomaly_manifest", "validation", "partitioning")
 MANIFEST_FILE = "fleet_manifest.json"
 RNG_MODE = "counter"
 
@@ -83,6 +93,8 @@ class FleetManifest:
     producer: Mapping[str, str]
     exports: tuple[ExportRef, ...]
     counts: Mapping[str, int]
+    records: tuple[RecordDataset, ...] = ()
+    extension: Mapping[str, object] | None = None
 
     def __post_init__(self) -> None:
         if major(self.contract_version) != major(CONTRACT_VERSION):
@@ -94,6 +106,21 @@ class FleetManifest:
         if self._summary() != self._expected_summary():
             raise FleetManifestError("seed, versions or anomalies differ from the configuration")
         self._check_exports()
+        self._check_extension()
+
+    def _check_extension(self) -> None:
+        minor = int(self.contract_version.split(".")[1])
+        if self.extension is None:
+            if self.records or minor >= 1:
+                raise FleetManifestError(
+                    f"contract {self.contract_version} needs the export fields; 1.0 has none")
+            return
+        if minor < 1 or set(self.extension) != set(EXTENSION_FIELDS):
+            raise FleetManifestError(f"the export fields are {', '.join(EXTENSION_FIELDS)}, "
+                                     f"from contract {EXPORT_CONTRACT_VERSION}")
+        names = [(item.schema.name, item.variant) for item in self.records]
+        if len(set(names)) != len(names):
+            raise FleetManifestError("record tables must be unique by name and variant")
 
     def _summary(self) -> tuple[object, ...]:
         return (self.seed, self.schema_version, dict(self.generator), self.anomalies)
@@ -122,7 +149,14 @@ class FleetManifest:
             "anomalies": list(self.anomalies), "producer": dict(self.producer),
             "exports": [ref.to_dict() for ref in self.exports],
             "counts": dict(sorted(self.counts.items())),
+            **self._extension_dict(),
         }
+
+    def _extension_dict(self) -> dict[str, object]:
+        if self.extension is None:
+            return {}
+        return {"records": [item.to_dict() for item in self.records],
+                **{name: self.extension[name] for name in EXTENSION_FIELDS}}
 
 
 def _is_sha256(value: object) -> bool:
@@ -141,17 +175,23 @@ def _walk_keys(value: object):
 
 def build_fleet_manifest(
     config: FleetDatasetConfig, exports: Sequence[ExportRef], counts: Mapping[str, int],
-    producer: Mapping[str, str],
+    producer: Mapping[str, str], records: Sequence[RecordDataset] = (),
+    extension: Mapping[str, object] | None = None,
 ) -> FleetManifest:
-    """Assemble and validate the manifest of a generated dataset."""
+    """Assemble and validate the manifest of a generated dataset.
+
+    With ``extension`` (the export fields, #777) the manifest is contract 1.1.
+    """
     return FleetManifest(
-        contract_version=CONTRACT_VERSION, fleet_dataset_id=identity.fleet_dataset_id(config),
+        contract_version=CONTRACT_VERSION if extension is None else EXPORT_CONTRACT_VERSION,
+        fleet_dataset_id=identity.fleet_dataset_id(config),
         seed=config.seed, schema_version=config.schema_version,
         generator={"name": GENERATOR_NAME, "version": config.generator_version,
                    "rng_mode": RNG_MODE},
         config=config, config_sha256=identity.config_sha256(config),
         anomalies=tuple(sorted(config.anomalies)), producer=dict(producer),
-        exports=tuple(exports), counts=dict(counts),
+        exports=tuple(exports), counts=dict(counts), records=tuple(records),
+        extension=None if extension is None else dict(extension),
     )
 
 
@@ -169,10 +209,17 @@ def parse_fleet_manifest(data: Mapping) -> FleetManifest:
             config_sha256=data["config_sha256"], anomalies=tuple(data["anomalies"]),
             producer=dict(data["producer"]),
             exports=tuple(ExportRef(**ref) for ref in data["exports"]),
-            counts=dict(data["counts"]),
+            counts=dict(data["counts"]), **_parse_extension(data),
         )
-    except (KeyError, TypeError, FleetConfigError, ExportContractError) as exc:
+    except (KeyError, TypeError, FleetConfigError, ExportContractError, FleetRecordError) as exc:
         raise FleetManifestError(f"malformed Fleet manifest: {exc}") from exc
+
+
+def _parse_extension(data: Mapping) -> dict[str, object]:
+    if "records" not in data:
+        return {}
+    return {"records": tuple(RecordDataset.from_dict(item) for item in data["records"]),
+            "extension": {name: data[name] for name in EXTENSION_FIELDS}}
 
 
 def verify_fleet_dataset(manifest: FleetManifest, read: Callable[[str], bytes]) -> None:
@@ -193,6 +240,29 @@ def verify_fleet_dataset(manifest: FleetManifest, read: Callable[[str], bytes]) 
             counts[entry.schema.name] += entry.row_count
     if dict(counts) != dict(manifest.counts):
         raise FleetManifestError("counts do not match the row counts of the exports")
+    for dataset in manifest.records:
+        try:
+            verify_record_dataset(dataset, read)
+        except FleetRecordError as exc:
+            raise FleetManifestError(str(exc)) from exc
+    if manifest.extension is not None:
+        _check_record_counts(manifest)
+
+
+def _check_record_counts(manifest: FleetManifest) -> None:
+    """The anomaly manifest and the validation summary agree with the record tables."""
+    rows = {(item.schema.name, item.variant): item.row_count for item in manifest.records}
+    extension = manifest.extension or {}
+    fragment = extension["anomaly_manifest"] or {"variants": []}
+    for variant in fragment["variants"]:  # type: ignore[index]
+        written = sum(rows.get((kind, variant["variant"]), -1) for kind in VARIANT_SCHEMAS)
+        if written != variant["rows"]:
+            raise FleetManifestError(f"variant {variant['variant']}: rows do not match its tables")
+    validation = extension["validation"]
+    summaries = {REFERENCE: validation["reference"], **validation["variants"]}  # type: ignore[index]
+    for name, summary in summaries.items():
+        if sum(summary["verdicts"].values()) != rows.get((DIAGNOSTIC, name)):
+            raise FleetManifestError(f"validation of {name}: diagnostics do not match its table")
 
 
 def _verified_export(ref: ExportRef, read: Callable[[str], bytes]) -> Manifest:

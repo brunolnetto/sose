@@ -1,8 +1,8 @@
 # Fleet dataset contract: configuration, identity and manifest (v1)
 
-- **Status:** Contract v1.0. Typed models and validation exist. The population
-  generator exists ([population.md](population.md), #771); no workload or export
-  generator exists yet.
+- **Status:** Contract v1.1. Typed models and validation exist. The population
+  generator exists ([population.md](population.md), #771); the export of a workload
+  run is [export.md](export.md) (#777), which adds the 1.1 fields.
 - **Issue:** #770 (first child of #760, under the #758 umbrella)
 - **Typed models:** `src/sose/examples/fleet_management/` (`config.py`, `identity.py`,
   `dataset.py`)
@@ -23,7 +23,8 @@ exports of a dataset. Section 7 lists each extension.
 
 Later issues build on it: population (#771), workload integration (#772), quantity
 distributions (#773), telemetry (#774), consistency checks (#775), anomalies (#776),
-export (#777) and reproducibility (#778). None of them is implemented here.
+export (#777, [export.md](export.md)) and reproducibility (#778). None of them is
+implemented here.
 
 ## 1. Terms
 
@@ -136,7 +137,9 @@ Rules:
 
 Each Fleet dataset has one `fleet_manifest.json`. `dataset.py` builds
 (`build_fleet_manifest`), parses (`parse_fleet_manifest`) and verifies
-(`verify_fleet_dataset`) it.
+(`verify_fleet_dataset`) it. Contract 1.1 (#777) adds optional fields, written by the
+export of a workload run: `records`, `telemetry`, `anomaly_manifest`, `validation` and
+`partitioning` ([export.md](export.md), section 6). A manifest without them is 1.0.
 
 | Field | Meaning |
 |---|---|
@@ -214,8 +217,10 @@ export keeps its own `contract_version` and dataset `schema_version`.
 4. **Telemetry and transactions.** The export contract v1 has the kinds `entity`,
    `state_entry`, `resource_interval` and `job_trigger`. Whether telemetry
    observations and fuel and toll transactions export as entity datasets or need a
-   new export kind (a minor change of the export contract) is decided by #777, not
-   here. #774 fixed what it starts from: telemetry is not persisted as entities but
+   new export kind (a minor change of the export contract) was decided by #777:
+   transactions are canonical entity datasets, telemetry and the anomaly variants are
+   Fleet record tables listed in the manifest's 1.1 `records` field
+   ([export.md](export.md), section 4). #774 fixed what it starts from: telemetry is not persisted as entities but
    regenerated deterministically from the stored trips and the seed, as a stream of
    JSON-ready rows ([telemetry.md](telemetry.md), section 8).
 
@@ -224,8 +229,9 @@ Fleet changes nothing in `src/sose/export/` and nothing in canonical mode.
 ## 8. Out of scope
 
 - No metric, KPI, analytical schema or Medallion layer.
-- No workload wiring, telemetry or export producer (#772 to #777). The population
-  (#771) is described in [population.md](population.md).
+- No workload wiring, telemetry or export producer here: they are #772 to #777
+  ([export.md](export.md) for the export). The population (#771) is described in
+  [population.md](population.md).
 - No new `WorkloadSpec`, arrival process or random-number generator.
 
 ## 9. Fixtures and evidence
@@ -234,7 +240,8 @@ Fleet changes nothing in `src/sose/export/` and nothing in canonical mode.
 the `fleet_manifest.json` of that configuration, and one export with one illustrative
 export dataset, `entity.fleet_vehicle`, of two rows. The row values and the export
 dataset's columns are hand-written and illustrative. #763 fixed the entity attributes
-([entities.md](entities.md)); #777 fixes the real columns. The identities,
+([entities.md](entities.md)); The real columns are the export's
+([export.md](export.md), #777); the fixture is unchanged. The identities,
 `config_sha256` and every hash are real.
 
 `tests/unit/sose/examples/fleet_management/test_fleet_dataset_contract.py` recomputes
