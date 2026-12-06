@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.1.0",
   "purpose": "Catálogo versionado e fechado das fontes, conceitos, arquétipos, relações tipadas e claims de evidência da modelagem organizacional SOSE (#779): cada relação e claim aponta para fonte ou é marcada como hipótese/assunção; é read-model de referência, não autoridade executável.",
   "traceability": {
     "issue": 796,
@@ -42,6 +42,11 @@
         "version": "1.0.0",
         "date": "2026-12-06",
         "change": "Primeira versão: esquema fechado, fontes, conceitos, arquétipos, relações, claims, lacunas e fingerprint canônico."
+      },
+      {
+        "version": "1.1.0",
+        "date": "2026-12-06",
+        "change": "#797: fonte fixada dos cenários de falsificação (#795), claim observada da reclassificação das organizações da matriz e lacuna de reconciliação reescrita com o que resta."
       }
     ],
     "retired_ids": []
@@ -763,6 +768,21 @@
       "recorded_on": "2026-12-06",
       "verification": "fixado_por_versao",
       "since": "1.0.0"
+    },
+    {
+      "id": "sose_archetype_falsification",
+      "kind": "sose_document",
+      "title": "Cenários comparativos de falsificação dos arquétipos",
+      "publisher": "SOSE",
+      "version": "1.0.0",
+      "version_key": "scenarios_version",
+      "date": null,
+      "locator": "docs/architecture/organization-archetype-falsification.v1.json",
+      "use_constraints": "Documento autoral do repositório SOSE; não normativo e não executável.",
+      "registry_entry": null,
+      "recorded_on": "2026-12-06",
+      "verification": "fixado_por_versao",
+      "since": "1.1.0"
     },
     {
       "id": "sose_domain_matrix",
@@ -1979,6 +1999,25 @@
       "since": "1.0.0"
     },
     {
+      "id": "claim_matrix_templates_inconclusive",
+      "subject": "catalog:source:sose_domain_matrix",
+      "statement": "Na revisão `1.1.0` (`matrix_version`), a matriz reclassifica suas dez organizações como templates de composição de domínios com leitura `inconclusive` pelo critério `single_unit` do #795: nenhum componente está vinculado a unidade #787.",
+      "evidence_status": "observed",
+      "confidence": "alta",
+      "scope": "Organizações da matriz na revisão `1.1.0`.",
+      "caveats": [
+        "Reclassificação documental: não cria OrganizationDefinition nem altera as disposições do #790."
+      ],
+      "sources": [
+        "sose_domain_matrix",
+        "sose_archetype_falsification"
+      ],
+      "evidence": [],
+      "derived_from": [],
+      "rationale": null,
+      "since": "1.1.0"
+    },
+    {
       "id": "claim_archetypes_not_executable",
       "subject": "catalog:archetype:archetype_coordination",
       "statement": "Os arquétipos âncora são templates de referência não executáveis: não geram OrganizationDefinition nem admissão.",
@@ -2122,7 +2161,7 @@
     },
     {
       "id": "gap_matrix_reconciliation",
-      "gap": "A reconciliação da matriz canônicos × domínios × organizações com este catálogo é escopo do #797; aqui só a governança da matriz é citada.",
+      "gap": "Reconciliada pelo #797 (matriz `matrix_version` `1.1.0`, lacunas MG01–MG07): seis organizações da matriz seguem sem âncora, doze domínios sem arquétipo de referência e `financial_services_group` é instância condicional no #790 sem caso candidato no #794.",
       "subject": "catalog:source:sose_domain_matrix",
       "since": "1.0.0"
     },
@@ -2554,7 +2593,7 @@
           "path": [
             "catalog_version"
           ],
-          "value": "1.1.0"
+          "value": "1.2.0"
         }
       ]
     },
@@ -3110,7 +3149,7 @@
             "#diversification_provider_shared_service",
             "since"
           ],
-          "value": "1.1.0"
+          "value": "1.2.0"
         }
       ]
     },
@@ -3213,6 +3252,6 @@
   ],
   "fingerprint": {
     "algorithm": "sha256",
-    "value": "6360e0002ad2171e0daeea041b2a35b82e56831bcc98576d2f78940cc6ae6d29"
+    "value": "400b04bfdfdad6853133e2f526f6baaf9b21d18d79654fb713c6892e9e71ca4c"
   }
 }
