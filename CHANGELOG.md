@@ -237,6 +237,25 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
+  `sose.sinks.canonical_export.export_job` and the new
+  `sose export --config sose.toml --output DIR` command write a job's canonical
+  export at its current cut under
+  `sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/`:
+  - one `entity.<type>.jsonl` per entity type the run transitioned (a snapshot
+    with typed attribute columns);
+  - one `state_entry.<type>.jsonl` (one row per transition, with
+    `entry_ordinal` for re-entries and a derived `entered_at`);
+  - `manifest.json`, written last.
+
+  Rows are selected by the job's owner, never the whole store, and
+  runtime-internal `sose.*` types are excluded. Re-exporting a cut is a
+  byte-identical no-op; different content for an exported cut is an error.
+  Domains can declare attribute column types with
+  `DomainDefinition.export_attributes` (`sose.export.AttributeColumn`).
+  Undeclared attributes are inferred, and mixed types fail the export.
+  `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
+  unchanged.
 - Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
   open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
   layout; the store namespace joins `run_id` (`run.store_namespace` in the

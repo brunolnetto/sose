@@ -5,6 +5,7 @@ Typed models, identity recipes, validation and the schema-evolution rule of
 exports with these models; nothing here reads persistence or writes files.
 """
 
+from .attributes import RESERVED_ENTITY_COLUMNS, AttributeColumn, check_attribute_columns
 from .identity import batch_id, dataset_id, export_id, run_id, store_namespace
 from .manifest import (
     CONTRACT,
@@ -31,8 +32,10 @@ from .schema import (
 __all__ = [
     "CONTRACT",
     "CONTRACT_VERSION",
+    "RESERVED_ENTITY_COLUMNS",
     "ROLES",
     "TYPES",
+    "AttributeColumn",
     "Column",
     "Cut",
     "DatasetEntry",
@@ -41,6 +44,7 @@ __all__ = [
     "Manifest",
     "Run",
     "batch_id",
+    "check_attribute_columns",
     "dataset_id",
     "encode_row",
     "encode_rows",

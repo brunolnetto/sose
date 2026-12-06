@@ -4,6 +4,7 @@ from datetime import datetime
 
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
+from sose.workload.support import case_export_columns
 
 from .config import MROConfig
 from .simulation import (
@@ -80,4 +81,5 @@ definition = DomainDefinition(
         {"tick_step", "random_seed", "auto_seed_spare_parts"}
     ),
     workload=workload_support,
+    export_attributes=case_export_columns(workload_support.case_entity_type.name),
 )

@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
+from sose.workload.support import case_export_columns
 
 from .config import ITSMConfig
 from .simulation import (
@@ -142,4 +143,5 @@ definition = DomainDefinition(
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","sla_delay"]),
     workload=workload_support,
+    export_attributes=case_export_columns(workload_support.case_entity_type.name),
 )

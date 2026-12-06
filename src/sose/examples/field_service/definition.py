@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import FieldServiceConfig
@@ -140,4 +141,9 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_seed_required_part"]),
+    # Null until set, so the export cannot infer their types (#751).
+    export_attributes=(
+        AttributeColumn("field_appointment", "replaces_appointment_id", "string", nullable=True),
+        AttributeColumn("field_work_order", "active_appointment_id", "string", nullable=True),
+    ),
 )

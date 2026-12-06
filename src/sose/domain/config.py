@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.domain.registry import EntityType
+from sose.export.attributes import AttributeColumn, check_attribute_columns
 from sose.persistence.base import Persistence
 
 if TYPE_CHECKING:
@@ -68,8 +69,12 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
     )
     # Opt-in to workload mode (ADR-0012, TRD-0007); None means unsupported.
     workload: WorkloadSupport | None = None
+    # Optional export column types of entity attributes (#751, contract decision 6).
+    # Export-only metadata: it never changes what the domain stores.
+    export_attributes: tuple[AttributeColumn, ...] = ()
 
     def __post_init__(self) -> None:
+        check_attribute_columns(self.export_attributes)
         if type(self.process_version) is not int or self.process_version < 1:
             raise ValueError("process_version must be a positive integer")
         if len({entry.name for entry in self.registered_entity_types}) != len(self.registered_entity_types):
