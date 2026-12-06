@@ -85,6 +85,30 @@ start Docker or require a PostgreSQL service.
 - Command-existence benchmarks seed once and measure either the batch API or
   the legacy per-ID fallback. The two paths are checked for equivalent results
   before timing.
+- Durable job benchmarks (`test_durable_job_ticks.py`,
+  `test_durable_job_orchestration.py`) run `SimulationJob` with the SimPy backend on
+  the memory and SQLite incremental adapters. The workloads are tutorial_job in
+  workload mode (Poisson arrivals, about six cases per tick) and
+  warehouse_fulfillment with a domain warehouse, both with an in-process analytical
+  sink. The benchmarks time runtime initialization: `build_job_from_config` on new
+  stores, `initialize` alone, and reopening a job that already ran. They time the
+  same ticks run as `run_tick` calls, as one `run_trigger` batch or as one-tick
+  triggers, from a fresh store each round; the three must reach the same durable
+  simulation. They time each phase of `run_tick` alone (retry flush, claim, advance,
+  reconcile, checkpoint, warehouse flush and sink flush), with the rest of the tick
+  untimed; the stepped job must equal one run by `run_tick`. They also time a
+  one-tick trigger, new or replayed, as the completed-trigger history grows. A
+  catalog puts N jobs in one SQLite file, one namespace each, and the benchmarks
+  time one job's tick beside the others and one tick of every job. The other jobs
+  must keep their state, and each namespace holds only its own job's events. Other
+  cases kill a worker with a `BaseException`, so no failure is recorded: before the
+  advance, right after the advance committed, or in reconcile. The setup reopens the
+  store and the timed region is `run_tick(recover=True)`, or `run_trigger(recover=True)`
+  for a batch that died halfway. The recovered job must equal one that never crashed.
+  `PersistentJobRunner` cases compare a leased tick with a plain one and time a
+  takeover; the new lease must fence the dead worker out. `test_durable_job_postgres.py`
+  repeats the lease, takeover and catalog cases on PostgreSQL. It is opt-in, with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 - Dispatch, tick, scheduler and temporal-backend benchmarks
   (`test_engine_dispatch.py`, `test_engine_ticks.py`, `test_durable_scheduler.py`,
   `test_temporal_backend.py`, `test_engine_scheduled_execution.py`) use the

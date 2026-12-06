@@ -335,6 +335,20 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
+  probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
+  `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
+  in `available` and change state only through `Engine` transitions. Fault triage
+  (`clear_fault`, `request_maintenance`, `write_off`, the last weighted by the vehicle's
+  initial odometer) is the only sampled decision, declared as the `FAULT_TRIAGE`
+  decision point. Assignment, trip, maintenance, incident and decommissioning events
+  are deterministic and excluded from sampling; guards read the `assignment_open` /
+  `trip_in_progress` event keywords. `fleet_management.lifecycle` dispatches through
+  `Engine.dispatch(once=True)`, `Engine.choose_transition()` and
+  `Engine.dispatch_probabilistic()`, and an illegal event raises instead of being
+  ignored. See `docs/examples/fleet-management/vehicle-lifecycle.md`. Canonical mode is
+  unchanged.
+
 - Fleet Management population (#771). `sose.examples.fleet_management` can now
   generate a deterministic multi-tenant population of tenants, fleets, vehicles
   and drivers (`population.py`, `vocabulary.py`, `factories.py`).
@@ -350,6 +364,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Decision rights, delegation, policies and shared services (#789). Adds
+  `docs/architecture/organization-decision-rights-model.md` and its machine-readable
+  `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
+  decision class, scope, affected #787 units and time interval, who decides, who is
+  accountable, who executes and who is consulted or informed; authority is central,
+  delegated, local or joint. Delegation requires a #787 `delegation` relation and stays
+  within the delegator's own right. Override, veto and escalation are separate rules,
+  and joint decisions need an escalation rule. Global policies, temporary local
+  exceptions and declared configurable parameters each record who may change them.
+  Shared services and centers of excellence are providers, not owners; no right is
+  derived from control, ownership, provision, archetype or observed autonomy. Each #788
+  archetype has an example with both central authority and local autonomy. The
+  validator reuses the #787 and #788 validators and pins both versions; 33
+  counterexamples each break exactly one of 30 invariants. Only `iso_37000_2021` is
+  cited, through the #785 registry with its caveat. No runtime change.
+
 - Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
   and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
   standardization and autonomy are categorical, evidence-backed properties of sets of
@@ -659,6 +689,20 @@
   The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
   the calls actually made. They also pass with `--benchmark-disable` in full mode,
   where 39 failed before, and record the adapter and temporal backend in `extra_info`.
+- Durable job and orchestration benchmarks (#729, part of #610):
+  `test_durable_job_ticks.py` times `SimulationJob` runtime initialization (from
+  config, `initialize` alone, reopen), the same ticks run through `run_tick`, a
+  `run_trigger` batch or one-tick triggers, each `run_tick` phase alone (retry flush,
+  claim, advance, reconcile, checkpoint, domain warehouse flush, sink flush), and a
+  trigger as the completed-trigger history grows. `test_durable_job_orchestration.py`
+  times a catalog of jobs sharing one SQLite file, recovery of a worker killed before
+  the advance, after the advance committed, in reconcile or halfway through a batch,
+  and leased ticks and takeover through `PersistentJobRunner`.
+  `test_durable_job_postgres.py` repeats the lease, takeover and catalog cases on
+  PostgreSQL when `SOSE_BENCHMARK_POSTGRES_DSN` is set. Job state, committed ticks and
+  leases are asserted, and recovered jobs must equal a job that never crashed. No
+  production code changed.
+
 - Fleet Management: domain specification and dataset contract (#762, #770).
   - `docs/examples/fleet-management/specification.md` defines the Fleet
     vocabulary, aggregates, relations, identifier and timestamp rules,
