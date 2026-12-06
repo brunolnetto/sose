@@ -1,6 +1,6 @@
 # Behavioral response contract (v1)
 
-- **Status:** Proposed, with [ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)
+- **Status:** Accepted, with [ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)
 - **Date:** 2026-12-06
 - **Issue:** #745 (first child of #708)
 - **Related:** ADR-0003 (ground-truth taxonomy), ADR-0012 and TRD-0007 (workload

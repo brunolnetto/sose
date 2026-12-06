@@ -1,6 +1,6 @@
 # ADR-0014 — Versioned, assumed behavioral model for synthetic survey responses
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none
