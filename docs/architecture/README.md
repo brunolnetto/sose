@@ -31,6 +31,7 @@ SOSE Runtime
 |---|---|
 | `system-overview.md` | Overall architecture and component boundaries. |
 | `domain-model.md` | Entities, relationships, master data, state, and events. |
+| [Subscription SaaS CSAT, NPS and health](subscription-saas-survey-experience.md) | #747 adapter of the behavioral response contract: synthetic plan-change CSAT (1–5) and relationship NPS (0–10) per customer account from persisted lifecycle experience, plus lifecycle health as a derived composite with assumed weights; documented gaps (usage, billing, renewals, persons). |
 | [Organization reference frameworks registry](organization-reference-frameworks.md) | Traceable registry (#785) of external organizational reference frameworks (MIT CISR, APQC PCF, SCOR DS, ISA-95/IEC 62264, eTOM, BIAN, ISO 37000/37004, ISO/DIS 37014, Dynamics 365 example): edition, authority, category, usage limits, reproduction constraints and gaps; machine-readable [v1 JSON](organization-reference-frameworks.v1.json). |
 | `statecharts.md` | Legal entity lifecycle behavior. |
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
