@@ -8,6 +8,7 @@ from datetime import datetime
 
 from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
+from sose.export.attributes import AttributeColumn
 from sose.workload.decisions import (
     DecisionPoint,
     chart_policy,
@@ -95,6 +96,16 @@ class WorkloadSupport:
         policy = chart_policy(self.case_entity_type.chart_factory)
         weights = {event: policy.declared_weight(event) for event in sorted(point.candidates)}
         return {event: w if isinstance(w, (int, float)) else "dynamic" for event, w in weights.items()}
+
+
+def case_export_columns(case_type: str) -> tuple[AttributeColumn, ...]:
+    """Export columns of the attributes the driver stores on every case (#751).
+
+    ``workload_index`` and ``arrived_at`` are authoritative case attributes
+    (TRD-0007); ``arrived_at`` is stored as ``datetime.isoformat()`` text.
+    """
+    return (AttributeColumn(case_type, "workload_index", "integer"),
+            AttributeColumn(case_type, "arrived_at", "timestamp"))
 
 
 def arrived_at_attribute(value: datetime) -> str:
