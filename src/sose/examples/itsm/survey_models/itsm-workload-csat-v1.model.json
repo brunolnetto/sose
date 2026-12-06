@@ -1,0 +1,43 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "itsm-workload-csat",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 parameters for #746. A customer's satisfaction with a closed incident is assumed to fall with a longer time to first resolution, an escalation, a reopen and a missed first-response SLA, the four experience facts the ITSM workload persists. Time to first resolution (not to closure) is used so that the extra time of a reopened round is carried by the reopen flag alone and is not counted twice. Customer contacts are left out of CSAT because follow-ups are caused by the same waiting that the SLA flag carries. Non-response is assumed MAR: customers with a reopened or SLA-breached incident are assumed somewhat more likely to answer. Nothing here is empirical sentiment.",
+  "instrument": {
+    "instrument_id": "itsm-workload-csat",
+    "question_id": "csat-incident",
+    "kind": "csat",
+    "wording": "How satisfied are you with how your incident was handled?",
+    "scale": {"low": 1, "high": 5},
+    "respondent_role": "customer",
+    "population": {
+      "domain": "itsm",
+      "entity_type": "itsm_workload_incident",
+      "trigger": "incident.closed",
+      "description": "Every workload incident that arrived in the window and was closed by the window end and whose case declares a customer identity; the customer is the one respondent, surveyed once per incident (wave 0)."
+    }
+  },
+  "signals": [
+    {"name": "resolution_hours", "source": "itsm_workload_incident: first transition to resolved minus the arrive transition (entity.state_transition occurred_at)", "kind": "duration", "unit": "hour", "center": 2.0, "spread": 2.0, "cap": 3.0},
+    {"name": "escalated", "source": "itsm_workload_incident: any escalate transition", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "reopened", "source": "itsm_workload_incident: any reopen transition", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "sla_breached", "source": "itsm_workload_incident: first assign transition later than arrive + ITSMConfig.sla_delay", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-3.0, -2.0, -1.0, 0.5],
+    "terms": {
+      "resolution_hours": {"coefficient": -0.5, "effect": "negative"},
+      "escalated": {"coefficient": -0.6, "effect": "negative"},
+      "reopened": {"coefficient": -1.0, "effect": "negative"},
+      "sla_breached": {"coefficient": -0.8, "effect": "negative"}
+    }
+  },
+  "response": {
+    "mechanism": "mar",
+    "base_rate": 0.35,
+    "terms": {"reopened": 0.5, "sla_breached": 0.3},
+    "latent_weight": 0.0
+  }
+}

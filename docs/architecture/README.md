@@ -35,6 +35,7 @@ SOSE Runtime
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
 | [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
+| [ITSM CSAT and customer effort](itsm-survey-experience.md) | #746 adapter of the behavioral response contract: synthetic CSAT (1–5) and CES (1–7) of closed ITSM workload incidents from persisted experience, with assumed versioned models, explicit non-response and coverage. |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
 | `factories.md` | Canonical object construction. |

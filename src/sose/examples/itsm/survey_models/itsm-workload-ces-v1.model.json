@@ -1,0 +1,41 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "itsm-workload-ces",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 parameters for #746. Customer effort is assumed to rise with what the customer had to do: contact the service desk again (follow-up or reopen contacts), be handed over to escalation, and report that the resolution did not hold. Elapsed resolution time is deliberately NOT a CES signal: the model does not assume that time to resolution equals perceived effort. Repeat contacts count every contact after the first, so a reopen is both a contact and the reopen flag; the reopen flag carries the assumed extra burden of a failed resolution beyond the contact itself. Contacts are read from the #709 contact records; an incident whose contacts are not linked has no CES signal and gets no CES record (never an imputed one). Non-response is assumed MCAR. Nothing here is empirical sentiment.",
+  "instrument": {
+    "instrument_id": "itsm-workload-ces",
+    "question_id": "ces-incident",
+    "kind": "ces",
+    "wording": "The service desk made it easy for me to handle my incident.",
+    "scale": {"low": 1, "high": 7},
+    "respondent_role": "customer",
+    "population": {
+      "domain": "itsm",
+      "entity_type": "itsm_workload_incident",
+      "trigger": "incident.closed",
+      "description": "Every workload incident that arrived in the window and was closed by the window end and whose case declares a customer identity; the customer is the one respondent, surveyed once per incident (wave 0)."
+    }
+  },
+  "signals": [
+    {"name": "repeat_contacts", "source": "itsm_workload.contact_received events of the incident received by the window end, minus the initial contact", "kind": "count", "unit": "contact", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "escalated", "source": "itsm_workload_incident: any escalate transition", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "reopened", "source": "itsm_workload_incident: any reopen transition", "kind": "flag", "unit": "boolean", "center": 0.0, "spread": 1.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-3.0, -2.2, -1.5, -0.8, 0.0, 1.0],
+    "terms": {
+      "repeat_contacts": {"coefficient": -0.7, "effect": "negative"},
+      "escalated": {"coefficient": -0.5, "effect": "negative"},
+      "reopened": {"coefficient": -1.0, "effect": "negative"}
+    }
+  },
+  "response": {
+    "mechanism": "mcar",
+    "base_rate": 0.3,
+    "terms": {},
+    "latent_weight": 0.0
+  }
+}
