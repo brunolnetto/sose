@@ -75,6 +75,17 @@ start Docker or require a PostgreSQL service.
   before timing.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Scenario and probabilistic transition benchmarks
+  (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
+  counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the
+  registered scenarios or the active activations grow (and its replay), effect
+  resolution (`attribute`, `transition_weight_multiplier`), graph `distribution`
+  plus `sample_draw` with constant, contextual and scenario-weighted policies,
+  `Engine.choose_transition` on a guarded StateChart, `dispatch_probabilistic` with
+  an event-triggered scenario, and `advance_tick` as the scenario decision history
+  grows. Engines that a call changes are rebuilt per round with
+  `pedantic(setup=...)`. Every call is checked: same decisions for the fixed seed,
+  only guard-enabled and legal events and targets, and the expected scenario effects.
 - Resource lifecycle benchmarks (`test_resource_lifecycle.py`) seed durable
   holders and waiters once, then measure lookups, an immediate grant and release, a
   release that hands the resource to the next waiter, and a backend rebuild. Seeding
