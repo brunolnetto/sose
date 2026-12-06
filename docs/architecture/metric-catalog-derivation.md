@@ -114,7 +114,10 @@ Each dataset is registered in the catalog's `dataset` table and bound through
 | Pipeline Run | SOSE job runs |
 
 The export's identities, provenance and column roles are defined in
-[canonical-export-contract.md](canonical-export-contract.md) (#750).
+[canonical-export-contract.md](canonical-export-contract.md) (#750). The meaning of
+each column, its fidelity (exact, assumed, proxy, missing) and the assumptions about
+registering `dataset` and `attribute_binding` are in
+[dataset-bindings-manifest.md](dataset-bindings-manifest.md) (#753).
 
 The catalog's existing dbt generator then produces the metrics unchanged. Output
 semantics stay owned by SOSE (ADR-0005), and the catalog only binds to them.
