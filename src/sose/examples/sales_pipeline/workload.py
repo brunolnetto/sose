@@ -45,7 +45,7 @@ from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
 from sose.workload.support import WorkloadRun, WorkloadSupport
 
-from . import identity, lifecycle
+from . import forecast, identity, lifecycle
 from . import vocabulary as v
 from .config import SalesPipelineConfig
 from .entities import new_entity
@@ -281,6 +281,8 @@ def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None
         # Every step changes a record and a deal has finitely many, so this ends.
         while STEPS[case.state](deal, case):
             case = persistence.entity(CASE_TYPE, case.id)
+    # Opt-in (#757): pipeline forecasts whose cutoff is now, from deals known before it.
+    forecast.issue_due(engine.persistence, engine, run=run, config=config)
 
 
 workload_support = WorkloadSupport(
