@@ -319,7 +319,7 @@ The Tier column uses the numbers defined above.
 |---|---|---|
 | `hr.absenteeism_rate` | 3 | `workforce_recruiting` (#734): proxy, unplanned absence time / employed time (no work schedule) |
 | `hr.cost_per_hire` | 3 | `workforce_recruiting` (#734): not derivable, no recruiting cost model |
-| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events; not derived until #745/#748 |
+| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events: synthetic, assumed engagement survey (#748, `workforce_recruiting.engagement`); not an observed metric |
 | `hr.headcount` | 3 | `workforce_recruiting` (#734): employee hire `created_at` to `separate` |
 | `hr.headcount_growth_rate` | 3 | `workforce_recruiting` (#734): headcount at window start and end |
 | `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |

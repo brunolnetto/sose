@@ -96,7 +96,7 @@ not presume that the domains are equivalent.
 |---|---|---|
 | ITSM (#746, needs #700) | first response time, resolution time, escalation, reopen, SLA breach (`examples/itsm/workload_metrics.py`) | CSAT, CES |
 | Subscription SaaS (#747) | plan changes and cancellations; failures and delays once modeled | CSAT, NPS; health as a derivation |
-| Workforce (#748, on #734) | hire, onboarding completion, absence start and end (kind), role change, resignation or dismissal, exit (`examples/workforce_recruiting/observability.py`); no development, allocation or workload | engagement |
+| Workforce (#748, on #734) | hire, onboarding completion, absence start and end (kind), role change, resignation or dismissal, exit (`examples/workforce_recruiting/observability.py`); no development, allocation or workload; adapter: [workforce-engagement-experience.md](workforce-engagement-experience.md) | engagement |
 
 ## 4. Score mechanism
 
