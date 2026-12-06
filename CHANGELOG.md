@@ -4,6 +4,17 @@
 
 ### Added
 
+- Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
+  forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
+  a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order
+  stream (orders and units requested per bucket); each forecast is issued when its cutoff bucket
+  begins, from buckets that have already ended, as an immutable `sose.forecast` record.
+  `sose.workload.forecast.evaluate` computes the contract's bias, MAE, RMSE, WAPE, accuracy and
+  MAPE with their ground-truth claims; the bias claim is mechanistic only for order counts under
+  Poisson arrivals. P2P, Logistics, O2C, Warehouse Management, Manufacturing and MRO are
+  documented as having no suitable demand series. Workload specs without a forecast block, and
+  canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
+
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
   - Policy: declared before the run, with target, demand kind, method,
