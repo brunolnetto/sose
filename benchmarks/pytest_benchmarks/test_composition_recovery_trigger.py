@@ -107,9 +107,13 @@ def test_trigger_lifecycle_by_history(benchmark, tmp_path, history, replay):
         _complete_history(runner, history)
         before = persistence.job_state(runner.job_id)
         slots = count(history)
+        calls = []
 
         def next_slot():
+            # One setup per timed call: counts the calls that actually ran
+            # (``rounds`` with benchmarking on, one with ``--benchmark-disable``).
             slot = history - 1 if replay else next(slots)
+            calls.append(slot)
             return (), {"scheduled_for": NOW + slot * SLOT}
 
         result = benchmark.pedantic(
@@ -118,12 +122,13 @@ def test_trigger_lifecycle_by_history(benchmark, tmp_path, history, replay):
         state = persistence.job_state(runner.job_id)
         assert result.actions == 0
         assert state.active_trigger_id is None and state.status == "ready"
-        expected_runs = before.run_count + (0 if replay else ROUNDS)
+        assert calls
+        expected_runs = before.run_count + (0 if replay else len(calls))
         assert state.run_count == len(state.completed_batch_triggers) == expected_runs
         if replay:
             assert state.completed_batch_triggers == before.completed_batch_triggers
         _record(
-            benchmark, completed_triggers=before.run_count, rounds=ROUNDS,
+            benchmark, completed_triggers=before.run_count, rounds=len(calls),
             replay=replay, timed_region="TradingCustomerRecoveryRunner.run_scheduled_trigger",
         )
 
@@ -220,19 +225,22 @@ def test_one_organization_trigger_beside_others(benchmark, tmp_path, organizatio
         before = {c: (persistence.job_state(_job_id(c)), persistence.scoped_writer_epoch(
             _job_id(c))) for c in others}
         slots = count(1)
+        calls = []
 
         def next_slot():
-            return (), {"scheduled_for": NOW + next(slots) * SLOT}
+            calls.append(next(slots))
+            return (), {"scheduled_for": NOW + calls[-1] * SLOT}
 
         result = benchmark.pedantic(
             runners[owned].run_scheduled_trigger, setup=next_slot, rounds=ROUNDS, iterations=1,
         )
         assert result.actions == 0
-        assert persistence.job_state(_job_id(owned)).run_count == 1 + ROUNDS
+        assert calls
+        assert persistence.job_state(_job_id(owned)).run_count == 1 + len(calls)
         assert {c: (persistence.job_state(_job_id(c)), persistence.scoped_writer_epoch(
             _job_id(c))) for c in others} == before
         _record(
             benchmark, organizations=organizations, foreign_organizations=len(others),
-            backlog_per_organization=ORGANIZATION_BACKLOG, rounds=ROUNDS,
+            backlog_per_organization=ORGANIZATION_BACKLOG, rounds=len(calls),
             timed_region="TradingCustomerRecoveryRunner.run_scheduled_trigger",
         )
