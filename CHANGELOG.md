@@ -388,6 +388,19 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Dataset bindings manifest for downstream catalogs (#753). A published canonical
+  export can now carry a `sose.dataset_bindings` v1 document (`sose export --bindings
+  FILE`, or `write_bindings`) for catalogs such as `meta_metrics`. It is derived from
+  the export manifest. It lists every dataset with its identity, schema version,
+  schema hash and run provenance. It binds every column to a semantic id, a value
+  kind and a fidelity (exact, assumed, proxy or missing). It also lists the dataset
+  kinds missing from the export and the coverage gaps tracked by #838.
+  `sose check-bindings` (or `check_published_bindings`) validates the document
+  against the export files and fails on any disagreement. The document is written
+  outside the export partition, so export files stay byte-identical.
+  `AttributeColumn` gains optional `meaning` and `value_kind`. See
+  `docs/architecture/dataset-bindings-manifest.md`.
+
 - Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
   `sose.sinks.canonical_export.export_job` and the new
   `sose export --config sose.toml --output DIR` command write a job's canonical
