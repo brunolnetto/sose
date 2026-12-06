@@ -357,6 +357,18 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: trip lifecycle (#766). Adds the `fleet_trip` aggregate (`trip_id` scoped by
+  vehicle and ordinal) and a flat `TripChart` (`planned`, `in_progress`, `interrupted`,
+  `completed`, `aborted`, `cancelled`). A trip is planned under a scheduled or active assignment
+  and starts only while the assignment is active and the vehicle is `assigned`. Transitions record
+  `departed_at`, `arrived_at` and interruptions at logical time, and guards keep them in order. The
+  trip step precedes the vehicle's `depart` / `arrive`, both correlated by the trip id. Only the two
+  process branches are sampled through `Engine.choose_transition` (`trip_progress`,
+  `trip_interruption`); `start` and `cancel` are deterministic. Activity intervals and the trip of
+  an observation (`trip_at`) are derived, not stored. Replay writes nothing, an interrupted step
+  completes when called again, and a restarted engine continues the same history on memory, SQLite
+  and PostgreSQL. See `docs/examples/fleet-management/trip-lifecycle.md`.
+
 - Fleet Management: assignment history (#764). Adds the `fleet_assignment` aggregate
   and `AssignmentChart` (`scheduled`, `active`, `ended`, `cancelled`). Driver-to-vehicle
   assignments use half-open `[valid_from, valid_to)` intervals with exclusivity per

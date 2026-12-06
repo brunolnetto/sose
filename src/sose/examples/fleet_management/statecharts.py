@@ -1,7 +1,8 @@
-"""Vehicle operational lifecycle (#765) and assignment lifecycle (#764).
+"""Vehicle (#765), assignment (#764) and trip (#766) lifecycles.
 
 ``AssignmentChart`` is deterministic: every assignment event is a recorded fact
-(``docs/examples/fleet-management/assignment-history.md``). The rest of this
+(``docs/examples/fleet-management/assignment-history.md``). ``TripChart`` samples
+only the two process branches of a trip (``trip-lifecycle.md``). The rest of this
 docstring is about the vehicle, a flat, probabilistic ``StateChart``.
 
 The chart is the legal topology of a vehicle's operational status. Its states,
@@ -23,6 +24,7 @@ hands the same keywords to the guard check and to the executed event.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from statemachine import State, StateChart
 
@@ -158,3 +160,79 @@ class AssignmentChart(StateChart):
 
     def record_end(self, valid_to: str, **_kwargs: object) -> None:
         self.model.attributes["valid_to"] = valid_to
+
+
+# --- Trip lifecycle (#766) ---------------------------------------------------------
+
+TRIP_STATES = ("planned", "in_progress", "interrupted", "completed", "aborted", "cancelled")
+TRIP_INITIAL_STATE = "planned"
+TRIP_OPEN_STATES = frozenset({"in_progress", "interrupted"})
+TRIP_FINAL_STATES = frozenset({"completed", "aborted", "cancelled"})
+# Facts other processes establish: the departure and the withdrawal of a plan.
+TRIP_DETERMINISTIC_EVENTS = ("start", "cancel")
+# The two stochastic branches of a trip in motion, and their assumed weights.
+TRIP_PROGRESS = DecisionPoint("trip_progress", frozenset({"complete", "interrupt"}))
+TRIP_INTERRUPTION = DecisionPoint("trip_interruption", frozenset({"resume", "abort"}))
+TRIP_WEIGHTS = {"complete": 0.9, "interrupt": 0.1, "resume": 0.8, "abort": 0.2}
+
+
+def _not_before(attributes: dict[str, Any], at: object) -> bool:
+    """``at`` is an instant no earlier than the trip's last recorded instant."""
+    if not isinstance(at, str):
+        return False
+    last = attributes["departed_at"]
+    for interval in attributes["interruptions"]:
+        last = interval[1] or interval[0]
+    return last is None or datetime.fromisoformat(at) >= datetime.fromisoformat(last)
+
+
+@probabilistic_transitions(TRIP_WEIGHTS, strict=True, excluded_events=TRIP_DETERMINISTIC_EVENTS)
+class TripChart(StateChart):
+    """Lifecycle of one ``fleet_trip`` (``trip-lifecycle.md``, section 2).
+
+    Every transition takes ``at``, the logical instant it happens (an ISO-8601
+    string). The guards keep the trip's instants non-decreasing; ``start`` also
+    needs ``assignment_active`` (the trip's assignment is in force). The actions
+    write ``departed_at`` and ``arrived_at`` once and append to ``interruptions``;
+    nothing recorded is rewritten.
+    """
+
+    allow_event_without_transition = False
+
+    planned = State(initial=True)
+    in_progress = State()
+    interrupted = State()
+    completed = State(final=True)
+    aborted = State(final=True)
+    cancelled = State(final=True)
+
+    start = planned.to(in_progress, cond=["assignment_in_force", "in_order"], on="record_departure")
+    cancel = planned.to(cancelled)
+    complete = in_progress.to(completed, cond="in_order", on="record_arrival")
+    interrupt = in_progress.to(interrupted, cond="in_order", on="record_interruption")
+    resume = interrupted.to(in_progress, cond="in_order", on="record_resumption")
+    abort = interrupted.to(aborted, cond="in_order", on="record_arrival")
+
+    def assignment_in_force(self, assignment_active: bool = False, **_kwargs: object) -> bool:
+        return assignment_active
+
+    def in_order(self, at: object = None, **_kwargs: object) -> bool:
+        return _not_before(self.model.attributes, at)
+
+    def record_departure(self, at: str, **_kwargs: object) -> None:
+        self.model.attributes["departed_at"] = at
+
+    def record_arrival(self, at: str, **_kwargs: object) -> None:
+        self.model.attributes["arrived_at"] = at
+
+    def record_interruption(self, at: str, **_kwargs: object) -> None:
+        intervals = self.model.attributes["interruptions"]
+        self.model.attributes["interruptions"] = [*intervals, [at, None]]
+
+    def record_resumption(self, at: str, **_kwargs: object) -> None:
+        *closed, (started, _) = self.model.attributes["interruptions"]
+        self.model.attributes["interruptions"] = [*closed, [started, at]]
+
+
+require_declared_weights(TripChart, TRIP_PROGRESS)
+require_declared_weights(TripChart, TRIP_INTERRUPTION)
