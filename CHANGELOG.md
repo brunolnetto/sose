@@ -132,6 +132,16 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Workforce employee engagement from experience (#748, ADR-0014). `workforce_recruiting` can now
+  derive synthetic employee engagement through the behavioral response contract.
+  - The model is the versioned `workforce-employee-engagement-v1`. It reads each employee's
+    experience events as persisted by the domain.
+  - Leavers stay in the population, so survivorship bias is avoided. Surveys sample at their
+    scheduled instants, not at the end of the run.
+  - Engagement is reported with its model provenance and labelled as synthetic, never as
+    observed truth. See `docs/architecture/workforce-engagement-experience.md`.
+
+
 - Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
   `sose.examples.subscription_saas.survey` binds the behavioral response contract
   (#745) to the persisted subscription lifecycle. The respondent is the customer
