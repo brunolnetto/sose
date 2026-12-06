@@ -3,7 +3,7 @@
 - **Status:** modelos de referência (reference modeling); **não** são PRD, TRD nem ADR, não são API de runtime, não geram `OrganizationDefinition`, não são admissão e não editam a matriz canônica (#783/#797).
 - **Versão dos modelos:** `1.0.0` (machine-readable: [`organization-archetype-models.v1.json`](organization-archetype-models.v1.json)).
 - **Documentos fixados:** `organization-structure-model.v1.json` `1.0.0`, `organization-operating-model.v1.json` `1.0.0`, `organization-decision-rights-model.v1.json` `1.0.0`, `organization-framework-crosswalk.v1.json` `1.0.0`, `canonical-domain-organization-matrix.v1.json` `1`, `organization-anchor-archetypes.v1.json` `1.0.0`.
-- **Rastreamento:** #791–#794 → #782 → #779. Depende de #786, #787, #788, #789 e #790 ([arquétipos âncora](organization-anchor-archetypes.md)). Relacionadas: #795 (cenários comparativos), #783/#797 (catálogo e matriz).
+- **Rastreamento:** #791–#794 → #782 → #779. Depende de #786, #787, #788, #789 e #790 ([arquétipos âncora](organization-anchor-archetypes.md)). Relacionadas: #795 ([cenários comparativos de falsificação](organization-archetype-falsification.md)), #783/#797 (catálogo e matriz).
 - **Verificação:** `tests/unit/sose/examples/test_organization_archetype_models.py` valida cada modelo com os validadores do #787, #788 e #789, resolve toda referência, confere o modelo com a ficha âncora do #790 (quadrante e polos definidores), confere domínios, evidências `caminho::símbolo`, acoplamento entre unidades, raios de impacto, decisões, contratos e distinções, e aplica um contraexemplo por invariante. `tests/unit/sose/examples/test_organization_archetype_models_docs.py` renderiza cada tabela e diagrama destes documentos a partir da JSON.
 
 ## 1. Modelos

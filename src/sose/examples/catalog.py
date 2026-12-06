@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sose.domain.config import DomainCatalog
 from sose.examples.airports.definition import definition as airports
+from sose.examples.audit_capa_complaints.definition import definition as audit_capa_complaints
 from sose.examples.aviation.definition import definition as aviation
 from sose.examples.canonical.dining_philosophers import definition as dining_philosophers
 from sose.examples.canonical.job_shop import definition as job_shop
@@ -81,5 +82,6 @@ def metric_domain_catalog() -> DomainCatalog:
     catalog.register(product_usage)
     catalog.register(workforce_recruiting)
     catalog.register(marketing_funnel)
+    catalog.register(audit_capa_complaints)
     catalog.register(storefront)
     return catalog

@@ -4,6 +4,25 @@
 
 ### Added
 
+- Audit, CAPA and complaints reference domain (#738, child of #711). New
+  `audit_capa_complaints` domain, admitted only by `metric_domain_catalog()`; the #702 builtin
+  baseline is unchanged.
+  - It covers internal audits whose findings are graded nonconformities or observations, and
+    auditee disputes.
+  - Customer complaints are screened for duplicates and investigated by a finite, durable pool
+    of quality engineers.
+  - CAPAs run from root cause and plan through implementation to effectiveness verification,
+    and reopen when a check fails.
+  - Every transition is guarded and recorded through the Engine. Invariants ACC-R1 to R8 are
+    checked.
+  - `quality.audit_nonconformity_rate` and `quality.corrective_action_on_time_rate` are derived
+    from recorded transitions. `quality.customer_complaint_rate` depends on an exogenous
+    delivery volume and reports `input_missing` without it.
+  - Opt-in workload mode (ADR-0012) samples complaint verdict, action and CAPA effectiveness,
+    with exact mechanistic claims for the on-time and complaint rates.
+  - Specification: `docs/examples/audit-capa-complaints/specification.md`.
+
+
 - Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
   domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
   time, with offers that expire on a durable schedule; the hire is then followed through
@@ -24,6 +43,22 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: high-volume telemetry (#774). `fleet_management.telemetry_generation`
+  streams telemetry observations (position, odometer, speed, fuel level, ignition) derived from
+  the stored vehicle and trip history.
+  - A vehicle reports only inside its trip intervals, and values follow the trip's #773
+    quantities and its interruptions.
+  - Every draw is a `CounterRandomSource` draw keyed by vehicle or trip and sample ordinal.
+  - Each record has a deterministic `observation_id`, distinct `observed_at` and
+    `ingested_at`, and derived `trip_id` and `assignment_id` columns.
+  - `TelemetryPolicy` adds opt-in latency, gaps, late delivery (with ingestion-time
+    ordering), duplicates and odometer counter resets. Each is traceable through flags, the
+    counter epoch or missing ordinals.
+  - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
+    is unchanged. A `slow` stress test generates over a million records with an exact count.
+  - See `docs/examples/fleet-management/telemetry.md`.
+
+
 - Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
   pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
   (`history.open_pipeline`).
@@ -41,6 +76,22 @@
     never zero, elsewhere.
   - The `forecast` block is opt-in and is left out of the serialized configuration when unset.
     Canonical runs are byte-identical.
+
+
+- Archetype falsification scenarios (#795).
+  `docs/architecture/organization-archetype-falsification.v1.json` adds controlled comparative
+  scenarios, with a Markdown twin rendered from it. In each scenario the same domain collection,
+  units and process scope are configured as Unification, Coordination, Replication and
+  Diversification, and only integration, standardization, autonomy, decision rights, ownership
+  and contract scope vary.
+  - Expected structural observations, per-case verdicts and a discrimination matrix over the
+    six archetype pairs are declared before evaluation.
+  - Negative, hybrid and unclassifiable cases come with ordered hybrid/inconclusive criteria,
+    so no organization is forced into a quadrant.
+  - The five minimum falsifiers are validator rules with tests and counterexamples:
+    `indistinct_pair`, `sector_as_definition`, `sharing_as_control`,
+    `undeclared_integration_mechanism` and `holding_executes_subsidiary`.
+  - Reuses the #787–#789 and #791–#794 validators and readers. No runtime or matrix change.
 
 
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
@@ -64,6 +115,19 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Performance (#842): `DurableScheduler.schedule()`/`schedule_in()` assign sequences through a
+  new `UnitOfWork.max_scheduled_sequence()` instead of copying the pending backlog (about 130x
+  faster at 10k pending; sequence values unchanged). PC6 restart charging reads the delivery
+  backlog once per charge instead of once per enrolled item. Unit-of-work reads no longer
+  deep-copy immutable boundary records, and copy only a Command's payload and a job state's
+  `bootstrap_state` (recovery scans and trigger replay 10–190x faster in the #728 benchmarks).
+  `SQLitePersistence` reuses its loaded state until another connection commits
+  (`PRAGMA data_version`). Canonical persisted bytes are unchanged. The remaining findings
+  (DuckDB and JSONL read caches, JSONL replay, PostgreSQL reloads and writer contention,
+  trigger-history growth) are accepted with follow-up plans in
+  `docs/benchmarks/runtime-performance.md`.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
@@ -76,6 +140,21 @@
     used by #755. It also documents a seed matrix that includes a run worse than the naive
     baseline, and restart reproduction on SQLite and PostgreSQL.
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
+- Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
+  (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
+  workload mode:
+  - Trip requests arrive through the ADR-0012 workload driver and are routed by arrival index
+    to staffed vehicles.
+  - They are served through the Fleet assignment, trip, vehicle and MRO-maintenance lifecycles
+    and the #769 reactions. Branches are drawn by the #761 runtime from the charts' own weights.
+  - New `workload_checks.check_job` runs `check_history` per tenant plus request and trip
+    invariants. New `workload_truth.assess_job` gives branch-share MECHANISTIC claims.
+  - Runs are deterministic by seed and equivalent under restart, replay and crash on memory,
+    SQLite and PostgreSQL. Canonical mode records only the population.
+  - Weight overrides are not supported yet, because #698 decision points only apply to the
+    workload case.
 
 
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
@@ -145,6 +224,24 @@
     denominators.
 
   CLI and producer wiring follow in a later PR.
+- Unit economics (#741). New read-only projector `sose.unit_economics` derives `finance.cac`,
+  `finance.ltv`, `finance.cac_payback_months`, `finance.ltv_cac_ratio` and
+  `hr.revenue_per_employee`, plus a separate `hr.revenue_per_fte` variant. Its sources are
+  `marketing_funnel` campaign spend, `sales_pipeline` contracts, `workforce_recruiting`
+  employment spans and recognized revenue from the #740 financial report.
+  - All four acquisition metrics read one cohort: accounts whose first signed contract is new
+    business in a half-open window.
+  - CAC is blended and period-matched. LTV is booked value to an explicit horizon. Payback uses
+    straight-line contract value. Revenue per employee divides by time-weighted headcount and
+    is never mixed with FTE.
+  - Each result carries derivability, evidence class, the sources it read (with how far each
+    was observed), coverage and a reason.
+  - Missing, duplicated, misdated, mixed-currency or not-yet-observed sources are
+    `not_calculable`, and empty cohorts are `undefined`, never 0.
+  - On main all five are proxies, because sales cost, recurring revenue, margin, retention and
+    FTE are not modelled. See `docs/architecture/unit-economics.md`.
+
+
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
