@@ -1,4 +1,4 @@
-"""Hand-built stores for the canonical export producer tests (#751)."""
+"""Hand-built stores for the canonical export producer tests (#751, #752)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -38,12 +38,16 @@ def transition(entity_id: str, source: str, target: str, *, tick: int | None = 0
 
 
 class Store:
-    """The read surface the producer uses: ``job_state``, ``events``, ``entity``."""
+    """The read surface the producer uses: ``job_state``, ``events``, ``entity`` and
+    the resource queue families (empty unless given)."""
 
-    def __init__(self, *, states=(), events=(), entities=(), **attributes) -> None:
+    def __init__(self, *, states=(), events=(), entities=(), definitions=(), demands=(),
+                 reservations=(), intents=(), **attributes) -> None:
         self.states = {s.job_id: s for s in states}
         self._events = tuple(events)
         self._entities = {(e.entity_type, e.id): e for e in entities}
+        self._resources = (tuple(definitions), tuple(demands), tuple(reservations),
+                           tuple(intents))
         for name, value in attributes.items():
             setattr(self, name, value)
 
@@ -55,3 +59,15 @@ class Store:
 
     def entity(self, entity_type, entity_id):
         return self._entities.get((entity_type, entity_id))
+
+    def resource_definitions(self):
+        return self._resources[0]
+
+    def resource_demands(self):
+        return self._resources[1]
+
+    def resource_reservations(self):
+        return self._resources[2]
+
+    def resource_release_intents(self):
+        return self._resources[3]

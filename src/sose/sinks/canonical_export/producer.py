@@ -1,4 +1,4 @@
-"""Build and publish a run's canonical export at its current cut (#751; TRD-0008 §3.2).
+"""Build and publish a run's canonical export at its current cut (#751, #752; TRD-0008 §3.2).
 
 Export is on demand (decision 4): it reads the job's committed state, never runs
 a tick, and never writes to operational persistence.
@@ -28,14 +28,19 @@ from sose.export.schema import major
 from sose.jobs.model import SimulationJobState
 
 from .entity_datasets import entity_and_state_entry_datasets
+from .job_datasets import job_trigger_datasets
+from .resource_datasets import resource_interval_datasets
 from .run import EntityReader, require_committed_cut, select_run, sha256_text
 from .source import BuiltDataset, DatasetBuilder, ExportSource
 from .writer import PublishResult, publish
 
 PRODUCER = {"name": "sose", "version": __version__}
 
-# Dataset kinds this release produces. #752 appends its builders here.
-DATASET_BUILDERS: tuple[DatasetBuilder, ...] = (entity_and_state_entry_datasets,)
+# Dataset kinds this release produces: entities and state entries (#751), resource
+# intervals and job triggers (#752).
+DATASET_BUILDERS: tuple[DatasetBuilder, ...] = (
+    entity_and_state_entry_datasets, resource_interval_datasets, job_trigger_datasets,
+)
 
 
 def run_namespace(persistence: object, namespace: str | None = None) -> str:
