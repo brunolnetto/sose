@@ -175,6 +175,16 @@ wake eligible queue item
 
 The release operation may causally schedule new commands.
 
+The durable queue (`DurableResourceManager`) keeps current state. It deletes a
+demand at its grant and a reservation at its effective release. For an
+owner-stamped queue (an organization-attested job), each grant also opens a
+`ResourceOccupancy` record in the grant's transaction, and the effective release
+closes it in the transaction that deletes the reservation. The record keeps the
+request time, priority, grant and release that the deletions drop (#838). An
+unstamped queue writes no history, so canonical runs keep their persisted bytes.
+The canonical export reads the history as `resource_occupancy` (TRD-0008
+section 3.6).
+
 ---
 
 ## Queues

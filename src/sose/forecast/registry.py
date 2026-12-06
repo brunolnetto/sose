@@ -64,9 +64,11 @@ class ForecastPolicyChart(StateChart):
     close = pinned.to(closed)
 
 
-def register_forecast_types(registry) -> None:
-    for entity_type in (EntityType(FORECAST_TYPE, ForecastRecordChart),
-                        EntityType(POLICY_TYPE, ForecastPolicyChart)):
+def register_forecast_types(registry, record_type: str = FORECAST_TYPE,
+                            policy_type: str = POLICY_TYPE) -> None:
+    """Register a record type and its policy-pin type (the demand types by default)."""
+    for entity_type in (EntityType(record_type, ForecastRecordChart),
+                        EntityType(policy_type, ForecastPolicyChart)):
         if not registry.supports(entity_type.name):
             registry.register(entity_type)
 
@@ -94,29 +96,40 @@ def issue(uow, policy: ForecastPolicy, *, owner_id: str, target_index: int,
     """Compute and store one forecast inside the caller's owner transaction."""
     record = build_record(policy, owner_id=owner_id, target_index=target_index,
                           history=history, issued_at=issued_at, provenance=provenance)
-    _pin_policy(uow, policy, owner_id=owner_id, at=issued_at)
-    existing = uow.get_entity(FORECAST_TYPE, record.forecast_id)
-    if existing is not None:
-        if existing.attributes != record.to_dict():
-            raise ForecastConflictError(f"forecast {record.forecast_id} exists with other content")
-        return record
-    uow.save_entity(Entity(id=record.forecast_id, entity_type=FORECAST_TYPE,
-                           state="recorded", attributes=record.to_dict(),
-                           created_at=issued_at, updated_at=issued_at))
+    pin_policy(uow, POLICY_TYPE, policy_id(owner_id, policy.name), owner_id=owner_id,
+               name=policy.name, policy=policy.to_dict(), sha256=policy.sha256, at=issued_at)
+    store_immutable(uow, FORECAST_TYPE, record.forecast_id, record.to_dict(), at=issued_at)
     return record
 
 
-def _pin_policy(uow, policy: ForecastPolicy, *, owner_id: str, at: datetime) -> None:
-    pin_id = policy_id(owner_id, policy.name)
-    pinned = uow.get_entity(POLICY_TYPE, pin_id)
+def store_immutable(uow, entity_type: str, entity_id: str, attributes: Mapping[str, object], *,
+                    at: datetime) -> None:
+    """Store a record once; the same content again is a no-op, other content a conflict.
+
+    Shared by every forecast record type (the demand records here and the
+    pipeline records of the Sales Pipeline domain, #757).
+    """
+    existing = uow.get_entity(entity_type, entity_id)
+    if existing is not None:
+        if existing.attributes != dict(attributes):
+            raise ForecastConflictError(f"forecast {entity_id} exists with other content")
+        return
+    uow.save_entity(Entity(id=entity_id, entity_type=entity_type, state="recorded",
+                           attributes=dict(attributes), created_at=at, updated_at=at))
+
+
+def pin_policy(uow, entity_type: str, pin_id: str, *, owner_id: str, name: str,
+               policy: Mapping[str, object], sha256: str, at: datetime) -> None:
+    """Pin a policy's hash on its first record; refuse a retuned policy of the same name."""
+    pinned = uow.get_entity(entity_type, pin_id)
     if pinned is None:
-        uow.save_entity(Entity(id=pin_id, entity_type=POLICY_TYPE, state="pinned",
-                               attributes={"owner_id": owner_id, "policy": policy.to_dict(),
-                                           "policy_sha256": policy.sha256},
+        uow.save_entity(Entity(id=pin_id, entity_type=entity_type, state="pinned",
+                               attributes={"owner_id": owner_id, "policy": dict(policy),
+                                           "policy_sha256": sha256},
                                created_at=at, updated_at=at))
-    elif pinned.attributes["policy_sha256"] != policy.sha256:
+    elif pinned.attributes["policy_sha256"] != sha256:
         raise ForecastConflictError(
-            f"policy {policy.name!r} is pinned with other parameters; declare a new policy "
+            f"policy {name!r} is pinned with other parameters; declare a new policy "
             "instead of retuning one")
 
 

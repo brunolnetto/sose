@@ -178,7 +178,7 @@ def forecast_id(owner_id: str, name: str, target_index: int) -> str:
     return deterministic_id("sose.forecast", owner_id, name, CONTRACT_MAJOR, target_index)
 
 
-def _check_provenance(provenance: Mapping[str, object]) -> None:
+def check_provenance(provenance: Mapping[str, object]) -> None:
     if not is_sha256(provenance.get("config_sha256")):
         raise ForecastContractError("provenance needs a config_sha256")
     workload = provenance.get("workload_sha256")
@@ -220,7 +220,7 @@ class ForecastRecord:
         self._check_envelope()
         self._check_time()
         self._check_outcome()
-        _check_provenance(self.provenance)
+        check_provenance(self.provenance)
 
     def _check_envelope(self) -> None:
         if (self.contract, self.contract_version) != (CONTRACT, CONTRACT_VERSION):

@@ -24,6 +24,7 @@ from sose.core.runtime import (
     PreemptiveResourceReservation,
     ResourceDefinition,
     ResourceDemand,
+    ResourceOccupancy,
     ResourcePreemptionResult,
     ResourceReleaseIntent,
     ResourceReservation,
@@ -191,6 +192,10 @@ class MemoryCommittedReadsMixin:
     def resource_release_intents(self) -> tuple[ResourceReleaseIntent, ...]:
         intents = self._state.resource_release_intents
         return tuple(intents[key] for key in sorted(intents))
+
+    def resource_occupancies(self) -> tuple[ResourceOccupancy, ...]:
+        occupancies = self._state.resource_occupancies
+        return tuple(occupancies[key] for key in sorted(occupancies))
 
     def store_definitions(self) -> tuple[StoreDefinition, ...]:
         return tuple(

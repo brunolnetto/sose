@@ -1,8 +1,9 @@
 """Reviewed process-canonical evidence of the Sales Pipeline domain (#732).
 
 Every claim names the repository files that support it. The domain has no
-boundary contract with another domain yet, so it stops at PC5; workload mode
-(ADR-0012) is not part of this manifest.
+boundary contract with another domain yet, so it stops at PC5. Workload mode
+(ADR-0012) is not a process-maturity claim; its evidence is
+``tests/integration/sose/workload/test_sales_pipeline_workload.py``.
 """
 
 from __future__ import annotations

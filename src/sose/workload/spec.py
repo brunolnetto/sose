@@ -131,6 +131,16 @@ class ForecastPolicySpec(BaseModel):
     method: Literal["naive", "moving_average", "exponential_smoothing"]
     params: dict[str, int | float] = Field(default_factory=dict)
     horizon: int = Field(default=1, ge=1)
+    # Opt-in (#756): a declared policy of the same target and horizon to be scored
+    # against on common buckets; omitted from the canonical JSON when unset.
+    baseline: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_baseline(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.baseline is None:
+            data.pop("baseline", None)
+        return data
 
     def policy(self, *, origin: str, period: timedelta, history_source: str) -> ForecastPolicy:
         return ForecastPolicy(name=self.name, target=self.target, kind="demand",
@@ -160,7 +170,22 @@ class WorkloadForecast(BaseModel):
             raise ValueError("forecast policy names must be unique")
         for policy in self.policies:
             policy.policy(origin=_PLACEHOLDER_ORIGIN, period=self.period, history_source="declared")
+        by_name = {policy.name: policy for policy in self.policies}
+        for policy in self.policies:
+            if policy.baseline is not None:
+                _check_baseline(policy, by_name.get(policy.baseline))
         return self
+
+
+def _check_baseline(policy: ForecastPolicySpec, baseline: ForecastPolicySpec | None) -> None:
+    """A baseline is another declared policy forecasting the same buckets."""
+    if baseline is None:
+        raise ValueError(f"policy {policy.name!r} names an undeclared baseline {policy.baseline!r}")
+    if baseline is policy:
+        raise ValueError(f"policy {policy.name!r} cannot be its own baseline")
+    if (baseline.target, baseline.horizon) != (policy.target, policy.horizon):
+        raise ValueError(f"policy {policy.name!r} and its baseline {baseline.name!r} must share "
+                         "target and horizon")
 
 
 class WorkloadSpec(BaseModel):

@@ -36,7 +36,7 @@ def _section(text: str, heading: str) -> str:
 
 def test_the_specification_is_versioned_and_complete() -> None:
     text = _spec()
-    assert re.search(r"^- \*\*Version:\*\* 1\.0\.", text, re.MULTILINE)
+    assert re.search(r"^- \*\*Version:\*\* 1\.2\.", text, re.MULTILINE)
     headings = [line for line in text.splitlines() if line.startswith("#")]
     assert [section for section in SECTIONS if section not in headings] == []
     for diagram in ("erDiagram", "stateDiagram-v2", "flowchart LR"):

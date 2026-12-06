@@ -184,7 +184,8 @@ entities of one aggregate, plus immutable records it appends.
 - **Observed evidence:** attributed `vehicle_id`, card reference, `driver_id` when the
   card identifies one, station label, fuel type, quantity sold, amount and currency,
   `occurred_at`, `recorded_at`.
-- **Lifecycle:** none. A reversal, if modeled, is a new record (#767).
+- **Lifecycle:** none. A reversal, if modeled, is a new record (#767,
+  [transactions.md](transactions.md)).
 - **Is not:** fuel consumption, a tank-level change, or a payment lifecycle.
 
 ### 4.9 Toll transaction
@@ -383,8 +384,8 @@ rely on it.
   work order with the vehicle, and the effect on the vehicle's operational status
   (FLEET-X4).
 - MRO's `WorkOrder` has no vehicle attribute today. The association is held on the
-  Fleet side or by process correlation; #768 decides which, without changing MRO's
-  canonical mode.
+  Fleet side, by an immutable `fleet_maintenance` record, without changing MRO's
+  canonical mode (#768, [maintenance.md](maintenance.md)).
 
 ### 10.2 Logistics & Transport
 

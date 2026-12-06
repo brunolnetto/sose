@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 from fractions import Fraction
+from typing import Any
 
 from sose.organizational.model_spec import EvidenceClass
 
@@ -58,7 +59,7 @@ class Window:
 class MetricResult:
     metric_id: str
     status: Status
-    value: int | Fraction | None
+    value: int | Fraction | float | None
     derivability: Derivability
     evidence: EvidenceClass | None
     reason: str = ""
@@ -66,9 +67,14 @@ class MetricResult:
 
 @dataclass(frozen=True, slots=True)
 class Inputs:
-    """Inputs the simulation does not produce. Stage probabilities are assumed."""
+    """Inputs the canonical facts do not carry. Stage probabilities are assumed.
+
+    ``forecast`` is a ``forecast.SalesForecastEvaluation`` read from the durable
+    pipeline forecast records of a workload job (#757).
+    """
 
     stage_probabilities: Mapping[str, Fraction] | None = None
+    forecast: Any = None
 
 
 NO_INPUTS = Inputs()
@@ -117,7 +123,7 @@ def _amount(items: Iterable[ContractFacts | object], field: str) -> int:
 
 # --- formulas ----------------------------------------------------------------------------------
 
-Formula = Callable[[PipelineFacts, Window, Inputs], int | Fraction]
+Formula = Callable[[PipelineFacts, Window, Inputs], int | Fraction | float]
 
 
 def bookings(facts: PipelineFacts, window: Window, _inputs: Inputs = NO_INPUTS) -> int:
@@ -206,6 +212,17 @@ def sales_velocity(facts: PipelineFacts, window: Window, _inputs: Inputs) -> Fra
                   average_days_to_close_won(facts, window))
 
 
+def forecast_accuracy(_facts: PipelineFacts, window: Window, inputs: Inputs) -> float:
+    """``accuracy = 1 - WAPE`` of the metric policy over the forecast buckets inside the window."""
+    if inputs.forecast is None:
+        raise Undefined("no durable pipeline forecast was supplied: forecasts are issued in "
+                        "workload mode with a forecast block (#757)")
+    summary = inputs.forecast.accuracy_in(window.start, window.end)
+    if "accuracy" not in summary.metrics:
+        raise Undefined(f"forecast accuracy: {summary.ineligible['accuracy']}")
+    return summary.metrics["accuracy"]
+
+
 # One formula per metric that is not ``not_derivable``.
 FORMULAS: Mapping[str, Formula] = {
     "sales.average_days_to_close_won": average_days_to_close_won,
@@ -215,6 +232,7 @@ FORMULAS: Mapping[str, Formula] = {
     "sales.bookings": bookings,
     "sales.discount_rate": discount_rate,
     "sales.expansion_revenue": _kind_bookings(v.EXPANSION),
+    "sales.forecast_accuracy": forecast_accuracy,
     "sales.lead_to_opportunity_rate": lead_to_opportunity_rate,
     "sales.lost_rate": lost_rate,
     "sales.new_logo_revenue": _kind_bookings(v.NEW_BUSINESS),
@@ -238,7 +256,7 @@ def measure(facts: PipelineFacts, metric_id: str, window: Window,
     """The value of one catalog metric over ``window``, labelled with its derivability."""
     definition = BY_ID[metric_id]
 
-    def result(status: Status, value: int | Fraction | None = None, reason: str = ""
+    def result(status: Status, value: Fraction | float | None = None, reason: str = ""
                ) -> MetricResult:
         return MetricResult(metric_id, status, value, definition.derivability,
                             definition.evidence, reason)

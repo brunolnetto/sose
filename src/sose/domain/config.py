@@ -156,8 +156,10 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
             property_name: field_name
             for field_name, property_name in field_to_property.items()
         }
+        # A field may be omitted from the dump when unset (an opt-in block); its
+        # default is then None.
         defaults = {
-            property_name: field_defaults[field_name]
+            property_name: field_defaults.get(field_name)
             for field_name, property_name in field_to_property.items()
         }
 
