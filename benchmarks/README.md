@@ -183,6 +183,23 @@ start Docker or require a PostgreSQL service.
   children (descendant check) and the rejection of a publication that would close a
   causal cycle of length N. Blocked children are asserted to stay pending; only the
   parents are claimable after a late publication.
+- Analytical sink outbox benchmarks (`test_sink_outbox.py`) use an in-process stub
+  sink, idempotent by `batch_id`, on the memory and SQLite incremental adapters.
+  Events, checkpoints and pending deliveries are seeded outside the timing, or per
+  round in `pedantic(setup=...)`. They time `prepare` as the event history grows,
+  with the checkpoint near the end or at zero, and `deliver` by batch size and
+  payload width. `flush` is timed for N sinks of one job and beside other jobs'
+  pending deliveries. They also time a failed delivery, a retry after three
+  failures, and the recovery `flush` after a crash between the sink publish and
+  the checkpoint commit. A workload runs ticks of appends and `flush_sinks`-style
+  flushes with healthy, fan-out, failing and lost-ACK sinks. It asserts that every
+  event reaches each sink once, in contiguous batches. Delivered, retried, failed
+  and replayed counts and transactions go to `extra_info`.
+  `test_sink_adapters.py` keeps real adapters apart from those numbers: the JSONL
+  reference sink as its file grows, and statement building for Snowflake and
+  Databricks through a fake connection. No network is timed there; the statement
+  count per batch is asserted. The opt-in PostgreSQL outbox `flush` runs only with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 
 Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
 also records the commit SHA (`commit_info`), the Python runtime and the machine
