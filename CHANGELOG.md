@@ -850,6 +850,20 @@
   run id and manifest SHA-256, and replays byte for byte. Canonical runs and the export and
   bindings v1 contracts are unchanged.
 
+- Accounting: O2C postings in the Trading Company path and a PostgreSQL lock for the R2R period
+  gate (#869).
+  - `R2RPeriodGate` now reads the period through `uow.get_entity_for_share`. On PostgreSQL this
+    re-reads the committed period `FOR SHARE`, so a posting can no longer commit into a period
+    that a concurrent close has already closed. Memory and SQLite are unchanged.
+  - The new `read_books` reads the R2R period states and the posted entries as one consistent
+    view. It raises `PeriodsMoved` if a period keeps changing between reads.
+  - The new `sose.composition.o2c_postings` builds O2C invoice and collection source effects.
+    Their period comes from the R2R period the composition binds, never from time.
+  - The new opt-in `run_customer_demand_path_with_postings` posts the Trading Company invoice
+    in the same unit of work as the transition. The default path and its canonical bytes are
+    unchanged.
+
+
 - Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
   from the posting ledger to per-period statements and financial metrics. A `StatementMapping`
   classifies one chart major's revenue and expense accounts into P&L lines and its cash-moving
