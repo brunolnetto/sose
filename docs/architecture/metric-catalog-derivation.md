@@ -194,6 +194,9 @@ never empirical evidence. `supply_chain.forecast_accuracy` and
 `supply_chain.forecast_bias` have such an adapter: the opt-in demand forecast of
 Warehouse Fulfillment workload mode
 ([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755).
+`operations.forecast_accuracy` has one too: the opt-in maintenance demand
+forecast of MRO workload mode
+([`operations-demand-forecast.md`](operations-demand-forecast.md), #756).
 
 ## Validation
 
