@@ -6,14 +6,14 @@ from datetime import timedelta
 import pytest
 from pydantic import ValidationError
 
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import builtin_catalog, metric_domain_catalog
 from sose.examples.product_usage.config import DEFAULT_FEATURES, ProductUsageConfig
 
 STEP_ONLY = [{"key": "a", "onboarding_step": True}]
 
 
 def test_the_default_configuration_round_trips_and_names_its_features():
-    config = builtin_catalog().get("product_usage").default_config()
+    config = metric_domain_catalog().get("product_usage").default_config()
     assert ProductUsageConfig.model_validate_json(config.model_dump_json()) == config
     assert config.features == DEFAULT_FEATURES
     assert config.feature("run_report").key_feature
@@ -42,3 +42,8 @@ def test_inconsistent_configuration_is_refused(change, message):
 def test_a_purchase_on_the_signup_day_is_allowed():
     assert ProductUsageConfig(purchase_day=0).purchase_day == 0
     assert ProductUsageConfig(purchase_day=None).purchase_day is None
+
+
+def test_the_domain_is_admitted_outside_the_pinned_builtin_catalog():
+    assert "product_usage" in metric_domain_catalog().names(kind="domain")
+    assert "product_usage" not in builtin_catalog().names(kind="domain")

@@ -24,8 +24,8 @@ def test_catalog_classifies_canonicals_without_changing_default_listing():
         "producer_consumer", "sleeping_barber", "dining_philosophers",
         "readers_writers", "job_shop",
     }
-    assert len(catalog.names(kind="domain")) == 24
-    assert len(catalog.names()) == 29
+    assert len(catalog.names(kind="domain")) == 23
+    assert len(catalog.names()) == 28
     assert set(catalog.names(kind="canonical")).isdisjoint(
         catalog.names(kind="domain")
     )

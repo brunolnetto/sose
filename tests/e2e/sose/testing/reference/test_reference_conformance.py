@@ -36,7 +36,6 @@ def test_reference_catalog_has_all_promoted_domains():
         "Field Service / Workforce",
         "Hospitality / Reservations",
         "Warehouse / Fulfillment",
-        "Product usage",
         "Subscription / SaaS",
     }
     assert len(REFERENCE_CATALOG) == len(expected_domains)

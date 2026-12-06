@@ -25,7 +25,7 @@
 
 `tutorial_job` é um domínio didático de jobs duráveis, deliberadamente excluído da auditoria de processos empresariais; não é um sexto canônico.
 
-## 2. Domínios (23) e decomposição *hipotética* em canônicos
+## 2. Domínios (22) e decomposição *hipotética* em canônicos
 
 **Regra:** padrão canônico proposto ≠ binding executável. `ProcessManifest.resources` enumera **tipos/names de capacidade atestados** e não endereços de instâncias físicas ou existência de pool partilhado.
 
@@ -47,7 +47,6 @@
 | [`mro`](../../src/sose/examples/mro/definition.py) | JS + DP + SB | PC5 | `maintenance_bay`, `spare_parts`, `technician` | 0 in / 0 out |
 | [`order_to_cash`](../../src/sose/examples/order_to_cash/definition.py) | P/C + SB + RW | PC5 | `collection_agent`, `fulfillment_team` | 0 in / 0 out |
 | [`p2p`](../../src/sose/examples/p2p/definition.py) | P/C + SB + RW | PC5 | `inspector`, `receiving_dock` | 0 in / 0 out |
-| [`product_usage`](../../src/sose/examples/product_usage/definition.py) | P/C | PC2 | — (no finite resource) | 0 in / 0 out |
 | [`record_to_report`](../../src/sose/examples/record_to_report/definition.py) | RW + P/C + JS | PC5 | `close_accountant`, `posting_processor`, `reconciliation_analyst` | 0 in / 0 out |
 | [`subscription_saas`](../../src/sose/examples/subscription_saas/definition.py) | P/C + RW + SB | PC0* | ? (sem auditoria) | ? |
 | [`telecom`](../../src/sose/examples/telecom/definition.py) | P/C + SB + RW | PC0* | ? (sem auditoria) | ? |
@@ -55,7 +54,7 @@
 | [`warehouse_fulfillment`](../../src/sose/examples/warehouse_fulfillment/definition.py) | P/C + JS + DP | PC6 | `fulfillment_picker`, `packing_station`, `shipping_dock` | 2 in / 3 out |
 | [`warehouse_management`](../../src/sose/examples/warehouse_management/definition.py) | P/C + DP + JS | PC5 | `dock`, `forklift`, `truck` | 0 in / 0 out |
 
-*PC0: limite inferior conservador. Só dez dos 23 domínios têm `assessment_complete=True` nesta revisão. Até onde o `ProcessManifest` audita, Warehouse Fulfillment atinge PC6; outros oito atingem PC5; `product_usage` (#731) atinge PC2 por não ter recurso finito. Fluxos compostos reais não substituem a proveniência e os gates PC6 para cada domínio.
+*PC0: limite inferior conservador. Só nove dos 22 domínios têm `assessment_complete=True` nesta revisão. Até onde o `ProcessManifest` audita, Warehouse Fulfillment atinge PC6; os outros oito atingem PC5. Fluxos compostos reais não substituem a proveniência e os gates PC6 para cada domínio.
 
 **Contratos com procedência de auditoria PC6:** `warehouse_fulfillment` declara `ingress` `o2c.fulfillment_requested.v1`, `warehouse.inventory_reserved.v1` e `egress` `warehouse.dispatch_ready.v1`, `warehouse.inventory_consumption_requested.v1`, `warehouse.inventory_reservation_requested.v1`. Para os demais PC5, *zero contratos atestados pelo manifest* não quer dizer zero contratos implementados; para PC0*, direção/versionamento permanecem desconhecidos pela auditoria.
 

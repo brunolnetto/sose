@@ -61,22 +61,8 @@ class ProductUsageConfig(DomainConfig):
     def _consistent(self) -> ProductUsageConfig:
         if self.tick_step > DAY or DAY % self.tick_step:
             raise ValueError("tick_step must divide one day so day boundaries are tick boundaries")
-        keys = [feature.key for feature in self.features]
-        if not keys or len(set(keys)) != len(keys):
-            raise ValueError("features must be a non-empty set of unique keys")
-        if not any(feature.weight > 0 for feature in self.features):
-            raise ValueError("at least one feature needs a positive weight")
-        if not any(feature.key_feature for feature in self.features):
-            raise ValueError("activation needs at least one key feature")
-        unknown = sorted(set(self.session_features) - set(keys))
-        if unknown:
-            raise ValueError(f"session_features names unknown features: {unknown}")
-        if any(day < 1 for day in self.visit_days) or list(self.visit_days) != sorted(set(self.visit_days)):
-            raise ValueError("visit_days must be strictly increasing days >= 1")
-        if self.purchase_day is not None and self.purchase_day not in (0, *self.visit_days):
-            raise ValueError("purchase_day must be 0 or one of visit_days")
-        if self.session_start_offset + self.session_duration > DAY:
-            raise ValueError("a canonical session must end within its day")
+        _check_features(self.features, self.session_features)
+        _check_schedule(self)
         return self
 
     @property
@@ -85,3 +71,26 @@ class ProductUsageConfig(DomainConfig):
 
     def feature(self, key: str) -> FeatureSpec:
         return next(feature for feature in self.features if feature.key == key)
+
+
+def _check_features(features: tuple[FeatureSpec, ...], session_features: tuple[str, ...]) -> None:
+    keys = [feature.key for feature in features]
+    if not keys or len(set(keys)) != len(keys):
+        raise ValueError("features must be a non-empty set of unique keys")
+    if not any(feature.weight > 0 for feature in features):
+        raise ValueError("at least one feature needs a positive weight")
+    if not any(feature.key_feature for feature in features):
+        raise ValueError("activation needs at least one key feature")
+    unknown = sorted(set(session_features) - set(keys))
+    if unknown:
+        raise ValueError(f"session_features names unknown features: {unknown}")
+
+
+def _check_schedule(config: ProductUsageConfig) -> None:
+    visit_days = config.visit_days
+    if any(day < 1 for day in visit_days) or list(visit_days) != sorted(set(visit_days)):
+        raise ValueError("visit_days must be strictly increasing days >= 1")
+    if config.purchase_day is not None and config.purchase_day not in (0, *visit_days):
+        raise ValueError("purchase_day must be 0 or one of visit_days")
+    if config.session_start_offset + config.session_duration > DAY:
+        raise ValueError("a canonical session must end within its day")

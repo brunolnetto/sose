@@ -357,22 +357,6 @@
       "canonical_binding_status": "hypothesis_not_executable_registry"
     },
     {
-      "id": "product_usage",
-      "definition_path": "src/sose/examples/product_usage/definition.py",
-      "process_audit_path": "src/sose/examples/product_usage/process_audit.py",
-      "audit": {
-        "maturity": "PC2",
-        "assessment_complete": true,
-        "resources": [],
-        "ingress_contracts": [],
-        "egress_contracts": []
-      },
-      "canonical_pattern_hypotheses": [
-        "producer_consumer"
-      ],
-      "canonical_binding_status": "hypothesis_not_executable_registry"
-    },
-    {
       "id": "record_to_report",
       "definition_path": "src/sose/examples/record_to_report/definition.py",
       "process_audit_path": "src/sose/examples/record_to_report/process_audit.py",

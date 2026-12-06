@@ -2,7 +2,12 @@
 
 ## Status
 
-**Reference implementation.**
+**Executable reference domain (#731, child of #711).** It is admitted by
+`sose.examples.catalog.metric_domain_catalog()`, not by `builtin_catalog()`,
+whose domain set is pinned by the canonical byte-identity baseline (#702).
+For the same reason it is not yet in the reference conformance catalog, the
+domain organization matrix or the built-in process audit; its process
+evidence is `sose.examples.product_usage.process_audit.process_manifest()`.
 
 Issue #731, a child of #711. The domain supplies the process behind the 20
 Product metrics of the meta_metrics catalog

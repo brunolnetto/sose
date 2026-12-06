@@ -1,6 +1,6 @@
 # Product usage — Reference specification
 
-**Status: Reference implementation.**
+**Status: executable reference domain, admitted by `metric_domain_catalog()` (see [README](README.md)).**
 
 Issue #731, a child of #711. The metric plan is #704 and
 [`metric-catalog-derivation.md`](../../architecture/metric-catalog-derivation.md).
@@ -425,4 +425,4 @@ supply the rest.
 | workload, decisions, ground truth, SQLite and PostgreSQL | `workload.py`, `ground_truth.py` | `tests/integration/sose/workload/test_product_usage_workload.py` |
 | metric catalog and computation | `metric_catalog.py`, `metrics.py` | `tests/unit/sose/examples/product_usage/test_product_usage_metrics.py` |
 | configuration | `config.py` | `tests/unit/sose/examples/product_usage/test_product_usage_config.py` |
-| process manifest (PC2, no resource) | `process_audit.py` | `tests/unit/sose/examples/test_builtin_process_completeness.py` |
+| process manifest (PC2, no resource) | `process_audit.py` | `tests/unit/sose/examples/product_usage/test_product_usage_process_audit.py` |

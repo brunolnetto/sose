@@ -581,12 +581,6 @@ def builtin_process_manifests() -> dict[str, ProcessManifest]:
         from .p2p.process_audit import process_manifest as p2p_process_manifest
 
         manifests["p2p"] = p2p_process_manifest()
-    if "product_usage" in manifests:
-        from .product_usage.process_audit import (
-            process_manifest as product_usage_process_manifest,
-        )
-
-        manifests["product_usage"] = product_usage_process_manifest()
     if "record_to_report" in manifests:
         from .record_to_report.process_audit import process_manifest as r2r_process_manifest
 

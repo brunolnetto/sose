@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.product_usage.entities import ProductSession
 from sose.examples.product_usage.foundation import REGISTERED_ENTITY_TYPES, build_runtime, dispatch
 from sose.examples.product_usage.statecharts import (
@@ -24,7 +24,7 @@ def _edges(chart):
 
 
 def test_the_domain_registers_every_canonical_chart_and_no_workload_chart():
-    definition = builtin_catalog().get("product_usage")
+    definition = metric_domain_catalog().get("product_usage")
     names = {entry.name for entry in definition.registered_entity_types}
     assert names == {entry.name for entry in REGISTERED_ENTITY_TYPES}
     assert "product_usage_workload_user" not in names
