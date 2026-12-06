@@ -52,6 +52,18 @@ start Docker or require a PostgreSQL service.
 
 - End-to-end runtime workloads include their full setup and teardown in each
   measured invocation, matching the former runtime baseline.
+- Domain Warehouse benchmarks (`test_domain_warehouse.py`) run the same deterministic
+  workloads on the memory, SQLite and PostgreSQL warehouses; the PostgreSQL cases are
+  skipped unless `SOSE_BENCHMARK_POSTGRES_DSN` is set, and include its round trips. The
+  Engine side of the delivery backlog is always the memory adapter. Warehouse state is
+  seeded through `apply` with the mutation identities the Engine derives, outside the
+  timing. They time one `apply` per outcome (first application, next version, identical
+  replay, superseded older version, identity conflict, version conflict), a point read
+  and an enumeration straight from the warehouse or through the read-your-writes view as
+  the pending backlog grows, and `DomainMutationOutbox.flush()` over a fresh mixed
+  backlog (new, next-version, replayed-after-crash, superseded). Every result, rejection
+  and final entity version is asserted; a conflict or a superseded version must leave
+  the entity untouched.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
 - Write batching and public reads (`test_persistence_batching_and_reads.py`) write
@@ -109,6 +121,18 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Durable Store and Container benchmarks (`test_durable_store_operations.py`,
+  `test_durable_container_operations.py`) write the durable records directly, with
+  the identities and sequences the managers derive, and rebuild the backend outside
+  the timing. They time one put or get per FIFO, priority or filter store as the live
+  items or the consumed history grow, one container level operation as its completed
+  history grows, the handoff to the oldest of N waiting getters or blocked putters, a
+  container put that wakes N getters at once, a rebuild with pending waiters, the
+  crash replay of N pending puts and gets, and idempotent `ensure_put` /
+  `ensure_selection` replays. Serving order, conservation of items and levels, and
+  idempotence are asserted against the calls actually made. Every commit re-reads the
+  whole durable state, so the crash replay and the fan-out grow quadratically and run
+  three rounds.
 - Resource lifecycle benchmarks (`test_resource_lifecycle.py`) seed durable
   holders and waiters once, then measure lookups, an immediate grant and release, a
   release that hands the resource to the next waiter, and a backend rebuild. Seeding

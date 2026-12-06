@@ -32,7 +32,7 @@ from sose.jobs.storage_edit import (
     set_authoritative_storage,
 )
 from sose.persistence.registry import builtin_persistence_registry
-from sose.sinks.canonical_export import export_job
+from sose.sinks.canonical_export import check_published_bindings, export_job, write_bindings
 from sose.sinks.registry import builtin_sink_registry
 
 
@@ -146,12 +146,20 @@ def _cmd_export(args: argparse.Namespace) -> int:
     job = build_job_from_file(args.config)
     try:
         result = export_job(job, args.output, namespace=args.store_namespace)
+        if args.bindings:
+            write_bindings(result.path, args.bindings, job.definition.export_attributes)
         print(_json({"export_id": result.manifest.export_id, "path": str(result.path),
-                     "written": result.written,
+                     "written": result.written, "bindings": args.bindings,
                      "datasets": [entry.schema.name for entry in result.manifest.datasets]}))
         return 0
     finally:
         job.close()
+
+
+def _cmd_check_bindings(args: argparse.Namespace) -> int:
+    manifest = check_published_bindings(args.bindings, args.export)
+    print(_json({"export_id": manifest.export_id, "bindings": args.bindings, "valid": True}))
+    return 0
 
 
 def _cmd_inspect(args: argparse.Namespace) -> int:

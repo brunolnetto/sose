@@ -1,7 +1,7 @@
-"""Persist a Fleet population as SOSE entities and read it back per tenant (#771).
+"""Persist a Fleet population as SOSE entities and read it back per tenant (#771, #763).
 
-Each ``FleetRecord`` becomes one ``sose.domain.entity.Entity`` whose ``id`` is the
-record's Fleet identity, created at the dataset's ``start_at`` (logical time) and
+Each ``FleetRecord`` becomes one typed Fleet entity (``entities.py``) whose ``id`` is
+the record's Fleet identity, created at the dataset's ``start_at`` (logical time) and
 saved through the persistence unit of work, as every domain saves its entities.
 Every entity carries its ``tenant_id``; every reference it holds is checked to
 point to an entity of the same tenant (FLEET-R1).
@@ -19,18 +19,24 @@ from typing import Any
 
 from sose.domain.entity import Entity
 
-from .population import FleetPopulation, FleetPopulationError, FleetRecord
+from .config import PROFILES, FleetDatasetConfig, load_fleet_config
+from .entities import ENTITY_CLASSES, ENTITY_TYPES, FleetEntity, as_fleet_entity, validate_entity
+from .population import FleetPopulation, FleetPopulationError, FleetRecord, generate_population
 
-ENTITY_TYPES = ("fleet_tenant", "fleet_fleet", "fleet_vehicle", "fleet_driver")
+__all__ = [
+    "ENTITY_TYPES", "REFERENCES", "build_entities", "build_entity", "check_entities",
+    "check_tenant_isolation", "fixture_population", "persist_population", "tenant_entities",
+    "tenant_entity",
+]
+
 # Attributes that reference another Fleet entity, by the type they must point to.
 REFERENCES = {"fleet_id": "fleet_fleet", "home_fleet_id": "fleet_fleet"}
 
 
-def build_entity(record: FleetRecord, at: datetime) -> Entity:
-    """The entity of one population record, created at logical time ``at``."""
-    return Entity(
+def build_entity(record: FleetRecord, at: datetime) -> FleetEntity:
+    """The typed entity of one population record, created at logical time ``at``."""
+    return ENTITY_CLASSES[record.entity_type](
         id=record.entity_id,
-        entity_type=record.entity_type,
         attributes={"tenant_id": record.tenant_id, "ordinal": record.ordinal,
                     **dict(record.attributes)},
         created_at=at,
@@ -38,17 +44,32 @@ def build_entity(record: FleetRecord, at: datetime) -> Entity:
     )
 
 
-def build_entities(population: FleetPopulation, at: datetime) -> tuple[Entity, ...]:
+def build_entities(population: FleetPopulation, at: datetime) -> tuple[FleetEntity, ...]:
     return tuple(build_entity(record, at) for record in population.records())
+
+
+def fixture_population(seed: int = 0, profile: str = "test", **population: float
+                       ) -> tuple[FleetDatasetConfig, FleetPopulation]:
+    """A small, fully seeded population for tests and examples.
+
+    ``population`` overrides fields of the profile's population (for example
+    ``tenants=2``). Nothing depends on process-global random state.
+    """
+    data: dict[str, object] = {"seed": seed, "profile": profile}
+    if population and profile in PROFILES:
+        data["population"] = {**PROFILES[profile].population.model_dump(), **population}
+    config = load_fleet_config(data)
+    return config, generate_population(config)
 
 
 def persist_population(persistence: Any, population: FleetPopulation, at: datetime) -> int:
     """Save every entity of ``population`` in one transaction; return how many.
 
-    Saving is idempotent: the same population saves the same entities again.
+    Every entity is validated first (``check_entities``). Saving is idempotent: the
+    same population saves the same entities again.
     """
     entities = build_entities(population, at)
-    check_tenant_isolation(entities)
+    check_entities(entities, population.fleet_dataset_id)
     with persistence.transaction() as uow:
         for entity in entities:
             uow.save_entity(entity)
@@ -56,18 +77,33 @@ def persist_population(persistence: Any, population: FleetPopulation, at: dateti
 
 
 def tenant_entities(persistence: Any, tenant: str, entity_type: str | None = None) -> tuple[
-    Entity, ...
+    FleetEntity, ...
 ]:
     """The Fleet entities of one tenant: the owner-qualified read of the population."""
     types = ENTITY_TYPES if entity_type is None else (entity_type,)
     return tuple(
         sorted(
-            (entity for entity in persistence.entities()
+            (as_fleet_entity(entity) for entity in persistence.entities()
              if entity.entity_type in types and entity.attributes.get("tenant_id") == tenant),
-            key=lambda entity: (ENTITY_TYPES.index(entity.entity_type),
-                                entity.attributes["ordinal"]),
+            key=lambda entity: (ENTITY_TYPES.index(entity.entity_type), entity.ordinal),
         )
     )
+
+
+def tenant_entity(persistence: Any, tenant: str, entity_type: str, entity_id: str
+                  ) -> FleetEntity | None:
+    """One entity of ``tenant``; ``None`` when it does not exist or another tenant owns it."""
+    entity = persistence.entity(entity_type, entity_id)
+    if entity is None or entity.attributes.get("tenant_id") != tenant:
+        return None
+    return as_fleet_entity(entity)
+
+
+def check_entities(entities: Sequence[Entity], dataset: str | None = None) -> None:
+    """Validate each entity (``validate_entity``), then the tenant isolation rules."""
+    for entity in entities:
+        validate_entity(entity, dataset)
+    check_tenant_isolation(entities)
 
 
 def check_tenant_isolation(entities: Sequence[Entity]) -> None:
