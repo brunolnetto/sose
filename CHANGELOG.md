@@ -20,6 +20,20 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
+  Accepted). The new `sose.export.faults` package injects five fault types into
+  a copy of canonical export rows, never into persistence or canonical files:
+  duplicate, late arrival, missing value, invalid value and schema violation.
+  It provides:
+  - `parse_profile` for a versioned `FaultProfile`;
+  - `apply_faults`, with seeded, order-independent selection, a control mode
+    and no input mutation;
+  - a fault ledger linking each fault to its original row, with
+    `ledger_header`;
+  - `measure` and `expected_counts`, each with declared numerators and
+    denominators.
+
+  CLI and producer wiring follow in a later PR.
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
@@ -230,20 +244,6 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
-- Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
-  Accepted). The new `sose.export.faults` package injects five fault types into
-  a copy of canonical export rows, never into persistence or canonical files:
-  duplicate, late arrival, missing value, invalid value and schema violation.
-  It provides:
-  - `parse_profile` for a versioned `FaultProfile`;
-  - `apply_faults`, with seeded, order-independent selection, a control mode
-    and no input mutation;
-  - a fault ledger linking each fault to its original row, with
-    `ledger_header`;
-  - `measure` and `expected_counts`, each with declared numerators and
-    denominators.
-
-  CLI and producer wiring follow in a later PR.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
