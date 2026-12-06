@@ -27,6 +27,7 @@ from sose.examples.p2p.definition import definition as p2p
 from sose.examples.product_usage.definition import definition as product_usage
 from sose.examples.record_to_report.definition import definition as record_to_report
 from sose.examples.sales_pipeline.definition import definition as sales_pipeline
+from sose.examples.security_operations.definition import definition as security_operations
 from sose.examples.software_delivery.definition import definition as software_delivery
 from sose.examples.storefront.definition import definition as storefront
 from sose.examples.subscription_saas.definition import definition as subscription_saas
@@ -86,4 +87,5 @@ def metric_domain_catalog() -> DomainCatalog:
     catalog.register(audit_capa_complaints)
     catalog.register(software_delivery)
     catalog.register(storefront)
+    catalog.register(security_operations)
     return catalog

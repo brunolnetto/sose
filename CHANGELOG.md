@@ -1100,6 +1100,24 @@
   `sose.examples.catalog.metric_domain_catalog()`, audits at PC2 (it owns no finite resource),
   and leaves the canonical byte-identity baseline unchanged.
 
+- Security operations reference domain (#736, child of #711). New `security_operations` domain:
+  - Threats have a true onset, kept separate from what defenders observe. A threat is detected
+    by an alert, by a hunt, or not at all.
+  - A finite pool of analysts triages each detection: it either confirms it, opening an
+    incident, or dismisses it as a false positive with a reason. Incidents move through
+    containment, eradication and closure.
+  - Vulnerabilities carry severity-based SLAs and end remediated (with a verified rescan) or
+    accepted as risk. Controls are tested on a schedule.
+  - The domain ships a PC5 process manifest and invariants SECOPS-R1 to R9.
+  - Metrics: seven are derived from transitions (MTTD, MTTC, MTTR, remediation SLA rate, open
+    critical vulnerabilities, control compliance, false positive rate). Phishing failure rate is
+    declared not derivable.
+  - The canonical job is equivalent across restarts and crashes on memory, SQLite and
+    PostgreSQL. Opt-in workload mode (ADR-0012) has eligible ground truth for arrivals and
+    decision shares, plus a lower bound for MTTC.
+  - Admitted by `metric_domain_catalog()` only. See `docs/examples/security-operations/`.
+
+
 - Exogenous input contract v1 (#710, ADR-0018 Accepted): new `sose.exogenous` package and
   `docs/architecture/exogenous-input-contract.md`. Typed, versioned input series for values
   SOSE does not simulate (market size, competitor share, wallet size, search volume, KPI targets,
