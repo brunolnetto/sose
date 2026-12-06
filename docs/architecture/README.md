@@ -40,6 +40,7 @@ SOSE Runtime
 | `persistence.md` | State, event, schedule, and commit durability. |
 | [Canonical export contract](canonical-export-contract.md) | Accepted v1 contract for exporting the canonical data product as datasets: envelope, identities, column roles, schema evolution ([ADR-0013](decisions/adr-0013-canonical-export-contract.md)). |
 | [Canonical × Domain × Organization matrix](canonical-domain-organization-matrix.md) | Evidence-labelled crosswalk of 5 canonical mechanisms, 22 business domains, 10 proposed organization archetypes, audited resources, and executable typed boundaries; machine-readable [v1 JSON](canonical-domain-organization-matrix.v1.json). |
+| [Organization reference frameworks registry](organization-reference-frameworks.md) | Traceable registry (#785) of external organizational reference frameworks (MIT CISR, APQC PCF, SCOR DS, ISA-95/IEC 62264, eTOM, BIAN, ISO 37000/37004, ISO/DIS 37014, Dynamics 365 example): edition, authority, category, usage limits, reproduction constraints and gaps; machine-readable [v1 JSON](organization-reference-frameworks.v1.json). |
 
 ## Architectural invariants
 
