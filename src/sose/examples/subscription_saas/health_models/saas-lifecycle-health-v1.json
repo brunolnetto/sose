@@ -1,0 +1,16 @@
+{
+  "contract": "sose.saas-lifecycle-health",
+  "contract_version": "1.0",
+  "model_id": "saas-lifecycle-health",
+  "model_version": "1.0",
+  "kind": "derived_composite",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 weights for #747. Health is a derived composite of lifecycle facts the Subscription SaaS domain persists, not an observation and not a survey instrument. Retention at the window end carries half of the weight; an earlier cancellation request, even if withdrawn, is assumed to remain a risk marker; a slow entitlement switch after a plan change is the one delivered-service fact the domain records. No survey response is an input. The provisioning component is also a CSAT and NPS signal, so health is not independent evidence about them. Product usage, billing, payment failures, renewals and support are not persisted and are not part of health.",
+  "scale_low": 0,
+  "scale_high": 100,
+  "components": [
+    {"name": "retained", "source": "saas_subscription: state at the window end from request_cancel / withdraw_cancel / end transitions; 1 if active, 0 if cancellation_pending", "weight": 0.5},
+    {"name": "no_cancellation_request", "source": "saas_subscription: 1 if no request_cancel transition by the window end, else 0", "weight": 0.3},
+    {"name": "provisioning", "source": "saas_change_request apply transition to the commit of its plan_change saas_subscription_occurrence (or to the window end if not committed); worst wait, 1 - min(hours / cap, 1); 1 without an applied change", "weight": 0.2, "cap": 4.0}
+  ]
+}
