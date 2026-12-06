@@ -59,6 +59,20 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: dataset export (#777).
+  `fleet_management.export.export_fleet_dataset(job, root)` writes a committed Fleet workload run
+  as a Fleet dataset: the run's canonical export (entities, state-entry histories, and fuel and
+  toll transactions, with declared attribute columns); the telemetry, the #776 corrupted variants
+  with their provenance column and ledgers, and the #775 validation diagnostics, as versioned
+  JSON Lines record tables partitioned by tenant; and a `fleet_manifest.json` of Fleet contract
+  1.1 with per-file SHA-256, the telemetry policy, the anomaly manifest, the validation summaries
+  and the partitioning. Intentional anomalies are classified as flagged through mark-derived
+  provenance flags and allowances, never as violations. Publication is atomic (temporary
+  directory, manifest last, one rename) and idempotent, and exports are byte-identical across
+  runs and the memory, SQLite and PostgreSQL adapters. `read_fleet_dataset` verifies existence,
+  row counts and hashes. `FleetDomainConfig` gains an `anomalies` field, omitted from JSON while
+  empty, so existing configurations are unchanged. See `docs/examples/fleet-management/export.md`.
+
 - Fleet Management: declared anomaly profiles (#776). `fleet_management.anomalies`,
   `anomaly_records` and `anomaly_variants` add six declared anomaly kinds: `absence`,
   `association_ambiguity`, `resolution_inconsistency`, `delay`, `duplication` and `revision`
