@@ -36,6 +36,20 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
+  demand, built from the seeded arrival process: work orders requested and requested repair
+  minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
+  unchanged.
+  - A forecast policy can declare, before the run, a `baseline` policy with the same target and
+    horizon. `evaluate` then reports a paired comparison on their common buckets
+    (`relative_mae`, `mae_skill`).
+  - `docs/architecture/operations-demand-forecast.md` documents the admissibility audit:
+    Manufacturing is excluded because its orders are a plan, and Warehouse Fulfillment is already
+    used by #755. It also documents a seed matrix that includes a run worse than the naive
+    baseline, and restart reproduction on SQLite and PostgreSQL.
+  - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
