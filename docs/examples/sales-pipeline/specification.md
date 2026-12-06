@@ -6,9 +6,9 @@
 `builtin_catalog`.**
 
 - **Issue:** #732 (child of #711; derivation plan #704)
-- **Version:** 1.1 (1.1 adds workload mode, section 17). Renaming a state, event or entity, changing a cardinality or
-  removing an invariant is a new major version. Adding a term, an invariant or an
-  ambiguity is a minor version.
+- **Version:** 1.1. Version 1.1 adds workload mode (section 17). Renaming a state,
+  event or entity, changing a cardinality or removing an invariant is a new major
+  version. Adding a term, an invariant or an ambiguity is a minor version.
 - **Code:** `src/sose/examples/sales_pipeline/`
 - **Related:** [metric catalog derivation plan](../../architecture/metric-catalog-derivation.md),
   [forecast contract](../../architecture/forecast-contract.md) (ADR-0016, #754),
