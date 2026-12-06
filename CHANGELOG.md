@@ -94,6 +94,22 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Fault injection at the export boundary (#707, PR 2). `sose inject-faults`
+  (`sose.sinks.fault_export.inject_partition`) reads a published canonical export partition. It
+  writes a seeded, faulted copy of every dataset under
+  `sose_faults/v1/run_id=…/next_tick=…/profile_id=…/mode=<faulted|control>/`.
+  - Each copy carries its fault ledger, a provenance link to the canonical batch, the expected
+    and measured data-quality counts, and the declared denominators
+    (`sose.export.faults.DENOMINATORS`). `faults.json` is written last, as the commit marker.
+  - Publication is idempotent. A retry or restart resumes to the same bytes, and a duplicated,
+    lost or changed fault file is refused, never overwritten.
+  - `--control` writes the comparable fault-free baseline.
+  - The job store and the canonical export are never written, and an output directory inside
+    the canonical tree is refused.
+  - The new row-level detection (`detect`, `expected_findings`) locates every injected defect.
+    A copy whose detected defects differ from its ledger is not published.
+
+
 - Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
   Accepted). The new `sose.export.faults` package injects five fault types into
   a copy of canonical export rows, never into persistence or canonical files:
@@ -546,6 +562,23 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization archetype reference models (#791–#794). Adds
+  `docs/architecture/organization-archetype-models.v1.json` and five documents: an index, plus
+  one each for Unification, Coordination, Replication and Diversification. They are
+  non-executable reference models, one per #790 anchor card. Each model has:
+  - a structure, assessment and decision rights validated by the #787/#788/#789 validators;
+  - Mermaid diagrams of units, relations, owners, decisions and boundaries;
+  - a capability × SOSE domain matrix, with evidence marked demonstrated, modeled or desired;
+  - decision examples, contracts, and failure scenarios with a derived blast radius;
+  - pole-based distinctions from the neighbouring quadrants.
+
+  `test_organization_archetype_models.py` resolves every reference and checks each model
+  against its anchor card. Every demonstrated claim must cite an existing `path::symbol` test.
+  Unit-to-unit failure propagation is tied to the integration pole, and Trading Company stays a
+  partial candidate. Each invariant has a counterexample. The Markdown is rendered from the
+  JSON. No runtime, matrix or #790 content changes.
+
+
 - Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
   and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
   archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
