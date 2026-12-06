@@ -193,6 +193,7 @@ at every trigger.
 - No refuelling, idling or ignition outside a trip; no device clock skew.
 - No `caused_by` event on a record: the trip is its derived cause (specification
   6.3, 6.4).
-- No export dataset (#777) and no declared anomaly profile (#776); the validator
-  classifies flagged anomalies once #776 declares them ([validation.md](validation.md),
+- No export dataset (#777). Declared anomaly profiles are applied to generated
+  observations by [anomalies.md](anomalies.md) (#776), not here; the validator
+  classifies flagged anomalies through its allowances ([validation.md](validation.md),
   section 5).

@@ -150,4 +150,5 @@ its telemetry over `[start_at, logical_time)`. Neither writes to the store.
   plausibility, not consistency.
 - No validation of MRO's own records beyond their existence (MRO owns them).
 - Events of no tenant are not checked by any partition (section 4).
-- No anomaly profile: #776 supplies the flags and allowances.
+- No mapping yet from the #776 row marks (`anomalies` column) and ledger to
+  provenance flags and allowances: the export (#777) wires them.
