@@ -16,6 +16,7 @@ from sose.workload.decisions import (
     require_declared_weights,
     validate_overrides,
 )
+from sose.workload.forecast_target import ForecastTarget
 from sose.workload.service import ServiceModelFactory
 from sose.workload.spec import WorkloadSpec
 
@@ -46,10 +47,15 @@ class WorkloadSupport:
     decision_points: Mapping[str, DecisionPoint] = field(default_factory=dict)
     # Declared first-round service per case, from the spec (offered-load claim).
     service_model: ServiceModelFactory | None = None
+    # Demand series a ``forecast`` block may target (#755), by target name.
+    forecast_targets: Mapping[str, ForecastTarget] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not self.arrival_command:
             raise ValueError("arrival_command cannot be empty")
+        for name, target in self.forecast_targets.items():
+            if name != target.name:
+                raise ValueError(f"forecast target registered as {name!r} is named {target.name!r}")
         for name, point in self.decision_points.items():
             if name != point.name:
                 raise ValueError(f"decision point registered as {name!r} is named {point.name!r}")
@@ -76,9 +82,20 @@ class WorkloadSupport:
                     f"declared: {sorted(self.decision_points)}"
                 )
             validate_overrides(point, overrides)
+        self._validate_forecast(spec, domain=domain)
+
+    def _validate_forecast(self, spec: WorkloadSpec, *, domain: str) -> None:
+        if spec.forecast is None:
+            return
+        for policy in spec.forecast.policies:
+            if policy.target not in self.forecast_targets:
+                raise ValueError(
+                    f"domain {domain!r} has no forecast target {policy.target!r}; "
+                    f"declared: {sorted(self.forecast_targets)}"
+                )
 
     def describe(self) -> dict[str, object]:
-        return {
+        described = {
             "case_entity_type": self.case_entity_type.name,
             "arrival_command": self.arrival_command,
             "attributes": {name: sorted(kinds) for name, kinds in sorted(self.attributes.items())},
@@ -91,6 +108,13 @@ class WorkloadSupport:
                 for name, point in sorted(self.decision_points.items())
             },
         }
+        if self.forecast_targets:
+            described["forecast_targets"] = {
+                name: {"unit": target.unit, "history_source": target.history_source,
+                       "poisson_counts": target.poisson_counts}
+                for name, target in sorted(self.forecast_targets.items())
+            }
+        return described
 
     def _declared_weights(self, point: DecisionPoint) -> dict[str, object]:
         policy = chart_policy(self.case_entity_type.chart_factory)

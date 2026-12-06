@@ -5,8 +5,8 @@
 ## Status
 
 **Specification, dataset contract, population generator, core entities, vehicle
-lifecycle and assignment history.** The vehicle (#765) and assignment (#764) StateCharts
-are the domain's lifecycles so far; there is
+lifecycle, assignment history and trip lifecycle.** The vehicle (#765), assignment
+(#764) and trip (#766) StateCharts are the domain's lifecycles so far; there is
 no workload or export producer yet, and the domain is not registered in the builtin
 catalog. The work is tracked
 by the #758 umbrella (#759 domain model, #760 dataset generation).
@@ -18,6 +18,7 @@ by the #758 umbrella (#759 domain model, #760 dataset generation).
 | [dataset.md](dataset.md) | #770 | dataset configuration, profiles, identities and manifest, built on the canonical export contract |
 | [population.md](population.md) | #771 | multi-tenant population of tenants, fleets, vehicles and drivers: sizing, skew, identities, persistence |
 | [assignment-history.md](assignment-history.md) | #764 | temporal driver-to-vehicle assignments: lifecycle, non-overlap rules, effective and recording time, transfers, replay and reconstruction through the Engine |
+| [trip-lifecycle.md](trip-lifecycle.md) | #766 | trip StateChart: planned, in progress, interrupted, completed, aborted and cancelled; preconditions on vehicle and assignment, event times, causal order, sampled completion and interruption branches, activity intervals and the telemetry correlation rule, replay and restart through the Engine |
 | [vehicle-lifecycle.md](vehicle-lifecycle.md) | #765 | vehicle operational StateChart: states, events, guards, invariants, the sampled fault triage and its dispatch through the Engine |
 | [entities.md](entities.md) | #763 | typed tenant, fleet, vehicle and driver entities: stored and derived attributes, keys, validation, tenant-isolated reads |
 | [dataset-v1/](dataset-v1/) | #770 | example configuration and manifest, checked by tests |
