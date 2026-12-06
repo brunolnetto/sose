@@ -67,7 +67,8 @@ def test_only_the_owners_entities_are_exported_and_sose_types_never(tmp_path):
     store = _store(entity("c1"), entity("c2"), entity("cursor", "sose.workload_cursor"),
                    events=events)
     manifest, rows = _export(tmp_path, store)
-    assert [entry.schema.name for entry in manifest.datasets] == ["entity.case", "state_entry.case"]
+    assert [entry.schema.name for entry in manifest.datasets] == ["entity.case", "job_trigger",
+                                                                   "state_entry.case"]
     assert [r["entity_id"] for r in rows["entity.case"]] == ["c1"]
     assert manifest.run.owner_id == OWNER and manifest.cut.source_event_offsets == {"from": 0,
                                                                                      "to": 4}
@@ -86,9 +87,10 @@ def test_a_transition_without_a_tick_or_entity_is_refused(tmp_path):
         _export(tmp_path, _store(entity("other")))
 
 
-def test_a_run_without_transitions_exports_an_empty_manifest(tmp_path):
+def test_a_run_without_transitions_exports_only_its_empty_job_trigger_dataset(tmp_path):
     manifest, rows = _export(tmp_path, _store(events=()))
-    assert manifest.datasets == () and rows == {}
+    assert [entry.schema.name for entry in manifest.datasets] == ["job_trigger"]
+    assert rows == {"job_trigger": []}
     assert manifest.cut.source_event_offsets == {"from": 0, "to": 0}
 
 
