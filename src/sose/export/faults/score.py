@@ -29,6 +29,15 @@ DETECTS: Mapping[str, str] = {
     "freshness": "late_arrival",
     "conformance": "schema_violation",
 }
+# The declared rule of each metric (TRD-0009, section 5), published with every measure.
+# All denominators count rows as delivered, before any deduplication.
+DENOMINATORS: Mapping[str, str] = {
+    "completeness": "delivered rows x non-nullable schema columns",
+    "validity": "present, well-typed values of the profile's constrained columns",
+    "uniqueness": "delivered rows",
+    "freshness": "delivered rows (measured only with an ingestion column)",
+    "conformance": "delivered rows",
+}
 
 
 @dataclass(frozen=True)

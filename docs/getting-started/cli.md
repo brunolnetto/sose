@@ -105,6 +105,22 @@ triggers. Exporting the same cut again changes nothing; different content for
 an exported cut is an error. Stores without a namespace export as `"sose"`; pass
 `--store-namespace` to tell two such stores apart.
 
+## Inject known data faults into a copy of an export
+
+```bash
+sose inject-faults --export exports/sose_export/v1/run_id=<run_id>/next_tick=<n>/ \
+  --profile profile.json --output faults/ [--control]
+```
+
+Reads one published export partition and writes a faulted copy of every dataset,
+with a fault ledger and the measured data-quality counts, under
+`faults/sose_faults/v1/run_id=<run_id>/next_tick=<n>/profile_id=<id>/mode=<faulted|control>/`
+([TRD-0009](../technical/requirements/trd-0009-export-fault-injection.md)). The
+profile is a `sose.fault_profile` document. `--control` injects nothing and
+writes the comparable fault-free baseline. The export partition and the job's
+store are only read; an output inside the canonical export is refused. Running
+the command again for the same partition and profile changes nothing.
+
 ## Discover builtin domains
 
 ```bash
