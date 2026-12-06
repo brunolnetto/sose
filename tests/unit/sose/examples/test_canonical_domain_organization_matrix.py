@@ -267,9 +267,9 @@ def _assert_organizations(matrix: dict) -> None:
         assert len(flow_ref) == len(set(flow_ref))
         assert set(flow_ref) <= flow_ids
         assert org["composition_status"] in (
-            "proposed_archetype", "bounded_executable_flows",
+            "domain_composition_template", "bounded_executable_flows",
         )
-        if org["composition_status"] == "proposed_archetype":
+        if org["composition_status"] == "domain_composition_template":
             assert not flow_ref
         else:
             assert org["id"] == "trading_company"
@@ -456,7 +456,7 @@ def test_unregistered_causal_edge_cannot_be_admitted_by_documentation() -> None:
 def test_proposed_organization_cannot_claim_executable_flow() -> None:
     matrix = deepcopy(_matrix())
     template = next(o for o in matrix["organizations"]
-                    if o["composition_status"] == "proposed_archetype")
+                    if o["composition_status"] == "domain_composition_template")
     template["flow_ids"] = ["trading_customer"]
     with pytest.raises(AssertionError):
         _assert_organizations(matrix)

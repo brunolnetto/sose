@@ -1,0 +1,94 @@
+"""Invariants of a Storefront run (#737), checked on persisted records only.
+
+- **SF-01** At no time do the reservations of a SKU take more units than its
+  allocation (replayed from each reservation's creation and release times).
+- **SF-02** Every order has exactly one completed checkout, one authorized
+  payment for its value, and a converted cart of the same session.
+- **SF-03** A cancelled order's units are released; a released (handed-over)
+  order's units are transferred; an order is cancelled only before its release.
+- **SF-04** A session has at most one open checkout, and a checkout that did not
+  complete holds no unit.
+"""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+
+from .foundation import CART, CHECKOUT, ORDER, PAYMENT, RESERVATION, SKU, cart_id, payment_id
+
+TRANSITION = "entity.state_transition"
+_UNIT_STATES = {"placed": {"committed"}, "cancelled": {"released"}}
+_ENDED_UNSOLD = frozenset({"declined", "unavailable", "abandoned"})
+
+
+def _timeline(persistence) -> dict[str, list[tuple]]:
+    released = {e.entity_id: e.occurred_at for e in persistence.events()
+                if e.name == TRANSITION and e.entity_type == RESERVATION and e.payload.get("trigger") == "release"}
+    moves: dict[str, list[tuple]] = defaultdict(list)
+    for entity in persistence.entities():
+        if entity.entity_type == RESERVATION:
+            quantity, sku = int(entity.attributes["quantity"]), entity.attributes["sku"]
+            moves[sku].append((entity.created_at, 1, quantity))
+            if entity.id in released:
+                moves[sku].append((released[entity.id], 0, -quantity))
+    return moves
+
+
+def _allocation(persistence) -> list[str]:
+    limits = {e.attributes["sku_key"]: int(e.attributes["allocation"])
+              for e in persistence.entities() if e.entity_type == SKU}
+    violations = []
+    for sku, moves in _timeline(persistence).items():
+        taken = 0
+        for at, _order, delta in sorted(moves):  # releases (0) before takes (1) at the same time
+            taken += delta
+            if taken > limits[sku]:
+                violations.append(f"SF-01 {sku} takes {taken} > {limits[sku]} units at {at.isoformat()}")
+    return violations
+
+
+def _payment(persistence, order, checkout) -> list[str]:
+    payment = persistence.entity(PAYMENT, payment_id(checkout.id))
+    if checkout.state != "completed" or payment is None or payment.state != "authorized":
+        return [f"SF-02 order {order.id} lacks a completed checkout or an authorized payment"]
+    if payment.attributes["amount_minor"] != order.attributes["merchandise_value_minor"]:
+        return [f"SF-02 order {order.id} value differs from its authorization"]
+    return []
+
+
+def _units(persistence, checkout_id_: str) -> list:
+    return [r for r in persistence.entities()
+            if r.entity_type == RESERVATION and r.attributes["checkout_id"] == checkout_id_]
+
+
+def _order(persistence, order) -> list[str]:
+    checkout = persistence.entity(CHECKOUT, order.attributes["checkout_id"])
+    problems = _payment(persistence, order, checkout)
+    cart = persistence.entity(CART, cart_id(order.attributes["session_id"]))
+    if cart is None or cart.state != "converted" or cart.attributes["order_id"] != order.id:
+        problems.append(f"SF-02 order {order.id} has no converted cart")
+    states = {r.state for r in _units(persistence, checkout.id)}
+    if states != _UNIT_STATES.get(order.state, {"transferred"}):
+        problems.append(f"SF-03 order {order.id} ({order.state}) has units {sorted(states)}")
+    return problems
+
+
+def _holds_after_ending(persistence, checkout) -> bool:
+    held = [r for r in _units(persistence, checkout.id) if r.state != "released"]
+    return checkout.state in _ENDED_UNSOLD and bool(held)
+
+
+def _checkouts(persistence) -> list[str]:
+    checkouts = [e for e in persistence.entities() if e.entity_type == CHECKOUT]
+    open_by_session = Counter(c.attributes["session_id"] for c in checkouts
+                              if c.state in {"started", "awaiting_payment"})
+    problems = [f"SF-04 checkout {c.id} ({c.state}) still holds units" for c in checkouts
+                if _holds_after_ending(persistence, c)]
+    return problems + [f"SF-04 session {s} has {n} open checkouts" for s, n in open_by_session.items() if n > 1]
+
+
+def violations(persistence) -> list[str]:
+    """Every invariant violation of the persisted run; empty when the run is sound."""
+    orders = [e for e in persistence.entities() if e.entity_type == ORDER]
+    return [*_allocation(persistence), *(p for o in orders for p in _order(persistence, o)),
+            *_checkouts(persistence)]
