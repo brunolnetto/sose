@@ -6,6 +6,7 @@ Split from ``memory.py`` (``MemoryUnitOfWork``).
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from sose.composition.bindings import CustomerSettlementBinding
@@ -19,6 +20,18 @@ if TYPE_CHECKING:
     from .memory import _State
 
 
+def copy_job_state(state: SimulationJobState) -> SimulationJobState:
+    """A detached job state: equal to ``deepcopy(state)``, without copying its history.
+
+    Every field but ``bootstrap_state`` is an immutable scalar, a tuple of strings
+    or a frozen record (asserted by
+    tests/unit/sose/persistence/test_boundary_records_immutable.py). Deep-copying
+    ``completed_batch_triggers`` on each read and save made every trigger cost
+    O(completed triggers) copies (#842).
+    """
+    return replace(state, bootstrap_state=deepcopy(state.bootstrap_state))
+
+
 class BoundaryRecordsUnitOfWorkMixin:
     """Staged reads/writes of job, boundary, settlement, effect, delivery and sink records."""
 
@@ -26,7 +39,7 @@ class BoundaryRecordsUnitOfWorkMixin:
 
     def get_job_state(self, job_id: str) -> SimulationJobState | None:
         value = self._working.job_states.get(job_id)
-        return deepcopy(value) if value else None
+        return copy_job_state(value) if value else None
 
     def save_job_state(self, state: SimulationJobState) -> None:
         existing = self._working.job_states.get(state.job_id)
@@ -35,12 +48,16 @@ class BoundaryRecordsUnitOfWorkMixin:
                 f"job domain cannot change: {state.job_id} "
                 f"{existing.domain_name!r} -> {state.domain_name!r}"
             )
-        self._working.job_states[state.job_id] = deepcopy(state)
+        self._working.job_states[state.job_id] = copy_job_state(state)
         self._mark_dirty("job_states", state.job_id)
 
+    # Boundary messages, deliveries and consumptions are frozen dataclasses of
+    # immutable scalars (asserted by
+    # tests/unit/sose/persistence/test_boundary_records_immutable.py), so reads
+    # return the stored objects as they are, as the resource reads do (#610). A deep
+    # copy per record made every PC6 recovery scan O(backlog) copies (#842).
     def get_boundary_message(self, message_id: str) -> BoundaryMessage | None:
-        value = self._working.boundary_messages.get(message_id)
-        return deepcopy(value) if value else None
+        return self._working.boundary_messages.get(message_id)
 
     def boundary_messages(self) -> tuple[BoundaryMessage, ...]:
         """Read all messages from the same authoritative UoW snapshot.
@@ -48,10 +65,8 @@ class BoundaryRecordsUnitOfWorkMixin:
         Required for identifying unpaired/duplicated causal publications;
         looking up messages only through deliveries would hide orphan facts.
         """
-        return tuple(
-            deepcopy(self._working.boundary_messages[key])
-            for key in sorted(self._working.boundary_messages)
-        )
+        messages = self._working.boundary_messages
+        return tuple(messages[key] for key in sorted(messages))
 
     def save_boundary_message(self, message: BoundaryMessage) -> None:
         existing = self._working.boundary_messages.get(message.message_id)
@@ -61,14 +76,11 @@ class BoundaryRecordsUnitOfWorkMixin:
         self._mark_dirty("boundary_messages", message.message_id)
 
     def get_boundary_delivery(self, delivery_id: str) -> BoundaryDelivery | None:
-        value = self._working.boundary_deliveries.get(delivery_id)
-        return deepcopy(value) if value else None
+        return self._working.boundary_deliveries.get(delivery_id)
 
     def boundary_deliveries(self) -> tuple[BoundaryDelivery, ...]:
-        return tuple(
-            deepcopy(self._working.boundary_deliveries[key])
-            for key in sorted(self._working.boundary_deliveries)
-        )
+        deliveries = self._working.boundary_deliveries
+        return tuple(deliveries[key] for key in sorted(deliveries))
 
     def save_boundary_delivery(self, delivery: BoundaryDelivery) -> None:
         existing = self._working.boundary_deliveries.get(delivery.delivery_id)
@@ -78,15 +90,12 @@ class BoundaryRecordsUnitOfWorkMixin:
         self._mark_dirty("boundary_deliveries", delivery.delivery_id)
 
     def get_boundary_consumption(self, delivery_id: str) -> BoundaryConsumption | None:
-        value = self._working.boundary_consumptions.get(delivery_id)
-        return deepcopy(value) if value else None
+        return self._working.boundary_consumptions.get(delivery_id)
 
     def boundary_consumptions(self) -> tuple[BoundaryConsumption, ...]:
         """Inspect all ACK receipts from this transactional snapshot."""
-        return tuple(
-            deepcopy(self._working.boundary_consumptions[key])
-            for key in sorted(self._working.boundary_consumptions)
-        )
+        consumptions = self._working.boundary_consumptions
+        return tuple(consumptions[key] for key in sorted(consumptions))
 
     def save_boundary_consumption(self, consumption: BoundaryConsumption) -> None:
         existing = self._working.boundary_consumptions.get(consumption.delivery_id)

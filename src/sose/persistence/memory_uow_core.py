@@ -6,6 +6,7 @@ Split from ``memory.py`` (``MemoryUnitOfWork``).
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from sose.core.events import Command, DomainEvent
@@ -15,6 +16,17 @@ from sose.scenarios.model import ScenarioRuntimeState
 
 if TYPE_CHECKING:
     from .memory import _State
+
+
+def copy_command(command: Command) -> Command:
+    """A detached Command: equal to ``deepcopy(command)``, at a fraction of its cost.
+
+    ``Command`` is a frozen dataclass whose only mutable field is ``payload``
+    (asserted by tests/unit/sose/persistence/test_boundary_records_immutable.py), so
+    copying the payload alone detaches it. PC6 recovery scans read one Command per
+    accepted delivery (#842).
+    """
+    return replace(command, payload=deepcopy(command.payload))
 
 
 class CoreRecordsUnitOfWorkMixin:
@@ -55,7 +67,7 @@ class CoreRecordsUnitOfWorkMixin:
 
     def get_command(self, command_id: str) -> Command | None:
         value = self._working.commands.get(command_id)
-        return deepcopy(value) if value else None
+        return copy_command(value) if value else None
 
     def commands(self) -> tuple[Command, ...]:
         """Enumerate pending Commands in one authoritative UoW snapshot.
@@ -64,7 +76,7 @@ class CoreRecordsUnitOfWorkMixin:
         boundary message. Preserve complete values and deterministic order.
         """
         return tuple(
-            deepcopy(self._working.commands[key]) for key in sorted(self._working.commands)
+            copy_command(self._working.commands[key]) for key in sorted(self._working.commands)
         )
 
     def save_command(self, command: Command) -> None:
