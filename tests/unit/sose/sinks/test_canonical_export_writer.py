@@ -34,7 +34,7 @@ def test_files_land_in_the_hive_partition_with_the_manifest_last(tmp_path):
     assert result.written
     assert result.path == tmp_path / "sose_export" / "v1" / f"run_id={run_id}" / "next_tick=3"
     assert sorted(p.name for p in result.path.iterdir()) == [
-        "entity.case.jsonl", MANIFEST, "state_entry.case.jsonl",
+        "entity.case.jsonl", "job_trigger.jsonl", MANIFEST, "state_entry.case.jsonl",
     ]
     assert (result.path / MANIFEST).read_bytes() == result.manifest.to_json()
     assert partition(tmp_path, result.manifest) == result.path
