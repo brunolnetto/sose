@@ -74,8 +74,9 @@ HR_METRICS: tuple[HrMetric, ...] = (
                   "attributes (tier 2), never a configured constant."),
     HrMetric("hr.employee_engagement_score", "missing", "mean engagement response",
              unit="score_1_5",
-             note="Needs the behavioral response contract (#745) and the engagement adapter "
-                  "(#748) over the employee experience events; not derived here."),
+             note="Not derived from the record: engagement is a synthetic survey response "
+                  "with assumed parameters, drawn by the #748 adapter (engagement.py) under "
+                  "the #745 contract from a seed and a model; never observed."),
     HrMetric("hr.headcount", "exact", "employees hired at or before t and not exited by t",
              _EMPLOYED, unit="employees"),
     HrMetric("hr.headcount_growth_rate", "exact",
@@ -95,7 +96,8 @@ HR_METRICS: tuple[HrMetric, ...] = (
     HrMetric("hr.revenue_per_employee", "missing", "revenue / mean headcount",
              unit="currency_per_employee",
              note="Revenue is not produced by this domain; it is cross-domain or exogenous "
-                  "input (#710) and is never simulated here."),
+                  "input (#710) and is never simulated here. sose.unit_economics (#741) "
+                  "derives it from another domain's revenue and this headcount."),
     HrMetric("hr.time_to_fill", "exact", "requisition fill - requisition opening",
              ("workforce_job_requisition.created_at",
               "workforce_job_requisition fill.occurred_at"), unit="days"),

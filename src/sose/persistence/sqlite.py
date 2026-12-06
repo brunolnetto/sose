@@ -53,6 +53,8 @@ class SQLitePersistence(MemoryPersistence):
             check_same_thread=False,
         )
         self._closed = False
+        # (state object, PRAGMA data_version) of the last load: see _refresh_from_db.
+        self._read_cache: tuple[_State, int] | None = None
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.execute("BEGIN IMMEDIATE")
         try:
@@ -62,7 +64,7 @@ class SQLitePersistence(MemoryPersistence):
         except Exception:
             self._connection.rollback()
             raise
-        self._refresh_from_db()
+        self._refresh_if_changed()
         if (
             self._connection.execute("SELECT 1 FROM sose_state WHERE singleton = 1").fetchone()
             is None
@@ -117,6 +119,26 @@ class SQLitePersistence(MemoryPersistence):
     def _refresh_from_db(self) -> None:
         self._state = self._load_state_from_db()
 
+    def _data_version(self) -> int:
+        return int(self._connection.execute("PRAGMA data_version").fetchone()[0])
+
+    def _refresh_if_changed(self) -> int:
+        """Reload the state unless no other connection committed since it was loaded.
+
+        ``PRAGMA data_version`` changes whenever another connection, in any process,
+        commits to the file, and never for this connection's own commits (SQLite
+        documentation). It is read before the state, so a commit racing the load
+        costs one more reload, never a stale read. The cache names the state object
+        it loaded: any other assignment to ``_state`` (a rollback, a restored
+        snapshot) misses it (#842). Returns the version the state is current for.
+        """
+        version = self._data_version()
+        cached = self._read_cache
+        if cached is None or cached[0] is not self._state or cached[1] != version:
+            self._refresh_from_db()
+            self._read_cache = (self._state, version)
+        return version
+
     def _snapshot_state(self) -> _State:
         # The durable state is one row, so the SELECT itself is the read
         # snapshot. No temporary replacement of self._state is necessary.
@@ -167,20 +189,23 @@ class SQLitePersistence(MemoryPersistence):
             raise ValueError("owner_id must not be empty")
         self._connection.execute("BEGIN IMMEDIATE")
         try:
-            self._refresh_from_db()
+            version = self._refresh_if_changed()
             uow = MemoryUnitOfWork(fork_state(self._state), self)
             yield uow
             if not uow._closed:
                 uow.commit()
             self._write_state()
             self._connection.commit()
+            # The write lock kept other writers out since ``version`` was read, and
+            # this connection's own commit leaves data_version unchanged.
+            self._read_cache = (self._state, version)
         except Exception:
             self._connection.rollback()
             self._refresh_from_db()
             raise
 
     def _fresh(self) -> None:
-        self._refresh_from_db()
+        self._refresh_if_changed()
 
     def job_state(self, job_id: str):
         self._fresh()

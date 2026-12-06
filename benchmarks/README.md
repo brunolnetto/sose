@@ -38,7 +38,26 @@ start Docker or require a PostgreSQL service.
   epochs are untouched. Organizations run one after another, so this measures
   interference through shared durable state, not parallelism. The bounded work
   loop and resource intents need the PostgreSQL intent coordinator (#634), so they
-  are not timed locally: the runner here stops its pass after charging.
+  are not timed locally: the runner here stops its pass after charging. The
+  PostgreSQL files below time them.
+- PostgreSQL recovery benchmarks (`test_composition_work_loop_postgres.py`,
+  `test_composition_resource_intents_postgres.py`) are opt-in: they run only when
+  `SOSE_BENCHMARK_POSTGRES_DSN` is set, include the round trips to that database and
+  are not compared with the local adapters. Each round or test uses its own namespaces,
+  dropped afterwards. They reuse the same backlog builder; the pending journal Command
+  is mapped to one clerk pool of capacity one per organization. Domain execution is
+  replaced by its durable outcome (the journal written `posted`, then the real
+  `BusinessEffectService.complete`); the rest of the pass is the real code. They time
+  `_pending_effects()` with the checks of the local scan, one bounded pass
+  (`_run_bounded`, 16-action budget) by backlog, a restarted worker's occurrence after
+  its predecessor died with an effect admitted or certified but not released, and one
+  organization's occurrence beside others with in-flight and deferred admissions. A
+  second pass of the same occurrence must execute nothing; the restarted occurrence and
+  the owner beside others must end equal to the uninterrupted or alone run, the others
+  untouched. The coordinator file times admission and release as the completed history
+  grows, a deferral behind another organization's booking and a retry before
+  `ready_at` (the attempt count must not move), and `reconcile_certified` beside other
+  organizations' links.
 - Organization observation benchmarks (`test_composition_organization_observation.py`)
   time `observe_organization_events`, admission included, as the organization's own
   event history grows and as foreign organizations write the same entity types

@@ -10,7 +10,8 @@
   (pinned by the #702 byte-identity baseline). Its PC5 process manifest is
   `workforce_recruiting.process_audit.process_manifest()`; it stays out of the
   builtin manifest list and the organization matrix until a reviewed decision.
-- **Later consumer:** #748 (employee engagement) reads the experience events of §7.3.
+- **Consumer:** #748 (employee engagement) reads the experience events of §7.3
+  ([workforce-engagement-experience.md](../../architecture/workforce-engagement-experience.md)).
 
 ## 1. Purpose and scope
 
@@ -224,7 +225,11 @@ population can include leavers by rule.
 Not modelled, so not available to #748: training and development, team or
 project allocation, workload, pay, manager relationship, performance. If an
 engagement model needs one of them, the metric stays unavailable; it is not
-proxied by hiring or retention state.
+proxied by hiring or retention state. The #748 adapter
+(`engagement.py`, [design](../../architecture/workforce-engagement-experience.md))
+reads onboarding, unplanned absence and role changes up to each employee's
+survey instant (window end, or exit for leavers); notice and exit are never
+signals.
 
 ## 8. Invariants
 
@@ -277,7 +282,7 @@ synthetic run, never empirical.
 | `hr.absenteeism_rate` | **proxy** | assumed | unplanned absence time / employed time; assumes every employed calendar day is scheduled work (no schedule is modelled) |
 | `hr.cost_per_hire` | **missing** | — | no recruiting cost model |
 | `hr.revenue_per_employee` | **missing** | — | revenue is cross-domain or exogenous (#710) |
-| `hr.employee_engagement_score` | **missing** | — | needs #745 and the #748 adapter |
+| `hr.employee_engagement_score` | **missing** | — | not a fact of the record; the synthetic, assumed engagement survey is `engagement.job_engagement_metrics` (#748) |
 
 Tick rounding: reconciler steps happen at tick boundaries, so every duration
 except an offer expiry is rounded up to `tick_step`.
@@ -330,4 +335,5 @@ than `offer_validity`), `offer_validity`, `cancel_when_exhausted`,
 | SQLite and PostgreSQL durability, replay, crash recovery | `tests/integration/sose/examples/workforce_recruiting/test_workforce_durable_backends.py` |
 | restart of schedules and resource demands | `tests/e2e/sose/examples/workforce_recruiting/test_workforce_restart_equivalence.py` |
 | metrics | `tests/unit/sose/examples/workforce_recruiting/test_workforce_metrics.py` |
+| synthetic engagement (#748) | `tests/unit/sose/examples/workforce_recruiting/test_workforce_engagement.py`, `tests/integration/sose/examples/workforce_recruiting/test_workforce_engagement_durable.py` |
 | workload and ground truth | `tests/unit/sose/examples/workforce_recruiting/test_workforce_workload.py` |

@@ -152,11 +152,13 @@ order of metric count:
 4. workforce and recruiting (12);
 5. software delivery (9);
 6. security operations (8);
-7. storefront (4);
+7. storefront (4; `storefront`, #737);
 8. audit/CAPA and complaints (3).
 
 The four metrics that combine spend with a lifetime model (CAC, CAC payback, LTV,
-LTV/CAC) follow once the sales and marketing domains exist. Each new domain is a
+LTV/CAC) are derived across the sales and marketing domains by the #741 projector
+([unit-economics.md](unit-economics.md)). All four are proxies on main: sales cost,
+recurring revenue, margin and a retention model of sales accounts are not modelled. Each new domain is a
 separate design, and the roadmap's rule still applies: new semantics, not
 duplicated generic entities.
 
@@ -167,9 +169,11 @@ metrics (completeness, freshness, duplicates, nulls, validity, contracts,
 incidents) can be computed on SOSE's persisted records and sinks. However, these
 records are validated on write, so the values are close to constant by
 construction. They prove the plumbing works; they say little about data quality.
-ADR-0015 (proposed, #707) addresses this with seeded faults injected into a copy
+ADR-0015 (accepted, #707) addresses this with seeded faults injected into a copy
 of the canonical export and a fault ledger that gives each of these metrics an exact
 expected value ([TRD-0009](../technical/requirements/trd-0009-export-fault-injection.md)).
+`sose inject-faults` publishes that copy, its ledger and its measured counts beside a
+fault-free control copy, under `sose_faults/`, never inside the canonical export.
 
 ### Exogenous: tier 5, 8 metrics
 
@@ -252,38 +256,45 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `ecommerce.average_order_value` | 1 | order_to_cash sales orders |
-| `ecommerce.cart_abandonment_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.cart_add_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.checkout_completion_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.conversion_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.discount_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.gross_merchandise_value` | 1 | order_to_cash sales orders |
-| `ecommerce.items_per_order` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.net_merchandise_value` | 2 | order_to_cash + discounts and returns |
-| `ecommerce.orders` | 1 | order_to_cash sales orders |
-| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.refund_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.return_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
+| `ecommerce.average_order_value` | 1 | order_to_cash sales orders; `storefront` (#737): GMV / orders placed |
+| `ecommerce.cart_abandonment_rate` | 3 | `storefront` (#737): carts abandoned / carts resolved |
+| `ecommerce.cart_add_rate` | 3 | `storefront` (#737): sessions with an add / sessions ended; mechanistic ground truth in workload mode |
+| `ecommerce.checkout_completion_rate` | 3 | `storefront` (#737): completed / ended checkout attempts |
+| `ecommerce.conversion_rate` | 3 | `storefront` (#737): sessions that placed an order / sessions ended |
+| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.discount_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): no promotion model |
+| `ecommerce.gross_merchandise_value` | 1 | order_to_cash sales orders; `storefront` (#737): value of orders placed |
+| `ecommerce.items_per_order` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): units / orders placed |
+| `ecommerce.net_merchandise_value` | 2 | order_to_cash + discounts and returns; `storefront` (#737): proxy, GMV net of cancellations and returns (no discounts) |
+| `ecommerce.orders` | 1 | order_to_cash sales orders; `storefront` (#737): orders placed |
+| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.refund_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): refunds belong to cards_payments |
+| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.return_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): return requests / delivered orders with a closed return window |
 
 #### Engineering
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `engineering.change_fail_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.change_lead_time` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.change_volume` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.deployment_frequency` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.deployment_rework_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.error_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.failed_deployment_recovery_time` | 3 | new software-delivery domain (deployments, releases, requests) |
+| `engineering.change_fail_rate` | 3 | `software_delivery` (#735), derived from persisted events; mechanistic ground truth in workload mode |
+| `engineering.change_lead_time` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.change_volume` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.deployment_frequency` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.deployment_rework_rate` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.error_rate` | 3 | not derivable in `software_delivery` (#735): no request traffic is simulated |
+| `engineering.failed_deployment_recovery_time` | 3 | `software_delivery` (#735), derived from persisted events |
 | `engineering.incident_count` | 1 | itsm incidents |
 | `engineering.incident_rate` | 1 | itsm incidents |
 | `engineering.mean_time_to_recover` | 1 | itsm incidents |
-| `engineering.release_success_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.service_availability` | 3 | new software-delivery domain (deployments, releases, requests) |
+| `engineering.release_success_rate` | 3 | `software_delivery` (#735), derived from persisted events; mechanistic ground truth in workload mode |
+| `engineering.service_availability` | 3 | `software_delivery` (#735), proxy: only deployment-caused outages, impact from detection |
+
+The software-delivery domain exists (#735, [specification](../examples/software-delivery/specification.md)).
+Seven metrics are derived with a formula, timestamps and an evidence class; service
+availability is a labelled proxy; error rate stays not derivable because no request
+traffic is simulated. Change failure rate and release success rate have mechanistic
+ground truth in workload mode. Incident count, incident rate and mean time to recover
+stay with `itsm`.
 
 #### Finance
 
@@ -295,8 +306,8 @@ The Tier column uses the numbers defined above.
 | `finance.arpu` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.arr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.burn_rate` | 2 | record_to_report ledger + cost and cash accounts |
-| `finance.cac` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.cac_payback_months` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.cac` | 3 | proxy (#741, [unit-economics.md](unit-economics.md)): marketing_funnel spend / accounts acquired in sales_pipeline; sales cost not modelled |
+| `finance.cac_payback_months` | 3 | proxy (#741): CAC / straight-line contract value per acquired customer; no gross margin |
 | `finance.cash_balance` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -304,8 +315,8 @@ The Tier column uses the numbers defined above.
 | `finance.gross_margin` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_profit` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_revenue` | 1 | order_to_cash invoiced amounts |
-| `finance.ltv` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.ltv_cac_ratio` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.ltv` | 3 | proxy (#741): booked value per acquired customer to a horizon; no retention model or margin |
+| `finance.ltv_cac_ratio` | 3 | proxy (#741): LTV proxy / CAC proxy of the same cohort |
 | `finance.mrr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.mrr_growth_rate` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.net_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -323,13 +334,13 @@ The Tier column uses the numbers defined above.
 |---|---|---|
 | `hr.absenteeism_rate` | 3 | `workforce_recruiting` (#734): proxy, unplanned absence time / employed time (no work schedule) |
 | `hr.cost_per_hire` | 3 | `workforce_recruiting` (#734): not derivable, no recruiting cost model |
-| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events; not derived until #745/#748 |
+| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events: synthetic, assumed engagement survey (#748, `workforce_recruiting.engagement`); not an observed metric |
 | `hr.headcount` | 3 | `workforce_recruiting` (#734): employee hire `created_at` to `separate` |
 | `hr.headcount_growth_rate` | 3 | `workforce_recruiting` (#734): headcount at window start and end |
 | `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
 | `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
 | `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
-| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) headcount; revenue not derivable (cross-domain or exogenous) |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) time-weighted headcount with #741 revenue: derived from #740 recognized revenue, proxy with bookings; no FTE |
 | `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
 | `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
 | `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |
@@ -339,23 +350,31 @@ The Tier column uses the numbers defined above.
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
 | `marketing.brand_search_share` | 5 | exogenous search-market data |
-| `marketing.campaign_roi` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_lead` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_mql` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.cost_per_sql` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.customer_acquisition_growth` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.email_click_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.email_open_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.leads_generated` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.marketing_influenced_revenue` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.marketing_sourced_revenue` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.mql_to_sql_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.mql_volume` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.paid_media_roas` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.sql_volume` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.unsubscribe_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.website_conversion_rate` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
-| `marketing.website_sessions` | 3 | new marketing-funnel domain (campaign, email, session, lead) |
+| `marketing.campaign_roi` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.cost_per_lead` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.cost_per_mql` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.cost_per_sql` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.customer_acquisition_growth` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.email_click_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.email_open_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.leads_generated` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.marketing_influenced_revenue` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.marketing_sourced_revenue` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.mql_to_sql_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.mql_volume` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.paid_media_roas` | 3 | not derivable in `marketing_funnel` (#733): no revenue or customer; needs the SQL-to-sales_pipeline bridge (#732) |
+| `marketing.sql_volume` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.unsubscribe_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.website_conversion_rate` | 3 | `marketing_funnel` (#733), derived from persisted events |
+| `marketing.website_sessions` | 3 | `marketing_funnel` (#733), derived from persisted events |
+
+The marketing-funnel domain exists (#733, [specification](../examples/marketing-funnel/specification.md)).
+Twelve metrics are derived, with a formula, timestamps, an evidence class and, for five
+rates, mechanistic ground truth in workload mode; the cost metrics rest on an assumed exact
+budget pacing. The five revenue and customer metrics stay not derivable until an SQL is bridged
+to sales_pipeline bookings, and brand search share is exogenous. The domain also records the
+visitors and signups behind `product.signup_conversion_rate`; its specification (section 15)
+states the bridge that would make that product metric derivable.
 
 #### Operations
 
@@ -403,14 +422,25 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `quality.audit_nonconformity_rate` | 3 | new audit/CAPA domain |
-| `quality.corrective_action_on_time_rate` | 3 | new audit/CAPA domain |
+| `quality.audit_nonconformity_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
+| `quality.corrective_action_on_time_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
 | `quality.cost_of_poor_quality` | 2 | manufacturing + failure/rework costs |
-| `quality.customer_complaint_rate` | 3 | new complaint intake (or itsm extension) |
+| `quality.customer_complaint_rate` | 3 | `audit_capa_complaints` (#738), complaints from persisted events over an exogenous delivery volume (input-dependent) |
 | `quality.defect_density` | 2 | manufacturing + defect counts per unit |
 | `quality.first_time_quality_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
 | `quality.process_capability_index` | 2 | manufacturing + measured characteristic with spec limits |
 | `quality.scrap_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
+
+The audit/CAPA and complaints domain exists (#738,
+[specification](../examples/audit-capa-complaints/specification.md),
+[derivations](../examples/audit-capa-complaints/metrics.md)). The nonconformity rate and
+the CAPA on-time rate are derived with a formula, a timestamp and an evidence class. The
+complaint rate counts complaints received from recorded events, but its denominator is a
+delivery volume the domain does not simulate: it is input-dependent and reports
+`input_missing` without that input. In workload mode the on-time rate and the complaint
+rate have exact mechanistic expectations, and the verdict, action and effectiveness
+decision shares are eligible ground truth; audits are not workload cases, so the
+nonconformity rate has no workload population.
 
 #### Sales
 

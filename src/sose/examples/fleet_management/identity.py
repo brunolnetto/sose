@@ -8,8 +8,11 @@ job and tenant recipes, whose kinds are never renamed (ADR-0011, item 5).
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
+from uuid import uuid5
 
-from sose.core.identity import deterministic_id
+from sose.core.encoding import encode_deterministic_parts
+from sose.core.identity import SOSE_NAMESPACE, deterministic_id
 from sose.export import encode_row, run_id
 
 from .config import FleetDatasetConfig
@@ -127,3 +130,38 @@ def fuel_transaction_id(tenant: str, source: str, external_id: str) -> str:
 def toll_transaction_id(tenant: str, source: str, external_id: str) -> str:
     """The toll transaction ``external_id`` posted by toll operator ``source`` (#767)."""
     return _external("sose.fleet.toll_transaction", tenant, source, external_id)
+
+
+_OBSERVATION_KIND = "sose.fleet.telemetry_observation"
+
+
+def telemetry_observation_ids(vehicle: str, channel: str) -> Callable[[int], str]:
+    """``telemetry_observation_id`` of one vehicle and channel, by ordinal.
+
+    The same recipe with the encoding of the fixed parts computed once: telemetry
+    makes one identity per record, millions per simulated day.
+    """
+    if not channel:
+        raise ValueError("channel must not be empty")
+    prefix = encode_deterministic_parts(_OBSERVATION_KIND, vehicle, channel)
+
+    def observation_id(ordinal: int) -> str:
+        if ordinal < 0:
+            raise ValueError("ordinal must be >= 0")
+        return str(uuid5(SOSE_NAMESPACE, (prefix + encode_deterministic_parts(ordinal)).hex()))
+
+    return observation_id
+
+
+def telemetry_observation_id(vehicle: str, channel: str, ordinal: int) -> str:
+    """Telemetry sample ``ordinal`` (0-based, over the vehicle) of one channel (#774).
+
+    ``deterministic_id("sose.fleet.telemetry_observation", vehicle, channel, ordinal)``:
+    scoped by the vehicle, the channel and the sample ordinal (specification, section
+    4.7). A redelivered (duplicated) observation keeps its identity.
+    """
+    if not channel:
+        raise ValueError("channel must not be empty")
+    if ordinal < 0:
+        raise ValueError("ordinal must be >= 0")
+    return deterministic_id(_OBSERVATION_KIND, vehicle, channel, ordinal)

@@ -253,12 +253,50 @@ def read_period_states(persistence: Any, periods: Mapping[str, str]) -> dict[str
     return states
 
 
+class PeriodsMoved(AccountingContractError):
+    """A bound R2R period changed while the books were read, on every attempt."""
+
+
+def _period_versions(persistence: Any, periods: Mapping[str, str]) -> dict[str, object]:
+    versions: dict[str, object] = {}
+    for label, period_id in sorted(periods.items()):
+        period = persistence.entity(PERIOD_ENTITY_TYPE, period_id)
+        versions[label] = None if period is None else (period.state, period.version)
+    return versions
+
+
+def read_books(
+    ledger: Any, periods: Mapping[str, str], *, attempts: int = 3
+) -> tuple[PostingLedger, dict[str, str]]:
+    """Read R2R's period states and the posted entries as one consistent view (#869).
+
+    ``ledger`` is a :class:`~sose.accounting.durable.DurablePostingLedger` whose
+    store also holds the R2R periods. The states are read before the entries, and
+    each bound period's state and version again after them. Since the R2R gate lets
+    no posting commit into a period after its close, an unchanged closed period has
+    all of its entries in the replay. A period that moved (a close, a reopen) is read
+    again, up to ``attempts`` times, then :class:`PeriodsMoved` is raised.
+    """
+    if attempts < 1:
+        raise ValueError("attempts must be at least 1")
+    store = ledger.persistence
+    for _ in range(attempts):
+        before = _period_versions(store, periods)
+        states = read_period_states(store, periods)
+        replayed = ledger.replay()
+        if _period_versions(store, periods) == before:
+            return replayed, states
+    raise PeriodsMoved(f"Record to Report periods kept changing over {attempts} reads")
+
+
 __all__ = [
     "FigureStatus",
     "FinancialReport",
     "MetricValue",
     "OpeningCash",
+    "PeriodsMoved",
     "financial_report",
     "next_period",
+    "read_books",
     "read_period_states",
 ]

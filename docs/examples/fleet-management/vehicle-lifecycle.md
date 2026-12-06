@@ -158,5 +158,6 @@ cover the flat shape on memory, SQLite and PostgreSQL.
 - No work-order records: #768. Assignments are recorded by #764
   ([assignment-history.md](assignment-history.md)) and trips by #766
   ([trip-lifecycle.md](trip-lifecycle.md)).
-- No workload reconciler takes the triage yet: #772.
+- The workload reconciler (#772, [workload.md](workload.md)) takes the triage through
+  the #761 runtime; it does not declare `FAULT_TRIAGE` as a #698 decision point.
 - No state-entry times are exported: #777 derives them from the transition events.

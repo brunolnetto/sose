@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sose.domain.config import DomainCatalog
 from sose.examples.airports.definition import definition as airports
+from sose.examples.audit_capa_complaints.definition import definition as audit_capa_complaints
 from sose.examples.aviation.definition import definition as aviation
 from sose.examples.canonical.dining_philosophers import definition as dining_philosophers
 from sose.examples.canonical.job_shop import definition as job_shop
@@ -19,6 +20,7 @@ from sose.examples.insurance.definition import definition as insurance
 from sose.examples.itsm.definition import definition as itsm
 from sose.examples.logistics.definition import definition as logistics
 from sose.examples.manufacturing.definition import definition as manufacturing
+from sose.examples.marketing_funnel.definition import definition as marketing_funnel
 from sose.examples.mro.definition import definition as mro
 from sose.examples.order_to_cash.definition import definition as order_to_cash
 from sose.examples.p2p.definition import definition as p2p
@@ -26,6 +28,8 @@ from sose.examples.product_usage.definition import definition as product_usage
 from sose.examples.record_to_report.definition import definition as record_to_report
 from sose.examples.sales_pipeline.definition import definition as sales_pipeline
 from sose.examples.security_operations.definition import definition as security_operations
+from sose.examples.software_delivery.definition import definition as software_delivery
+from sose.examples.storefront.definition import definition as storefront
 from sose.examples.subscription_saas.definition import definition as subscription_saas
 from sose.examples.telecom.definition import definition as telecom
 from sose.examples.transit.definition import definition as transit
@@ -79,5 +83,9 @@ def metric_domain_catalog() -> DomainCatalog:
     catalog.register(sales_pipeline)
     catalog.register(product_usage)
     catalog.register(workforce_recruiting)
+    catalog.register(marketing_funnel)
+    catalog.register(audit_capa_complaints)
+    catalog.register(software_delivery)
+    catalog.register(storefront)
     catalog.register(security_operations)
     return catalog

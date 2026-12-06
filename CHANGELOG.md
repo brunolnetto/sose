@@ -4,6 +4,41 @@
 
 ### Added
 
+- Audit, CAPA and complaints reference domain (#738, child of #711). New
+  `audit_capa_complaints` domain, admitted only by `metric_domain_catalog()`; the #702 builtin
+  baseline is unchanged.
+  - It covers internal audits whose findings are graded nonconformities or observations, and
+    auditee disputes.
+  - Customer complaints are screened for duplicates and investigated by a finite, durable pool
+    of quality engineers.
+  - CAPAs run from root cause and plan through implementation to effectiveness verification,
+    and reopen when a check fails.
+  - Every transition is guarded and recorded through the Engine. Invariants ACC-R1 to R8 are
+    checked.
+  - `quality.audit_nonconformity_rate` and `quality.corrective_action_on_time_rate` are derived
+    from recorded transitions. `quality.customer_complaint_rate` depends on an exogenous
+    delivery volume and reports `input_missing` without it.
+  - Opt-in workload mode (ADR-0012) samples complaint verdict, action and CAPA effectiveness,
+    with exact mechanistic claims for the on-time and complaint rates.
+  - Specification: `docs/examples/audit-capa-complaints/specification.md`.
+
+- Software delivery reference domain (#735, child of #711). New `software_delivery` domain:
+  - Change requests are reviewed, built by CI on shared runners and merged. Releases roll out
+    to production under a deploy lock and then wait out a bake window.
+  - A failed deployment opens an incident. The on-call responder restores it by rollback or by
+    hotfix, and falls back to a rollback when the hotfix fails.
+  - Three finite resources bind: `ci_runner`, `production_deploy_lock` and
+    `on_call_responder`. The process manifest audits at PC5.
+  - The canonical job is equivalent across restarts and crashes on memory, SQLite and
+    PostgreSQL.
+  - Opt-in workload mode (ADR-0012) samples review, build, rollout, bake and recovery
+    decisions. `engineering.change_fail_rate` and `engineering.release_success_rate` have
+    mechanistic ground truth.
+  - Seven Engineering metrics are derived from persisted transitions. `service_availability`
+    is a labelled proxy and `error_rate` is reported as not derivable.
+  - Admitted by `metric_domain_catalog()` only, so canonical byte identity (#702) is
+    unchanged. See `docs/examples/software-delivery/`.
+
 - Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
   domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
   time, with offers that expire on a durable schedule; the hire is then followed through
@@ -24,6 +59,49 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: declared anomaly profiles (#776). `fleet_management.anomalies`,
+  `anomaly_records` and `anomaly_variants` add six declared anomaly kinds: `absence`,
+  `association_ambiguity`, `resolution_inconsistency`, `delay`, `duplication` and `revision`
+  (a reversal or a correction). Scope and rates can be set per tenant, source, vehicle, record
+  type and period. Selection draws from an independent `anomaly` counter stream, keyed by
+  profile id and record key, so adding a profile never changes another profile's selections.
+  Corrupted variants are deep copies of an untouched reference set of telemetry observations and
+  fuel and toll transactions. Every changed or added row carries an `anomalies` provenance
+  column, and a ledger lists every selection, absences and suppressed selections included. A
+  manifest fragment records the plan, its fingerprint and the reference and variant digests.
+  `FleetDatasetConfig.anomalies` accepts the six kinds; configurations with no anomalies keep
+  their hashes, and canonical mode is unchanged.
+
+- Fleet Management: high-volume telemetry (#774). `fleet_management.telemetry_generation`
+  streams telemetry observations (position, odometer, speed, fuel level, ignition) derived from
+  the stored vehicle and trip history.
+  - A vehicle reports only inside its trip intervals, and values follow the trip's #773
+    quantities and its interruptions.
+  - Every draw is a `CounterRandomSource` draw keyed by vehicle or trip and sample ordinal.
+  - Each record has a deterministic `observation_id`, distinct `observed_at` and
+    `ingested_at`, and derived `trip_id` and `assignment_id` columns.
+  - `TelemetryPolicy` adds opt-in latency, gaps, late delivery (with ingestion-time
+    ordering), duplicates and odometer counter resets. Each is traceable through flags, the
+    counter epoch or missing ordinals.
+  - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
+    is unchanged. A `slow` stress test generates over a million records with an exact count.
+  - See `docs/examples/fleet-management/telemetry.md`.
+- Benchmarks: opt-in PostgreSQL benchmarks for PC6 recovery (#728, PR 2).
+  - `test_composition_work_loop_postgres.py` times four cases: `_pending_effects()`; one
+    bounded recovery pass by backlog; a restarted worker's occurrence after the previous worker
+    died with an effect admitted or certified but unreleased; and one organization's occurrence
+    beside others.
+  - `test_composition_resource_intents_postgres.py` times three cases: intent admission and
+    release by completed history; deferral, and a retry before `ready_at`; and
+    `reconcile_certified` beside other organizations' links.
+  - Both run only with `SOSE_BENCHMARK_POSTGRES_DSN`, reuse the local recovery workload, and
+    create one namespace per round outside the timing.
+  - They assert order, idempotence (a second pass or replay executes nothing), restart
+    equivalence and organization isolation. There are no time thresholds.
+  - On one machine, the bounded pass was dominated by PostgreSQL's full-state refresh on
+    every transaction: about 7.8 s for 16 actions at 1,000 deliveries.
+
+
 - Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
   pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
   (`history.open_pipeline`).
@@ -41,6 +119,22 @@
     never zero, elsewhere.
   - The `forecast` block is opt-in and is left out of the serialized configuration when unset.
     Canonical runs are byte-identical.
+
+
+- Archetype falsification scenarios (#795).
+  `docs/architecture/organization-archetype-falsification.v1.json` adds controlled comparative
+  scenarios, with a Markdown twin rendered from it. In each scenario the same domain collection,
+  units and process scope are configured as Unification, Coordination, Replication and
+  Diversification, and only integration, standardization, autonomy, decision rights, ownership
+  and contract scope vary.
+  - Expected structural observations, per-case verdicts and a discrimination matrix over the
+    six archetype pairs are declared before evaluation.
+  - Negative, hybrid and unclassifiable cases come with ordered hybrid/inconclusive criteria,
+    so no organization is forced into a quadrant.
+  - The five minimum falsifiers are validator rules with tests and counterexamples:
+    `indistinct_pair`, `sector_as_definition`, `sharing_as_control`,
+    `undeclared_integration_mechanism` and `holding_executes_subsidiary`.
+  - Reuses the #787–#789 and #791–#794 validators and readers. No runtime or matrix change.
 
 
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
@@ -64,6 +158,39 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Performance (#842): `DurableScheduler.schedule()`/`schedule_in()` assign sequences through a
+  new `UnitOfWork.max_scheduled_sequence()` instead of copying the pending backlog (about 130x
+  faster at 10k pending; sequence values unchanged). PC6 restart charging reads the delivery
+  backlog once per charge instead of once per enrolled item. Unit-of-work reads no longer
+  deep-copy immutable boundary records, and copy only a Command's payload and a job state's
+  `bootstrap_state` (recovery scans and trigger replay 10–190x faster in the #728 benchmarks).
+  `SQLitePersistence` reuses its loaded state until another connection commits
+  (`PRAGMA data_version`). Canonical persisted bytes are unchanged. The remaining findings
+  (DuckDB and JSONL read caches, JSONL replay, PostgreSQL reloads and writer contention,
+  trigger-history growth) are accepted with follow-up plans in
+  `docs/benchmarks/runtime-performance.md`.
+
+
+- Organization reference catalog (#796).
+  `docs/architecture/organization-reference-catalog.v1.json` is a versioned, closed catalog of
+  the #779 organization reference models, with a Markdown twin rendered from it. It holds:
+  - sources: external frameworks mirrored from the #785 registry, and pinned SOSE documents;
+  - concepts bound to #787/#788/#789 terms and SOSE domains;
+  - the four anchor archetypes as `proposed_archetype`;
+  - typed relations, and evidence claims with status (external reference, SOSE executable,
+    observed, inferable, assumed, proposed, unknown), confidence, scope, caveats and provenance.
+
+  What it enforces:
+  - The schema is closed and ids are stable. Broken references, missing versions, claims
+    without provenance, incompatible statuses and admitted proposed archetypes are rejected.
+    Each rejection code has counterexamples that yield exactly that code.
+  - Tests prove a `proposed_archetype` never implies an admitted OrganizationDefinition.
+  - Canonical serialization and the SHA-256 fingerprint are deterministic: reordering sets
+    never changes the digest, and semantic changes do.
+  - It reuses the #785, #788, #790 and #791–#794 validators and readers. DomainCatalog,
+    ProcessManifest, OrganizationDefinition and the runtime are unchanged.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
@@ -76,6 +203,42 @@
     used by #755. It also documents a seed matrix that includes a run worse than the naive
     baseline, and restart reproduction on SQLite and PostgreSQL.
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
+- Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
+  (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
+  workload mode:
+  - Trip requests arrive through the ADR-0012 workload driver and are routed by arrival index
+    to staffed vehicles.
+  - They are served through the Fleet assignment, trip, vehicle and MRO-maintenance lifecycles
+    and the #769 reactions. Branches are drawn by the #761 runtime from the charts' own weights.
+  - New `workload_checks.check_job` runs `check_history` per tenant plus request and trip
+    invariants. New `workload_truth.assess_job` gives branch-share MECHANISTIC claims.
+  - Runs are deterministic by seed and equivalent under restart, replay and crash on memory,
+    SQLite and PostgreSQL. Canonical mode records only the population.
+  - Weight overrides are not supported yet, because #698 decision points only apply to the
+    workload case.
+
+
+- Matrix reconciliation (#797). The canonical × domain × organization matrix moves to revision
+  `1.1.0`; `schema_version` stays 1.
+  - Its ten organizations are reclassified, not replaced, from "proposed archetypes" to
+    domain-composition templates with verdict `inconclusive`. Under the ordered #795 criteria,
+    `single_unit` applies, because no component is bound to a #787 unit; and F2 forbids
+    reading a quadrant from the sector. Each records its justification, the #790 disposition
+    and the #796 catalog archetype.
+  - The four #790–#796 reference archetypes are mapped to SOSE domains. Each mapping carries
+    the catalog relation, #791–#794 capabilities, evidence levels, scope, audited
+    ProcessManifest maturity, Trading Company flow evidence and pinned sources.
+  - The Trading Company flows are recorded as boundary/process evidence, not proof of a whole
+    organization.
+  - Coverage gaps and unclassified organizations are listed. #494–#496 stay the authority
+    over composition and runtime.
+  - A new validator (`test_canonical_domain_organization_matrix_reconciliation.py`) re-derives
+    every reconciled field from the pinned documents and has one counterexample per rule.
+  - The organization reference catalog moves to `1.1.0`. It pins the #795 scenarios as a
+    source, adds an observed claim for the reclassification, restates the reconciliation gap
+    and updates its fingerprint.
 
 
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
@@ -94,6 +257,43 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Fault injection at the export boundary (#707, PR 2). `sose inject-faults`
+  (`sose.sinks.fault_export.inject_partition`) reads a published canonical export partition. It
+  writes a seeded, faulted copy of every dataset under
+  `sose_faults/v1/run_id=…/next_tick=…/profile_id=…/mode=<faulted|control>/`.
+  - Each copy carries its fault ledger, a provenance link to the canonical batch, the expected
+    and measured data-quality counts, and the declared denominators
+    (`sose.export.faults.DENOMINATORS`). `faults.json` is written last, as the commit marker.
+  - Publication is idempotent. A retry or restart resumes to the same bytes, and a duplicated,
+    lost or changed fault file is refused, never overwritten.
+  - `--control` writes the comparable fault-free baseline.
+  - The job store and the canonical export are never written, and an output directory inside
+    the canonical tree is refused.
+  - The new row-level detection (`detect`, `expected_findings`) locates every injected defect.
+    A copy whose detected defects differ from its ledger is not published.
+
+
+- Storefront reference domain (#737). New `storefront` domain, registered in
+  `metric_domain_catalog()`:
+  - sessions with product views and cart add/remove;
+  - checkout with an all-or-nothing hold on SKU allocation, the one finite resource, which
+    refuses rivals;
+  - payment authorize/decline with reasons, and order placement;
+  - cancellations and returns with reasons.
+
+  Fulfilment is left to `order_to_cash` / `warehouse_fulfillment` through a declared order
+  hand-over bridge. The domain also has:
+  - a PC5 process audit and invariants SF-01..SF-04;
+  - 15 `ecommerce.*` and 3 `storefront.*` metrics, each with formula, timestamp basis and
+    EvidenceClass; the metrics that cannot be derived and the net-merchandise-value proxy
+    are labelled;
+  - the canonical job on memory, SQLite and PostgreSQL, equivalent across restart and crash;
+  - an opt-in ADR-0012 workload whose cart-add, return and authorization rates pass
+    mechanistic ground-truth claims.
+
+  Canonical output is byte-identical.
+
+
 - Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
   Accepted). The new `sose.export.faults` package injects five fault types into
   a copy of canonical export rows, never into persistence or canonical files:
@@ -108,6 +308,24 @@
     denominators.
 
   CLI and producer wiring follow in a later PR.
+- Unit economics (#741). New read-only projector `sose.unit_economics` derives `finance.cac`,
+  `finance.ltv`, `finance.cac_payback_months`, `finance.ltv_cac_ratio` and
+  `hr.revenue_per_employee`, plus a separate `hr.revenue_per_fte` variant. Its sources are
+  `marketing_funnel` campaign spend, `sales_pipeline` contracts, `workforce_recruiting`
+  employment spans and recognized revenue from the #740 financial report.
+  - All four acquisition metrics read one cohort: accounts whose first signed contract is new
+    business in a half-open window.
+  - CAC is blended and period-matched. LTV is booked value to an explicit horizon. Payback uses
+    straight-line contract value. Revenue per employee divides by time-weighted headcount and
+    is never mixed with FTE.
+  - Each result carries derivability, evidence class, the sources it read (with how far each
+    was observed), coverage and a reason.
+  - Missing, duplicated, misdated, mixed-currency or not-yet-observed sources are
+    `not_calculable`, and empty cohorts are `undefined`, never 0.
+  - On main all five are proxies, because sales cost, recurring revenue, margin, retention and
+    FTE are not modelled. See `docs/architecture/unit-economics.md`.
+
+
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
@@ -132,6 +350,16 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Workforce employee engagement from experience (#748, ADR-0014). `workforce_recruiting` can now
+  derive synthetic employee engagement through the behavioral response contract.
+  - The model is the versioned `workforce-employee-engagement-v1`. It reads each employee's
+    experience events as persisted by the domain.
+  - Leavers stay in the population, so survivorship bias is avoided. Surveys sample at their
+    scheduled instants, not at the end of the run.
+  - Engagement is reported with its model provenance and labelled as synthetic, never as
+    observed truth. See `docs/architecture/workforce-engagement-experience.md`.
+
+
 - Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
   `sose.examples.subscription_saas.survey` binds the behavioral response contract
   (#745) to the persisted subscription lifecycle. The respondent is the customer
@@ -350,6 +578,25 @@
 
   No random draw, identity or configuration hash changes. See
   `docs/examples/fleet-management/entities.md`.
+- Marketing funnel reference domain (#733, child of #711). New executable domain
+  `sose.examples.marketing_funnel`:
+  - Campaigns with daily budgets and live periods bring visitors whose website sessions carry
+    campaign provenance. A visitor may convert in a session by lead form or product signup.
+  - A lead is nurtured by email (deliver, bounce, open, click, unsubscribe) and scored. It
+    becomes an MQL or is recycled, then sales accepts it (SQL) or rejects it.
+  - `stop_campaign` ends a live campaign or cancels a planned one, cancelling the traffic it
+    would still bring and discarding its queued emails.
+  - Canonical and opt-in workload modes (ADR-0012) share one process. Twelve of the 18
+    `marketing.*` metrics are derived from persisted transitions with formula, timestamps and
+    evidence class. The six revenue, customer and brand-search metrics are reported as not
+    derivable, never 0. Five rates have mechanistic ground truth.
+  - The domain records the visitors and signups behind `product.signup_conversion_rate` and
+    documents the bridge that would make it derivable.
+  - Admitted by `metric_domain_catalog()`, not `builtin_catalog()`, so canonical byte identity
+    (#702) is unchanged. Restart and crash equivalence is tested on memory, SQLite and
+    PostgreSQL. See `docs/examples/marketing-funnel/`.
+
+
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
@@ -517,6 +764,23 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization archetype reference models (#791–#794). Adds
+  `docs/architecture/organization-archetype-models.v1.json` and five documents: an index, plus
+  one each for Unification, Coordination, Replication and Diversification. They are
+  non-executable reference models, one per #790 anchor card. Each model has:
+  - a structure, assessment and decision rights validated by the #787/#788/#789 validators;
+  - Mermaid diagrams of units, relations, owners, decisions and boundaries;
+  - a capability × SOSE domain matrix, with evidence marked demonstrated, modeled or desired;
+  - decision examples, contracts, and failure scenarios with a derived blast radius;
+  - pole-based distinctions from the neighbouring quadrants.
+
+  `test_organization_archetype_models.py` resolves every reference and checks each model
+  against its anchor card. Every demonstrated claim must cite an existing `path::symbol` test.
+  Unit-to-unit failure propagation is tied to the integration pole, and Trading Company stays a
+  partial candidate. Each invariant has a counterexample. The Markdown is rendered from the
+  JSON. No runtime, matrix or #790 content changes.
+
+
 - Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
   and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
   archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
@@ -838,6 +1102,20 @@
   The `sose.exogenous_inputs` v1 document accompanies a canonical export, linked by export id,
   run id and manifest SHA-256, and replays byte for byte. Canonical runs and the export and
   bindings v1 contracts are unchanged.
+
+- Accounting: O2C postings in the Trading Company path and a PostgreSQL lock for the R2R period
+  gate (#869).
+  - `R2RPeriodGate` now reads the period through `uow.get_entity_for_share`. On PostgreSQL this
+    re-reads the committed period `FOR SHARE`, so a posting can no longer commit into a period
+    that a concurrent close has already closed. Memory and SQLite are unchanged.
+  - The new `read_books` reads the R2R period states and the posted entries as one consistent
+    view. It raises `PeriodsMoved` if a period keeps changing between reads.
+  - The new `sose.composition.o2c_postings` builds O2C invoice and collection source effects.
+    Their period comes from the R2R period the composition binds, never from time.
+  - The new opt-in `run_customer_demand_path_with_postings` posts the Trading Company invoice
+    in the same unit of work as the transition. The default path and its canonical bytes are
+    unchanged.
+
 
 - Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
   from the posting ledger to per-period statements and financial metrics. A `StatementMapping`

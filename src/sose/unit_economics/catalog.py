@@ -1,0 +1,129 @@
+"""How each unit-economics metric is defined, and what main can derive of it (#741).
+
+Every metric states its unit, period, eligible population, cohort, attribution,
+formula and the assumptions it rests on. ``on_main`` is the best derivability the
+sources shipped today support; ``missing`` names what would make a proxy exact.
+A result carries its own derivability, because it depends on the sources supplied
+(for example CAC is exact only with both marketing and sales cost).
+
+Derivability:
+
+- ``derived``: computed from recorded facts by the stated rule;
+- ``proxy``: a nearby quantity is computed, and ``proxy_for`` says which;
+- ``not_derivable``: no source on main supports it.
+
+No value is empirical truth: every record is from a synthetic run whose
+behavioural parameters are assumed.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class Derivability(StrEnum):
+    DERIVED = "derived"
+    PROXY = "proxy"
+    NOT_DERIVABLE = "not_derivable"
+
+
+@dataclass(frozen=True, slots=True)
+class UnitEconomicsMetric:
+    metric_id: str
+    unit: str
+    period: str
+    population: str
+    cohort: str
+    attribution: str
+    formula: str
+    on_main: Derivability
+    assumptions: tuple[str, ...] = ()
+    proxy_for: str = ""
+    missing: str = ""
+    catalog: bool = True
+
+    def __post_init__(self) -> None:
+        if (self.on_main is Derivability.PROXY) != bool(self.proxy_for):
+            raise ValueError(f"{self.metric_id}: only a proxy names what it stands in for")
+        if self.on_main is not Derivability.DERIVED and not self.missing:
+            raise ValueError(f"{self.metric_id}: a metric short of derived names what is missing")
+
+
+WINDOW = "half-open window [start, end) of SOSE logical time"
+COHORT = ("acquisition cohort of the window: accounts whose first signed contract is a "
+          "new-business contract signed in the window (sales_pipeline contract sign "
+          "transition); expansion contracts, won or open opportunities and accounts that were "
+          "customers before the window are not acquisitions")
+BLENDED = ("blended, period-matched: all acquisition cost of the window is spread over the "
+           "window's acquisition cohort; no lead-level attribution, because sales_pipeline "
+           "leads carry no marketing lead id (marketing_funnel BRIDGES)")
+SPEND = ("marketing spend = daily_budget_minor x live days of each campaign inside the "
+         "window: budget pacing is assumed, no media invoice is modelled")
+SALES_COST = ("sales cost is not modelled: sales_pipeline has no rep compensation or sales "
+              "expense, and the reference chart sose.reference 1.0 maps no expense account")
+BOOKINGS = ("contract value signed (bookings), not recognized revenue: revenue recognition "
+            "and cost of revenue are not modelled for sales contracts")
+NO_RETENTION = ("no churn or renewal of sales accounts is modelled and subscription_saas "
+                "carries no price or account link: nothing is projected beyond the horizon")
+HORIZON = "observation horizon [window start, horizon end), horizon end >= window end"
+FTE_MISSING = ("workforce_recruiting records no contracted hours or FTE: every employee is a "
+               "headcount of 1 and never an FTE")
+
+METRICS: tuple[UnitEconomicsMetric, ...] = (
+    UnitEconomicsMetric(
+        "finance.cac", "minor currency units per acquired customer", WINDOW,
+        "accounts acquired in the window (the cohort); cost: acquisition cost items whose "
+        "window equals the metric window, one currency", COHORT, BLENDED,
+        "sum(acquisition cost in the window) / count(acquisition cohort)",
+        Derivability.PROXY, (SPEND, SALES_COST),
+        proxy_for="marketing-only CAC: understates CAC by the sales cost",
+        missing="sales and marketing expense as costs or postings (#739) for one owner"),
+    UnitEconomicsMetric(
+        "finance.ltv", "minor currency units per acquired customer", HORIZON,
+        "every account of the cohort, including those that signed nothing after acquisition "
+        "(no survivorship)", COHORT, "contracts of the cohort's own accounts only",
+        "sum(contract amount of the cohort's contracts signed in the horizon) / "
+        "count(acquisition cohort)",
+        Derivability.PROXY, (BOOKINGS, NO_RETENTION, "no gross margin is applied"),
+        proxy_for="realized booked value per acquired customer to the horizon, not a "
+                  "projected lifetime value",
+        missing="recurring revenue and cost of revenue per customer, and a churn or retention "
+                "model of the same accounts"),
+    UnitEconomicsMetric(
+        "finance.cac_payback_months", "months", f"{WINDOW}; contracts signed by the horizon",
+        "the cohort of finance.cac", COHORT, BLENDED,
+        "finance.cac / (sum(acquiring contract amount / term_months) / count(cohort))",
+        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS,
+                             "acquiring contract value is spread evenly over its term"),
+        proxy_for="months of straight-line contract value (not gross margin) to repay "
+                  "marketing-only CAC",
+        missing="monthly recurring gross margin per acquired customer and full CAC"),
+    UnitEconomicsMetric(
+        "finance.ltv_cac_ratio", "ratio", f"{WINDOW}; {HORIZON}",
+        "the cohort of finance.cac", COHORT, BLENDED, "finance.ltv / finance.cac",
+        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS, NO_RETENTION),
+        proxy_for="booked value to the horizon over marketing-only CAC",
+        missing="the inputs missing for finance.ltv and finance.cac"),
+    UnitEconomicsMetric(
+        "hr.revenue_per_employee", "minor currency units per employee",
+        f"{WINDOW}; the revenue period must equal the window",
+        "every employee employed at some time in the window, weighted by the share of the "
+        "window employed: leavers count for their employed time (no survivorship); an "
+        "absent employee is still employed",
+        "none (a period ratio)", "revenue of the owner in the window; employees of the "
+                                 "workforce source",
+        "revenue in the window / time-weighted mean headcount in the window",
+        Derivability.PROXY, (FTE_MISSING,),
+        proxy_for="with bookings as revenue; derived when revenue is recognized revenue from "
+                  "the #740 financial report",
+        missing="recognized revenue of the same owner as the workforce (no SOSE domain "
+                "records both)"),
+    UnitEconomicsMetric(
+        "hr.revenue_per_fte", "minor currency units per FTE", WINDOW,
+        "as hr.revenue_per_employee, each weighted by its FTE", "none (a period ratio)",
+        "as hr.revenue_per_employee", "revenue in the window / time-weighted mean FTE",
+        Derivability.NOT_DERIVABLE, missing=FTE_MISSING, catalog=False),
+)
+BY_ID: Mapping[str, UnitEconomicsMetric] = {metric.metric_id: metric for metric in METRICS}
