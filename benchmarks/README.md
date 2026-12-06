@@ -28,6 +28,18 @@ start Docker or require a PostgreSQL service.
 - Command-existence benchmarks seed once and measure either the batch API or
   the legacy per-ID fallback. The two paths are checked for equivalent results
   before timing.
+- Durable Store and Container benchmarks (`test_durable_store_operations.py`,
+  `test_durable_container_operations.py`) write the durable records directly, with
+  the identities and sequences the managers derive, and rebuild the backend outside
+  the timing. They time one put or get per FIFO, priority or filter store as the live
+  items or the consumed history grow, one container level operation as its completed
+  history grows, the handoff to the oldest of N waiting getters or blocked putters, a
+  container put that wakes N getters at once, a rebuild with pending waiters, the
+  crash replay of N pending puts and gets, and idempotent `ensure_put` /
+  `ensure_selection` replays. Serving order, conservation of items and levels, and
+  idempotence are asserted against the calls actually made. Every commit re-reads the
+  whole durable state, so the crash replay and the fan-out grow quadratically and run
+  three rounds.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
 - Resource lifecycle benchmarks (`test_resource_lifecycle.py`) seed durable
