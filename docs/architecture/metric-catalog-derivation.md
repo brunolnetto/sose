@@ -178,6 +178,14 @@ KPI attainment compare against data SOSE does not simulate. They become derivabl
 only when that data is supplied as configured exogenous input. The catalog must
 mark them as input-dependent.
 
+The exogenous input contract
+([`exogenous-input-contract.md`](exogenous-input-contract.md), ADR-0018, #710)
+defines that input: typed, versioned series with unit, currency, calendar
+period, dimensions and provenance, results labelled `input_dependent` with the
+series version they read, and the `sose.exogenous_inputs` document that
+accompanies the canonical export. It carries the input; it does not make SOSE
+simulate a market, competitor, wallet or target.
+
 Forecast accuracy and bias have a second route (#706): forecasts issued by a
 simulated planning step under the forecast contract
 ([`forecast-contract.md`](forecast-contract.md), ADR-0016). They stay tier 5 until
