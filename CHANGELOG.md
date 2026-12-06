@@ -252,6 +252,20 @@
     missing. The "no escalation and no reopen" proxy is retired.
   - Unchanged: canonical mode, and workload runs without `customer` (TRD-0007
     §14.3).
+- Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
+  ADR-0007). Before any replay, the historical replay governance checker now
+  fails closed if the job:
+  - injects job-level env or a container;
+  - sets step env beyond `DOMAIN`, `SOURCE_SHA` and `EXPECTED_RESULT_SHA`;
+  - mentions workload, `PYTHONPATH`, `VIRTUAL_ENV`, `UV_PROJECT` or `SOSE_`
+    variables;
+  - runs a command outside the frozen checkout, or reads the current checkout
+    beyond the checker and the published-digest registry;
+  - does not first install the frozen historical lock.
+
+  New tests prove that each frozen Manufacturing, O2C and MRO v1 source
+  predates the pre-ADR-0012 baseline and contains no `WorkloadSpec`. No freeze,
+  digest or source identity changed.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
