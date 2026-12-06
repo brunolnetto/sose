@@ -264,6 +264,8 @@ class BoundaryService(_BoundaryCausationMixin):
             if current is None:
                 raise KeyError(f"unknown boundary delivery: {lease.delivery_id}")
 
+            if current.message_id != lease.message_id:  # never redeem another's receipt
+                raise StaleBoundaryClaimError(f"stale boundary claim: {current.delivery_id}")
             existing = uow.get_boundary_consumption(current.delivery_id)
             if current.status is DeliveryStatus.CONSUMED:
                 if existing is None:
