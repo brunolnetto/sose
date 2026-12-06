@@ -636,6 +636,20 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
+  from the posting ledger to per-period statements and financial metrics. A `StatementMapping`
+  classifies one chart major's revenue and expense accounts into P&L lines and its cash-moving
+  rules into cash-flow activities, without adding accounts, rules or amounts. `consolidate()`
+  builds component and owner statements per owner, period, currency and value status, with
+  component and entry provenance, after checking the Record to Report period close, balance,
+  reconciliation with source effects, cash buckets and duplicate source facts.
+  `financial_report()` evaluates 16 metrics (revenue, cash received, net cash movement, gross
+  profit, EBITDA, operating and net income with their margins, operating and free cash flow,
+  burn, cash balance, runway), each with an explicit formula, period and recognition basis, and
+  classified as computable, input-dependent or not derivable. Unpublished values are `None`
+  with a reason, never zero. Under `sose.reference` 1.0 only revenue, cash received and net cash
+  movement are computable; the chart is unchanged. See `docs/architecture/financial-consolidation.md`.
+
 - Accounting: durable postings, replay and the Record to Report period gate (#739,
   ADR-0017; provisional API). Posting entries now persist through every SOSE
   persistence adapter as an append-only `posting_entries` record family.
