@@ -19,7 +19,9 @@ on every adapter, without trusting the code that wrote the history.
 - **CAUSE-2:** every effect a reaction declared was recorded exactly once, at the
   reaction's instant and with its correlation, and every record it declared exists.
 
-CAUSE-1 reads every event of the store; the other rules read one tenant.
+CAUSE-1 reads every event of the store; the other rules read one tenant. A trip whose
+vehicle is not recorded is left to the reference rules of ``validation`` (#775): the
+vehicle rules read through that reference and are not evaluated for it.
 """
 
 from __future__ import annotations
@@ -75,7 +77,8 @@ def _assignment_rules(persistence: Any, tenant: str) -> Iterable[Violation]:
     yield from _overlaps(effective, "driver_id", "FLEET-X2")
 
 
-def _within(inner: Interval, outer: Interval) -> bool:
+def within(inner: Interval, outer: Interval) -> bool:
+    """Whether the half-open ``inner`` lies in the half-open ``outer``."""
     if inner.start < outer.start:
         return False
     return outer.end is None or (inner.end is not None and inner.end <= outer.end)
@@ -88,17 +91,23 @@ def _trip_rules(persistence: Any, tenant: str) -> Iterable[Violation]:
         assignment = by_id.get(trip.assignment_id)
         if assignment is None or assignment.vehicle_id != trip.vehicle_id:
             yield Violation("FLEET-R4", trip.id, "not under an assignment of its vehicle")
-        elif not _within(trip.interval, assignment.interval):
+        elif not within(trip.interval, assignment.interval):
             yield Violation("FLEET-T2", trip.id, f"outside assignment {assignment.id}")
         yield from _vehicle_rules(persistence, trip)
     yield from _overlaps(departed, "vehicle_id", "FLEET-X3")
 
 
+def vehicle_life(persistence: Any, vehicle: Any) -> Interval:
+    """The existence of ``vehicle``: its creation to its retirement (FLEET-T3)."""
+    retired = last_transition(persistence, VEHICLE_TYPE, vehicle.id, to_state="retired")
+    return Interval(vehicle.created_at, None if retired is None else retired.occurred_at)
+
+
 def _vehicle_rules(persistence: Any, trip: Any) -> Iterable[Violation]:
     vehicle = persistence.entity(VEHICLE_TYPE, trip.vehicle_id)
-    retired = last_transition(persistence, VEHICLE_TYPE, vehicle.id, to_state="retired")
-    life = Interval(vehicle.created_at, None if retired is None else retired.occurred_at)
-    if not _within(trip.interval, life):
+    if vehicle is None:
+        return
+    if not within(trip.interval, vehicle_life(persistence, vehicle)):
         yield Violation("FLEET-T3", trip.id, f"outside the existence of vehicle {vehicle.id}")
     for window in windows(persistence, vehicle):
         if Interval(window.start, window.end).overlaps(trip.interval):

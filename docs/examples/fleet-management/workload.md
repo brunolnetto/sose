@@ -1,7 +1,9 @@
 # Fleet workload mode (v1)
 
 - **Status:** Implemented. Opt-in. Not registered in a catalog and not exported yet
-  (#777); no telemetry (#774), no fuel or toll generation.
+  (#777); telemetry is generated with the job engine's random source
+  ([telemetry.md](telemetry.md) section 9, #774) and runs are checked by the batch
+  validator ([validation.md](validation.md), #775); no fuel or toll generation.
 - **Issue:** #772 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/domain_config.py` (job configuration),
   `definition.py` (the `DomainDefinition`), `workload_chart.py` (the trip request),
@@ -131,7 +133,9 @@ and that a crash after any of eight steps, recovered at the same trigger, does t
 
 ## 7. Not in v1
 
-- No telemetry (#774), fuel or toll generation, anomalies (#776) or export (#777).
+- No fuel or toll generation, anomalies (#776) or export (#777). Telemetry is not
+  written by the run: `workload_telemetry.job_telemetry` regenerates it from the stored
+  trips ([telemetry.md](telemetry.md), section 9).
 - No catalog registration; no `decisions` override (section 4).
 - No transfers, assignment ends, scheduled maintenance or write-offs: assignments stay
   open for the whole run.
