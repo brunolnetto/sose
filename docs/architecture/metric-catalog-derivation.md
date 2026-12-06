@@ -317,18 +317,18 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `hr.absenteeism_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.cost_per_hire` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.employee_engagement_score` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.headcount` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.headcount_growth_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.involuntary_turnover_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.offer_acceptance_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.retention_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.revenue_per_employee` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.time_to_fill` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.time_to_hire` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
-| `hr.voluntary_turnover_rate` | 3 | new workforce/recruiting domain (job, offer, hire, employee) |
+| `hr.absenteeism_rate` | 3 | `workforce_recruiting` (#734): proxy, unplanned absence time / employed time (no work schedule) |
+| `hr.cost_per_hire` | 3 | `workforce_recruiting` (#734): not derivable, no recruiting cost model |
+| `hr.employee_engagement_score` | 3 | `workforce_recruiting` (#734) experience events; not derived until #745/#748 |
+| `hr.headcount` | 3 | `workforce_recruiting` (#734): employee hire `created_at` to `separate` |
+| `hr.headcount_growth_rate` | 3 | `workforce_recruiting` (#734): headcount at window start and end |
+| `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
+| `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
+| `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) headcount; revenue not derivable (cross-domain or exogenous) |
+| `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
+| `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
+| `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |
 
 #### Marketing
 

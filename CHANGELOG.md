@@ -4,6 +4,15 @@
 
 ### Added
 
+- Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
+  domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
+  time, with offers that expire on a durable schedule; the hire is then followed through
+  onboarding, absence, role change, notice and exit. It derives the twelve `hr.*` catalog metrics
+  (eight exact, absenteeism as a labelled proxy, three reported as not derivable), exposes the
+  employee experience events #748 will use, and has an opt-in, seeded workload mode with ground
+  truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
+  and canonical byte identity (#702) are unchanged.
+
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
   a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order
