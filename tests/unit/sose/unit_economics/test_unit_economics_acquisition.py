@@ -252,3 +252,17 @@ def test_ltv_and_cac_of_different_cohorts_are_never_combined() -> None:
     assert (combined.status, combined.reason) == (Status.NOT_CALCULABLE,
                                                   "LTV and CAC are of different cohorts")
     assert results["finance.cac"].unit == "minor currency units per acquired customer"
+
+
+def test_ltv_and_cac_of_equal_size_but_different_windows_are_never_combined() -> None:
+    # A cohort is named by its acquisition window, not only by its size: a CAC
+    # measured over another window with the same number of acquired accounts is
+    # still another cohort.
+    results = _measure()
+    cac = results["finance.cac"]
+    shifted = Window(cac.window.start - timedelta(days=31), cac.window.start)
+    other = dataclasses.replace(cac, window=shifted)
+    combined = ltv_cac_ratio(AcquisitionInputs((_cost(),), CUSTOMERS), JAN,
+                             results["finance.ltv"], other)
+    assert (combined.status, combined.reason) == (Status.NOT_CALCULABLE,
+                                                  "LTV and CAC are of different cohorts")

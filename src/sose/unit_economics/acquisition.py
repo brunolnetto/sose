@@ -179,7 +179,8 @@ def ltv_cac_ratio(inputs: AcquisitionInputs, window: Window, ltv_result: UnitEco
 
     def compute() -> UnitEconomicsResult:
         value, cost = _require(ltv_result), _require(cac_result)
-        if ltv_result.population != cac_result.population:
+        if (ltv_result.population != cac_result.population
+                or ltv_result.window.start != cac_result.window.start):
             raise NotCalculable("LTV and CAC are of different cohorts")
         single_currency((ltv_result.currency, cac_result.currency), "LTV and CAC")
         return UnitEconomicsResult(
