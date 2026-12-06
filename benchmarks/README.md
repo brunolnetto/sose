@@ -52,6 +52,18 @@ start Docker or require a PostgreSQL service.
 
 - End-to-end runtime workloads include their full setup and teardown in each
   measured invocation, matching the former runtime baseline.
+- Domain Warehouse benchmarks (`test_domain_warehouse.py`) run the same deterministic
+  workloads on the memory, SQLite and PostgreSQL warehouses; the PostgreSQL cases are
+  skipped unless `SOSE_BENCHMARK_POSTGRES_DSN` is set, and include its round trips. The
+  Engine side of the delivery backlog is always the memory adapter. Warehouse state is
+  seeded through `apply` with the mutation identities the Engine derives, outside the
+  timing. They time one `apply` per outcome (first application, next version, identical
+  replay, superseded older version, identity conflict, version conflict), a point read
+  and an enumeration straight from the warehouse or through the read-your-writes view as
+  the pending backlog grows, and `DomainMutationOutbox.flush()` over a fresh mixed
+  backlog (new, next-version, replayed-after-crash, superseded). Every result, rejection
+  and final entity version is asserted; a conflict or a superseded version must leave
+  the entity untouched.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
 - Write batching and public reads (`test_persistence_batching_and_reads.py`) write
@@ -85,6 +97,20 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Diagnostics observability benchmarks (`test_runtime_diagnostics_observability.py`)
+  seed outside the timing and time one `collect_runtime_diagnostics` call as each
+  record family grows: resources, stores, containers, preemptive resources,
+  scenario state and sink deliveries. They also run every family on each local
+  adapter, and fix the cardinality while a share of the records is degraded
+  (missing definition, missing command or failed sink delivery). Other cases vary
+  the observed owner's share among nine foreign owners, and compare
+  `count_events` (`OwnerEventCount`) with a scan of `events()`. They run
+  diagnostics with and without the optional capabilities and inside an open
+  snapshot, and time opening a `read_snapshot()` as unrelated entities grow.
+  Counts, issue codes, owner scoping and branch-equivalent results are asserted,
+  and so is the durable state, which must be unchanged after the calls.
+  Memory is the only adapter that can hold a missing definition: every unit of
+  work refuses one, so the degraded case injects it into the memory state.
 - Durable Store and Container benchmarks (`test_durable_store_operations.py`,
   `test_durable_container_operations.py`) write the durable records directly, with
   the identities and sequences the managers derive, and rebuild the backend outside
@@ -141,6 +167,17 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Scenario and probabilistic transition benchmarks
+  (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
+  counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the
+  registered scenarios or the active activations grow (and its replay), effect
+  resolution (`attribute`, `transition_weight_multiplier`), graph `distribution`
+  plus `sample_draw` with constant, contextual and scenario-weighted policies,
+  `Engine.choose_transition` on a guarded StateChart, `dispatch_probabilistic` with
+  an event-triggered scenario, and `advance_tick` as the scenario decision history
+  grows. Engines that a call changes are rebuilt per round with
+  `pedantic(setup=...)`. Every call is checked: same decisions for the fixed seed,
+  only guard-enabled and legal events and targets, and the expected scenario effects.
 - Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
   independent pending deliveries directly, with the identities `publish` derives,
   outside the timing. Each round times one protocol call: publishing a new message
@@ -160,6 +197,23 @@ start Docker or require a PostgreSQL service.
   children (descendant check) and the rejection of a publication that would close a
   causal cycle of length N. Blocked children are asserted to stay pending; only the
   parents are claimable after a late publication.
+- Analytical sink outbox benchmarks (`test_sink_outbox.py`) use an in-process stub
+  sink, idempotent by `batch_id`, on the memory and SQLite incremental adapters.
+  Events, checkpoints and pending deliveries are seeded outside the timing, or per
+  round in `pedantic(setup=...)`. They time `prepare` as the event history grows,
+  with the checkpoint near the end or at zero, and `deliver` by batch size and
+  payload width. `flush` is timed for N sinks of one job and beside other jobs'
+  pending deliveries. They also time a failed delivery, a retry after three
+  failures, and the recovery `flush` after a crash between the sink publish and
+  the checkpoint commit. A workload runs ticks of appends and `flush_sinks`-style
+  flushes with healthy, fan-out, failing and lost-ACK sinks. It asserts that every
+  event reaches each sink once, in contiguous batches. Delivered, retried, failed
+  and replayed counts and transactions go to `extra_info`.
+  `test_sink_adapters.py` keeps real adapters apart from those numbers: the JSONL
+  reference sink as its file grows, and statement building for Snowflake and
+  Databricks through a fake connection. No network is timed there; the statement
+  count per batch is asserted. The opt-in PostgreSQL outbox `flush` runs only with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 
 Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
 also records the commit SHA (`commit_info`), the Python runtime and the machine

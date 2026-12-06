@@ -180,3 +180,25 @@ def test_broken_referential_integrity_fails_verification_and_leaves_no_output(tm
     with pytest.raises(OwnerMigrationError, match="failed runtime diagnostics"):
         migrate_unowned_sqlite(source, output, owner_id="tutorial")
     assert not output.exists()
+
+
+def test_unattributed_runtime_issue_still_fails_verification(tmp_path, monkeypatch):
+    """#857: Store/Container/preemptive records carry no owner; their issues still fail."""
+    from sose.core import diagnostics
+    from sose.core.diagnostics import DiagnosticIssue, UnattributedDiagnostics
+
+    real = diagnostics.collect_runtime_diagnostics
+
+    def with_shared_issue(persistence, *, owner_id):
+        report = real(persistence, owner_id=owner_id)
+        assert report.healthy
+        shared = DiagnosticIssue("store.definition_missing", "store get request g1")
+        return type(report)(report.position, report.counts, report.issues,
+                            UnattributedDiagnostics(issues=(shared,)))
+
+    monkeypatch.setattr(diagnostics, "collect_runtime_diagnostics", with_shared_issue)
+    source = _copy(tmp_path, "sose-0.8.0-midflight")
+    output = tmp_path / "o.sqlite3"
+    with pytest.raises(OwnerMigrationError, match="store.definition_missing"):
+        migrate_unowned_sqlite(source, output, owner_id="tutorial")
+    assert not output.exists()

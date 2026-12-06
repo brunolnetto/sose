@@ -202,8 +202,11 @@ def _verify_target(output: Path, owner_id: str) -> None:
 
     with SQLitePersistence(output) as persistence:
         diagnostics = collect_runtime_diagnostics(persistence, owner_id=owner_id)
-    if not diagnostics.healthy:
-        codes = ", ".join(sorted({issue.code for issue in diagnostics.issues}))
+    # Records that carry no owner after migration (Store, Container, preemptive)
+    # are in the migrated database too, so their issues also fail it (#857).
+    issues = (*diagnostics.issues, *diagnostics.unattributed.issues)
+    if issues:
+        codes = ", ".join(sorted({issue.code for issue in issues}))
         output.unlink()
         raise OwnerMigrationError(f"migrated database failed runtime diagnostics: {codes}")
 
