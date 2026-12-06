@@ -69,7 +69,10 @@ to that one; a fuel purchase at `valid_to` has no assignment in force.
 events (CAUSE-1) and transactions. A late record that arrives after later samples,
 a redelivery (`delivery > 0`, flag `duplicate`) and a batch in any order are valid.
 `ingested_at`, `recorded_at` and `posted_at` are checked only against the event time
-of the same record (TEL-INGESTION, FLEET-T4).
+of the same record (TEL-INGESTION, FLEET-T4). CAUSE-1 (from `check_history`) also requires an effect
+to be stored after its cause: that is the commit order of the store's own events,
+in which a cause always commits first, not the delivery order of third-party or
+device records.
 
 ## 3. Unresolved is not a violation
 
