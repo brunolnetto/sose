@@ -152,7 +152,7 @@ order of metric count:
 4. workforce and recruiting (12);
 5. software delivery (9);
 6. security operations (8);
-7. storefront (4);
+7. storefront (4; `storefront`, #737);
 8. audit/CAPA and complaints (3).
 
 The four metrics that combine spend with a lifetime model (CAC, CAC payback, LTV,
@@ -256,21 +256,21 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `ecommerce.average_order_value` | 1 | order_to_cash sales orders |
-| `ecommerce.cart_abandonment_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.cart_add_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.checkout_completion_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.conversion_rate` | 3 | new storefront domain (session, cart, checkout) |
-| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.discount_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.gross_merchandise_value` | 1 | order_to_cash sales orders |
-| `ecommerce.items_per_order` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.net_merchandise_value` | 2 | order_to_cash + discounts and returns |
-| `ecommerce.orders` | 1 | order_to_cash sales orders |
-| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.refund_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
-| `ecommerce.return_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns |
+| `ecommerce.average_order_value` | 1 | order_to_cash sales orders; `storefront` (#737): GMV / orders placed |
+| `ecommerce.cart_abandonment_rate` | 3 | `storefront` (#737): carts abandoned / carts resolved |
+| `ecommerce.cart_add_rate` | 3 | `storefront` (#737): sessions with an add / sessions ended; mechanistic ground truth in workload mode |
+| `ecommerce.checkout_completion_rate` | 3 | `storefront` (#737): completed / ended checkout attempts |
+| `ecommerce.conversion_rate` | 3 | `storefront` (#737): sessions that placed an order / sessions ended |
+| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.discount_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): no promotion model |
+| `ecommerce.gross_merchandise_value` | 1 | order_to_cash sales orders; `storefront` (#737): value of orders placed |
+| `ecommerce.items_per_order` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): units / orders placed |
+| `ecommerce.net_merchandise_value` | 2 | order_to_cash + discounts and returns; `storefront` (#737): proxy, GMV net of cancellations and returns (no discounts) |
+| `ecommerce.orders` | 1 | order_to_cash sales orders; `storefront` (#737): orders placed |
+| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.refund_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): refunds belong to cards_payments |
+| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.return_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): return requests / delivered orders with a closed return window |
 
 #### Engineering
 

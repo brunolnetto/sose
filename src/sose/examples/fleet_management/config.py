@@ -39,8 +39,13 @@ DEFAULT_START_AT = datetime(2026, 1, 5, tzinfo=UTC)
 MAX_VEHICLES = 1_000_000
 MAX_DURATION = timedelta(days=366)
 MAX_TENANT_SKEW = 4.0
-# Anomaly kinds are defined by #776. Until then no anomaly can be enabled.
-ANOMALY_KINDS: frozenset[str] = frozenset()
+# The declared anomaly kinds of #776 (``anomalies.md``), in the order they are applied
+# to one record. ``anomalies`` maps a kind to its dataset-wide rate.
+ANOMALY_KIND_ORDER: tuple[str, ...] = (
+    "absence", "association_ambiguity", "resolution_inconsistency", "delay", "duplication",
+    "revision",
+)
+ANOMALY_KINDS: frozenset[str] = frozenset(ANOMALY_KIND_ORDER)
 
 AnomalyRate = Annotated[float, Field(gt=0, le=1, allow_inf_nan=False)]
 ProfileName = Literal["test", "small", "reference_300"]
@@ -205,7 +210,7 @@ class FleetDatasetConfig(BaseModel):
 def _check_anomalies(anomalies: Mapping[str, float]) -> None:
     unknown = sorted(set(anomalies) - ANOMALY_KINDS)
     if unknown:
-        known = ", ".join(sorted(ANOMALY_KINDS)) or "none yet (#776 defines them)"
+        known = ", ".join(sorted(ANOMALY_KINDS))
         raise ValueError(f"unknown anomalies {unknown}; known anomalies: {known}")
 
 

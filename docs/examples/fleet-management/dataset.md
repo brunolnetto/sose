@@ -53,7 +53,7 @@ raises `FleetConfigError`, whose message names every invalid field.
 | `duration` | duration, from the profile | Horizon `[start_at, start_at + duration)`. `0 < duration <= 366 days`. | scale |
 | `population` | from the profile | `tenants` (1 to 100 000), `fleets_per_tenant` (1 to 1 000), `vehicles_per_fleet` and `drivers_per_fleet` (1 to 100 000); at most 1 000 000 vehicles in total. The `*_per_*` values are means. Optional `tenant_skew` (0 to 4, default 0, #771): Zipf exponent of tenant size ([population.md](population.md)); the canonical JSON omits it while it is 0. | scale |
 | `telemetry.sample_interval` | duration, from the profile | At least 1 second and shorter than `duration`. | scale |
-| `anomalies` | mapping name to rate in `(0, 1]`, empty | Every name must be a known anomaly kind. #776 defines the kinds; until then no name is accepted. | process |
+| `anomalies` | mapping name to rate in `(0, 1]`, empty | Every name must be a known anomaly kind: `absence`, `association_ambiguity`, `resolution_inconsistency`, `delay`, `duplication` or `revision` ([anomalies.md](anomalies.md), #776). Each enabled kind is one dataset-wide profile with default parameters. | process |
 
 The generator (#772) maps the configuration onto the domain's `DomainConfig`
 (`start_at`, `random_seed = seed`). TRD-0007 then resolves the workload seed from

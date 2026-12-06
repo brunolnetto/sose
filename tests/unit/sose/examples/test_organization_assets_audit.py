@@ -124,8 +124,8 @@ def test_matrix_markdown_organization_rows_match_json() -> None:
         assert re.findall(r"`(\w+)`", components) == [
             component["domain"] for component in org["process_components"]
         ]
-        proposed = org["composition_status"] == "proposed_archetype"
-        assert status.strip().startswith("Arquétipo proposto") is proposed, org_id
+        template = org["composition_status"] == "domain_composition_template"
+        assert status.strip().startswith("Template de composição") is template, org_id
 
 
 def test_matrix_markdown_flow_tables_match_json() -> None:
