@@ -87,3 +87,12 @@ def assignment_id(tenant: str, ordinal: int) -> str:
     by the vehicle or the driver, so a transfer never renames an earlier assignment.
     """
     return _scoped("sose.fleet.assignment", tenant, ordinal)
+
+
+def trip_id(vehicle: str, ordinal: int) -> str:
+    """Trip ``ordinal`` (0-based, over the vehicle) of a vehicle (#766).
+
+    Scoped by the vehicle and the trip ordinal (specification, section 4.6), not by
+    the assignment, so the trips of a vehicle are numbered across its assignments.
+    """
+    return _scoped("sose.fleet.trip", vehicle, ordinal)
