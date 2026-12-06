@@ -89,7 +89,7 @@ class DurableScheduler:
                 raise RuntimeError("durable scheduler backend is missing on_due callback")
             self._backend.schedule_at(
                 work.due_at,
-                lambda item=DurableScheduledItem(work=work, command=command): self._on_due(item),  # noqa: B008 - binds this item
+                lambda item=DurableScheduledItem(work=work, command=command): self._on_due(item),
                 priority=work.priority,
                 key=("durable-work", work.work_id),
             )
