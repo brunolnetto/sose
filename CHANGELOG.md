@@ -418,6 +418,15 @@
   domain collection reading as four different archetypes. No runtime contract changes;
   decision rights remain with #789.
 
+- Organization framework crosswalk (#786). Adds `docs/architecture/organization-framework-crosswalk.v1.json`
+  (v1.0.0) and its Markdown twin, which compare the #785-registered frameworks with SOSE targets:
+  #787 kinds and relations, #788 dimensions and archetypes, #789 roles (via a pinned vocabulary
+  snapshot), catalog domains and PC0–PC6. Each relation is typed (equivalent, broader, narrower,
+  related, no_mapping), carries its source's registry claim gate, a standing derived from that gate,
+  and a justification. Coverage, incompatibilities, unmapped concepts, unanchored targets and
+  anchoring recommendations are recorded, and rejected mappings are executable single-invariant
+  counterexamples. No runtime, model or registry changes.
+
 - Organizational structure reference model (#787):
   `docs/architecture/organization-structure-model.md` and its machine-readable
   `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
