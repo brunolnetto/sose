@@ -64,6 +64,19 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Performance (#842): `DurableScheduler.schedule()`/`schedule_in()` assign sequences through a
+  new `UnitOfWork.max_scheduled_sequence()` instead of copying the pending backlog (about 130x
+  faster at 10k pending; sequence values unchanged). PC6 restart charging reads the delivery
+  backlog once per charge instead of once per enrolled item. Unit-of-work reads no longer
+  deep-copy immutable boundary records, and copy only a Command's payload and a job state's
+  `bootstrap_state` (recovery scans and trigger replay 10–190x faster in the #728 benchmarks).
+  `SQLitePersistence` reuses its loaded state until another connection commits
+  (`PRAGMA data_version`). Canonical persisted bytes are unchanged. The remaining findings
+  (DuckDB and JSONL read caches, JSONL replay, PostgreSQL reloads and writer contention,
+  trigger-history growth) are accepted with follow-up plans in
+  `docs/benchmarks/runtime-performance.md`.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
