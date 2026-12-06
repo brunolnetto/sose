@@ -254,7 +254,7 @@ def _seed_scenarios(uow, n, orphans=0):
 
 def _seed_sinks(uow, n, orphans=0):
     for index in range(n):
-        batch = AnalyticalBatch(f"batch-{index}", "diag-job", "diag-domain", 1, index, ORIGIN,
+        batch = AnalyticalBatch(f"batch-{index}", OWNER, "diag-domain", 1, index, ORIGIN,
                                 index, index, ())
         uow.save_sink_delivery(SinkDelivery(
             f"delivery-{index}", "diag-sink", batch, attempts=int(index < orphans),
@@ -378,6 +378,21 @@ def _diagnose(persistence):
     return lambda: collect_runtime_diagnostics(persistence, owner_id=OWNER)
 
 
+def _whole_counts(diagnostics):
+    """The owner's counts plus the unattributed ones (#857): the whole snapshot."""
+    return RuntimeCounts(**{
+        name: getattr(diagnostics.counts, name) + getattr(diagnostics.unattributed.counts, name)
+        for name in COUNT_FIELDS})
+
+
+def _whole_issues(diagnostics):
+    return (*diagnostics.issues, *diagnostics.unattributed.issues)
+
+
+def _whole_healthy(diagnostics):
+    return diagnostics.healthy and diagnostics.unattributed.healthy
+
+
 # --------------------------------------------------------------------------- benchmarks
 
 
@@ -390,8 +405,8 @@ def test_diagnostics_family_cardinality(benchmark, family, records):
 
     diagnostics = _measure(benchmark, _diagnose(persistence))
 
-    assert diagnostics.counts == expected
-    assert diagnostics.healthy
+    assert _whole_counts(diagnostics) == expected
+    assert _whole_healthy(diagnostics)
     assert _state(persistence) == before
     _record(benchmark, "memory", "collect_runtime_diagnostics", family=family,
             records_per_kind=records,
@@ -414,8 +429,8 @@ def test_diagnostics_all_families_by_adapter(benchmark, tmp_path, adapter, recor
 
         diagnostics = _measure(benchmark, _diagnose(persistence))
 
-        assert diagnostics.counts == expected
-        assert Counter(issue.code for issue in diagnostics.issues) == (
+        assert _whole_counts(diagnostics) == expected
+        assert Counter(issue.code for issue in _whole_issues(diagnostics)) == (
             Counter({"sink.delivery_failed": failed}) if failed else Counter())
         assert _state(persistence) == before
         _record(benchmark, adapter, "collect_runtime_diagnostics",
@@ -461,13 +476,13 @@ def test_diagnostics_health(benchmark, share):
 
     diagnostics = _measure(benchmark, _diagnose(persistence))
 
-    assert diagnostics.counts == expected
-    assert Counter(issue.code for issue in diagnostics.issues) == +expected_issues
-    assert diagnostics.healthy is (orphans == 0)
+    assert _whole_counts(diagnostics) == expected
+    assert Counter(issue.code for issue in _whole_issues(diagnostics)) == +expected_issues
+    assert _whole_healthy(diagnostics) is (orphans == 0)
     assert _state(persistence) == before
     _record(benchmark, "memory", "collect_runtime_diagnostics",
             records_per_kind=HEALTH_SIZE, degraded_share=share,
-            degraded_per_kind=orphans, issues=len(diagnostics.issues))
+            degraded_per_kind=orphans, issues=len(_whole_issues(diagnostics)))
 
 
 @pytest.mark.parametrize("share", OWNER_SHARES, ids=lambda s: f"{s:.0%}-owned")
@@ -612,7 +627,7 @@ def test_read_snapshot_with_unrelated_state(benchmark, tmp_path, adapter, entiti
             assert observed == expected.resource_demands
         else:
             observed = _measure(benchmark, _diagnose(persistence))
-            assert observed.counts == expected
+            assert _whole_counts(observed) == expected
         assert _state(persistence) == before
         _record(benchmark, adapter,
                 "read_snapshot" if target == "read-snapshot" else "collect_runtime_diagnostics",

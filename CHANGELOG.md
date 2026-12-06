@@ -674,6 +674,21 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
+- Runtime diagnostics no longer report one owner's records to another owner (#857,
+  found by the #723 benchmarks). `collect_runtime_diagnostics(persistence, owner_id=...)`
+  and `Engine.diagnostics()` now count and check Resource demands, reservations and
+  release intents only when they carry the owner's `owner_id`, and sink deliveries only
+  for the owner's job. Before, these families were read store-wide, so an owner with
+  no records could see another job's resource queue and `sink.delivery_failed` issues.
+  Definitions stay global. Records that carry no owner (Store, Container and
+  preemptive Resource records, and Resource records written without an owner) are
+  reported in the new `RuntimeDiagnostics.unattributed` section, with its own
+  `counts`, `issues` and `healthy`, and kept out of the owner's health. `sose doctor`
+  and the owner migration still fail on unattributed issues. The #723 diagnostics
+  benchmark is adjusted to the scoped result. `docs/architecture/runtime-diagnostics.md`
+  now passes `owner_id` in its example, documents the owner scope and lists
+  `sink.delivery_failed`.
+
 - SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
   On restart, a restored holder and a pending urgent preemptive demand are replayed in
   the same SimPy step. The holder was preempted before its lifecycle resumed from its
