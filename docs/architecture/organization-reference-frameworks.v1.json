@@ -1,0 +1,607 @@
+{
+  "schema_version": 1,
+  "registry_version": "1.0.0",
+  "purpose": "Registro rastreável de frameworks externos de referência para a modelagem organizacional SOSE: autoridade, edição, escopo, limites de uso e restrições de reprodução.",
+  "traceability": {
+    "issue": 785,
+    "parent": 780,
+    "epic": 779,
+    "related": [
+      784,
+      786
+    ]
+  },
+  "snapshot": {
+    "recorded_on": "2026-12-06",
+    "base_commit": "db35c5e5",
+    "metadata_origin": "Corpo da issue #785 (seções Fontes iniciais e Referências iniciais).",
+    "primary_sources_accessed": false
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "no_content_copy": true,
+    "semantics": "Este registro identifica fontes; não as adota como requisito de produto, não admite arquétipos e não cria claim empírico."
+  },
+  "categories": [
+    {
+      "id": "operating_model",
+      "label": "Operating model",
+      "definition": "Como a empresa integra e padroniza processos entre unidades; base dos arquétipos (#782).",
+      "not_confused_with": "taxonomia de processos, entidade jurídica"
+    },
+    {
+      "id": "organizational_governance",
+      "label": "Governança organizacional",
+      "definition": "Princípios, autoridade, accountability e maturidade de governança.",
+      "not_confused_with": "operating model, maturidade de processo PC0–PC6"
+    },
+    {
+      "id": "process_taxonomy",
+      "label": "Taxonomia de processos",
+      "definition": "Classificação hierárquica de processos independente de organização.",
+      "not_confused_with": "operating model, estrutura organizacional"
+    },
+    {
+      "id": "industry_reference_architecture",
+      "label": "Referencial setorial",
+      "definition": "Referência de processos, capabilities ou integração de um setor ou função (supply chain, manufatura, telecom, serviços financeiros).",
+      "not_confused_with": "taxonomia cross-industry, arquétipo organizacional"
+    },
+    {
+      "id": "legal_entity_hierarchy",
+      "label": "Hierarquia de entidade jurídica",
+      "definition": "Entidades legais, unidades operacionais e hierarquias de controle/relato.",
+      "not_confused_with": "domínio, componente, processo, unidade operacional"
+    }
+  ],
+  "statuses": {
+    "norma": "Norma publicada por organismo de normalização.",
+    "draft": "Documento de normalização em desenvolvimento; nunca citado como norma.",
+    "framework": "Framework publicado por organização não normalizadora.",
+    "guia": "Guia ou orientação sem status de norma.",
+    "pesquisa": "Publicação de pesquisa.",
+    "documentacao_de_implementacao": "Documentação de produto; só ilustrativa."
+  },
+  "verification_states": {
+    "declarado_na_issue": "Valor copiado da issue #785; não conferido na fonte primária.",
+    "verificado_na_fonte_primaria": "Conferido na fonte primária; exige `verified_on` e `verification_note` na entrada.",
+    "ausente": "Valor não disponível; registrado como lacuna."
+  },
+  "claim_gates": {
+    "citavel_com_ressalva": "Pode sustentar claim citando `id` e edição, com a ressalva \"metadados não verificados na fonte primária\" enquanto a verificação for `declarado_na_issue`.",
+    "bloqueado_ate_verificacao": "Edição ou data ausente: não sustenta claim normativo até a lacuna ser fechada.",
+    "somente_como_draft": "Só citável como draft em desenvolvimento.",
+    "somente_ilustrativo": "Só como exemplo de implementação; nunca como norma."
+  },
+  "confidence_levels": [
+    "alta",
+    "media",
+    "baixa"
+  ],
+  "sources": [
+    {
+      "id": "mit_cisr_operating_models_2005",
+      "title": "Forget Strategy: Focus IT on Your Operating Model",
+      "publisher": "MIT CISR",
+      "authority_kind": "centro de pesquisa acadêmica (não é organismo de normalização)",
+      "edition": {
+        "value": "publicação de 2005 (sem número de versão)",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": "2005",
+        "verification": "declarado_na_issue"
+      },
+      "primary_url": {
+        "value": "https://cisr.mit.edu/publication/2005_12_3C_OperatingModels",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "pesquisa",
+      "category": "operating_model",
+      "abstraction_level": "estratégico: tipologia de operating models de uma empresa",
+      "reference_for": [
+        "eixos integração de processos × padronização de processos",
+        "nomes dos quatro operating models (Unification, Coordination, Replication, Diversification) como hipótese de classificação de arquétipos (#779 §3)"
+      ],
+      "not_for": [
+        "tipo, hierarquia ou controle de entidade jurídica",
+        "taxonomia de processos ou de indústrias",
+        "evidência empírica de eficácia de arquétipos SOSE",
+        "modelo executável, ontologia de runtime ou OrganizationDefinition"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `mit_cisr_operating_models_2005`; usar só os nomes dos eixos e dos quatro modelos; definições operacionais SOSE são autorais e marcadas como hipótese.",
+      "semantic_limits": "Classifica operating models pela relação integração × padronização; não define unidade organizacional, entidade legal, ownership nem direitos de decisão. Em SOSE é eixo de hipótese, não fato.",
+      "confidence": "media",
+      "confidence_rationale": "Título, publicador, ano e URL declarados na issue; autoria, identificação da série e termos de acesso não conferidos na fonte primária.",
+      "superseded_by": null,
+      "claim_gate": "citavel_com_ressalva"
+    },
+    {
+      "id": "apqc_pcf_cross_industry_v8_0",
+      "title": "Process Classification Framework (PCF), Cross-Industry",
+      "publisher": "APQC",
+      "authority_kind": "organização publicadora de framework (não é organismo de normalização)",
+      "edition": {
+        "value": "v8.0",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": "https://www.apqc.org/process-frameworks",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "framework",
+      "category": "process_taxonomy",
+      "abstraction_level": "taxonomia hierárquica de processos, transversal a indústrias",
+      "reference_for": [
+        "ancoragem de processos/capacidades dos domínios SOSE em uma taxonomia externa versionada (crosswalk autoral em #786)"
+      ],
+      "not_for": [
+        "operating model ou arquétipo organizacional",
+        "estrutura organizacional, unidade operacional ou entidade jurídica",
+        "especificação de StateChart, contrato de fronteira ou maturidade PC0–PC6"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo). Reutilização de códigos/IDs de elementos do PCF depende dos termos de uso (a verificar).",
+      "sose_citation": "Citar como `apqc_pcf_cross_industry_v8_0` com a edição; crosswalk referencia elementos sem reproduzir descrições.",
+      "semantic_limits": "Classifica processos, não organizações; a mesma taxonomia serve a qualquer operating model. Não implica que um domínio SOSE implemente o processo classificado.",
+      "confidence": "media",
+      "confidence_rationale": "Publicador e versão declarados na issue; data de publicação, termos de uso e URL específica da edição não conferidos.",
+      "superseded_by": null,
+      "claim_gate": "bloqueado_ate_verificacao"
+    },
+    {
+      "id": "apqc_pcf_industry_specific",
+      "title": "Process Classification Framework (PCF), versões setoriais",
+      "publisher": "APQC",
+      "authority_kind": "organização publicadora de framework (não é organismo de normalização)",
+      "edition": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": "https://www.apqc.org/process-frameworks",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "framework",
+      "category": "process_taxonomy",
+      "abstraction_level": "taxonomias de processos específicas de setor",
+      "reference_for": [
+        "ancoragem setorial de processos, somente após escolher setor e edição específicos"
+      ],
+      "not_for": [
+        "operating model ou arquétipo organizacional",
+        "substituto da versão cross-industry sem crosswalk explícito",
+        "qualquer claim enquanto setor e edição não forem identificados"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Não citar genericamente. Cada versão setorial usada deve virar entrada própria (`apqc_pcf_<setor>_v<versão>`) com edição e data.",
+      "semantic_limits": "Entrada guarda-chuva: a issue menciona versões setoriais sem listar setores nem edições.",
+      "confidence": "baixa",
+      "confidence_rationale": "Setores, edições e datas não identificados.",
+      "superseded_by": null,
+      "claim_gate": "bloqueado_ate_verificacao"
+    },
+    {
+      "id": "ascm_scor_ds",
+      "title": "SCOR Digital Standard (SCOR DS)",
+      "publisher": "ASCM",
+      "authority_kind": "associação profissional publicadora de modelo de referência (não é organismo de normalização)",
+      "edition": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": "https://scor.ascm.org/",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "framework",
+      "category": "industry_reference_architecture",
+      "abstraction_level": "modelo de referência de processos de supply chain",
+      "reference_for": [
+        "processos de supply chain organizados em Orchestrate, Plan, Order, Source, Transform, Fulfill e Return (nomes de topo declarados na issue)"
+      ],
+      "not_for": [
+        "operating model ou arquétipo organizacional",
+        "governança organizacional ou entidade jurídica",
+        "processos fora de supply chain"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `ascm_scor_ds`; só os nomes de topo; nenhuma métrica ou prática SCOR é reproduzida.",
+      "semantic_limits": "Referencial funcional (cadeia de suprimentos), não de indústria inteira; a edição é identificada só como \"Digital Standard\" sem número de versão.",
+      "confidence": "media",
+      "confidence_rationale": "Publicador, nome e elementos de topo declarados na issue; versão e data ausentes.",
+      "superseded_by": null,
+      "claim_gate": "bloqueado_ate_verificacao"
+    },
+    {
+      "id": "isa_95_00_01_2025",
+      "title": "ANSI/ISA-95.00.01-2025 (série ISA-95; título oficial da parte a verificar)",
+      "publisher": "ISA (aprovação ANSI indicada pelo prefixo da designação)",
+      "authority_kind": "organismo de normalização setorial",
+      "edition": {
+        "value": "ANSI/ISA-95.00.01-2025",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": "2025",
+        "verification": "declarado_na_issue"
+      },
+      "primary_url": {
+        "value": "https://www.isa.org/standards-and-publications/isa-standards/isa-95-standard",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "norma",
+      "category": "industry_reference_architecture",
+      "abstraction_level": "integração enterprise-control em manufatura",
+      "reference_for": [
+        "fronteira entre sistemas de negócio e de controle/operações de manufatura",
+        "vocabulário de operações de manufatura para o domínio `manufacturing`"
+      ],
+      "not_for": [
+        "operating model ou governança organizacional",
+        "taxonomia de processos cross-industry",
+        "hierarquia de entidade jurídica",
+        "outras partes da série ISA-95 (não registradas)"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `isa_95_00_01_2025` com a designação completa; outras partes exigem entradas próprias.",
+      "semantic_limits": "Registra só a designação declarada na issue; a correspondência com a série IEC 62264 está em `iec_62264` e não é assumida como equivalência de edição.",
+      "confidence": "media",
+      "confidence_rationale": "Designação e ano declarados na issue; título da parte, escopo exato e termos de acesso não conferidos.",
+      "superseded_by": null,
+      "claim_gate": "citavel_com_ressalva"
+    },
+    {
+      "id": "iec_62264",
+      "title": "IEC 62264 (série; partes e títulos a verificar)",
+      "publisher": "IEC (inferido do prefixo da designação; co-publicação a verificar)",
+      "authority_kind": "organismo internacional de normalização",
+      "edition": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": null,
+        "origin": null,
+        "verification": "ausente"
+      },
+      "status": "norma",
+      "category": "industry_reference_architecture",
+      "abstraction_level": "integração enterprise-control em manufatura",
+      "reference_for": [
+        "contraparte internacional da série ISA-95, conforme a issue (\"ISA-95 / IEC 62264\")"
+      ],
+      "not_for": [
+        "qualquer claim enquanto parte e edição não forem identificadas",
+        "operating model, governança ou entidade jurídica"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Não citar até que parte, edição e data sejam registradas em entrada própria (`iec_62264_<parte>_<ano>`).",
+      "semantic_limits": "A issue só nomeia a série; equivalência de conteúdo com ANSI/ISA-95.00.01-2025 não é assumida.",
+      "confidence": "baixa",
+      "confidence_rationale": "Somente a designação da série foi declarada; sem edição, data nem URL.",
+      "superseded_by": null,
+      "claim_gate": "bloqueado_ate_verificacao"
+    },
+    {
+      "id": "tmf_etom_gb921_v26_0",
+      "title": "Business Process Framework (eTOM), GB921 Suite",
+      "publisher": "TM Forum",
+      "authority_kind": "consórcio setorial publicador de framework (não é organismo de normalização)",
+      "edition": {
+        "value": "v26.0",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": "https://www.tmforum.org/resources/collection/gb921-business-process-framework-etom-suite-v26-0/",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "framework",
+      "category": "industry_reference_architecture",
+      "abstraction_level": "referência setorial de processos de service providers",
+      "reference_for": [
+        "ancoragem de processos de service providers, candidata para o domínio `telecom` (mapeamento em #786)"
+      ],
+      "not_for": [
+        "operating model ou arquétipo organizacional",
+        "processos de outros setores",
+        "hierarquia de entidade jurídica"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `tmf_etom_gb921_v26_0` com a versão; crosswalk autoral sem reproduzir decomposição.",
+      "semantic_limits": "Referencial de um setor; não generaliza para organizações fora de service providers.",
+      "confidence": "media",
+      "confidence_rationale": "Publicador, versão e URL declarados na issue (GB921 consta da URL); data e termos de acesso ausentes.",
+      "superseded_by": null,
+      "claim_gate": "bloqueado_ate_verificacao"
+    },
+    {
+      "id": "bian_service_landscape_v14_0",
+      "title": "BIAN Service Landscape",
+      "publisher": "BIAN",
+      "authority_kind": "consórcio setorial publicador de framework (não é organismo de normalização)",
+      "edition": {
+        "value": "v14.0",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": "2026-02",
+        "verification": "declarado_na_issue"
+      },
+      "primary_url": {
+        "value": "https://bian.org/deliverables/service-landscape/",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "framework",
+      "category": "industry_reference_architecture",
+      "abstraction_level": "service domains/capabilities de serviços financeiros",
+      "reference_for": [
+        "ancoragem de capabilities de serviços financeiros, candidata para `cards_payments` e `credit_loans` (mapeamento em #786)"
+      ],
+      "not_for": [
+        "operating model ou arquétipo organizacional",
+        "taxonomia de processos cross-industry",
+        "hierarquia de entidade jurídica ou regulação"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `bian_service_landscape_v14_0` com versão e data.",
+      "semantic_limits": "Service domain BIAN não é sinônimo de domínio SOSE, componente, processo nem unidade organizacional.",
+      "confidence": "media",
+      "confidence_rationale": "Versão e mês/ano declarados na issue; termos de acesso não conferidos.",
+      "superseded_by": null,
+      "claim_gate": "citavel_com_ressalva"
+    },
+    {
+      "id": "iso_37000_2021",
+      "title": "ISO 37000:2021 (orientação de governança de organizações; título oficial a verificar)",
+      "publisher": "ISO",
+      "authority_kind": "organismo internacional de normalização",
+      "edition": {
+        "value": "ISO 37000:2021",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": "2021",
+        "verification": "declarado_na_issue"
+      },
+      "primary_url": {
+        "value": "https://www.iso.org/standard/65036.html",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "norma",
+      "category": "organizational_governance",
+      "abstraction_level": "orientação de governança organizacional",
+      "reference_for": [
+        "vocabulário de governança organizacional (autoridade, accountability, supervisão) para a semântica de #781"
+      ],
+      "not_for": [
+        "operating model ou taxonomia de processos",
+        "estrutura de grupo, controle societário ou entidade jurídica",
+        "requisito certificável (a issue a classifica como orientação)"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `iso_37000_2021`; termos SOSE são definidos de forma autoral, sem copiar definições da norma.",
+      "semantic_limits": "Orientação; não prescreve topologia organizacional nem arquétipo.",
+      "confidence": "media",
+      "confidence_rationale": "Designação, ano e URL declarados na issue; título oficial e termos de acesso não conferidos.",
+      "superseded_by": null,
+      "claim_gate": "citavel_com_ressalva"
+    },
+    {
+      "id": "iso_37004_2023",
+      "title": "ISO 37004:2023 (modelo de maturidade de governança; título oficial a verificar)",
+      "publisher": "ISO",
+      "authority_kind": "organismo internacional de normalização",
+      "edition": {
+        "value": "ISO 37004:2023",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": "2023",
+        "verification": "declarado_na_issue"
+      },
+      "primary_url": {
+        "value": null,
+        "origin": null,
+        "verification": "ausente"
+      },
+      "status": "norma",
+      "category": "organizational_governance",
+      "abstraction_level": "modelo de maturidade de governança",
+      "reference_for": [
+        "noção de maturidade de governança como dimensão separada de PC0–PC6"
+      ],
+      "not_for": [
+        "maturidade de processo SOSE (PC0–PC6)",
+        "operating model, processos ou entidade jurídica"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `iso_37004_2023`; nenhum nível de maturidade é reproduzido.",
+      "semantic_limits": "Maturidade de governança não equivale a maturidade de processo PC0–PC6 nem a status de admissão.",
+      "confidence": "media",
+      "confidence_rationale": "Designação e ano declarados na issue; URL, título oficial e termos de acesso ausentes.",
+      "superseded_by": null,
+      "claim_gate": "citavel_com_ressalva"
+    },
+    {
+      "id": "iso_dis_37014",
+      "title": "ISO/DIS 37014 (grupos controlados de entidades organizacionais; título oficial a verificar)",
+      "publisher": "ISO",
+      "authority_kind": "organismo internacional de normalização (documento em desenvolvimento)",
+      "edition": {
+        "value": "DIS (Draft International Standard), em desenvolvimento",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": null,
+        "origin": null,
+        "verification": "ausente"
+      },
+      "status": "draft",
+      "category": "organizational_governance",
+      "abstraction_level": "governança de grupos controlados de entidades",
+      "reference_for": [
+        "sinal de que governança de grupos controlados é tema em normalização, a ser acompanhado"
+      ],
+      "not_for": [
+        "norma publicada ou aprovada",
+        "fonte de definição de grupo, controle ou subsidiária em SOSE",
+        "qualquer claim normativo"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Só como \"ISO/DIS 37014 (draft em desenvolvimento)\"; nunca como norma. Ao ser publicada, registrar nova entrada e marcar esta como substituída.",
+      "semantic_limits": "Conteúdo pode mudar até a publicação; nada derivado dele é estável.",
+      "confidence": "baixa",
+      "confidence_rationale": "Status de draft declarado na issue; data, estágio exato e URL ausentes.",
+      "superseded_by": null,
+      "claim_gate": "somente_como_draft"
+    },
+    {
+      "id": "ms_d365_org_hierarchies",
+      "title": "Microsoft Dynamics 365, organizational hierarchies (página plan-organizational-hierarchy; título exato a verificar)",
+      "publisher": "Microsoft",
+      "authority_kind": "fornecedor de software (documentação de produto)",
+      "edition": {
+        "value": "documentação online contínua, sem número de versão",
+        "verification": "declarado_na_issue"
+      },
+      "date": {
+        "value": null,
+        "verification": "ausente"
+      },
+      "primary_url": {
+        "value": "https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/plan-organizational-hierarchy",
+        "origin": "issue_785",
+        "verification": "declarado_na_issue"
+      },
+      "status": "documentacao_de_implementacao",
+      "category": "legal_entity_hierarchy",
+      "abstraction_level": "exemplo de implementação em ERP",
+      "reference_for": [
+        "exemplo ilustrativo de distinção entre legal entities e operating units",
+        "exemplo ilustrativo de múltiplas hierarquias organizacionais simultâneas"
+      ],
+      "not_for": [
+        "ontologia normativa de organização ou de entidade jurídica",
+        "requisito de produto SOSE ou modelo de ERP a reproduzir",
+        "evidência de prática setorial"
+      ],
+      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "sose_citation": "Citar como `ms_d365_org_hierarchies` com data de acesso; uso apenas ilustrativo.",
+      "semantic_limits": "Documentação viva sem versão: o conteúdo pode mudar sem aviso; registrar data de acesso a cada uso.",
+      "confidence": "media",
+      "confidence_rationale": "URL e papel ilustrativo declarados na issue; página não acessada, sem data de acesso.",
+      "superseded_by": null,
+      "claim_gate": "somente_ilustrativo"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "G01",
+      "source": null,
+      "gap": "Nenhuma URL foi acessada nesta entrega (sem acesso de rede); todos os metadados são os declarados na issue #785."
+    },
+    {
+      "id": "G02",
+      "source": null,
+      "gap": "Termos de acesso, licença e reprodução de todas as fontes estão a verificar."
+    },
+    {
+      "id": "G03",
+      "source": null,
+      "gap": "Não há fonte normativa registrada para hierarquia de entidade jurídica; a única entrada da categoria é ilustrativa."
+    },
+    {
+      "id": "G04",
+      "source": "apqc_pcf_cross_industry_v8_0",
+      "gap": "Ausente: data."
+    },
+    {
+      "id": "G05",
+      "source": "apqc_pcf_industry_specific",
+      "gap": "Ausente: edição/versão, data."
+    },
+    {
+      "id": "G06",
+      "source": "ascm_scor_ds",
+      "gap": "Ausente: edição/versão, data."
+    },
+    {
+      "id": "G07",
+      "source": "iec_62264",
+      "gap": "Ausente: edição/versão, data, URL primária."
+    },
+    {
+      "id": "G08",
+      "source": "tmf_etom_gb921_v26_0",
+      "gap": "Ausente: data."
+    },
+    {
+      "id": "G09",
+      "source": "iso_37004_2023",
+      "gap": "Ausente: URL primária."
+    },
+    {
+      "id": "G10",
+      "source": "iso_dis_37014",
+      "gap": "Ausente: data, URL primária."
+    },
+    {
+      "id": "G11",
+      "source": "ms_d365_org_hierarchies",
+      "gap": "Ausente: data."
+    }
+  ],
+  "update_policy": {
+    "registry_versioning": "SemVer em `registry_version`: MAJOR muda o esquema; MINOR adiciona fonte, edição ou verificação; PATCH corrige metadado sem mudar semântica.",
+    "new_edition": "Nova edição de um framework gera entrada nova com `id` que inclui a edição; a antiga recebe `superseded_by` e nunca é editada para outra edição nem removida, para preservar a proveniência de claims que a citam.",
+    "verification": "Passar um campo a `verificado_na_fonte_primaria` exige `verified_on` (data ISO) e `verification_note` (o que foi conferido e onde).",
+    "snapshot": "O snapshot de proveniência guarda só metadados (título, edição, data, URL, data de acesso e, opcionalmente, SHA-256 de cópia mantida fora do repositório); nenhum conteúdo protegido entra no repositório.",
+    "draft_publication": "Quando um draft for publicado, registrar a norma em entrada nova e marcar o draft com `superseded_by`.",
+    "claims": "Claims em outros documentos citam `source_id` + edição; crosswalks são autorais e referenciam a origem."
+  }
+}

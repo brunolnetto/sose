@@ -31,6 +31,7 @@ SOSE Runtime
 |---|---|
 | `system-overview.md` | Overall architecture and component boundaries. |
 | `domain-model.md` | Entities, relationships, master data, state, and events. |
+| [Organization reference frameworks registry](organization-reference-frameworks.md) | Traceable registry (#785) of external organizational reference frameworks (MIT CISR, APQC PCF, SCOR DS, ISA-95/IEC 62264, eTOM, BIAN, ISO 37000/37004, ISO/DIS 37014, Dynamics 365 example): edition, authority, category, usage limits, reproduction constraints and gaps; machine-readable [v1 JSON](organization-reference-frameworks.v1.json). |
 | `statecharts.md` | Legal entity lifecycle behavior. |
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
@@ -39,9 +40,11 @@ SOSE Runtime
 | `runtime.md` | Canonical execution lifecycle. |
 | [Chart of accounts and posting contract](decisions/adr-0017-chart-of-accounts-and-posting-contract.md) | v1 versioned chart of accounts and idempotent multi-domain posting contract: source mapping, deterministic identities, double-entry balance, currency/period units, reconciliation with source effects (ADR-0017). |
 | `factories.md` | Canonical object construction. |
+| [Export fault injection](../technical/requirements/trd-0009-export-fault-injection.md) | Seeded fault profiles applied to a copy of the canonical export, with a fault ledger as ground truth for data-quality metrics ([ADR-0015](decisions/adr-0015-export-fault-injection.md), #707). |
 | `persistence.md` | State, event, schedule, and commit durability. |
 | [Canonical export contract](canonical-export-contract.md) | Accepted v1 contract for exporting the canonical data product as datasets: envelope, identities, column roles, schema evolution ([ADR-0013](decisions/adr-0013-canonical-export-contract.md)). |
 | [Canonical × Domain × Organization matrix](canonical-domain-organization-matrix.md) | Evidence-labelled crosswalk of 5 canonical mechanisms, 22 business domains, 10 proposed organization archetypes, audited resources, and executable typed boundaries; machine-readable [v1 JSON](canonical-domain-organization-matrix.v1.json). |
+| [Organization assets baseline audit](organization-assets-baseline-audit.md) | #784 inventory of existing organization, domain and composition assets: evidence class per asset, confused concepts, Markdown/JSON/code divergences, redundancies and gaps; kept in sync with the code by `tests/unit/sose/examples/test_organization_assets_audit.py`. |
 
 ## Architectural invariants
 

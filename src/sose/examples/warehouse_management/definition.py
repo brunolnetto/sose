@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import WarehouseManagementConfig
@@ -91,5 +92,12 @@ definition = DomainDefinition(
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(
         ["tick_step", "random_seed", "auto_progress_transfer"]
+    ),
+    # Null until set, so the export cannot infer their types (#751).
+    export_attributes=(
+        AttributeColumn("warehouse_management_shipment", "arrived_at", "timestamp", nullable=True),
+        AttributeColumn("warehouse_management_shipment", "assigned_dock_id", "string", nullable=True),
+        AttributeColumn("warehouse_management_shipment", "assigned_forklift_id", "string", nullable=True),
+        AttributeColumn("warehouse_management_shipment", "completed_at", "timestamp", nullable=True),
     ),
 )

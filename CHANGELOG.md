@@ -20,6 +20,20 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- Export fault injection, contract layer (#707; ADR-0015 and TRD-0009
+  Accepted). The new `sose.export.faults` package injects five fault types into
+  a copy of canonical export rows, never into persistence or canonical files:
+  duplicate, late arrival, missing value, invalid value and schema violation.
+  It provides:
+  - `parse_profile` for a versioned `FaultProfile`;
+  - `apply_faults`, with seeded, order-independent selection, a control mode
+    and no input mutation;
+  - a fault ledger linking each fault to its original row, with
+    `ledger_header`;
+  - `measure` and `expected_counts`, each with declared numerators and
+    denominators.
+
+  CLI and producer wiring follow in a later PR.
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
@@ -150,6 +164,15 @@
     reservation-based utilization from persisted data.
   - The canonical `warehouse_fulfillment_order` reference is byte-identical.
 
+- Baseline audit of organization, domain and composition assets (#784):
+  `docs/architecture/organization-assets-baseline-audit.md` classifies each
+  asset by evidence class (executed, contract, normative, hypothesis, historical,
+  gap), lists where the organization matrix Markdown, its JSON and the code
+  diverge, and names the gaps the organization epic must close. A test checks
+  that every cited path and symbol exists, that the matrix Markdown matches its
+  v1 JSON, and that every domain and contract named in the dated §4.2/§4.3
+  snapshot tables exists; `scripts/organization_assets_audit_tables.py` prints
+  their current values.
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
   `ScheduledJob` of an admitted organization as its own `SimulationJob` behind its own
@@ -179,6 +202,26 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Registry of external organization reference frameworks (#785):
+  `docs/architecture/organization-reference-frameworks.md` and its
+  machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
+  record 12 sources:
+  - MIT CISR operating models;
+  - APQC PCF v8.0 and its sector versions;
+  - ASCM SCOR DS;
+  - ANSI/ISA-95.00.01-2025;
+  - IEC 62264;
+  - TM Forum eTOM v26.0;
+  - BIAN Service Landscape v14.0;
+  - ISO 37000:2021 and ISO 37004:2023;
+  - ISO/DIS 37014 (cited only as a draft);
+  - the Dynamics 365 organization hierarchy (illustrative only).
+
+  Each entry gives its authority, edition, date, category, status, usage
+  limits, citation rule, a derived claim gate and its confidence. No primary
+  source has been checked yet: unverified metadata is recorded as gaps, never
+  guessed, and entries missing an edition or date are blocked from citation. A
+  test keeps the Markdown and the JSON in sync and enforces these rules.
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
@@ -237,6 +280,25 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
+  `sose.sinks.canonical_export.export_job` and the new
+  `sose export --config sose.toml --output DIR` command write a job's canonical
+  export at its current cut under
+  `sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/`:
+  - one `entity.<type>.jsonl` per entity type the run transitioned (a snapshot
+    with typed attribute columns);
+  - one `state_entry.<type>.jsonl` (one row per transition, with
+    `entry_ordinal` for re-entries and a derived `entered_at`);
+  - `manifest.json`, written last.
+
+  Rows are selected by the job's owner, never the whole store, and
+  runtime-internal `sose.*` types are excluded. Re-exporting a cut is a
+  byte-identical no-op; different content for an exported cut is an error.
+  Domains can declare attribute column types with
+  `DomainDefinition.export_attributes` (`sose.export.AttributeColumn`).
+  Undeclared attributes are inferred, and mixed types fail the export.
+  `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
+  unchanged.
 - Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
   open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
   layout; the store namespace joins `run_id` (`run.store_namespace` in the
