@@ -21,6 +21,11 @@ order:
 
 ``confirmation`` is the only sampled decision (#698), with the explicit model
 weights below, which ``[domain.workload.decisions]`` may override.
+
+Demand forecasts (#755, ADR-0016) are opt-in through ``[domain.workload.forecast]``.
+The demand signal is the customer order stream itself: an order's arrival and its
+requested ``units``, which no stock, cancellation or capacity outcome changes.
+Shipped units are not demand: they are censored by stock-outs and cancellations.
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ from sose.core.runtime import ResourceDefinition
 from sose.workload.decisions import DecisionPoint
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
+from sose.workload.forecast_target import ForecastTarget
 from sose.workload.support import WorkloadSupport
 
 from . import workload_stock as stock
@@ -234,6 +240,24 @@ def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None
             _advance(persistence, engine, backend, case, config, run)
 
 
+def requested_units(case, config) -> float:
+    """Units the customer requested; the canonical ``requested_quantity`` when not drawn."""
+    return float(case.attributes.get("units", config.requested_quantity))
+
+
+ORDERS_REQUESTED = ForecastTarget(
+    name="warehouse_fulfillment.orders_requested", unit="orders",
+    history_source=f"{CASE_TYPE} arrivals: count of orders whose arrived_at is in the bucket",
+    demand=lambda case, config: 1.0, poisson_counts=True,
+)
+UNITS_REQUESTED = ForecastTarget(
+    name="warehouse_fulfillment.units_requested", unit="units",
+    history_source=(f"{CASE_TYPE} arrivals: sum of requested units (attribute units, default "
+                    "requested_quantity) of orders whose arrived_at is in the bucket"),
+    demand=requested_units,
+)
+
+
 workload_support = WorkloadSupport(
     case_entity_type=EntityType(CASE_TYPE, WarehouseWorkloadOrderChart),
     arrival_command="arrive",
@@ -248,4 +272,5 @@ workload_support = WorkloadSupport(
     },
     seed=seed,
     decision_points={CONFIRMATION.name: CONFIRMATION},
+    forecast_targets={target.name: target for target in (ORDERS_REQUESTED, UNITS_REQUESTED)},
 )

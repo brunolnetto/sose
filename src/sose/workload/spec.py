@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Annotated, Literal
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
+
+from sose.forecast.contract import ForecastPolicy
 
 _STRICT = ConfigDict(extra="forbid", frozen=True)
 
@@ -104,6 +113,56 @@ Attribute = Annotated[
 ]
 
 
+_US = timedelta(microseconds=1)
+# Only used to validate a declared policy before the job's ``start_at`` is known.
+_PLACEHOLDER_ORIGIN = datetime(2000, 1, 1, tzinfo=UTC).isoformat()
+
+
+class ForecastPolicySpec(BaseModel):
+    """One forecast policy declared before the run (ADR-0016 §3, §5).
+
+    The policy's grid origin is the job's ``start_at`` and its period is the
+    forecast block's ``period``; both are fixed when the job is initialized.
+    """
+
+    model_config = _STRICT
+    name: str
+    target: str
+    method: Literal["naive", "moving_average", "exponential_smoothing"]
+    params: dict[str, int | float] = Field(default_factory=dict)
+    horizon: int = Field(default=1, ge=1)
+
+    def policy(self, *, origin: str, period: timedelta, history_source: str) -> ForecastPolicy:
+        return ForecastPolicy(name=self.name, target=self.target, kind="demand",
+                              method=self.method, params=self.params, horizon=self.horizon,
+                              origin=origin, period_us=period // _US,
+                              history_source=history_source)
+
+
+class WorkloadForecast(BaseModel):
+    """Opt-in demand forecasts over the workload's own arrivals (#755, ADR-0016).
+
+    Forecast buckets are ``[start_at + k*period, start_at + (k+1)*period)``. The
+    series stops at ``horizon.until``: only the ``until // period`` full buckets
+    are forecast and observed.
+    """
+
+    model_config = _STRICT
+    period: timedelta = Field(gt=timedelta(0))
+    policies: tuple[ForecastPolicySpec, ...] = Field(min_length=1)
+    # Minimum eligible pairs of the MECHANISTIC bias claim, fixed before the run.
+    min_pairs: int = Field(default=10, ge=1)
+
+    @model_validator(mode="after")
+    def _declared(self) -> WorkloadForecast:
+        names = [policy.name for policy in self.policies]
+        if len(set(names)) != len(names):
+            raise ValueError("forecast policy names must be unique")
+        for policy in self.policies:
+            policy.policy(origin=_PLACEHOLDER_ORIGIN, period=self.period, history_source="declared")
+        return self
+
+
 class WorkloadSpec(BaseModel):
     """An arrival process, a horizon and per-case attribute distributions.
 
@@ -122,15 +181,40 @@ class WorkloadSpec(BaseModel):
     # Weight overrides per decision point and event (#698); the domain's
     # WorkloadSupport declares the points, candidates and bounds.
     decisions: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Opt-in demand forecasts (#755); omitted from the canonical JSON when unset.
+    forecast: WorkloadForecast | None = None
 
     @model_validator(mode="after")
     def _finite(self) -> WorkloadSpec:
         if self.horizon is None and not isinstance(self.arrival, ScheduledArrivals):
             raise ValueError("poisson and deterministic arrivals require a horizon")
+        if self.forecast is not None:
+            _check_forecast_horizon(self.forecast, self.horizon)
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_forecast(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.forecast is None:
+            data.pop("forecast", None)
+        return data
 
     def with_seed(self, seed: int) -> WorkloadSpec:
         return self if self.seed is not None else self.model_copy(update={"seed": seed})
 
     def canonical_json(self) -> str:
         return self.model_dump_json()
+
+
+def _check_forecast_horizon(forecast: WorkloadForecast, horizon: WorkloadHorizon | None) -> None:
+    """The demand series needs a time horizon and no case cap.
+
+    A ``max_cases`` cap stops arrivals at a count, so the buckets after it would
+    record the cap, not demand; ``until`` bounds the series instead.
+    """
+    if horizon is None or horizon.until is None:
+        raise ValueError("forecast requires horizon.until: the demand series ends there")
+    if horizon.max_cases is not None:
+        raise ValueError("forecast does not allow horizon.max_cases: a case cap truncates demand")
+    if horizon.until < forecast.period:
+        raise ValueError("forecast period must not exceed horizon.until")

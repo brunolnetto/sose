@@ -180,7 +180,10 @@ Forecast accuracy and bias have a second route (#706): forecasts issued by a
 simulated planning step under the forecast contract
 ([`forecast-contract.md`](forecast-contract.md), ADR-0016). They stay tier 5 until
 an adapter (#755–#757) supplies a demand series, and they are simulated output,
-never empirical evidence.
+never empirical evidence. `supply_chain.forecast_accuracy` and
+`supply_chain.forecast_bias` have such an adapter: the opt-in demand forecast of
+Warehouse Fulfillment workload mode
+([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755).
 
 ## Validation
 
