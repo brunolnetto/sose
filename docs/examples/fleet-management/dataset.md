@@ -116,7 +116,8 @@ parts only. Implemented in `identity.py`.
 | `fleet_id` | `deterministic_id("sose.fleet.fleet", tenant_id, fleet_ordinal)`, ordinal 0-based within the tenant. | #771 |
 | `vehicle_id` | `deterministic_id("sose.fleet.vehicle", tenant_id, vehicle_ordinal)`, ordinal 0-based over the tenant, not the fleet. | #771 |
 | `driver_id` | `deterministic_id("sose.fleet.driver", tenant_id, driver_ordinal)`, ordinal 0-based over the tenant. | #771 |
-| other entities | scoped by their parent, fixed by the issue that adds them (specification, section 8.1). | #764 and later |
+| `assignment_id` | `deterministic_id("sose.fleet.assignment", tenant_id, assignment_ordinal)`, ordinal 0-based over the tenant. | #764 |
+| other entities | scoped by their parent, fixed by the issue that adds them (specification, section 8.1). | #766 and later |
 
 Rules:
 

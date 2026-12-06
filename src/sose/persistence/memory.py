@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, fields
+from typing import TYPE_CHECKING
 
 from sose.composition.bindings import CustomerSettlementBinding
 from sose.composition.effects import BusinessEffectApplied
@@ -37,6 +38,9 @@ from sose.jobs.model import SimulationJobState
 from sose.scenarios.model import ScenarioRuntimeState
 from sose.sinks.model import SinkCheckpoint, SinkDelivery
 
+if TYPE_CHECKING:
+    from sose.accounting.durable import PostingRecord
+
 from .memory_fencing import (
     MemoryWriterFencingMixin,
     ScopedWriterLease,
@@ -48,6 +52,7 @@ from .memory_fencing import (
 from .memory_reads import MemoryCommittedReadsMixin
 from .memory_uow_boundary import BoundaryRecordsUnitOfWorkMixin
 from .memory_uow_core import CoreRecordsUnitOfWorkMixin
+from .memory_uow_postings import PostingRecordsUnitOfWorkMixin
 from .memory_uow_resources import ResourceRecordsUnitOfWorkMixin
 from .memory_uow_stores import StoreContainerRecordsUnitOfWorkMixin
 
@@ -95,6 +100,8 @@ class _State:
         default_factory=dict
     )
     domain_deliveries: dict[str, DomainDelivery] = field(default_factory=dict)
+    # Accounting posting entries keyed by entry_id (#739, ADR-0017); append-only.
+    posting_entries: dict[str, PostingRecord] = field(default_factory=dict)
     committed_ticks: dict[str, int] = field(default_factory=dict)
 
 
@@ -124,6 +131,7 @@ class MemoryUnitOfWork(
     CoreRecordsUnitOfWorkMixin,
     ResourceRecordsUnitOfWorkMixin,
     StoreContainerRecordsUnitOfWorkMixin,
+    PostingRecordsUnitOfWorkMixin,
 ):
     def __init__(self, working: _State, owner: MemoryPersistence, *, fence=None) -> None:
         self._working = working

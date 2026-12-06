@@ -41,6 +41,8 @@ from sose.scenarios.model import ScenarioRuntimeState
 from sose.sinks.model import SinkCheckpoint, SinkDelivery
 
 if TYPE_CHECKING:
+    from sose.accounting.durable import PostingRecord
+
     from .memory import _State
 
 
@@ -67,6 +69,13 @@ class MemoryCommittedReadsMixin:
             deepcopy(self._state.business_effects[key])
             for key in sorted(self._state.business_effects)
         )
+
+    def posting_entry(self, entry_id: str) -> PostingRecord | None:
+        return self._state.posting_entries.get(entry_id)
+
+    def posting_entries(self) -> tuple[PostingRecord, ...]:
+        entries = self._state.posting_entries
+        return tuple(entries[key] for key in sorted(entries))
 
     def domain_delivery(self, mutation_id: str) -> DomainDelivery | None:
         value = self._state.domain_deliveries.get(mutation_id)

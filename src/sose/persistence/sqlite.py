@@ -218,6 +218,14 @@ class SQLitePersistence(MemoryPersistence):
         self._fresh()
         return super().business_effects()
 
+    def posting_entry(self, entry_id: str):
+        self._fresh()
+        return super().posting_entry(entry_id)
+
+    def posting_entries(self):
+        self._fresh()
+        return super().posting_entries()
+
     def job_states(self):
         self._fresh()
         return super().job_states()
