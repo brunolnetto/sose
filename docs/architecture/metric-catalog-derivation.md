@@ -268,18 +268,25 @@ The Tier column uses the numbers defined above.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `engineering.change_fail_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.change_lead_time` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.change_volume` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.deployment_frequency` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.deployment_rework_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.error_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.failed_deployment_recovery_time` | 3 | new software-delivery domain (deployments, releases, requests) |
+| `engineering.change_fail_rate` | 3 | `software_delivery` (#735), derived from persisted events; mechanistic ground truth in workload mode |
+| `engineering.change_lead_time` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.change_volume` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.deployment_frequency` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.deployment_rework_rate` | 3 | `software_delivery` (#735), derived from persisted events |
+| `engineering.error_rate` | 3 | not derivable in `software_delivery` (#735): no request traffic is simulated |
+| `engineering.failed_deployment_recovery_time` | 3 | `software_delivery` (#735), derived from persisted events |
 | `engineering.incident_count` | 1 | itsm incidents |
 | `engineering.incident_rate` | 1 | itsm incidents |
 | `engineering.mean_time_to_recover` | 1 | itsm incidents |
-| `engineering.release_success_rate` | 3 | new software-delivery domain (deployments, releases, requests) |
-| `engineering.service_availability` | 3 | new software-delivery domain (deployments, releases, requests) |
+| `engineering.release_success_rate` | 3 | `software_delivery` (#735), derived from persisted events; mechanistic ground truth in workload mode |
+| `engineering.service_availability` | 3 | `software_delivery` (#735), proxy: only deployment-caused outages, impact from detection |
+
+The software-delivery domain exists (#735, [specification](../examples/software-delivery/specification.md)).
+Seven metrics are derived with a formula, timestamps and an evidence class; service
+availability is a labelled proxy; error rate stays not derivable because no request
+traffic is simulated. Change failure rate and release success rate have mechanistic
+ground truth in workload mode. Incident count, incident rate and mean time to recover
+stay with `itsm`.
 
 #### Finance
 

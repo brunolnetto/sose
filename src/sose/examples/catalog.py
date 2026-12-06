@@ -24,6 +24,7 @@ from sose.examples.order_to_cash.definition import definition as order_to_cash
 from sose.examples.p2p.definition import definition as p2p
 from sose.examples.record_to_report.definition import definition as record_to_report
 from sose.examples.sales_pipeline.definition import definition as sales_pipeline
+from sose.examples.software_delivery.definition import definition as software_delivery
 from sose.examples.subscription_saas.definition import definition as subscription_saas
 from sose.examples.telecom.definition import definition as telecom
 from sose.examples.transit.definition import definition as transit
@@ -74,4 +75,5 @@ def metric_domain_catalog() -> DomainCatalog:
     """
     catalog = DomainCatalog()
     catalog.register(sales_pipeline)
+    catalog.register(software_delivery)
     return catalog
