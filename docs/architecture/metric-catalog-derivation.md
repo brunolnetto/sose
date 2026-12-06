@@ -193,10 +193,11 @@ an adapter (#755–#757) supplies a demand series, and they are simulated output
 never empirical evidence. `supply_chain.forecast_accuracy` and
 `supply_chain.forecast_bias` have such an adapter: the opt-in demand forecast of
 Warehouse Fulfillment workload mode
-([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755).
-`operations.forecast_accuracy` has one too: the opt-in maintenance demand
-forecast of MRO workload mode
-([`operations-demand-forecast.md`](operations-demand-forecast.md), #756).
+([`supply-chain-demand-forecast.md`](supply-chain-demand-forecast.md), #755). `sales.forecast_accuracy`
+has a pipeline forecast instead (expected won amount of the open deals, not a demand
+series): the opt-in forecast of Sales Pipeline workload mode
+([`forecast.md`](../examples/sales-pipeline/forecast.md), #757), compared with a declared
+naive baseline.
 
 ## Validation
 
@@ -438,9 +439,11 @@ The Tier column uses the numbers defined above.
 
 The sales-pipeline domain exists (#732, [specification](../examples/sales-pipeline/specification.md)).
 [Its derivation table](../examples/sales-pipeline/metrics.md) gives each metric above a
-formula, a timestamp, an evidence class and a derivability. Twelve are derivable, three
-are proxies (bookings, not revenue), four need an input the simulation does not produce
-(quotas or stage probabilities), and forecast accuracy stays not derivable until #757.
+formula, a timestamp, an evidence class and a derivability. Thirteen are derivable, three
+are proxies (bookings, not revenue), and four need an input the simulation does not produce
+(quotas or stage probabilities). Forecast accuracy is one of the thirteen only in workload
+mode, from the pipeline forecast of #757
+([forecast.md](../examples/sales-pipeline/forecast.md)); elsewhere it is undefined.
 
 #### Security
 

@@ -136,7 +136,7 @@ class OpenOpportunity:
     expected_close_at: datetime
 
 
-def _transitions(persistence: Any, ids: set[str]) -> dict[str, list[Transition]]:
+def read_transitions(persistence: Any, ids: set[str]) -> dict[str, list[Transition]]:
     found: dict[str, list[Transition]] = {identifier: [] for identifier in ids}
     for event in persistence.events():
         if event.name == TRANSITION and event.entity_id in found:
@@ -161,7 +161,7 @@ def _pipeline_entities(persistence: Any, pipeline_id: str) -> dict[str, list[Any
 def read_facts(persistence: Any, pipeline_id: str) -> PipelineFacts:
     """All facts of one pipeline, ordered by entity id; transitions in log order."""
     by_type = _pipeline_entities(persistence, pipeline_id)
-    log = _transitions(persistence, {entity.id for items in by_type.values() for entity in items})
+    log = read_transitions(persistence, {entity.id for items in by_type.values() for entity in items})
     return PipelineFacts(
         pipeline_id=pipeline_id,
         reps=tuple(entity.id for entity in by_type[v.REP]),

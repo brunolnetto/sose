@@ -2,11 +2,12 @@
 
 ## Status
 
-**Executable reference domain (v1.1), admitted by `metric_domain_catalog`, not by
+**Executable reference domain (v1.2), admitted by `metric_domain_catalog`, not by
 `builtin_catalog`.**
 
-- **Issue:** #732 (child of #711; derivation plan #704)
-- **Version:** 1.1. Version 1.1 adds workload mode (section 17). Renaming a state,
+- **Issues:** #732 (child of #711; derivation plan #704), #757 (pipeline forecast)
+- **Version:** 1.2. Version 1.1 adds workload mode (section 17); version 1.2 adds the
+  pipeline forecast of workload mode (section 18). Renaming a state,
   event or entity, changing a cardinality or removing an invariant is a new major
   version. Adding a term, an invariant or an ambiguity is a minor version.
 - **Code:** `src/sose/examples/sales_pipeline/`
@@ -42,7 +43,6 @@ Outside the domain:
 - subscription lifecycle, billing, renewal and churn (Subscription SaaS);
 - revenue recognition and the ledger (Record to Report);
 - headcount, hiring and compensation of reps (Workforce, #734);
-- the pipeline forecast and its comparison with actuals (#757);
 - market totals, competitors and price lists (exogenous, #710).
 
 ## 2. Operational story
@@ -329,6 +329,7 @@ an uninterrupted one, and a replayed reconciliation writes nothing.
 | `delays` | work 1 d, qualify 2 d, propose 3 d, negotiate 4 d, sign 3 d, expected cycle 30 d | assumed step delays |
 | `cases` | six cases | account, rep, kind, arrival offset, amount, outcome, loss stage and reason, revised amount, discount (basis points), term |
 | `quotas` | one per rep, Q1 2026 | exogenous targets |
+| `forecast` | unset | opt-in pipeline forecast of workload mode (section 18); omitted from the serialized configuration when unset |
 
 Configuration validation refuses unknown or duplicate reps, a disqualified expansion,
 an expansion with no earlier won new-business case of its account, and an empty or
@@ -347,9 +348,9 @@ evidence class, derivability and inputs) is in [metrics.md](metrics.md), declare
 - **Pipeline forecast (#757).** `history.open_pipeline(facts, t)` returns the
   opportunities open at `t` with their stage, amount and expected close date as known
   at `t`, from records at or before `t` only. Stage changes after `t`, revisions after
-  `t` and the final outcome are never read. The forecast itself, its eligibility,
-  cutoff and comparison with actuals are #757; no forecast is recorded here, and no
-  stage probability is part of the process.
+  `t` and the final outcome are never read. The pipeline forecast of workload mode
+  (section 18) builds its snapshots with it; no stage probability is part of the
+  process.
 - **Unit economics (#741).** A won new-business opportunity identifies the account
   acquired and the time it became a customer (the contract's `sign` transition). An
   opportunity is never a customer. Acquisition cost is not modeled here.
@@ -387,7 +388,8 @@ Here a lead simply arrives.
 - The canonical run is one configured set of cases, so a rate over it is a property of
   the configuration. Population rates come from workload mode (section 17), whose
   branch weights are assumed model parameters, not empirical frequencies.
-- No forecast, no revenue recognition, no acquisition cost.
+- No demand forecast, no revenue recognition, no acquisition cost. The pipeline
+  forecast (section 18) is a planning step's estimate, not a process fact.
 - No table is shaped for a metric.
 
 ## 16. Executable evidence
@@ -523,3 +525,15 @@ a terminal deal holds and requests no capacity; no step happens before its delay
 
 The canonical `metrics.py` derivations read leads and opportunities and are not
 computed over workload deals.
+
+## 18. Pipeline forecast
+
+Workload mode may issue a pipeline forecast of the won amount per period (#757,
+umbrella #706). It is opt-in through the `forecast` block of the configuration and is
+specified in [forecast.md](forecast.md): a domain-local pipeline forecast contract
+next to the demand contract of ADR-0016, issued at each bucket's cutoff from the deals
+known strictly before it, stored durably before its period starts, and compared after
+the period with the deals won in it and with a declared naive baseline. It makes
+`sales.forecast_accuracy` derivable in workload mode ([metrics.md](metrics.md)).
+Canonical runs never read the block. Code: `forecast_contract.py`, `forecast_config.py`,
+`forecast.py`.
