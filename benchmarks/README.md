@@ -19,6 +19,35 @@ Omit `SOSE_BENCHMARK_MODE=quick` for the full cardinalities. The explicit
 these benchmark workloads use in-memory and local-file adapters and must not
 start Docker or require a PostgreSQL service.
 
+## Composition and recovery workloads
+
+- Composition recovery benchmarks (`test_composition_recovery_backlog.py`,
+  `test_composition_recovery_trigger.py`, workloads in
+  `_composition_recovery_workloads.py`) cover the PC6 recovery runner by
+  organization. The backlog is consumed boundary deliveries: half still pending a
+  recoverable Command, a quarter certified, a quarter owned by an unrelated
+  intent, written newest first. They time `_pending_effects()` as the backlog grows and the
+  runner's own-correlation filter as other organizations' backlog is added (the
+  result must equal the one from a store holding the owner alone). They also time
+  the trigger lifecycle (registration guard, job-scoped writer claim, activation,
+  charging, completion) as the completed-trigger history grows, and replaying a
+  completed occurrence. The same file times `charge_committed_work` after a worker
+  died with nothing enrolled, with ACKs enrolled, with certified effects or with
+  publications enrolled, as the backlog grows. A last case times one
+  organization's trigger beside others and asserts their job state and writer
+  epochs are untouched. Organizations run one after another, so this measures
+  interference through shared durable state, not parallelism. The bounded work
+  loop and resource intents need the PostgreSQL intent coordinator (#634), so they
+  are not timed locally: the runner here stops its pass after charging.
+- Organization observation benchmarks (`test_composition_organization_observation.py`)
+  time `observe_organization_events`, admission included, as the organization's own
+  event history grows and as foreign organizations write the same entity types
+  into the same store. The evidence must equal the one from a store holding the
+  organization alone.
+- Each of these benchmarks records its adapter, mode, cardinalities and timed region in
+  `extra_info`. pytest-benchmark adds the commit SHA (`commit_info`) and the
+  interpreter and machine (`machine_info`) to the same JSON report.
+
 ## Workload boundaries
 
 - End-to-end runtime workloads include their full setup and teardown in each

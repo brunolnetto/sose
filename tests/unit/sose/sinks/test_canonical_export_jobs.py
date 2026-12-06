@@ -71,7 +71,8 @@ def test_a_workload_run_exports_every_case_and_every_state_entry(tmp_path, domai
     assert created > 0 and len(cases) == created
     assert sorted(c["workload_index"] for c in cases) == list(range(created))
     assert len(rows[f"state_entry.{case_type}"]) == len(_owner_transitions(store, "wl", case_type))
-    assert not any(entry.schema.entity_type.startswith("sose.") for entry in manifest.datasets)
+    assert not any((entry.schema.entity_type or "").startswith("sose.")
+                   for entry in manifest.datasets)
     state = job.state()
     assert (manifest.cut.next_tick, manifest.run.domain_name) == (state.next_tick, domain)
     assert manifest.run.workload_sha256 is not None
@@ -179,7 +180,7 @@ id = "cli-export"
     assert run_cli(["export", "--config", str(config), "--output", str(output)]) == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["written"] is True
-    assert printed["datasets"] == ["entity.tutorial_job", "state_entry.tutorial_job"]
+    assert printed["datasets"] == ["entity.tutorial_job", "job_trigger", "state_entry.tutorial_job"]
     assert (Path(printed["path"]) / "manifest.json").is_file()
     assert run_cli(["export", "--config", str(config), "--output", str(output),
                     "--store-namespace", "other"]) == 2

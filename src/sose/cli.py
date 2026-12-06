@@ -153,7 +153,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     export = subparsers.add_parser(
         "export",
-        help="Write the job's canonical export (entities, state entries) at its current cut.",
+        help="Write the job's canonical export (entities, state entries, resource "
+             "intervals, job triggers) at its current cut.",
     )
     export.add_argument("--config", default="sose.toml")
     export.add_argument("--output", required=True, help="Root directory of the export.")

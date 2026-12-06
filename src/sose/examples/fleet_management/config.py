@@ -22,8 +22,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     ValidationError,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -36,6 +38,7 @@ SCHEMA_VERSION = "1.0"
 DEFAULT_START_AT = datetime(2026, 1, 5, tzinfo=UTC)
 MAX_VEHICLES = 1_000_000
 MAX_DURATION = timedelta(days=366)
+MAX_TENANT_SKEW = 4.0
 # Anomaly kinds are defined by #776. Until then no anomaly can be enabled.
 ANOMALY_KINDS: frozenset[str] = frozenset()
 
@@ -49,13 +52,27 @@ class FleetConfigError(ValueError):
 
 
 class PopulationParameters(BaseModel):
-    """How many tenants, fleets, vehicles and drivers the dataset has."""
+    """How many tenants, fleets, vehicles and drivers the dataset has.
+
+    The ``*_per_*`` values are means. ``tenant_skew`` (#771) is the Zipf exponent of
+    tenant size: ``0`` gives every tenant exactly the means, a larger value moves
+    fleets, vehicles and drivers to the largest tenants and keeps every total. The
+    canonical JSON omits it while it is ``0``, so it changes no existing hash.
+    """
 
     model_config = _STRICT
     tenants: int = Field(ge=1, le=100_000)
     fleets_per_tenant: int = Field(ge=1, le=1_000)
     vehicles_per_fleet: int = Field(ge=1, le=100_000)
     drivers_per_fleet: int = Field(ge=1, le=100_000)
+    tenant_skew: float = Field(default=0.0, ge=0, le=MAX_TENANT_SKEW, allow_inf_nan=False)
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_skew(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.tenant_skew == 0:
+            data.pop("tenant_skew", None)
+        return data
 
     @property
     def vehicles(self) -> int:
