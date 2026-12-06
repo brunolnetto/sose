@@ -295,6 +295,25 @@
 
   No random draw, identity or configuration hash changes. See
   `docs/examples/fleet-management/entities.md`.
+- Marketing funnel reference domain (#733, child of #711). New executable domain
+  `sose.examples.marketing_funnel`:
+  - Campaigns with daily budgets and live periods bring visitors whose website sessions carry
+    campaign provenance. A visitor may convert in a session by lead form or product signup.
+  - A lead is nurtured by email (deliver, bounce, open, click, unsubscribe) and scored. It
+    becomes an MQL or is recycled, then sales accepts it (SQL) or rejects it.
+  - `stop_campaign` ends a live campaign or cancels a planned one, cancelling the traffic it
+    would still bring and discarding its queued emails.
+  - Canonical and opt-in workload modes (ADR-0012) share one process. Twelve of the 18
+    `marketing.*` metrics are derived from persisted transitions with formula, timestamps and
+    evidence class. The six revenue, customer and brand-search metrics are reported as not
+    derivable, never 0. Five rates have mechanistic ground truth.
+  - The domain records the visitors and signups behind `product.signup_conversion_rate` and
+    documents the bridge that would make it derivable.
+  - Admitted by `metric_domain_catalog()`, not `builtin_catalog()`, so canonical byte identity
+    (#702) is unchanged. Restart and crash equivalence is tested on memory, SQLite and
+    PostgreSQL. See `docs/examples/marketing-funnel/`.
+
+
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
