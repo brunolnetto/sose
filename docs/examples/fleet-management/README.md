@@ -14,10 +14,11 @@ mode ([workload.md](workload.md), #772) serves seeded trip demand with the popul
 telemetry ([telemetry.md](telemetry.md), #774) is derived from the stored trips of a
 scenario or a workload run, with the run's own random source; the batch validator
 ([validation.md](validation.md), #775) checks the referential and temporal consistency
-of a tenant partition and its telemetry. Declared anomaly profiles ([anomalies.md](anomalies.md), #776) corrupt copies of the
-telemetry and transactions; the export ([export.md](export.md), #777) writes a run as a
-Fleet dataset with versioned schemas, tenant partitions and a verified manifest. The
-domain is not registered in the builtin catalog. The work
+of a tenant partition and its telemetry; declared anomaly profiles
+([anomalies.md](anomalies.md), #776) build corrupted variants of an untouched reference
+set; the export ([export.md](export.md), #777) writes a run as a Fleet dataset with
+versioned schemas, tenant partitions and a verified manifest. The domain is not
+registered in the builtin catalog. The work
 is tracked by the #758 umbrella (#759 domain model, #760 dataset generation).
 
 | Document | Issue | Content |
