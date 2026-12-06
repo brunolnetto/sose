@@ -166,6 +166,19 @@
     missing. The "no escalation and no reopen" proxy is retired.
   - Unchanged: canonical mode, and workload runs without `customer` (TRD-0007
     §14.3).
+- ITSM synthetic CSAT and customer effort (#746, ADR-0014). `sose.examples.itsm.survey`
+  binds the behavioral response contract (#745) to closed ITSM workload incidents that
+  have a customer identity. Scores come only from persisted experience
+  (`sose.examples.itsm.experience`): time to first resolution, escalation, reopen,
+  first-response SLA breach and repeat contacts. Two versioned, explicitly assumed
+  models ship as package data under `src/sose/examples/itsm/survey_models/`:
+  `itsm-workload-csat` 1.0 (1–5, MAR non-response) and `itsm-workload-ces` 1.0 (1–7,
+  MCAR). `job_survey_metrics(job)` reports CSAT top-two-box, CES mean, response rate
+  and coverage (open, without customer, unavailable, non-response); the metric is
+  `None` unless coverage is exact. Responses are seeded by the workload seed, identical
+  after a restart, labelled synthetic and assumed, and computed on demand without being
+  written to the store. Canonical mode, workload runs and contact-defined FCR (#709)
+  are unchanged. See `docs/architecture/itsm-survey-experience.md`.
 - Warehouse Fulfillment workload mode (#744, ADR-0012): `warehouse_fulfillment`
   accepts an opt-in `[domain.workload]`. Workload orders (`warehouse_workload_order`,
   with their own chart and a `pending` pre-arrival state) arrive at their configured
@@ -391,6 +404,18 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
+  `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
+  posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
+  through per-event rules to balanced double-entry postings with deterministic
+  identities. An identical duplicate is a no-op, and the same identity with different
+  content is rejected. Balances and the trial balance are kept per owner, component,
+  period, currency and observed/assumed status, and `reconcile()` matches postings
+  with their source effects. A missing amount is never posted as zero, and revenue
+  recognition stays separate from cash receipt. The reference chart `sose.reference`
+  1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
+  Durable storage and Record to Report integration follow in a later PR. No domain
+  behavior or canonical output changes.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
