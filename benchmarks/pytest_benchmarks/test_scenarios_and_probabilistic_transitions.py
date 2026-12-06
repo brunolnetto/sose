@@ -396,10 +396,10 @@ def _expected_attribute(active: int):
 def test_scenario_effect_resolution(benchmark, active, lookup):
     engine = _effect_engine(active)
     if lookup == "attribute":
-        target = lambda: engine.attribute("risk", "default")  # noqa: E731
+        target = lambda: engine.attribute("risk", "default")
         expected = _expected_attribute(active)
     else:
-        target = lambda: engine.transition_weight_multiplier(ENTITY_TYPE, "approve")  # noqa: E731
+        target = lambda: engine.transition_weight_multiplier(ENTITY_TYPE, "approve")
         expected = 1.01 ** len(range(0, active, 10))
 
     run, results = _counted(target)
