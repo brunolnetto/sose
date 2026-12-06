@@ -173,6 +173,12 @@ KPI attainment compare against data SOSE does not simulate. They become derivabl
 only when that data is supplied as configured exogenous input. The catalog must
 mark them as input-dependent.
 
+Forecast accuracy and bias have a second route (#706): forecasts issued by a
+simulated planning step under the forecast contract
+([`forecast-contract.md`](forecast-contract.md), ADR-0016). They stay tier 5 until
+an adapter (#755–#757) supplies a demand series, and they are simulated output,
+never empirical evidence.
+
 ## Validation
 
 - Every derived metric is tagged with its ADR-0012 ground-truth eligibility. Where

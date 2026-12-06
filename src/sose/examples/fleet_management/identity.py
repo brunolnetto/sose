@@ -53,3 +53,28 @@ def tenant_id(dataset: str, tenant_index: int) -> str:
     if tenant_index < 0:
         raise ValueError("tenant_index must be >= 0")
     return deterministic_id("sose.fleet.tenant", dataset, tenant_index)
+
+
+def _scoped(kind: str, tenant: str, ordinal: int) -> str:
+    if ordinal < 0:
+        raise ValueError("ordinal must be >= 0")
+    return deterministic_id(kind, tenant, ordinal)
+
+
+def fleet_id(tenant: str, ordinal: int) -> str:
+    """Fleet ``ordinal`` (0-based) of a tenant (#771)."""
+    return _scoped("sose.fleet.fleet", tenant, ordinal)
+
+
+def vehicle_id(tenant: str, ordinal: int) -> str:
+    """Vehicle ``ordinal`` (0-based, over the whole tenant) of a tenant (#771).
+
+    Scoped by the tenant, not by the fleet (specification, section 4.3), so a change
+    of how a tenant's vehicles are split over its fleets never renames a vehicle.
+    """
+    return _scoped("sose.fleet.vehicle", tenant, ordinal)
+
+
+def driver_id(tenant: str, ordinal: int) -> str:
+    """Driver ``ordinal`` (0-based, over the whole tenant) of a tenant (#771)."""
+    return _scoped("sose.fleet.driver", tenant, ordinal)

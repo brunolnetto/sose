@@ -19,6 +19,35 @@ Omit `SOSE_BENCHMARK_MODE=quick` for the full cardinalities. The explicit
 these benchmark workloads use in-memory and local-file adapters and must not
 start Docker or require a PostgreSQL service.
 
+## Composition and recovery workloads
+
+- Composition recovery benchmarks (`test_composition_recovery_backlog.py`,
+  `test_composition_recovery_trigger.py`, workloads in
+  `_composition_recovery_workloads.py`) cover the PC6 recovery runner by
+  organization. The backlog is consumed boundary deliveries: half still pending a
+  recoverable Command, a quarter certified, a quarter owned by an unrelated
+  intent, written newest first. They time `_pending_effects()` as the backlog grows and the
+  runner's own-correlation filter as other organizations' backlog is added (the
+  result must equal the one from a store holding the owner alone). They also time
+  the trigger lifecycle (registration guard, job-scoped writer claim, activation,
+  charging, completion) as the completed-trigger history grows, and replaying a
+  completed occurrence. The same file times `charge_committed_work` after a worker
+  died with nothing enrolled, with ACKs enrolled, with certified effects or with
+  publications enrolled, as the backlog grows. A last case times one
+  organization's trigger beside others and asserts their job state and writer
+  epochs are untouched. Organizations run one after another, so this measures
+  interference through shared durable state, not parallelism. The bounded work
+  loop and resource intents need the PostgreSQL intent coordinator (#634), so they
+  are not timed locally: the runner here stops its pass after charging.
+- Organization observation benchmarks (`test_composition_organization_observation.py`)
+  time `observe_organization_events`, admission included, as the organization's own
+  event history grows and as foreign organizations write the same entity types
+  into the same store. The evidence must equal the one from a store holding the
+  organization alone.
+- Each of these benchmarks records its adapter, mode, cardinalities and timed region in
+  `extra_info`. pytest-benchmark adds the commit SHA (`commit_info`) and the
+  interpreter and machine (`machine_info`) to the same JSON report.
+
 ## Workload boundaries
 
 - End-to-end runtime workloads include their full setup and teardown in each
@@ -74,6 +103,29 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
+  independent pending deliveries directly, with the identities `publish` derives,
+  outside the timing. Each round times one protocol call: publishing a new message
+  or replaying a durable one, resolving a consumer contract (exact producer key or
+  destination-only fallback, as the registry grows), `claim_next` with no selector,
+  a destination or a correlation selector, the ACK (`consume`) of a delivery claimed
+  in the untimed setup, and the reclaim of an expired lease by a second worker. The
+  claim order, the fencing epoch and the idempotent ACK are asserted; a reclaim is
+  counted as an attempt, never as a new message. A drain workload times the whole
+  lifecycle of N messages on a fresh memory store per worker/destination/correlation
+  profile and reports claim misses and transactions per delivery in `extra_info`.
+- Boundary causal graph benchmarks (`test_boundary_causal_graph.py`) time a claim
+  that skips N causally blocked deliveries (unconsumed or missing typed parent), and
+  over chain, tree (branching 4) and fan-out graphs of the same size: publishing a
+  leaf under the deepest message, the ancestry walk of an idempotent replay, and
+  `audit_causal_history`. They also time a late parent published over N waiting
+  children (descendant check) and the rejection of a publication that would close a
+  causal cycle of length N. Blocked children are asserted to stay pending; only the
+  parents are claimable after a late publication.
+
+Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
+also records the commit SHA (`commit_info`), the Python runtime and the machine
+(`machine_info`).
 
 Quick mode is used for pull requests and reduces workload sizes and rounds.
 Full mode is used for scheduled and manual runs. PostgreSQL is intentionally

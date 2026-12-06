@@ -4,6 +4,27 @@
 
 ### Added
 
+- Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
+  and `docs/architecture/forecast-contract.md`.
+  - Policy: declared before the run, with target, demand kind, method,
+    parameters, horizon, bucket grid and history source.
+  - Methods: three deterministic fixed-window methods (naive, moving average,
+    exponential smoothing). A window that is not fully observed is recorded as
+    insufficient data, never imputed.
+  - Records: immutable, with a `deterministic_id`, the policy hash, cutoff,
+    period, logical issue time, exact inputs and provenance. They are written in
+    the owner's transaction before the forecast period starts.
+  - Guards:
+    - re-issuing different content is a conflict;
+    - retuning a pinned policy is refused;
+    - inputs at or after the cutoff are rejected as leakage.
+  - Error metrics (bias, MAE, RMSE, WAPE and accuracy, MAPE) treat zero
+    denominators and missing actuals as ineligible. A MECHANISTIC zero-bias
+    claim is available only under a declared Poisson demand model.
+  - Pipeline forecasts are reserved and refused.
+
+  The change is purely additive: canonical runs, the export contract and the v1
+  freezes are unchanged.
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
@@ -145,6 +166,19 @@
     missing. The "no escalation and no reopen" proxy is retired.
   - Unchanged: canonical mode, and workload runs without `customer` (TRD-0007
     §14.3).
+- ITSM synthetic CSAT and customer effort (#746, ADR-0014). `sose.examples.itsm.survey`
+  binds the behavioral response contract (#745) to closed ITSM workload incidents that
+  have a customer identity. Scores come only from persisted experience
+  (`sose.examples.itsm.experience`): time to first resolution, escalation, reopen,
+  first-response SLA breach and repeat contacts. Two versioned, explicitly assumed
+  models ship as package data under `src/sose/examples/itsm/survey_models/`:
+  `itsm-workload-csat` 1.0 (1–5, MAR non-response) and `itsm-workload-ces` 1.0 (1–7,
+  MCAR). `job_survey_metrics(job)` reports CSAT top-two-box, CES mean, response rate
+  and coverage (open, without customer, unavailable, non-response); the metric is
+  `None` unless coverage is exact. Responses are seeded by the workload seed, identical
+  after a restart, labelled synthetic and assumed, and computed on demand without being
+  written to the store. Canonical mode, workload runs and contact-defined FCR (#709)
+  are unchanged. See `docs/architecture/itsm-survey-experience.md`.
 - Warehouse Fulfillment workload mode (#744, ADR-0012): `warehouse_fulfillment`
   accepts an opt-in `[domain.workload]`. Workload orders (`warehouse_workload_order`,
   with their own chart and a `pending` pre-arrival state) arrive at their configured
@@ -233,6 +267,21 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management population (#771). `sose.examples.fleet_management` can now
+  generate a deterministic multi-tenant population of tenants, fleets, vehicles
+  and drivers (`population.py`, `vocabulary.py`, `factories.py`).
+  - Totals follow the dataset profiles, including the 300-customer
+    `reference_300` preset.
+  - The new optional `population.tenant_skew` (Zipf exponent, 0 to 4) skews
+    tenant size and keeps the totals exact. The canonical config JSON omits it
+    at 0, so no existing `config_sha256` or `fleet_dataset_id` changes.
+  - Fleet, vehicle and driver identities are scoped by tenant and ordinal.
+  - Attributes are `CounterRandomSource` draws keyed by entity identity, so
+    generation does not depend on order and uses no global random state.
+  - The population is persisted as `fleet_*` entities through the unit of work,
+    with tenant-isolation checks and a tenant-scoped read.
+
+  It is not in the builtin catalog, and canonical mode is unchanged.
 - Transition receipt verification in the organization snapshot (#494, #545):
   `TransitionAuthority.verify_history` authenticates one entity's whole chain of HMAC
   receipts, ending at the stored entity. `snapshot_organization(...,
@@ -256,12 +305,43 @@
   and verify. `TransitionAuthority.verify_history` now takes `events=` (the
   entity's chain events in commit order) instead of
   `transitions=`/`receipts_by_source=`.
+- Organization component job assembly (#715, #496).
+  `build_attested_component_jobs` now checks every declared job's owner binding
+  before it builds any job runner, so one misbound job refuses the whole
+  assembly. A new conformance suite runs on memory, SQLite and PostgreSQL
+  (`test_component_job_assembly_conformance.py`). It shows that:
+  - a refused assembly persists nothing and fences no worker;
+  - every field of `OrganizationJobAttestation` binds a job checkpoint before
+    its lease is claimed;
+  - two organizations in one namespace share no job, lease or trigger record;
+  - the organization snapshot reports absent, unattested and attested job
+    checkpoints separately.
+
+  The P496 runtime note documents this. It also states that `owner_id == job_id`
+  is a constraint of the current runtime, not a merger of the two namespaces.
 - Ed25519 transition receipts (#494, #545): `Ed25519TransitionAuthority` signs
   transition and attribute receipts with a private key, and
   `Ed25519TransitionVerifier` checks them from the public key alone and cannot issue
   any. Install with `sose[attestation]` (`cryptography`). HMAC `TransitionAuthority`
   receipts are unchanged; both schemes now share `ReceiptAuthority`, and `Engine` and
   `SimulationJob` accept any `ReceiptAuthority`.
+- Boundary protocol and causal graph benchmarks (#727, part of #610).
+  pytest-benchmark coverage of the boundary protocol:
+  - publish (new message and idempotent replay) and consumer contract
+    resolution;
+  - `claim_next` with no selector, by destination and by correlation;
+  - ACK, and reclaim of an expired lease;
+  - a drain workload per worker, destination and correlation profile.
+
+  And of the causal graph:
+  - claims that skip causally blocked deliveries;
+  - leaf publication, ancestry replay and causal audit over chain, tree and
+    fan-out graphs of equal size;
+  - late-parent descendant checks and cycle rejection.
+
+  Setup is excluded from timing. The benchmarks assert ordering, fencing,
+  idempotence, retry accounting and causal blocking, and pass with or without
+  `--benchmark-disable`. There are no timing thresholds.
 - Physical pools in the organization snapshot (#494, #496):
   `snapshot_organization(..., physical_ledger=True)` admits each `PhysicalPoolRef`
   against the PostgreSQL temporal resource ledger. The pool must exist in the scope
@@ -273,6 +353,20 @@
   observing an organization's jobs accept the same `physical_ledger=True`, and
   `OrganizationBoundaryConsumerRegistry` a `physical_ledger_view`; without them,
   declared pools are refused as before.
+- Organization composition and recovery benchmarks (#728, part of #610). New
+  pytest-benchmark coverage on local adapters times:
+  - the `_pending_effects()` backlog scan;
+  - the per-organization pending filter, with 0, 4 or 16 foreign
+    organizations;
+  - the recovery trigger lifecycle, for a new occurrence and a replay, by
+    completed-trigger history;
+  - `charge_committed_work` after an interruption in each phase;
+  - one organization's trigger beside others;
+  - `observe_organization_events`, by the organization's own and by foreign
+    history.
+
+  Quick mode runs as a non-blocking smoke, with no timing thresholds. Resource
+  intents and the bounded work loop need PostgreSQL and are not benchmarked yet.
 - A component job's own resource queue in the organization snapshot (#494, #496):
   `ResourceDemand`, `ResourceReservation` and `ResourceReleaseIntent` take an
   optional `owner_id`, which the codec omits when `None`. Organization-attested
@@ -310,6 +404,18 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
+  `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
+  posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
+  through per-event rules to balanced double-entry postings with deterministic
+  identities. An identical duplicate is a no-op, and the same identity with different
+  content is rejected. Balances and the trial balance are kept per owner, component,
+  period, currency and observed/assumed status, and `reconcile()` matches postings
+  with their source effects. A missing amount is never posted as zero, and revenue
+  recognition stays separate from cash receipt. The reference chart `sose.reference`
+  1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
+  Durable storage and Record to Report integration follow in a later PR. No domain
+  behavior or canonical output changes.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a

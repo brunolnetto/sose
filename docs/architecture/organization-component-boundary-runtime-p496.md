@@ -142,6 +142,38 @@ It works as follows:
 **Owner rule.** A **SimulationJob** writes as Engine owner `job_id`, so a declared
 job must use its component's process `owner_id` as its `job_id`. Otherwise the
 attested owner would not be the owner that writes, and the job is refused.
+The rule is checked for every declared job before any job is built, so one misbound
+job refuses the whole assembly. `owner_id` and `job_id` stay distinct logical
+namespaces in the composition contract; this equality is a constraint of the current
+`SimulationJob` runtime, not an identity of the two concepts. `worker_id` names the
+lease holder only and is never an organizational owner.
+
+**Assembly conformance (#715).**
+`tests/integration/sose/composition/test_component_job_assembly_conformance.py`
+(memory, SQLite incremental, PostgreSQL) adds to `test_attested_component_jobs.py`:
+
+- **Nothing persisted on refusal.** A refused assembly (unadmitted definition, a job
+  that is not its component's owner, a blank `worker_id`, an invalid
+  `ticks_per_trigger`) writes no job state, event or entity and moves no writer
+  epoch, whether the store is fresh or already holds the organization's jobs.
+  Building runners writes nothing by itself: a job's checkpoint is first written by
+  `PersistentJobRunner.initialize` or its first trigger, per job, under that job's
+  own lease. There is no organization-wide registration step that could be left
+  half done.
+- **Every attestation field binds.** A runner built from a definition that differs
+  only in organization ID, definition fingerprint (including a changed
+  `trigger_namespace`), config epoch, component ID or domain is refused before it
+  claims the lease, and `observe_organization_jobs` refuses that definition.
+- **Two organizations in one namespace** run interleaved, with the same scheduled
+  slot and the same free-form trigger ID, and share no job state, lease or trigger
+  record; no namespace-wide writer epoch moves. An organization that declares
+  another organization's owner is refused.
+- **Snapshot checkpoints.** `snapshot_organization` reports an absent checkpoint
+  (`checkpoint_present=False`), a present unattested one (`attested=False`) and an
+  attested one apart.
+
+The attestation remains an identity binding written by trusted in-process code; it
+is not an authorization of an external origin (#545).
 
 **Limitations of P496-B:**
 
