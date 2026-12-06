@@ -56,13 +56,21 @@ class DurableResourceManager:
                 demand.resource_name,
                 request_id=demand.request_id,
                 priority=demand.priority,
-                on_acquired=lambda lease, request_id=demand.request_id: self._record_grant(
-                    request_id=request_id,
-                    lease=lease,
-                ),
+                on_acquired=self._restored_grant(demand),
             )
             restored += 1
         return restored
+
+    def _foreign(self, record: ResourceDemand | ResourceReleaseIntent) -> bool:
+        """Owned by another owner: only that owner commits its transitions (#718)."""
+        return self.owner_id is not None and record.owner_id not in (None, self.owner_id)
+
+    def _restored_grant(self, demand: ResourceDemand) -> Callable[[object], object]:
+        if self._foreign(demand):
+            # Another owner's demand keeps its place in this ephemeral queue, but
+            # only its owner commits the grant, at its own logical clock.
+            return lambda _lease: None
+        return lambda lease: self._record_grant(request_id=demand.request_id, lease=lease)
 
     def reservation_for(self, request_id: str) -> ResourceReservation | None:
         """Return the durable reservation currently owned by a request, if any."""
@@ -325,6 +333,11 @@ class DurableResourceManager:
 
     def _finalize_interrupted_releases(self) -> None:
         for discovered in self._persistence.resource_release_intents():
+            if self._foreign(discovered):
+                # Its owner may be finalizing it live; adapters without a release
+                # guard cannot tell, so only the owner finalizes it. Until then its
+                # reservation stays held: a pending intent is not a release.
+                continue
             # A *live* writer may be between durable intent commit and backend
             # release. Wait on its reservation-specific guard, then re-read:
             # a successfully completed writer must not be "recovered" twice.

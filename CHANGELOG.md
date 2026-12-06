@@ -312,6 +312,17 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Multi-organization isolation and rebuild on SQLite and PostgreSQL (#718, #496).
+  `test_organization_multiorg_equivalence` checks organizations interleaved in one
+  namespace (disjoint domains) and in separate namespaces (same domains), in one process
+  and with concurrent OS workers: a crash in one organization while the other keeps
+  running, with recovery refused until explicitly requested; two workers racing for one
+  job; reopened stores with the same snapshot, digest and causal DAG; and two
+  organizations' boundary messages with lease expiry and reclaim. Each organization is
+  compared with its own solo reference (snapshot plus every durable record). Two
+  organizations running the same domain in one namespace are out of contract, and the
+  snapshot refuses them.
+
 - Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
   closed when an attributed transition's `event_id` names more than one event in
   the read view (memory and SQLite incremental accept a repeated id on write;
@@ -798,6 +809,16 @@
   benchmark is adjusted to the scoped result. `docs/architecture/runtime-diagnostics.md`
   now passes `owner_id` in its example, documents the owner scope and lists
   `sink.delivery_failed`.
+
+- A component job bound to an organization no longer completes another owner's resource
+  work when it rebuilds a shared namespace's resource queue (#718, found by the
+  multi-organization tests). It used to commit another owner's pending grant at its
+  own logical clock, so that owner's recovery later failed with "scheduled work cannot
+  be created before backend logical time". It also finalized another owner's release
+  intent while that owner was still releasing it, so the live owner failed with
+  "resource release intent changed". The other owner's demand now keeps its place and
+  capacity in the queue, and only its owner commits the grant or finalizes the release.
+  Standalone jobs and records without an owner are unchanged.
 
 - SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
   On restart, a restored holder and a pending urgent preemptive demand are replayed in
