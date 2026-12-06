@@ -38,8 +38,8 @@ exogenous input contract v1, implemented by `src/sose/exogenous/`. Its
 mandatory parts are:
 
 1. **Labels.** Every series, result and document carries `data_origin:
-   exogenous`, `derivability: input_dependent` (the catalog's derivability
-   vocabulary), `ground_truth: ineligible`, and results and documents
+   exogenous`, `derivability: input_dependent` (`Derivability.INPUT_DEPENDENT` of
+   `sose.accounting.financial_metrics`, #740), `ground_truth: ineligible`, and results and documents
    `simulated_by_sose: false`. The labels are recomputed on read.
 2. **Typed series.** A series version has a name, kind, unit
    (`money:<ISO 4217>` in integer minor units, `count`, `quantity`, `duration`,

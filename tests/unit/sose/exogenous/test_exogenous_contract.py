@@ -187,3 +187,11 @@ def test_provenance_is_required_and_ingestion_follows_as_of(changes):
 def test_provenance_note_is_kept():
     series = market(provenance={**PROVENANCE, "note": "converted from a PDF table by hand"})
     assert series.to_dict()["provenance"]["note"].startswith("converted")
+
+
+def test_derivability_reuses_the_financial_metrics_classification():
+    from sose.accounting import Derivability
+    from sose.exogenous import DERIVABILITY
+
+    assert DERIVABILITY == Derivability.INPUT_DEPENDENT
+    assert market().to_dict()["derivability"] == Derivability.INPUT_DEPENDENT.value

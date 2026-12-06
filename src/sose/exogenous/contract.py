@@ -23,6 +23,7 @@ from datetime import date
 from enum import StrEnum
 from types import MappingProxyType
 
+from sose.accounting.financial_metrics import Derivability
 from sose.core.identity import deterministic_id
 
 from .errors import ExogenousInputError
@@ -32,9 +33,9 @@ CONTRACT = "sose.exogenous_input"
 CONTRACT_VERSION = "1.0"
 CONTRACT_MAJOR = 1
 DATA_ORIGIN = "exogenous"
-# Same vocabulary as the metric catalog's derivability (computable / input_dependent /
-# not_derivable): a value that needs a configured input is input-dependent.
-DERIVABILITY = "input_dependent"
+# The financial metrics' derivability (#740): a value that needs a configured input is
+# input-dependent. One vocabulary, not a parallel classification.
+DERIVABILITY = Derivability.INPUT_DEPENDENT.value
 GROUND_TRUTH = "ineligible"
 STATEMENT = ("Configured exogenous input; SOSE did not simulate or observe it "
              "(no market, competitor, customer wallet or target is simulated).")

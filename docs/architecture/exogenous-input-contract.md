@@ -20,7 +20,7 @@ Every series, result and document carries the same labels:
 | Field | Value | Meaning |
 |---|---|---|
 | `data_origin` | `exogenous` | supplied by configuration; the forecast contract uses `simulated` for SOSE output |
-| `derivability` | `input_dependent` | same vocabulary as the catalog's derivability (`computable`, `input_dependent`, `not_derivable`) |
+| `derivability` | `input_dependent` | `Derivability.INPUT_DEPENDENT` of `sose.accounting.financial_metrics` (#740): one classification (`computable`, `input_dependent`, `not_derivable`) |
 | `ground_truth` | `ineligible` | not an ADR-0003 claim of any kind; an EMPIRICAL claim needs its own eligibility review |
 | `simulated_by_sose` | `false` | on results and documents |
 | `statement` | fixed text | "Configured exogenous input; SOSE did not simulate or observe it (no market, competitor, customer wallet or target is simulated)." |
