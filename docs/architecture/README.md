@@ -34,12 +34,12 @@ SOSE Runtime
 | `statecharts.md` | Legal entity lifecycle behavior. |
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
+| [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
 | `factories.md` | Canonical object construction. |
 | `persistence.md` | State, event, schedule, and commit durability. |
 | [Canonical export contract](canonical-export-contract.md) | Accepted v1 contract for exporting the canonical data product as datasets: envelope, identities, column roles, schema evolution ([ADR-0013](decisions/adr-0013-canonical-export-contract.md)). |
-| [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | [Canonical × Domain × Organization matrix](canonical-domain-organization-matrix.md) | Evidence-labelled crosswalk of 5 canonical mechanisms, 22 business domains, 10 proposed organization archetypes, audited resources, and executable typed boundaries; machine-readable [v1 JSON](canonical-domain-organization-matrix.v1.json). |
 
 ## Architectural invariants
