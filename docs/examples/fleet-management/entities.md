@@ -62,7 +62,8 @@ in, on generation order, on the shard, or on the store.
   vocabulary, `plate` the Mercosur layout `LLLNLNN`, `vin` 17 VIN characters (no I, O
   or Q);
 - a vehicle's fuel type is not one its class uses;
-- the entity has a state while its type has no lifecycle;
+- the entity has a state while its type has no lifecycle, or a vehicle's state is not
+  a state of the [vehicle lifecycle](vehicle-lifecycle.md);
 - the identity does not recompute.
 
 `check_entities(entities, dataset=None)` validates every entity, then applies the
@@ -72,12 +73,12 @@ a fleet of the same tenant. A reference to an entity of another type is unknown.
 
 ## 4. Lifecycle and DomainRegistry
 
-No Fleet entity has a lifecycle in v1. Tenants, fleets and drivers have none
-(specification, section 7), and the vehicle's operational status is #765.
-`LIFECYCLE_TYPES` is empty and `build_registry()` returns a `DomainRegistry` with no
-StateChart factory, so `registry.supports(entity_type)` is false for the four types and
-every entity is saved with an empty `state`. #765 adds `fleet_vehicle` to
-`LIFECYCLE_TYPES` and registers its factory in `build_registry`.
+Only the vehicle has a lifecycle: its operational status, the `VehicleChart` of
+[vehicle-lifecycle.md](vehicle-lifecycle.md) (#765). Tenants, fleets and drivers have
+none (specification, section 7). `LIFECYCLE_TYPES` is `("fleet_vehicle",)` and
+`build_registry()` registers `VehicleChart` for it, so `registry.supports(entity_type)`
+is true for `fleet_vehicle` only. `initial_state(entity_type)` gives the creation state:
+a vehicle is saved in `available`, every other entity with an empty `state`.
 
 ## 5. Persistence and tenant isolation
 

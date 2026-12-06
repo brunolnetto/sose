@@ -11,9 +11,9 @@ Identity: ``entity.id`` is the ``deterministic_id`` recipe of ``identity.py`` ov
 ``(tenant_id, ordinal)``; ``(entity_type, tenant_id, ordinal)`` is the alternate key.
 Plate and VIN are attributes, not keys (specification, section 8.1).
 
-Lifecycle: no type has one in v1. Tenants, fleets and drivers have none
-(specification, section 7) and the vehicle lifecycle is #765, so ``build_registry``
-registers no StateChart factory and every entity has an empty ``state``.
+Lifecycle: only the vehicle has one, the operational status of #765
+(``statecharts.VehicleChart``). Tenants, fleets and drivers have none (specification,
+section 7) and keep an empty ``state``; a vehicle starts in ``INITIAL_STATE``.
 """
 
 from __future__ import annotations
@@ -24,14 +24,15 @@ from dataclasses import dataclass, fields
 from typing import ClassVar
 
 from sose.domain.entity import Entity
-from sose.domain.registry import DomainRegistry
+from sose.domain.registry import DomainRegistry, EntityType
 
 from . import identity, vocabulary
 from .population import FleetPopulationError
+from .statecharts import INITIAL_STATE, VEHICLE_STATES, VehicleChart
 
 ENTITY_TYPES = ("fleet_tenant", "fleet_fleet", "fleet_vehicle", "fleet_driver")
-# Entity types with a StateChart. The vehicle lifecycle (#765) adds "fleet_vehicle".
-LIFECYCLE_TYPES: tuple[str, ...] = ()
+# Entity types with a StateChart: the vehicle lifecycle (#765).
+LIFECYCLE_TYPES: tuple[str, ...] = ("fleet_vehicle",)
 PLATE = re.compile(r"[A-Z]{3}[0-9][A-Z][0-9]{2}")
 VIN = re.compile(r"[0-9A-HJ-NPR-Z]{17}")
 
@@ -180,10 +181,16 @@ _RECIPES: Mapping[str, Callable[[str, int], str]] = {
 def build_registry() -> DomainRegistry:
     """The Fleet ``DomainRegistry``: a StateChart factory per type in ``LIFECYCLE_TYPES``.
 
-    Empty in v1. Registry-only entities get no chart (#763); #765 registers the
-    vehicle lifecycle here.
+    Only ``fleet_vehicle`` has one (#765); registry-only entities get no chart (#763).
     """
-    return DomainRegistry()
+    registry = DomainRegistry()
+    registry.register(EntityType("fleet_vehicle", VehicleChart))
+    return registry
+
+
+def initial_state(entity_type: str) -> str:
+    """The state an entity of ``entity_type`` is created in: empty without a lifecycle."""
+    return INITIAL_STATE if entity_type in LIFECYCLE_TYPES else ""
 
 
 def as_fleet_entity(entity: Entity) -> FleetEntity:
@@ -203,8 +210,7 @@ def validate_entity(entity: Entity, dataset: str | None = None) -> FleetEntity:
     """
     typed = as_fleet_entity(entity)
     _check_attributes(typed)
-    if typed.state and typed.entity_type not in LIFECYCLE_TYPES:
-        raise FleetEntityError(f"{_name(typed)}: {typed.entity_type} has no lifecycle state")
+    _check_state(typed)
     if typed.id != _expected_id(typed, dataset):
         raise FleetEntityError(f"{_name(typed)}: id does not recompute from its tenant and ordinal")
     return typed
@@ -212,6 +218,14 @@ def validate_entity(entity: Entity, dataset: str | None = None) -> FleetEntity:
 
 def _name(entity: Entity) -> str:
     return f"{entity.entity_type} {entity.id}"
+
+
+def _check_state(entity: FleetEntity) -> None:
+    if entity.entity_type not in LIFECYCLE_TYPES:
+        if entity.state:
+            raise FleetEntityError(f"{_name(entity)}: {entity.entity_type} has no lifecycle state")
+    elif entity.state not in VEHICLE_STATES:
+        raise FleetEntityError(f"{_name(entity)}: {entity.state!r} is not a vehicle state")
 
 
 def _check_attributes(entity: FleetEntity) -> None:

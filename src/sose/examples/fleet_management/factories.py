@@ -7,8 +7,9 @@ Every entity carries its ``tenant_id``; every reference it holds is checked to
 point to an entity of the same tenant (FLEET-R1).
 
 The entity types are ``fleet_tenant``, ``fleet_fleet``, ``fleet_vehicle`` and
-``fleet_driver``. Tenants, fleets and drivers have no lifecycle in v1, and the
-vehicle lifecycle belongs to #765, so every entity is saved with an empty state.
+``fleet_driver``. Tenants, fleets and drivers have no lifecycle in v1 and are saved
+with an empty state; a vehicle is saved in the initial state of its lifecycle (#765),
+``available``. Later states are reached only through ``Engine`` transitions.
 """
 
 from __future__ import annotations
@@ -20,7 +21,14 @@ from typing import Any
 from sose.domain.entity import Entity
 
 from .config import PROFILES, FleetDatasetConfig, load_fleet_config
-from .entities import ENTITY_CLASSES, ENTITY_TYPES, FleetEntity, as_fleet_entity, validate_entity
+from .entities import (
+    ENTITY_CLASSES,
+    ENTITY_TYPES,
+    FleetEntity,
+    as_fleet_entity,
+    initial_state,
+    validate_entity,
+)
 from .population import FleetPopulation, FleetPopulationError, FleetRecord, generate_population
 
 __all__ = [
@@ -37,6 +45,7 @@ def build_entity(record: FleetRecord, at: datetime) -> FleetEntity:
     """The typed entity of one population record, created at logical time ``at``."""
     return ENTITY_CLASSES[record.entity_type](
         id=record.entity_id,
+        state=initial_state(record.entity_type),
         attributes={"tenant_id": record.tenant_id, "ordinal": record.ordinal,
                     **dict(record.attributes)},
         created_at=at,
