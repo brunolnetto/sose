@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from scripts.verify_organizational_v1_replay_contract import (
     APPROVED_PUBLISHED_BLOB,
     CANONICAL,
     FREEZES,
+    GATE_READS,
     PUBLISHED_PATH,
     WORKFLOW_PATH,
     git_blob,
@@ -157,4 +159,82 @@ def test_workflow_must_run_current_governance_check_before_historical_execution(
     ]
     path.write_text(yaml.safe_dump(workflow), encoding="utf-8")
     with pytest.raises(ValueError, match="missing required replay step"):
+        verify_governance(freeze_root)
+
+
+# ADR-0012 (#702): workload mode exists on the current tree; it must never reach
+# the frozen v1 replays, which run the historical source in its own locked
+# environment and compare the published digests.
+BASELINE = Path("tests/fixtures/canonical_byte_identity/baseline.json")
+
+
+def _replay_job(root: Path) -> tuple[Path, dict, dict]:
+    path = root / WORKFLOW_PATH
+    workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+    return path, workflow, workflow["jobs"]["replay-historical-v1"]
+
+
+def _step(job: dict, name: str) -> dict:
+    return next(step for step in job["steps"] if step.get("name") == name)
+
+
+EXECUTE = "Re-execute original v1 without publishing as a new official experiment"
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+
+
+@pytest.mark.parametrize("domain", sorted(APPROVED))
+def test_frozen_v1_source_predates_workload_mode(domain: str) -> None:
+    """The replayed source is older than the pre-ADR-0012 baseline and has no workload."""
+    source = APPROVED[domain][0]
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))["source_commit"]
+    assert _git("merge-base", "--is-ancestor", source, baseline).returncode == 0
+    for tree in (source, baseline):
+        assert _git("cat-file", "-e", f"{tree}:src/sose/workload/spec.py").returncode != 0
+        assert _git("grep", "-q", "WorkloadSpec", tree, "--", "src").returncode == 1
+    assert _git("cat-file", "-e", "HEAD:src/sose/workload/spec.py").returncode == 0
+
+
+def test_replay_reads_only_the_checker_and_registry_from_the_current_tree(
+    freeze_root: Path,
+) -> None:
+    _, _, job = _replay_job(freeze_root)
+    commands = "".join(step.get("run", "") for step in job["steps"])
+    assert all(read in commands for read in GATE_READS)
+    assert "env" not in job
+    assert "workload" not in json.dumps(job).lower()
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda job: job.update(env={"SOSE_WORKLOAD": "1"}), "must not inject environment"),
+        (lambda job: job.update(container="python:3.14"), "must not inject environment"),
+        (lambda job: _step(job, EXECUTE).setdefault("env", {}).update(
+            PYTHONPATH="../gate-source/src"), "workload or import paths"),
+        (lambda job: _step(job, EXECUTE).setdefault("env", {}).update(
+            EXTRA="1"), "unexpected environment"),
+        (lambda job: _step(job, EXECUTE).update(
+            run=_step(job, EXECUTE)["run"].replace("--root .", "--root . --workload w.toml")),
+         "workload or import paths"),
+        (lambda job: _step(job, EXECUTE).update(
+            run=_step(job, EXECUTE)["run"].replace("--root .", "--root ../gate-source")),
+         "beyond the gate"),
+        (lambda job: _step(job, EXECUTE).update({"working-directory": "gate-source"}),
+         "outside the frozen checkout"),
+        (lambda job: _step(job, "Install frozen historical environment").update(
+            run="uv sync --extra dev"), "frozen historical lock"),
+    ],
+    ids=["job-env", "container", "pythonpath", "step-env", "workload-flag",
+         "current-root", "current-directory", "unlocked-install"],
+)
+def test_workload_or_current_source_cannot_leak_into_frozen_replay(
+    freeze_root: Path, mutate, message: str,
+) -> None:
+    path, workflow, job = _replay_job(freeze_root)
+    mutate(job)
+    path.write_text(yaml.safe_dump(workflow), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
         verify_governance(freeze_root)

@@ -138,6 +138,38 @@ def verify_workflow(root: Path, registry: dict) -> None:
         raise ValueError("governance must be checked before historical execution")
     if step("Keep evidence or interrupted staging for diagnosis").get("if") != "always()":
         raise ValueError("interrupted historical evidence must be retained")
+    verify_replay_isolation(job)
+
+
+# ADR-0012 (#702): the historical replay must run the frozen source in its own
+# locked environment. Only the governance checker and the digest registry may
+# be read from the current (workload-capable) checkout; no environment value,
+# import path or workload setting may reach the frozen run.
+GATE_READS = ("../gate-source/scripts/verify_organizational_v1_replay_contract.py",
+              "--root ../gate-source --output ../v1-freeze-governance.json",
+              "../gate-source/.github/organizational-v1-published-digests.json")
+STEP_ENV = {"DOMAIN", "SOURCE_SHA", "EXPECTED_RESULT_SHA"}
+LEAKS = ("workload", "pythonpath", "uv_project", "virtual_env", "sose_")
+
+
+def verify_replay_isolation(job: dict) -> None:
+    if "env" in job or "container" in job:
+        raise ValueError("historical replay job must not inject environment")
+    if any(leak in json.dumps(job).lower() for leak in LEAKS):
+        raise ValueError("historical replay must not reference workload or import paths")
+    runs = [step for step in job["steps"] if "run" in step]
+    for step in runs:
+        if step.get("working-directory") != "historical-source":
+            raise ValueError("historical replay command runs outside the frozen checkout")
+        if not set(step.get("env", {})) <= STEP_ENV:
+            raise ValueError("historical replay step injects an unexpected environment")
+        command = step["run"]
+        for allowed in GATE_READS:
+            command = command.replace(allowed, "")
+        if "gate-source" in command:
+            raise ValueError("historical replay reads current source beyond the gate")
+    if runs[0]["run"].strip() != "uv sync --frozen --extra dev":
+        raise ValueError("historical replay must install the frozen historical lock first")
 
 
 def verify_governance(root: Path) -> dict:

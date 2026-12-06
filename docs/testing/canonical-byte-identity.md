@@ -53,3 +53,30 @@ Frozen v1 scientific evidence (ADR-0007) keeps its own gates, which replay
 historical sources and locks: `tests/unit/sose/organizational/test_*freeze*.py`,
 `test_official_frozen_runner.py` and `test_historical_replay_governance.py`.
 This gate checks the current HEAD against the pre-workload baseline only.
+
+## Frozen v1 replays with workload mode present
+
+Workload mode lives only on the current tree. The ADR-0007 historical replay
+job (`replay-historical-v1` in `.github/workflows/organizational-v1-evidence.yml`)
+checks out each frozen source (Manufacturing `125fb707`, O2C and MRO
+`3c356fea`) into its own directory, installs that commit's `uv.lock` with
+`uv sync --frozen`, runs the original v1 runner and compares the result hash
+and all seven canonical files with the published digests.
+
+`scripts/verify_organizational_v1_replay_contract.py` (run before every
+replay, and by `test_historical_replay_governance.py`) also fails closed if
+the replay job could pick up anything from the current, workload-capable
+checkout:
+
+- the job sets no `env` and no `container`, and a step may set only
+  `DOMAIN`, `SOURCE_SHA` and `EXPECTED_RESULT_SHA`;
+- the job never mentions `workload`, `PYTHONPATH`, `VIRTUAL_ENV`,
+  `UV_PROJECT` or a `SOSE_` variable;
+- every command runs in the frozen checkout and reads from the current
+  checkout only the governance checker and the published-digest registry;
+- the first command installs the frozen historical lock.
+
+`test_frozen_v1_source_predates_workload_mode` checks with Git that every
+frozen source commit is an ancestor of the pre-ADR-0012 baseline commit and
+contains no `WorkloadSpec`, so the replayed code cannot contain workload mode.
+These checks never change a freeze, a digest or a source identity.
