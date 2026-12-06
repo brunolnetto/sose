@@ -415,14 +415,25 @@ states the bridge that would make that product metric derivable.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `quality.audit_nonconformity_rate` | 3 | new audit/CAPA domain |
-| `quality.corrective_action_on_time_rate` | 3 | new audit/CAPA domain |
+| `quality.audit_nonconformity_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
+| `quality.corrective_action_on_time_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
 | `quality.cost_of_poor_quality` | 2 | manufacturing + failure/rework costs |
-| `quality.customer_complaint_rate` | 3 | new complaint intake (or itsm extension) |
+| `quality.customer_complaint_rate` | 3 | `audit_capa_complaints` (#738), complaints from persisted events over an exogenous delivery volume (input-dependent) |
 | `quality.defect_density` | 2 | manufacturing + defect counts per unit |
 | `quality.first_time_quality_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
 | `quality.process_capability_index` | 2 | manufacturing + measured characteristic with spec limits |
 | `quality.scrap_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
+
+The audit/CAPA and complaints domain exists (#738,
+[specification](../examples/audit-capa-complaints/specification.md),
+[derivations](../examples/audit-capa-complaints/metrics.md)). The nonconformity rate and
+the CAPA on-time rate are derived with a formula, a timestamp and an evidence class. The
+complaint rate counts complaints received from recorded events, but its denominator is a
+delivery volume the domain does not simulate: it is input-dependent and reports
+`input_missing` without that input. In workload mode the on-time rate and the complaint
+rate have exact mechanistic expectations, and the verdict, action and effectiveness
+decision shares are eligible ground truth; audits are not workload cases, so the
+nonconformity rate has no workload population.
 
 #### Sales
 
