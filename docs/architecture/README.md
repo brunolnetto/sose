@@ -37,6 +37,7 @@ SOSE Runtime
 | [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
+| [Chart of accounts and posting contract](decisions/adr-0017-chart-of-accounts-and-posting-contract.md) | v1 versioned chart of accounts and idempotent multi-domain posting contract: source mapping, deterministic identities, double-entry balance, currency/period units, reconciliation with source effects (ADR-0017). |
 | `factories.md` | Canonical object construction. |
 | `persistence.md` | State, event, schedule, and commit durability. |
 | [Canonical export contract](canonical-export-contract.md) | Accepted v1 contract for exporting the canonical data product as datasets: envelope, identities, column roles, schema evolution ([ADR-0013](decisions/adr-0013-canonical-export-contract.md)). |
