@@ -270,6 +270,11 @@ def generate_telemetry(source: CounterRandomSource, histories: Iterable[VehicleH
                            key=ingestion_key)
 
 
+def _cut(config: FleetDatasetConfig, until: datetime | None) -> datetime:
+    """The window end of a dataset's telemetry: ``min(end_at, until)``, not before start."""
+    return config.end_at if until is None else max(config.start_at, min(config.end_at, until))
+
+
 def config_telemetry(config: FleetDatasetConfig, histories: Iterable[VehicleHistory], *,
                      policy: TelemetryPolicy = DEFAULT_POLICY, until: datetime | None = None,
                      model: QuantityModel = DEFAULT_MODEL) -> Iterator[TelemetryObservation]:
@@ -278,10 +283,10 @@ def config_telemetry(config: FleetDatasetConfig, histories: Iterable[VehicleHist
     ``until`` is the cut of the history (the clock of the run that wrote it); the
     window is ``[start_at, min(end_at, until))``.
     """
-    end = config.end_at if until is None else max(config.start_at, min(config.end_at, until))
     return generate_telemetry(CounterRandomSource(config.seed), histories,
                               sample_interval=config.telemetry.sample_interval,
-                              start=config.start_at, end=end, policy=policy, model=model)
+                              start=config.start_at, end=_cut(config, until), policy=policy,
+                              model=model)
 
 
 def persisted_telemetry(persistence: Any, tenant: str, config: FleetDatasetConfig, *,
@@ -290,3 +295,19 @@ def persisted_telemetry(persistence: Any, tenant: str, config: FleetDatasetConfi
     """The telemetry of the trips ``persistence`` holds for ``tenant``, cut at ``until``."""
     return config_telemetry(config, vehicle_histories(persistence, tenant), policy=policy,
                             until=until, model=model)
+
+
+def engine_telemetry(engine: Any, tenant: str, config: FleetDatasetConfig, *,
+                     until: datetime, policy: TelemetryPolicy = DEFAULT_POLICY,
+                     model: QuantityModel = DEFAULT_MODEL) -> Iterator[TelemetryObservation]:
+    """The telemetry of the trips an engine's store holds for ``tenant``, drawn from the
+    engine's own ``CounterRandomSource`` (``engine.context.random``).
+
+    The run that wrote the trips drew their speed and duration from that source, so
+    the telemetry's speed is the speed that set each trip's duration (``telemetry.md``,
+    section 9). The window is the dataset's, cut at ``until``.
+    """
+    return generate_telemetry(engine.context.random, vehicle_histories(engine.persistence, tenant),
+                              sample_interval=config.telemetry.sample_interval,
+                              start=config.start_at, end=_cut(config, until), policy=policy,
+                              model=model)

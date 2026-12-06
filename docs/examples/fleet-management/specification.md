@@ -327,7 +327,9 @@ stays in its current state; the dataset does not close it.
 
 Hard invariants hold for every record the generator produces. A dataset may contain a
 record that violates one only as a declared, labelled anomaly (#776); an unlabelled
-violation is a generator bug. Plausibility rules are expectations a valid record
+violation is a generator bug. The batch validator ([validation.md](validation.md), #775)
+checks the hard rules on a stored tenant partition and its telemetry, and tells a
+violation from an unresolved association and from a flagged anomaly. Plausibility rules are expectations a valid record
 normally meets; a record outside them is legal but rare, and no generator code may
 rely on it.
 

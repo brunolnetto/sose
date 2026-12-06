@@ -1,7 +1,9 @@
 # Fleet telemetry (v1)
 
-- **Status:** Implemented as a streaming generator over stored trip histories. Not
-  exported yet (#777); the workload mode (#772) feeds it once merged (section 9).
+- **Status:** Implemented as a streaming generator over stored trip histories, of the
+  integrated scenarios (#769) and of workload runs (#772, section 9). Validated against
+  the stored trips by the batch validator ([validation.md](validation.md), #775). Not
+  exported yet (#777).
 - **Issue:** #774 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/telemetry.py` (record, delivery
   policy, inputs), `telemetry_generation.py` (sampling and delivery, the stream),
@@ -164,15 +166,26 @@ kind is decided there; `as_row()` is the row it starts from.
 ## 9. Integration with the workload mode (#772)
 
 The workload mode writes `fleet_vehicle` and `fleet_trip` entities like the
-scenarios, so `persisted_telemetry` reads its trips unchanged. Two things remain for
-when #772 is merged:
+scenarios, so `vehicle_histories` reads its trips unchanged. The workload draws trip
+quantities from its engine's `CounterRandomSource`, whose seed TRD-0007 resolves
+from the job, so telemetry of a workload run uses that same source:
 
-1. The workload draws trip quantities from its engine's `CounterRandomSource`, whose
-   seed TRD-0007 resolves from the job. Telemetry of a workload run must use that
-   same source (`generate_telemetry(engine.context.random, ...)`) so the trip speed
-   in telemetry is the speed that set the trip's duration.
-2. A test that generates telemetry from a workload run and checks the causal rules of
-   sections 2 and 3 on it, as the integration test does for the scenarios.
+- `engine_telemetry(engine, tenant, config, *, until, policy)` generates the
+  telemetry of the trips the engine's store holds with `engine.context.random`
+  (`generate_telemetry(engine.context.random, ...)`), over the dataset window cut at
+  `until`;
+- `workload_telemetry.job_telemetry(job, tenant, *, policy)` rebuilds the job's
+  engine at its last completed tick (`definition.build_runtime`, which writes
+  nothing) and calls it, cut at the job's logical time.
+
+The trip speed in the telemetry is then the speed that set the trip's duration.
+`tests/integration/sose/workload/test_fleet_workload_telemetry.py` checks it on a
+workload store: every moving `speed` sample equals the trip's drawn
+`average_speed_kmh`, a completed trip lasted its drawn duration up to one tick, a
+source with another seed gives other speeds, the batch validator
+([validation.md](validation.md)) holds for every tenant with its telemetry, and the
+telemetry and reports are equal on memory, SQLite and PostgreSQL and after a restart
+at every trigger.
 
 ## 10. Not in v1
 
@@ -181,4 +194,6 @@ when #772 is merged:
 - No `caused_by` event on a record: the trip is its derived cause (specification
   6.3, 6.4).
 - No export dataset (#777). Declared anomaly profiles are applied to generated
-  observations by [anomalies.md](anomalies.md) (#776), not here.
+  observations by [anomalies.md](anomalies.md) (#776), not here; the validator
+  classifies flagged anomalies through its allowances ([validation.md](validation.md),
+  section 5).

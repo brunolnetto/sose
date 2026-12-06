@@ -205,6 +205,21 @@
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
 
 
+- Fleet Management: batch validation (#775). `fleet_management.validation.validate_partition`
+  checks the referential and temporal consistency of one tenant partition of a Fleet store and
+  one telemetry batch; `validate_store` runs it for every tenant. It composes `check_history`
+  (#769) and the record validators with new rules: references to tenant, fleet, vehicle, driver,
+  assignment, trip, transaction and work order within the tenant (FLEET-R1); FLEET-T3 for
+  assignments and transactions; `MNT-WINDOW` for maintenance links; and telemetry correlation,
+  ingestion, window and FLEET-T5, all by event time, never by ingestion order. Each diagnostic
+  names its subject and rule and is a `violation`, `unresolved` (a legitimately unknown
+  association) or `flagged` (an `Allowance` keyed by provenance flags). Reports are
+  deterministic and identical on memory, SQLite and PostgreSQL, and validation never writes or
+  repairs a record. Workload runs now draw telemetry from the job engine's own random source
+  (`telemetry_generation.engine_telemetry`, `workload_telemetry.job_telemetry`), and
+  `workload_telemetry.validate_job` validates a run with its telemetry. `check_history` no longer
+  crashes on a trip whose vehicle is not recorded. See `docs/examples/fleet-management/validation.md`.
+
 - Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
   (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
   workload mode:
