@@ -658,6 +658,21 @@
   Setup is excluded from timing. The benchmarks assert ordering, fencing,
   idempotence, retry accounting and causal blocking, and pass with or without
   `--benchmark-disable`. There are no timing thresholds.
+- Canonical export: resource occupancy history (#838, partial). Owner-stamped resource queues now
+  keep a durable `ResourceOccupancy` history.
+  - The grant opens a record with the request time and priority. The effective release closes
+    it with the release time. When restart recovery finishes an interrupted release, the record
+    keeps the logical time of the release intent.
+  - The export publishes this history as the new `resource_occupancy.<resource>` dataset: one
+    row per grant, occupying or released, with the wait and the closed occupancy interval. This
+    raises the canonical export contract to 1.1, a minor version. `resource_interval` and
+    `job_trigger` are unchanged.
+  - Unstamped queues persist nothing new. Every canonical run is unstamped, so canonical
+    persisted bytes are unchanged (#702).
+  - TRD-0008 records a decision for each remaining #838 gap. ADR-0019 (Proposed) covers opt-in
+    owner stamping for standalone jobs.
+
+
 - Canonical export: resource intervals and job triggers (#752, ADR-0013). `sose export`
   and `sose.sinks.canonical_export` now also write `resource_interval.<resource>.jsonl`
   and `job_trigger.jsonl`:

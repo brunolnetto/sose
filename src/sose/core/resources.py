@@ -5,6 +5,7 @@ from contextlib import nullcontext
 from datetime import datetime
 
 from sose.core.identity import deterministic_id
+from sose.core.resource_history import record_grant, record_release
 from sose.core.runtime import (
     ResourceDefinition,
     ResourceDemand,
@@ -220,6 +221,7 @@ class DurableResourceManager:
                 raise RuntimeError(f"resource demand changed before grant: {request_id}")
             uow.delete_resource_demand(request_id)
             uow.save_resource_reservation(reservation)
+            record_grant(uow, demand, reservation)
         return reservation
 
     def _record_grant(self, *, request_id: str, lease) -> ResourceReservation:
@@ -330,6 +332,9 @@ class DurableResourceManager:
                 )
             uow.delete_resource_reservation(reservation.reservation_id)
             uow.delete_resource_release_intent(intent.intent_id)
+            # The effective release keeps its intent's logical time, also when
+            # restart recovery finishes it (#838).
+            record_release(uow, reservation, intent.requested_at)
 
     def _finalize_interrupted_releases(self) -> None:
         for discovered in self._persistence.resource_release_intents():

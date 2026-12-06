@@ -3,13 +3,14 @@
 - **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
-- **Last updated:** 2026-12-06 (#753)
+- **Last updated:** 2026-12-06 (#838)
 - **Satisfies PRD(s):** none (tracking issue #749)
-- **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md)
+- **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md), [ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md) (proposed, #838 gap 3)
 - **Normative contract:** [canonical-export-contract.md](../../architecture/canonical-export-contract.md)
 - **Implementation PRs:** #806 (contract and fixtures), #750 PR 2 (typed models),
   #751 (`entity` and `state_entry` producer), #752 (`resource_interval` and
-  `job_trigger` producer), #753 (dataset bindings manifest)
+  `job_trigger` producer), #753 (dataset bindings manifest), #838 (resource
+  occupancy history and `resource_occupancy`, contract 1.1)
 
 This TRD is the technical specification for the export bridge (#749). The contract
 document is normative for the envelope, identities, roles, layout, idempotency and
@@ -165,27 +166,67 @@ in the v1 fixture, all authoritative. `run_trigger` returns the existing record 
 a completed `trigger_id`, so a retry adds no row. The job writes the records under
 its own `job_id`, the run's owner.
 
-**Gaps: named by the contract or #752, not persisted today, so not exported.**
+**Gaps named by the contract or #752, and their decisions (#838).** Each gap ends
+either persisted and exported under a decision that keeps the #702 canonical bytes
+unchanged, or rejected with its rationale.
 
-1. Effective release time: the reservation is deleted with no record, so
-   `interval_end` is null and released reservations have no row. Closed occupancy
-   intervals need a durable release record (follow-up).
-2. Request time and priority of a granted request: `commit_grant` deletes the demand
-   and the reservation does not copy them, so the wait duration of a granted request
-   is not derivable.
-3. Owner of a standalone job's queue: only attested jobs stamp `owner_id`. Stamping
-   every job would change persisted bytes of canonical runs (#702 guard), so it needs
-   its own decision.
-4. Preemptive resources (`PreemptiveResourceDemand`, `...Reservation`,
-   `ResourcePreemptionResult`) carry no owner, so no run can claim them; preemption is
-   not exported.
-5. The PostgreSQL temporal resource ledger (physical pools) persists booking history
-   with owners, stop times and outage recovery, but it is opt-in, organization-scoped
-   and admitted separately; it is not read here.
-6. Jobs: a trigger's scheduled or wall-clock time, failed or active triggers (only
-   `last_error` and the active ids of the job state), and ticks run with `run_tick`
-   outside a trigger have no per-trigger record. The job checkpoint itself is the
-   manifest's `run` and `cut`.
+1. **Effective release time: persisted and exported (section 3.6).** The release
+   closes a `ResourceOccupancy` record in the transaction that deletes the
+   reservation. `resource_occupancy.released_at` and `interval_end` carry it.
+   `resource_interval` keeps its v1 declaration: `interval_end` stays null there.
+2. **Request time and priority of a granted request: persisted and exported
+   (section 3.6).** The grant copies them from the demand it deletes into the
+   occupancy record. The wait of a granted request is `[requested_at, acquired_at)`
+   of its `resource_occupancy` row. `resource_interval` keeps its v1 declaration.
+3. **Owner of a standalone job's queue: not decided here.** Stamping every job
+   would change the persisted bytes of canonical runs (#702).
+   [ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md)
+   (Proposed) keeps the default and proposes an opt-in owner, fixed at
+   initialization. Until it is accepted or rejected, a standalone job exports no
+   resource dataset.
+4. **Preemptive resources: deferred, not rejected.**
+   `PreemptiveResourceDemand`, `...Reservation`, `...ReleaseIntent` and
+   `ResourcePreemptionResult` carry no owner. Persisting their history needs owner
+   stamping on four record families, codec-omitted when `None` like #496, and a
+   preemption timeline (preempted, resumed, released) that the occupancy record
+   does not model. Plan for a follow-up issue:
+   - stamp `owner_id` on preemptive records of attested jobs;
+   - record a per-grant history with preemption intervals;
+   - export it as a new `resource_preemption` dataset kind, a contract minor.
+
+   The `sose.resource.preemption` gap stays in `GAPS`.
+5. **PostgreSQL temporal resource ledger: rejected as a source of
+   `resource_interval` or `resource_occupancy`.** The ledger exists only on
+   PostgreSQL, is opt-in and organization-scoped, and books physical pools that
+   are admitted separately. The queue datasets must export the same rows on
+   memory, SQLite and PostgreSQL, so they cannot depend on it. Mixing pool bookings
+   with queue grants would also count one occupancy in two models. If the ledger
+   is exported, it gets its own organization-scoped dataset kind, under its own
+   issue.
+6. **Jobs: each part decided.**
+   - *Wall-clock time:* rejected. ADR-0013 forbids wall-clock fields in rows, and
+     a wall-clock time differs between a run and its retry or restart.
+   - *Scheduled time:* not persisted separately. Both scheduling paths
+     (`SimulationJob.run_scheduled_trigger` and `AttestedComponentJob`) derive the
+     `trigger_id` from the slot time, so the exported `trigger_id` already
+     determines it. A parsed column would be a nullable column added to
+     `job_trigger` in a later minor. The `sose.job.trigger_scheduled_at` gap keeps
+     its labelled `logical_time` proxy.
+   - *Failed triggers:* rejected. A failure is an attempt, and identities exclude
+     attempts (ADR-0013 decision 2). A trigger that failed and then completed on
+     retry must export the same bytes as one that never failed. The failure stays
+     in operational state (`status`, `last_error`).
+   - *Active triggers:* rejected as never observable. The producer refuses a job
+     with an active trigger or batch (section 3.3), so no exported cut holds one.
+     Its completion writes the `job_trigger` record.
+   - *Ticks run with `run_tick` outside a trigger:* rejected as a per-tick record.
+     Recording every tick would add a record to every canonical run (#702). The
+     count is derivable: such ticks are the parts of `[0, next_tick)` that no
+     `job_trigger` row's `[start_tick, end_tick)` covers.
+
+   The `sose.job.failed_trigger` gap stays in `GAPS` with these rationales.
+
+The job checkpoint itself is the manifest's `run` and `cut`.
 
 ### 3.5 The dataset bindings manifest (#753)
 
@@ -210,9 +251,66 @@ normative description; this section says where it lives.
   the partition, so export bytes are unchanged. CLI: `sose export --bindings FILE`
   and `sose check-bindings --bindings FILE --export PARTITION`.
 
+### 3.6 The resource occupancy history and `resource_occupancy` (#838)
+
+**Persistence.** `sose.core.runtime.ResourceOccupancy` is a new record family,
+`resource_occupancies`, keyed by `occupancy_id`. It is written by
+`sose.core.resource_history`:
+
+- `record_grant` runs inside `DurableResourceManager.commit_grant`, the same
+  transaction that deletes the demand and saves the reservation. It opens the
+  occupancy with `requested_at` and `priority` from the demand.
+- `record_release` runs inside the effective release, the transaction that deletes
+  the reservation and its intent. It closes the occupancy with `released_at`, the
+  intent's `requested_at`. A live release commits at that logical time, and
+  restart recovery finishing an interrupted release keeps it, so a crash never
+  moves the release.
+- A reservation granted before the history existed is recorded at its release,
+  with `requested_at` and `priority` null.
+- The unit of work accepts a record once, and accepts closing it once. Nothing
+  rewrites or deletes it.
+
+`occupancy_id` is `deterministic_id("resource-occupancy", reservation_id,
+grant_ordinal)`. A request id that is requested again after its release reuses
+its reservation id. It is then a new grant with the next ordinal.
+
+A retried `ensure_requested`, a rebuilt backend and a restarted process write no
+new grant: `commit_grant` returns the existing reservation.
+
+**Only owner-stamped records get a history.** An unstamped queue writes nothing,
+so the collection stays empty for every canonical run. The #702 guard digests only
+non-empty collections, so its baseline is unchanged. The generic record store
+carries the family on SQLite and PostgreSQL with no migration.
+
+**`resource_occupancy.<resource>`** (`occupancy_datasets.py`) has one dataset per
+resource on which the run has a recorded grant, with row key
+`run_id, occupancy_id`. Each row is one grant of the run, `occupying` at the cut
+or `released`.
+
+| Column | Role | Value |
+|---|---|---|
+| `occupancy_id` | identity | the grant's identity (above) |
+| `reservation_id`, `grant_ordinal`, `request_id`, `owner_id`, `sequence` | authoritative | copied from the record |
+| `capacity` | authoritative | `ResourceDefinition.capacity`, store-wide |
+| `priority`, `requested_at` | authoritative, nullable | from the demand at the grant; null only for a grant recorded before the history |
+| `acquired_at` | authoritative | the grant |
+| `released_at` | authoritative, nullable | the effective release; null while held at the cut |
+| `phase` | derived | `occupying` or `released` |
+| `interval_start` | projected | `acquired_at` |
+| `interval_end` | projected, nullable | `released_at` |
+
+The export checks the history against the queue at the cut. An open occupancy
+must name a reservation the run holds, and no reservation may have two open
+occupancies. Otherwise the export fails.
+
+Adding a dataset kind is a contract minor (section 9), so `CONTRACT_VERSION` is
+`1.1`. Contract 1.0 manifests and the v1 fixtures stay valid, and
+`resource_interval` and `job_trigger` keep their declarations and bytes.
+
 ## 4. Data model and ownership
 
-No persisted record changes. The export is derived, non-authoritative output.
+One persisted record family is added: `resource_occupancies` (#838, section 3.6).
+It is written only for owner-stamped grants. No existing record changes. The export is derived, non-authoritative output.
 `sose.`-prefixed entity types are never exported.
 
 ## 5. Determinism
@@ -241,6 +339,19 @@ Two exports of equal runs at the same cut produce equal files and hashes. Only
   and restart on SQLite byte-identical; a standalone job; the `job_trigger` schema
   equals the v1 fixture).
 
+- #838: `tests/unit/sose/sinks/test_canonical_export_occupancy.py` covers:
+  - closed occupancy and the wait of a granted request;
+  - retry, rebuild, restart and interrupted-release recovery, byte-identical and
+    equal to a live release, on memory, SQLite and PostgreSQL;
+  - the same rows on every backend;
+  - an unstamped queue persists nothing;
+  - owners are never collapsed;
+  - a request id requested again after its release is a new grant;
+  - the history must agree with the queue, and the record and unit-of-work rules.
+
+  `test_canonical_export_job_runs.py` checks that every grant of two attested jobs
+  is exported once, under its owner. `test_canonical_export_bindings.py` binds the
+  new kind.
 - #753: `tests/unit/sose/export/test_dataset_bindings.py` (the committed example
   rebuilt byte for byte from the v1 fixtures; tampered documents, false
   declarations, compatibility rules, registry invariants) and

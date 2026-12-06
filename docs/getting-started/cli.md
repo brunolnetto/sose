@@ -97,7 +97,9 @@ at its current cut (`next_tick`) under
 `exports/sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/`: one
 `entity.<type>.jsonl` and one `state_entry.<type>.jsonl` per entity type the
 job's transitions name, one `resource_interval.<resource>.jsonl` per resource on
-which the job has a waiting or occupying request stamped with its owner, and
+which the job has a waiting or occupying request stamped with its owner, one
+`resource_occupancy.<resource>.jsonl` per resource on which it has a recorded
+grant (occupying or released), and
 `job_trigger.jsonl` with its completed triggers, then `manifest.json`. The job must rest between
 triggers. Exporting the same cut again changes nothing; different content for
 an exported cut is an error. Stores without a namespace export as `"sose"`; pass
