@@ -1,11 +1,18 @@
-"""Append-only accounting posting records on PostgreSQL (#739, ADR-0017 section 6)."""
+"""Append-only accounting posting records on PostgreSQL (#739, ADR-0017 section 6).
+
+It also gives the Record to Report period gate its locked read (#869). At READ
+COMMITTED a unit of work works on the snapshot it loaded when it began, so a
+period close committed after that would go unseen. The gate instead reads the
+period's committed record ``FOR SHARE``: it waits for a close that already wrote
+the record and sees its result, and a later close waits for the posting to commit.
+"""
 
 from __future__ import annotations
 
 import psycopg
 from psycopg import sql
 
-from .codec import loads
+from .codec import dumps, loads
 
 
 class PostgresPostingWritesMixin:
@@ -21,6 +28,17 @@ class PostgresPostingWritesMixin:
 
     _connection: psycopg.Connection
     _record_table: sql.Identifier
+
+    def _committed_entity_for_share(self, entity_type: str, entity_id: str):
+        """Lock one committed entity record in share mode and decode it; ``None`` if absent."""
+        row = self._connection.execute(
+            sql.SQL(
+                "SELECT payload FROM {} WHERE collection = 'entities' AND record_key = %s "
+                "FOR SHARE"
+            ).format(self._record_table),
+            (dumps((entity_type, entity_id)),),
+        ).fetchone()
+        return None if row is None else loads(str(row[0]))
 
     def _write_record_change(self, change) -> None:
         if change.collection != "posting_entries":

@@ -12,10 +12,12 @@ from sose.accounting import (
     AccountingContractError,
     DurablePostingLedger,
     PeriodNotPostable,
+    PeriodsMoved,
     R2RPeriodGate,
     RecordOutcome,
     SourceEffect,
     post,
+    read_books,
 )
 from sose.examples.record_to_report.entities import AccountingPeriod
 from sose.examples.record_to_report.foundation import seed_reference
@@ -100,3 +102,52 @@ def test_gate_keeps_its_bindings_sorted() -> None:
     gate = R2RPeriodGate({"2026-10": "b", "2026-09": "a"})
     assert list(gate.periods) == ["2026-09", "2026-10"]
     assert R2RPeriodGate().periods == {}
+
+
+def test_read_books_reads_states_and_entries_as_one_view() -> None:
+    store = MemoryPersistence()
+    with store.transaction() as uow:
+        uow.save_entity(AccountingPeriod(id="p", state="open", attributes={"period": "2026-09"}))
+    ledger = gated(store, "p")
+    ledger.record(invoice("o-1"))
+    replayed, states = read_books(ledger, {"2026-09": "p", "2026-10": "absent"})
+    assert states == {"2026-09": "open"}
+    assert replayed.entries() == ledger.entries()
+    assert ledger.persistence is store and ledger.period_gate.periods == {"2026-09": "p"}
+
+
+class _MovingLedger:
+    """A ledger whose replay races an R2R transition of the period every time."""
+
+    def __init__(self, store) -> None:
+        self.persistence = store
+        self.replays = 0
+
+    def replay(self):
+        self.replays += 1
+        period = self.persistence.entity("accounting_period", "p")
+        with self.persistence.transaction() as uow:
+            period.touch(T0)
+            uow.save_entity(period)
+        return DurablePostingLedger(self.persistence, REFERENCE_CHART).replay()
+
+
+def test_read_books_rereads_a_period_that_moved_and_gives_up_after_its_attempts() -> None:
+    store = MemoryPersistence()
+    with store.transaction() as uow:
+        uow.save_entity(AccountingPeriod(id="p", state="closed", attributes={"period": "2026-09"}))
+    moving = _MovingLedger(store)
+    with pytest.raises(PeriodsMoved, match="2 reads"):
+        read_books(moving, {"2026-09": "p"}, attempts=2)
+    assert moving.replays == 2
+    with pytest.raises(ValueError, match="at least 1"):
+        read_books(moving, {"2026-09": "p"}, attempts=0)
+
+
+def test_a_unit_of_work_gate_sees_its_own_period_change() -> None:
+    store = MemoryPersistence()
+    with store.transaction() as uow:
+        uow.save_entity(AccountingPeriod(id="p", state="open", attributes={"period": "2026-09"}))
+    with pytest.raises(PeriodNotPostable, match="closed"), store.transaction() as uow:
+        uow.save_entity(AccountingPeriod(id="p", state="closed", attributes={"period": "2026-09"}))
+        gated(store, "p").record_in(uow, invoice("o-1"))
