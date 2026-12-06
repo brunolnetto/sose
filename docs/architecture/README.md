@@ -33,6 +33,7 @@ SOSE Runtime
 | `domain-model.md` | Entities, relationships, master data, state, and events. |
 | [Organization reference frameworks registry](organization-reference-frameworks.md) | Traceable registry (#785) of external organizational reference frameworks (MIT CISR, APQC PCF, SCOR DS, ISA-95/IEC 62264, eTOM, BIAN, ISO 37000/37004, ISO/DIS 37014, Dynamics 365 example): edition, authority, category, usage limits, reproduction constraints and gaps; machine-readable [v1 JSON](organization-reference-frameworks.v1.json). |
 | `statecharts.md` | Legal entity lifecycle behavior. |
+| [Chart of accounts and posting contract](decisions/adr-0017-chart-of-accounts-and-posting-contract.md) | v1 versioned chart of accounts and idempotent multi-domain posting contract: source mapping, deterministic identities, double-entry balance, currency/period units, reconciliation with source effects (ADR-0017). |
 | `probabilistic-transition-graph.md` | Stochastic semantics over legal transitions. |
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
 | [Behavioral response contract](behavioral-response-contract.md) | v1 contract for synthetic survey responses (CSAT, NPS, CES, engagement) driven by simulated experience: assumed parameters, non-response, seeded identity, claim kinds ([ADR-0014](decisions/adr-0014-behavioral-survey-response-model.md)). |
