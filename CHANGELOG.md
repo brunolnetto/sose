@@ -24,6 +24,22 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Benchmarks: opt-in PostgreSQL benchmarks for PC6 recovery (#728, PR 2).
+  - `test_composition_work_loop_postgres.py` times four cases: `_pending_effects()`; one
+    bounded recovery pass by backlog; a restarted worker's occurrence after the previous worker
+    died with an effect admitted or certified but unreleased; and one organization's occurrence
+    beside others.
+  - `test_composition_resource_intents_postgres.py` times three cases: intent admission and
+    release by completed history; deferral, and a retry before `ready_at`; and
+    `reconcile_certified` beside other organizations' links.
+  - Both run only with `SOSE_BENCHMARK_POSTGRES_DSN`, reuse the local recovery workload, and
+    create one namespace per round outside the timing.
+  - They assert order, idempotence (a second pass or replay executes nothing), restart
+    equivalence and organization isolation. There are no time thresholds.
+  - On one machine, the bounded pass was dominated by PostgreSQL's full-state refresh on
+    every transaction: about 7.8 s for 16 actions at 1,000 deliveries.
+
+
 - Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
   pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
   (`history.open_pipeline`).
