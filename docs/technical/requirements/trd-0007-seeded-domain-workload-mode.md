@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
-- **Last updated:** 2026-12-05
+- **Last updated:** 2026-12-06
 - **Satisfies PRD(s):** [PRD-0007](../../product/requirements/prd-0007-seeded-domain-workload-mode.md)
 - **Related ADRs:** [ADR-0012](../../architecture/decisions/adr-0012-seeded-domain-workload-generation.md), [ADR-0003](../../architecture/decisions/adr-0003-ground-truth-taxonomy.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md)
 - **Implementation PRs:** #697 (first delivery: spec, driver, tutorial reference)
@@ -387,7 +387,7 @@ tick boundaries, so assignment, resolution and releases are quantized by
 | Escalation rate | incidents with ≥ 1 `escalate` / incidents with ≥ 1 outcome decision (a transition out of `worked`) | share of incidents |
 | Reopen rate | incidents with ≥ 1 `reopen` / incidents with ≥ 1 closure decision (a transition out of `resolved`) | share of incidents |
 | First-response SLA breach | breached when the first `assign` is after `arrive + sla_delay`, or there is none and that deadline is before the window end; a response at the deadline meets it; not assigned with the deadline ahead is `pending`, outside the denominator. `sla_delay` is the declared deadline read from the job configuration (`ITSMConfig.sla_delay`) | share of incidents with a known outcome |
-| Backlog | step series: incidents in `opened` or `triaged` (open and not yet assigned, including reopened incidents queued again) after every transition at that time | incidents |
+| Backlog | step series: incidents in `opened`, `triaged` or `waiting` (open and not yet assigned, including reopened incidents queued again; `waiting`, §14.3) after every transition at that time | incidents |
 | Utilization | per resource, held time of its reservation intervals clipped to the window, over `capacity × window` (capacity of the persisted resource definition) | share of capacity-time |
 
 Released reservations leave no record in the reservation store, so the ITSM
@@ -400,6 +400,57 @@ end. Utilization never uses nominal capacity alone or the configured load.
 
 Weights are model parameters: escalation and reopen rates are outcomes to be
 compared with them, never estimates of them.
+
+### 14.3 ITSM customer contacts and first-contact resolution (#709)
+
+Contacts are modelled only in workload mode and only for incidents whose spec
+declares the `customer` attribute (`categorical` or `constant`): declaring it is
+the opt-in. The canonical `itsm_incident` reference never records contacts, and
+a workload run without `customer` keeps its records (no contact events, no
+`follow_up` decisions).
+
+A contact is one customer-initiated interaction about one incident; it is not
+the incident and not the customer. `sose.examples.itsm.contacts` records it as
+append-only events with `entity_type = itsm_workload_contact` and the
+deterministic identity `(incident, sequence)`:
+
+| Record | Logical timestamp | Payload |
+|---|---|---|
+| `itsm_workload.contact_received` | `received_at`: the arrival (reason `initial`), the decision tick (`follow_up`, `reopen`) | `contact_id`, `incident_id`, `customer_id`, `sequence`, `reason`, `cause`, `received_at` |
+| `itsm_workload.contact_responded` | `responded_at`: the incident's next `assign` at or after receipt (an agent was granted; triage is not a response) | `contact_id`, `incident_id`, `responded_at` |
+
+Follow-up and reopen contacts carry the deciding command's id
+(`decision_command_id`) as `causation_id`, the command that also caused the
+incident's `follow_up` or `reopen` transition. Each record is written before the
+transition that follows from it and is keyed by identity (and the contact's
+`cause`, the decision visit), so a retried tick neither loses nor duplicates it;
+the contact choice is the same seeded draw the dispatch makes.
+
+The workload chart gains a `waiting` state and the sampled decision point
+`follow_up` (`always_enabled`): candidates `follow_up` (the customer contacts
+again) and `wait`, declared weights 0.25 and 0.75, overridable through
+`[domain.workload.decisions]`. It is taken at most once per round, by a case
+with a customer identity that is still `triaged` and unassigned at a tick
+boundary after the one at which it was queued; both events move it to
+`waiting`, which counts in the backlog like `triaged`.
+
+`sose.examples.itsm.contact_metrics.job_contact_metrics(job, fcr_window=24h)`
+reads only persisted records; window and population are §14.2's. An incident is
+linked when it has a customer identity and its first contact (sequence 1,
+`initial`) is recorded at its arrival; any unlinked incident in the population
+makes the contact metrics non-exact (value `None`, `unlinked` > 0).
+
+| Metric | Definition | Unit |
+|---|---|---|
+| Contacts per incident | contacts received by the window end, per linked incident | contacts |
+| Contact response | `responded_at` − `received_at` of every contact; unanswered contacts are `censored` | minutes |
+| First response (contacts) | the first contact's response; equals §14.2's first response | minutes |
+| First-contact resolution | resolved on first contact: the incident's `close` (terminal) is at or before first contact + `fcr_window` and it has exactly one contact. Not: a second contact received by the window end, a close after the deadline, or no close with the deadline at or before the window end. Otherwise `pending`, outside the denominator | share of linked incidents with a known outcome |
+
+FCR does not use the absence of escalation or reopen: an escalated incident
+closed with one contact is resolved on first contact, and an incident with a
+follow-up contact is not even if it was never escalated or reopened. A reopened
+incident stays one incident in the denominator; its earlier contacts are kept.
 
 ## 15. Open questions
 

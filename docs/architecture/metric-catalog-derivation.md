@@ -35,8 +35,9 @@ Each metric is placed in the first tier that makes it derivable.
    timestamps. It needs ADR-0012 workload mode (#697–#702), and its chart needs
    declared transition weights. Some charts exclude every event from sampling
    today, the ITSM `IncidentChart` for example. A metric marked as a proxy measures
-   a nearby quantity: ITSM models no customer contacts, so first-contact
-   resolution is approximated as "resolved with no escalation and no reopen".
+   a nearby quantity. First-contact resolution was first planned as the proxy
+   "resolved with no escalation and no reopen"; ITSM workload mode now records
+   customer contacts (#709, TRD-0007 §14.3), so it is derived exactly instead.
 2. **Workload + attributes.** As tier 1, plus modeled attributes on an existing
    domain: prices, costs, customer identity, survey scores, due dates, plan prices.
    These are per-case attribute distributions in the ADR-0012 `WorkloadSpec`.
@@ -459,7 +460,7 @@ The Tier column uses the numbers defined above.
 | `support.cost_per_ticket` | 2 | itsm + support cost per agent-hour |
 | `support.csat` | 2 | itsm + modeled survey score |
 | `support.escalation_rate` | 1 | itsm incidents, transitions, agent resources |
-| `support.first_contact_resolution_rate` | 1 | itsm proxy: resolved with no escalation and no reopen (no contacts modeled) |
+| `support.first_contact_resolution_rate` | 1 | itsm workload contacts, opted in by the `customer` attribute: exact from recorded contacts (TRD-0007 §14.3, #709); no proxy |
 | `support.first_response_time` | 1 | itsm incidents, transitions, agent resources |
 | `support.resolution_time` | 1 | itsm incidents, transitions, agent resources |
 | `support.sla_breach_rate` | 1 | itsm incidents, transitions, agent resources |
