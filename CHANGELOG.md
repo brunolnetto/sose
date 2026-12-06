@@ -512,6 +512,10 @@
 
 ### Fixed
 
+- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
+  naming a different message, letting a caller ACK a message that was never consumed
+  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
+  (#716).
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
@@ -526,10 +530,6 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
-- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
-  naming a different message, letting a caller ACK a message that was never consumed
-  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
-  (#716).
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the
