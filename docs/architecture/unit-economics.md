@@ -1,0 +1,134 @@
+# Unit economics: CAC, LTV, CAC payback, LTV/CAC and revenue per employee (#741)
+
+- **Status:** Implemented (provisional API under ADR-0011)
+- **Date:** 2026-12-06
+- **Related:** #705 (umbrella), #739 / ADR-0017 (postings), #740
+  ([financial-consolidation.md](financial-consolidation.md)), #704 /
+  [metric-catalog-derivation.md](metric-catalog-derivation.md), #496 (organization
+  composition), source domains #732 (sales pipeline), #733 (marketing funnel),
+  #734 (workforce and recruiting)
+- **Code:** `src/sose/unit_economics/` (`catalog.py`, `facts.py`, `sources.py`,
+  `acquisition.py`, `productivity.py`, `results.py`)
+
+## Decision record impact
+
+No new ADR. This is a read-only projector over records the source domains already
+persist. It changes no domain, chart, posting rule, export or canonical run, and
+nothing calls it from a simulation, so canonical bytes and frozen evidence are
+unchanged.
+
+## What it does
+
+`measure_unit_economics(window, costs=..., customers=..., revenue=..., workforce=...,
+horizon_end=...)` returns one `UnitEconomicsResult` per metric. Each result carries:
+
+- `status`: `value`, `undefined` (a zero denominator, such as an empty cohort) or
+  `not_calculable` (a source is missing, duplicated, in another currency, for another
+  period or not observed through the window). Neither of the last two is ever 0;
+- `derivability` (`derived` or `proxy` for this result; `not_derivable` when the
+  metric is not derivable from main) and `evidence` (`observed`, `inferable` or
+  `assumed`: the weakest source decides, and a combination of observed facts is
+  `inferable`);
+- `window`, `currency`, `population` (the size of the eligible population),
+  `sources` (domain, run and how far each was observed), `coverage` counts and a
+  `reason` that names every proxy or failure.
+
+The facts are adapted from persisted records by `sources.py`; the projector itself
+never reads a store and never writes.
+
+| Adapter | Reads | Evidence |
+|---|---|---|
+| `marketing_costs(store, window, currency=, job_id=)` | `marketing_funnel` campaigns: `daily_budget_minor` over the time between the `launch` and `end` transitions inside the window, one cost item per campaign | `assumed`: the budget is assumed to be paced exactly; no media invoice exists. The domain does not persist its currency, so the caller states it |
+| `sales_customers(store, pipeline_id)` | `sales_pipeline` contracts with their `sign` transition time, kind of the opportunity, amount and `term_months`, grouped by account | `observed` |
+| `workforce_employees(store, job_id)` | `workforce_recruiting` employees: hire (`created_at`) and exit (`separate` transition) | `observed`; no FTE is recorded |
+| `revenue_from_report(report, owner_id=, period=, currency=)` | `finance.revenue` of the owner statement of the #740 report, for one closed `YYYY-MM` period | `observed` (or `assumed` for an assumed-value statement) |
+| `bookings_revenue(customers, window, currency=)` | contract value signed in the window (every account and kind) | `observed`, but a proxy for revenue |
+
+Each source records `observed_until`, the committed logical time of the job that wrote
+it. A metric is `not_calculable` when a source it reads was not observed through the
+window end (the LTV horizon end for LTV): records not yet written are unknown, not 0.
+
+## The acquisition cohort
+
+CAC, LTV, payback and LTV/CAC all read one cohort: the accounts whose **first signed
+contract is a new-business contract signed in the window** `[start, end)` (the
+sales-pipeline specification section 12 names the `sign` transition as the moment an
+account becomes a customer). Therefore:
+
+- an opportunity, won or open, is never a customer; a won-looking opportunity whose
+  contract was never signed is not acquired;
+- an expansion contract never acquires, and an account that was a customer before the
+  window (or whose first signed contract is an expansion) is not in the cohort;
+- a contract signed exactly at the window end belongs to the next window.
+
+## Metrics
+
+| Metric | Unit | Formula | On main | Why not exact |
+|---|---|---|---|---|
+| `finance.cac` | minor units per acquired customer | acquisition cost of the window / cohort size | proxy (`assumed`) | Only marketing cost exists; sales cost is not modelled (no rep compensation or sales expense; the reference chart maps no expense account). Exact (`derived`) once sales and marketing cost items are both supplied |
+| `finance.ltv` | minor units per acquired customer | contract value of the cohort's own contracts signed in `[window start, horizon end)` / cohort size | proxy (`inferable`) | Booked value realized to the horizon, not a projected lifetime value: no recurring revenue, no cost of revenue, no churn or renewal of sales accounts |
+| `finance.cac_payback_months` | months | CAC / (sum of acquiring contract amount / `term_months` over the cohort / cohort size) | proxy (`assumed`) | Straight-line contract value instead of monthly gross margin; marketing-only CAC |
+| `finance.ltv_cac_ratio` | ratio | LTV / CAC of the same cohort and currency | proxy (`assumed`) | Inherits both proxies |
+| `hr.revenue_per_employee` | minor units per employee | revenue of the window / time-weighted mean headcount | proxy with bookings; `derived` with recognized revenue | No SOSE domain records recognized revenue of the same owner as the workforce |
+| `hr.revenue_per_fte` (SOSE variant, not a catalog metric) | minor units per FTE | revenue / time-weighted mean FTE | not derivable | `workforce_recruiting` records no contracted hours or FTE |
+
+Every definition in `catalog.py` states its unit, period, eligible population, cohort,
+attribution, formula and assumptions; the tests check that none is empty.
+
+### Attribution and windows
+
+CAC is **blended and period-matched**: the window's whole acquisition cost is spread
+over the window's cohort. There is no lead-level attribution, because a
+`sales_pipeline` lead carries no `marketing_funnel` lead id (the funnel's `BRIDGES`).
+The lag between a campaign and the deal it sourced is therefore not modelled; a
+cohort-matched CAC needs that bridge. Cost items must be for exactly the metric window;
+an item for another period, an item supplied twice (same `cost_id`) or costs in more
+than one currency make CAC `not_calculable`. A source that records campaigns but none
+live in the window yields a genuine 0 spend; a missing source yields no value.
+
+LTV uses an observation horizon that starts at the window start and ends at or after
+the window end (`horizon_end`, default the window end). Every cohort account stays in
+the denominator, including accounts that signed nothing after their acquisition: no
+survivorship. Payback and LTV/CAC are formed only from a CAC and an LTV of the same
+cohort and currency; a CAC of 0 makes LTV/CAC `undefined`.
+
+### Revenue per employee
+
+The denominator is the time-weighted mean headcount: each `workforce_employee`
+counts for the share of the window between its hire and its exit. A leaver counts for
+the time it was employed (no survivorship), a mid-window hire only from its hire, and
+an absence does not end employment. Headcount and FTE are never mixed: the headcount
+metric counts every employee as 1, and the FTE variant needs an FTE for every employee
+employed in the window (a missing FTE is never taken as 1). The revenue period must be
+the window: with recognized revenue from the #740 report, the window is the calendar
+month of the accounting period.
+
+## What remains blocked, and on what
+
+- **Full CAC:** a sales cost source (rep compensation or sales expense as cost items,
+  or posted sales and marketing expense under a chart that maps an expense account,
+  #739). The projector already makes CAC `derived` when both categories are supplied.
+- **Cohort-matched attribution:** a `sales_pipeline` lead created from a
+  `marketing_funnel` SQL with its lead id (#732/#733 bridge).
+- **LTV as a lifetime value, and payback on margin:** recurring revenue and cost of
+  revenue per customer, and a churn or retention model of the same accounts.
+  `subscription_saas` has lifecycle and cancellations but no price and no link to a
+  sales account; `product_usage` has signup cohorts and retention curves but no
+  revenue.
+- **Revenue per employee as `derived` for one business:** recognized revenue and
+  workforce of the same owner. Today recognized revenue comes only from
+  `order_to_cash` postings, and no composition (#496) joins it with a workforce. The
+  caller asserts that the sources describe one business; SOSE has no cross-domain
+  identity that proves it.
+- **Revenue per FTE:** contracted hours or an FTE attribute on `workforce_employee`.
+
+## Verification
+
+- `tests/unit/sose/unit_economics/`: hand-built facts where each plausible wrong
+  formula (whole customer base, won opportunities as customers, a closed window,
+  expansion as acquisition, leavers dropped, point headcount, FTE as headcount) gives a
+  different value from the pinned correct one; missing, duplicated, misdated and
+  mixed-currency costs; empty cohorts and zero denominators; real runs of the three
+  domains in one store, checked against each domain's own metrics.
+- `tests/integration/sose/unit_economics/test_unit_economics_durable.py`: the same
+  results after restarts on SQLite and PostgreSQL, and reading writes nothing.
