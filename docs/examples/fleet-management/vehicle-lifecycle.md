@@ -1,6 +1,7 @@
 # Fleet vehicle lifecycle (v1)
 
-- **Status:** Implemented. Not wired into a workload or an export yet (#772, #777).
+- **Status:** Implemented. Run by the workload mode ([workload.md](workload.md), #772)
+  and exported with a workload run ([export.md](export.md), #777).
 - **Issue:** #765 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/statecharts.py` (chart, weights,
   decision point), `lifecycle.py` (dispatch through the `Engine`)
@@ -160,4 +161,5 @@ cover the flat shape on memory, SQLite and PostgreSQL.
   ([trip-lifecycle.md](trip-lifecycle.md)).
 - The workload reconciler (#772, [workload.md](workload.md)) takes the triage through
   the #761 runtime; it does not declare `FAULT_TRIAGE` as a #698 decision point.
-- No state-entry times are exported: #777 derives them from the transition events.
+- State-entry times are not stored: the export's `state_entry.fleet_vehicle` dataset
+  derives them from the transition events ([export.md](export.md), #777).

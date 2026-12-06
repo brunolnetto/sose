@@ -1,6 +1,7 @@
 # Fleet maintenance composed with MRO (v1)
 
-- **Status:** Implemented. Not wired into a workload or an export yet (#772, #777).
+- **Status:** Implemented. Run by the workload mode ([workload.md](workload.md), #772)
+  and exported with a workload run ([export.md](export.md), #777).
 - **Issue:** #768 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/maintenance.py` (association record,
   composed registry, unavailability windows), `maintenance_lifecycle.py` (raise, link,
@@ -171,7 +172,8 @@ Recorded instead of being fixed by copying MRO:
 4. **No release scheduling for raised work orders.** `seed_reference` schedules the
    reference work order's `release`; nothing schedules it for a raised one. Whoever
    runs MRO's process releases it.
-5. **No workload or export.** No reconciler runs the composition on a tick and no
-   dataset column exports it yet (#772, #777); integrated scenarios are #769.
+5. **Workload and export.** The workload reconciler runs the composition on a tick
+   (#772) and the export writes `entity.fleet_maintenance` ([export.md](export.md),
+   #777); integrated scenarios are #769.
 6. **No interruption feedback.** An MRO interruption (emergency preemption) keeps the
    vehicle `under_maintenance`; the vehicle has no finer state for it.

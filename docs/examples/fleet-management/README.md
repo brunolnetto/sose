@@ -6,7 +6,8 @@
 
 **Specification, dataset contract, population generator, core entities, vehicle
 lifecycle, assignment history, trip lifecycle, fuel and toll transactions, maintenance,
-integrated scenarios, workload mode, telemetry and batch validation.** The vehicle
+integrated scenarios, workload mode, telemetry, batch validation, declared anomalies
+and export.** The vehicle
 (#765), assignment (#764) and trip (#766) StateCharts are the domain's lifecycles;
 fuel and toll transactions (#767) are immutable records without one. An opt-in workload
 mode ([workload.md](workload.md), #772) serves seeded trip demand with the population;
@@ -15,7 +16,9 @@ scenario or a workload run, with the run's own random source; the batch validato
 ([validation.md](validation.md), #775) checks the referential and temporal consistency
 of a tenant partition and its telemetry; declared anomaly profiles
 ([anomalies.md](anomalies.md), #776) build corrupted variants of an untouched reference
-set. There is no export producer (#777) yet, and the domain is not registered in the builtin catalog. The work
+set; the export ([export.md](export.md), #777) writes a run as a Fleet dataset with
+versioned schemas, tenant partitions and a verified manifest. The domain is not
+registered in the builtin catalog. The work
 is tracked by the #758 umbrella (#759 domain model, #760 dataset generation).
 
 | Document | Issue | Content |
@@ -25,6 +28,7 @@ is tracked by the #758 umbrella (#759 domain model, #760 dataset generation).
 | [maintenance.md](maintenance.md) | #768 | maintenance composed with MRO: the Fleet-side association of an MRO work order with a vehicle, raising and linking work orders, return to service, derived unavailability windows, replay and restart, MRO gaps |
 | [dataset.md](dataset.md) | #770 | dataset configuration, profiles, identities and manifest, built on the canonical export contract |
 | [anomalies.md](anomalies.md) | #776 | declared anomaly profiles (absence, association ambiguity, resolution inconsistency, delay, duplication, revision): scopes and rates per tenant, source, entity and period, independent seeded selection, corrupted variants of an untouched reference set, row marks, ledger and manifest fragment |
+| [export.md](export.md) | #777 | export of a workload run: canonical entity and history datasets, telemetry, corrupted variants, ledgers and validation diagnostics as versioned record tables partitioned by tenant, manifest 1.1 with per-file SHA-256, atomic and idempotent publication, verifier |
 | [workload.md](workload.md) | #772 | opt-in workload mode: the Fleet job definition, trip requests arriving over the population, routing, the reconciliation that runs the lifecycles and reactions, the #698 decision-point gap, invariants and branch-share ground truth, restart, replay and crash equivalence |
 | [population.md](population.md) | #771 | multi-tenant population of tenants, fleets, vehicles and drivers: sizing, skew, identities, persistence |
 | [scenarios.md](scenarios.md) | #769 | integrated scenarios (one normal, four alternative), precedence between lifecycles, explicit reactions and their provenance, invariant and causal checks over a stored history, replay, restart and crash retry |

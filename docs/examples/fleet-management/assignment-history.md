@@ -1,6 +1,7 @@
 # Fleet assignment history (v1)
 
-- **Status:** Implemented. Not wired into a workload or an export yet (#772, #777).
+- **Status:** Implemented. Run by the workload mode ([workload.md](workload.md), #772)
+  and exported with a workload run ([export.md](export.md), #777).
 - **Issue:** #764 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/statecharts.py` (`AssignmentChart`),
   `assignment.py` (record, validation, intervals, history),
@@ -178,7 +179,7 @@ before and after any later change.
 
 ## 10. Not in v1
 
-- No export dataset. A later `entity.fleet_assignment` dataset (#777) would export one
+- The `entity.fleet_assignment` dataset of the export ([export.md](export.md), #777) has one
   row per assignment with `assignment_id`, `tenant_id`, `vehicle_id`, `driver_id`,
   `state`, `valid_from`, `valid_to`, `transferred_from` and the bookkeeping columns,
   with recording times derived from the transition events. The dataset-v1 fixtures are

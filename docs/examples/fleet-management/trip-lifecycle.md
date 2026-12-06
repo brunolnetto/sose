@@ -2,8 +2,8 @@
 
 - **Status:** Implemented. Driven by the workload mode ([workload.md](workload.md),
   #772); its intervals correlate telemetry ([telemetry.md](telemetry.md), #774) and are
-  checked by the batch validator ([validation.md](validation.md), #775). Not exported
-  yet (#777).
+  checked by the batch validator ([validation.md](validation.md), #775). Exported with a
+  workload run ([export.md](export.md), #777).
 - **Issue:** #766 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/statecharts.py` (`TripChart`, weights,
   decision points), `trip.py` (record, validation, intervals, reads),
@@ -168,7 +168,8 @@ The integration tests check all three on memory, SQLite and PostgreSQL.
 
 ## 7. Not in v1
 
-- No export dataset (#777). The workload reconciler that plans and advances trips is
+- The export writes `entity.fleet_trip` and `state_entry.fleet_trip`
+  ([export.md](export.md), #777). The workload reconciler that plans and advances trips is
   [workload.md](workload.md) (#772).
 - Telemetry records are not trip attributes: [telemetry.md](telemetry.md) (#774)
   derives them from the trip intervals by the rule of section 5, and the validator

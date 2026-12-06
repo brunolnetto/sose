@@ -1,6 +1,7 @@
 # Fleet entities: tenant, fleet, vehicle and driver (v1)
 
-- **Status:** Implemented. Not wired into a workload or an export yet (#772, #777).
+- **Status:** Implemented. Run by the workload mode ([workload.md](workload.md), #772)
+  and exported with a workload run ([export.md](export.md), #777).
 - **Issue:** #763 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/entities.py`; persistence and reads in
   `factories.py`

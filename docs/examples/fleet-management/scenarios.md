@@ -3,7 +3,7 @@
 - **Status:** Implemented. Reused by the workload mode ([workload.md](workload.md),
   #772); feeds the telemetry generator ([telemetry.md](telemetry.md), #774);
   `check_history` is composed into the batch validator ([validation.md](validation.md),
-  #775). Not exported yet (#777).
+  #775). Not exported: the export writes workload runs ([export.md](export.md), #777).
 - **Issue:** #769 (child of #759, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/causality.py` (reactions between
   lifecycles, provenance), `scenarios.py` (steps, the runner), `scenario_catalog.py`
@@ -196,7 +196,8 @@ workload (#772) can reuse the same steps as its operational vocabulary and
 
 - The workload mode (#772, [workload.md](workload.md)) runs these lifecycles and
   reactions at scale; telemetry is generated from the stored trips
-  ([telemetry.md](telemetry.md), #774); there is no export (#777).
+  ([telemetry.md](telemetry.md), #774); the export (#777) writes workload
+  runs, not scenarios.
 - The seeds select paths; a scenario does not condition a draw. A change to a chart's
   weights changes the paths, and the tests then fail on the listed transitions.
 - MRO's process reconcilers drive only its reference work order; the `mro` steps send
