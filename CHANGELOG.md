@@ -335,6 +335,20 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
+  probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
+  `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
+  in `available` and change state only through `Engine` transitions. Fault triage
+  (`clear_fault`, `request_maintenance`, `write_off`, the last weighted by the vehicle's
+  initial odometer) is the only sampled decision, declared as the `FAULT_TRIAGE`
+  decision point. Assignment, trip, maintenance, incident and decommissioning events
+  are deterministic and excluded from sampling; guards read the `assignment_open` /
+  `trip_in_progress` event keywords. `fleet_management.lifecycle` dispatches through
+  `Engine.dispatch(once=True)`, `Engine.choose_transition()` and
+  `Engine.dispatch_probabilistic()`, and an illegal event raises instead of being
+  ignored. See `docs/examples/fleet-management/vehicle-lifecycle.md`. Canonical mode is
+  unchanged.
+
 - Fleet Management population (#771). `sose.examples.fleet_management` can now
   generate a deterministic multi-tenant population of tenants, fleets, vehicles
   and drivers (`population.py`, `vocabulary.py`, `factories.py`).
@@ -438,6 +452,20 @@
   any. Install with `sose[attestation]` (`cryptography`). HMAC `TransitionAuthority`
   receipts are unchanged; both schemes now share `ReceiptAuthority`, and `Engine` and
   `SimulationJob` accept any `ReceiptAuthority`.
+- Analytical sink outbox benchmarks (#726, part of #610):
+  `benchmarks/pytest_benchmarks/test_sink_outbox.py` times `SinkOutbox` `prepare`,
+  `deliver` and `flush` on the memory and SQLite incremental adapters with an
+  idempotent in-process stub sink, across event history and checkpoint offset, batch
+  size and payload width, sink count and other jobs' pending backlog. It also times a
+  failed delivery, a retry after failures, and the recovery flush after a crash
+  between the sink publish and the checkpoint commit. A tick-and-flush workload with
+  healthy, fan-out, failing and lost-ACK sinks asserts delivered, retried, failed and
+  replayed counts, contiguous exactly-once batches and the transaction count.
+  `test_sink_adapters.py` measures the real adapters separately: the JSONL reference
+  sink as its file grows, Snowflake and Databricks statement building through a fake
+  connection (no network timed), and an opt-in PostgreSQL outbox flush
+  (`SOSE_BENCHMARK_POSTGRES_DSN`). No production code changed.
+
 - Boundary protocol and causal graph benchmarks (#727, part of #610).
   pytest-benchmark coverage of the boundary protocol:
   - publish (new message and idempotent replay) and consumer contract
@@ -609,6 +637,18 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Runtime diagnostics and observability benchmarks (#723, part of #610):
+  `benchmarks/pytest_benchmarks/test_runtime_diagnostics_observability.py` times
+  `collect_runtime_diagnostics` as each record family grows (resources, stores,
+  containers, preemptive resources, scenario state, sink deliveries), every family on
+  each local adapter, healthy versus degraded at fixed cardinality, and by the observed
+  owner's share among foreign owners. It compares `OwnerEventCount` with a scan of
+  `events()`, runs diagnostics with and without the optional capabilities and inside an
+  open snapshot, and times opening a read snapshot as unrelated state grows. Counts,
+  issue codes, owner scoping, branch equivalence and unchanged durable state are
+  asserted. No timing thresholds; no runtime behaviour change. The owner-scoping gap it
+  found is tracked as #857.
+
 - Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
   covers:
   - `Engine.dispatch()` as entity attributes and command payload grow;
@@ -620,6 +660,20 @@
   The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
   the calls actually made. They also pass with `--benchmark-disable` in full mode,
   where 39 failed before, and record the adapter and temporal backend in `extra_info`.
+- Durable job and orchestration benchmarks (#729, part of #610):
+  `test_durable_job_ticks.py` times `SimulationJob` runtime initialization (from
+  config, `initialize` alone, reopen), the same ticks run through `run_tick`, a
+  `run_trigger` batch or one-tick triggers, each `run_tick` phase alone (retry flush,
+  claim, advance, reconcile, checkpoint, domain warehouse flush, sink flush), and a
+  trigger as the completed-trigger history grows. `test_durable_job_orchestration.py`
+  times a catalog of jobs sharing one SQLite file, recovery of a worker killed before
+  the advance, after the advance committed, in reconcile or halfway through a batch,
+  and leased ticks and takeover through `PersistentJobRunner`.
+  `test_durable_job_postgres.py` repeats the lease, takeover and catalog cases on
+  PostgreSQL when `SOSE_BENCHMARK_POSTGRES_DSN` is set. Job state, committed ticks and
+  leases are asserted, and recovered jobs must equal a job that never crashed. No
+  production code changed.
+
 - Fleet Management: domain specification and dataset contract (#762, #770).
   - `docs/examples/fleet-management/specification.md` defines the Fleet
     vocabulary, aggregates, relations, identifier and timestamp rules,
@@ -700,6 +754,21 @@
     `engine.command_consumed` marker with the transition, so a replay of the same
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
+
+- Runtime diagnostics no longer report one owner's records to another owner (#857,
+  found by the #723 benchmarks). `collect_runtime_diagnostics(persistence, owner_id=...)`
+  and `Engine.diagnostics()` now count and check Resource demands, reservations and
+  release intents only when they carry the owner's `owner_id`, and sink deliveries only
+  for the owner's job. Before, these families were read store-wide, so an owner with
+  no records could see another job's resource queue and `sink.delivery_failed` issues.
+  Definitions stay global. Records that carry no owner (Store, Container and
+  preemptive Resource records, and Resource records written without an owner) are
+  reported in the new `RuntimeDiagnostics.unattributed` section, with its own
+  `counts`, `issues` and `healthy`, and kept out of the owner's health. `sose doctor`
+  and the owner migration still fail on unattributed issues. The #723 diagnostics
+  benchmark is adjusted to the scoped result. `docs/architecture/runtime-diagnostics.md`
+  now passes `owner_id` in its example, documents the owner scope and lists
+  `sink.delivery_failed`.
 
 - SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
   On restart, a restored holder and a pending urgent preemptive demand are replayed in

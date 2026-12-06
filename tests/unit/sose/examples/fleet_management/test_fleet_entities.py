@@ -1,4 +1,4 @@
-"""Typed Fleet entities: validation, identity, relations and isolation (#763)."""
+"""Typed Fleet entities: validation, identity, relations and isolation (#763, #765)."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ from sose.examples.fleet_management.factories import (
     tenant_entity,
 )
 from sose.examples.fleet_management.population import FleetPopulationError
+from sose.examples.fleet_management.statecharts import VEHICLE_STATES, VehicleChart
 from sose.persistence.memory import MemoryPersistence
 
 # The tenant of docs/examples/fleet-management/dataset-v1 (seed 7, profile test).
@@ -61,11 +62,15 @@ def test_each_entity_type_has_one_typed_class() -> None:
                                           FleetDriver, FleetDriver]
 
 
-def test_no_statechart_is_registered_for_registry_only_entities() -> None:
+def test_only_the_vehicle_has_a_registered_statechart() -> None:
     registry = build_registry()
-    assert LIFECYCLE_TYPES == ()
-    assert not any(registry.supports(name) for name in ENTITY_TYPES)
-    assert all(entity.state == "" for entity in _entities())
+    assert LIFECYCLE_TYPES == ("fleet_vehicle",)
+    assert [name for name in ENTITY_TYPES if registry.supports(name)] == ["fleet_vehicle"]
+    assert registry.get("fleet_vehicle").chart_factory is VehicleChart
+    assert {(e.entity_type, e.state) for e in _entities()} == {
+        ("fleet_tenant", ""), ("fleet_fleet", ""), ("fleet_vehicle", "available"),
+        ("fleet_driver", ""),
+    }
 
 
 # --- identity ------------------------------------------------------------------------
@@ -170,11 +175,27 @@ def test_a_fuel_type_the_vehicle_class_does_not_use_is_rejected() -> None:
         validate_entity(vehicle)
 
 
-def test_a_lifecycle_state_is_rejected_while_no_type_has_a_lifecycle() -> None:
-    vehicle = _first(_entities(), FleetVehicle)
-    vehicle.state = "in_service"
+@pytest.mark.parametrize("cls", [FleetTenant, FleetFleet, FleetDriver])
+def test_a_lifecycle_state_is_rejected_on_a_type_without_a_lifecycle(cls: type) -> None:
+    entity = _first(_entities(), cls)
+    entity.state = "available"
     with pytest.raises(FleetEntityError, match="has no lifecycle state"):
+        validate_entity(entity)
+
+
+@pytest.mark.parametrize("state", ["", "in_service", "Available"])
+def test_a_vehicle_state_outside_the_lifecycle_is_rejected(state: str) -> None:
+    vehicle = _first(_entities(), FleetVehicle)
+    vehicle.state = state
+    with pytest.raises(FleetEntityError, match="is not a vehicle state"):
         validate_entity(vehicle)
+
+
+@pytest.mark.parametrize("state", VEHICLE_STATES)
+def test_every_vehicle_state_is_accepted(state: str) -> None:
+    vehicle = _first(_entities(), FleetVehicle)
+    vehicle.state = state
+    assert validate_entity(vehicle) is vehicle
 
 
 def test_an_unknown_entity_type_is_not_a_fleet_entity() -> None:
