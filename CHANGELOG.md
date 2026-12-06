@@ -414,6 +414,20 @@
   any. Install with `sose[attestation]` (`cryptography`). HMAC `TransitionAuthority`
   receipts are unchanged; both schemes now share `ReceiptAuthority`, and `Engine` and
   `SimulationJob` accept any `ReceiptAuthority`.
+- Analytical sink outbox benchmarks (#726, part of #610):
+  `benchmarks/pytest_benchmarks/test_sink_outbox.py` times `SinkOutbox` `prepare`,
+  `deliver` and `flush` on the memory and SQLite incremental adapters with an
+  idempotent in-process stub sink, across event history and checkpoint offset, batch
+  size and payload width, sink count and other jobs' pending backlog. It also times a
+  failed delivery, a retry after failures, and the recovery flush after a crash
+  between the sink publish and the checkpoint commit. A tick-and-flush workload with
+  healthy, fan-out, failing and lost-ACK sinks asserts delivered, retried, failed and
+  replayed counts, contiguous exactly-once batches and the transaction count.
+  `test_sink_adapters.py` measures the real adapters separately: the JSONL reference
+  sink as its file grows, Snowflake and Databricks statement building through a fake
+  connection (no network timed), and an opt-in PostgreSQL outbox flush
+  (`SOSE_BENCHMARK_POSTGRES_DSN`). No production code changed.
+
 - Boundary protocol and causal graph benchmarks (#727, part of #610).
   pytest-benchmark coverage of the boundary protocol:
   - publish (new message and idempotent replay) and consumer contract
