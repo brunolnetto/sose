@@ -203,10 +203,9 @@ def generate_tenant(config: FleetDatasetConfig, plan: TenantPlan) -> TenantPopul
     return TenantPopulation(
         plan=plan,
         tenant=_record("fleet_tenant", tenant, tenant, plan.index, size_rank=plan.size_rank,
-                       **tenant_attributes(source, tenant, plan.index)),
+                       **tenant_attributes(source, tenant)),
         fleets=tuple(
-            _record("fleet_fleet", fleet, tenant, ordinal, label=f"Fleet {ordinal + 1:03d}")
-            for ordinal, fleet in enumerate(fleet_ids)
+            _record("fleet_fleet", fleet, tenant, ordinal) for ordinal, fleet in enumerate(fleet_ids)
         ),
         vehicles=tuple(
             _record("fleet_vehicle", vehicle, tenant, ordinal, fleet_id=fleet,
@@ -216,7 +215,7 @@ def generate_tenant(config: FleetDatasetConfig, plan: TenantPlan) -> TenantPopul
         ),
         drivers=tuple(
             _record("fleet_driver", driver, tenant, ordinal, home_fleet_id=fleet,
-                    **driver_attributes(source, driver, ordinal))
+                    **driver_attributes(source, driver))
             for ordinal, driver, fleet in _members(identity.driver_id, tenant, fleet_ids,
                                                    plan.drivers_per_fleet)
         ),

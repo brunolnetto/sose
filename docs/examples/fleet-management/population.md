@@ -77,24 +77,27 @@ is used.
 
 | Entity | Attributes | Mechanisms |
 |---|---|---|
-| Tenant | `label`, `currency` (BRL, USD or EUR), `size_rank` | `currency` |
-| Fleet | `label` | none |
-| Vehicle | `fleet_id`, `vehicle_class`, `fuel_type`, `tank_capacity_l`, `plate`, `vin`, `initial_odometer_km` | `vehicle_class`, `fuel_type`, `plate`, `vin` (draws 0 and 1), `initial_odometer` |
-| Driver | `home_fleet_id`, `label`, `licence_class` (B, C or E) | `licence_class` |
+| Tenant | `currency` (BRL, USD or EUR), `size_rank` | `currency` |
+| Fleet | none | none |
+| Vehicle | `fleet_id`, `vehicle_class`, `fuel_type`, `plate`, `vin`, `initial_odometer_km` | `vehicle_class`, `fuel_type`, `plate`, `vin` (draws 0 and 1), `initial_odometer` |
+| Driver | `home_fleet_id`, `licence_class` (B, C or E) | `licence_class` |
 
 Vehicle classes, their weights, licence class, tank capacity and fuel types are in
-`vocabulary.py`. Labels, plates and VINs are synthetic configured attributes, not keys,
-and need not be unique (specification, section 8.1). #763 owns the entity models and
-may extend this list; renaming an attribute or a mechanism changes generated data.
+`vocabulary.py`. Plates and VINs are synthetic configured attributes, not keys, and
+need not be unique (specification, section 8.1). Labels, tank capacity and the
+licence class a vehicle requires are pure functions of the ordinal or the vehicle
+class, so they are derived by the entity classes and not stored ([entities.md](entities.md),
+#763). Renaming an attribute or a mechanism changes generated data.
 
 ## 4. Persistence and tenant isolation
 
-`persist_population(persistence, population, at)` saves one `Entity` per record in one
-unit of work, with `id` the Fleet identity, `created_at = updated_at = at` (logical
+`persist_population(persistence, population, at)` saves one typed entity
+([entities.md](entities.md)) per record in one unit of work, with `id` the Fleet identity, `created_at = updated_at = at` (logical
 time, normally `config.start_at`), an empty state, and the attributes above plus
 `tenant_id` and `ordinal`. Saving the same population again is idempotent.
 
-Before saving, `check_tenant_isolation` enforces FLEET-R1: identities are unique, every
+Before saving, every entity is validated ([entities.md](entities.md), section 3) and
+`check_tenant_isolation` enforces FLEET-R1: identities are unique, every
 entity's tenant exists, a tenant entity is its own `tenant_id`, and every `fleet_id`
 or `home_fleet_id` points to a fleet of the same tenant.
 
