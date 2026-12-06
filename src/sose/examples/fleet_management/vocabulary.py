@@ -20,6 +20,11 @@ from sose.core.randomness import CounterRandomSource
 STREAM = "population"
 
 CURRENCIES = ("BRL", "USD", "EUR")
+# Minor-unit exponent of each currency (ISO 4217): amounts are stored as integers.
+CURRENCY_EXPONENTS = {"BRL": 2, "USD": 2, "EUR": 2}
+# Products a fuel transaction sells (#767). "flex" is a vehicle capability, not a
+# product: a flex vehicle buys gasoline or ethanol.
+FUEL_PRODUCTS = ("gasoline", "ethanol", "diesel")
 # (vehicle class, weight, licence class, tank capacity in litres, fuel types)
 VEHICLE_CLASSES: tuple[tuple[str, int, str, float, tuple[str, ...]], ...] = (
     ("car", 30, "B", 50.0, ("gasoline", "ethanol", "flex")),
