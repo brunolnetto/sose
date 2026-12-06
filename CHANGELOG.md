@@ -179,6 +179,26 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Registry of external organization reference frameworks (#785):
+  `docs/architecture/organization-reference-frameworks.md` and its
+  machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
+  record 12 sources:
+  - MIT CISR operating models;
+  - APQC PCF v8.0 and its sector versions;
+  - ASCM SCOR DS;
+  - ANSI/ISA-95.00.01-2025;
+  - IEC 62264;
+  - TM Forum eTOM v26.0;
+  - BIAN Service Landscape v14.0;
+  - ISO 37000:2021 and ISO 37004:2023;
+  - ISO/DIS 37014 (cited only as a draft);
+  - the Dynamics 365 organization hierarchy (illustrative only).
+
+  Each entry gives its authority, edition, date, category, status, usage
+  limits, citation rule, a derived claim gate and its confidence. No primary
+  source has been checked yet: unverified metadata is recorded as gaps, never
+  guessed, and entries missing an edition or date are blocked from citation. A
+  test keeps the Markdown and the JSON in sync and enforces these rules.
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
