@@ -10,6 +10,7 @@ from sose.cli_commands import (
     _cmd_config_show,
     _cmd_doctor,
     _cmd_domains,
+    _cmd_export,
     _cmd_init,
     _cmd_inspect,
     _cmd_job_set_policy,
@@ -149,6 +150,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Resume this same partially completed trigger explicitly.",
     )
     trigger.set_defaults(handler=_cmd_trigger)
+
+    export = subparsers.add_parser(
+        "export",
+        help="Write the job's canonical export (entities, state entries) at its current cut.",
+    )
+    export.add_argument("--config", default="sose.toml")
+    export.add_argument("--output", required=True, help="Root directory of the export.")
+    export.add_argument(
+        "--store-namespace",
+        help="Namespace of a store that has none (decision 3 of the export contract).",
+    )
+    export.set_defaults(handler=_cmd_export)
 
     inspect = subparsers.add_parser(
         "inspect",

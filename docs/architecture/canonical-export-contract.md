@@ -10,6 +10,8 @@
   [metric-catalog-derivation.md](metric-catalog-derivation.md)
 - **Fixtures:** [`examples/canonical-export/`](examples/canonical-export/)
 - **Typed models:** `src/sose/export/` (#750 PR 2)
+- **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751);
+  implementation facts are in TRD-0008 section 3.3
 
 This document defines the versioned contract for exporting SOSE's canonical data
 product as datasets. The producers (#751 entities and state timestamps, #752
