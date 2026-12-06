@@ -230,6 +230,21 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Behavioral response contract v1 (#745, ADR-0014 Accepted). The new
+  `sose.survey` package has typed, validated models for synthetic survey
+  responses driven by simulated operational experience:
+  - separate CSAT (1–5), NPS (0–10), CES (1–7) and engagement (1–5)
+    instruments, each with its own metric;
+  - an ordered-logit score over declared experience signals, with no fixed
+    distributions, no leakage and no imputation;
+  - explicit MCAR, MAR or MNAR non-response;
+  - seeded, order-independent draws keyed by respondent and case identity;
+  - records labelled `synthetic` and `assumed`, with model version, parameter
+    hash and seed.
+
+  Only MECHANISTIC and INVARIANT claims are accepted. The contract is
+  `docs/architecture/behavioral-response-contract.md`, with an example model
+  and responses. No domain behaviour or persisted data changes.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
