@@ -267,6 +267,18 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
+  closed when an attributed transition's `event_id` names more than one event in
+  the read view (memory and SQLite incremental accept a repeated id on write;
+  PostgreSQL refuses it). The digest of valid state is unchanged. A new conformance
+  suite on memory, SQLite incremental and PostgreSQL covers owner and type
+  attribution, one StateChart type shared by two owners, machines moved only
+  outside the organization staying unattributed, checkpoints attested to another
+  binding, ownerless and foreign resource records, a pending release intent not
+  reported as a release, read-only access and the canonical digest form. The
+  architecture note documents each field's source and the snapshot's temporal
+  scope: one coherent read of one store, not a global cut of the components' clocks.
+
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
