@@ -4,6 +4,27 @@
 
 ### Added
 
+- Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
+  and `docs/architecture/forecast-contract.md`.
+  - Policy: declared before the run, with target, demand kind, method,
+    parameters, horizon, bucket grid and history source.
+  - Methods: three deterministic fixed-window methods (naive, moving average,
+    exponential smoothing). A window that is not fully observed is recorded as
+    insufficient data, never imputed.
+  - Records: immutable, with a `deterministic_id`, the policy hash, cutoff,
+    period, logical issue time, exact inputs and provenance. They are written in
+    the owner's transaction before the forecast period starts.
+  - Guards:
+    - re-issuing different content is a conflict;
+    - retuning a pinned policy is refused;
+    - inputs at or after the cutoff are rejected as leakage.
+  - Error metrics (bias, MAE, RMSE, WAPE and accuracy, MAPE) treat zero
+    denominators and missing actuals as ineligible. A MECHANISTIC zero-bias
+    claim is available only under a declared Poisson demand model.
+  - Pipeline forecasts are reserved and refused.
+
+  The change is purely additive: canonical runs, the export contract and the v1
+  freezes are unchanged.
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
