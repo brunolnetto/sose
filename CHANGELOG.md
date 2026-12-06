@@ -113,6 +113,15 @@
     reservation-based utilization from persisted data.
   - The canonical `warehouse_fulfillment_order` reference is byte-identical.
 
+- Baseline audit of organization, domain and composition assets (#784):
+  `docs/architecture/organization-assets-baseline-audit.md` classifies each
+  asset by evidence class (executed, contract, normative, hypothesis, historical,
+  gap), lists where the organization matrix Markdown, its JSON and the code
+  diverge, and names the gaps the organization epic must close. A test checks
+  that every cited path and symbol exists, that the matrix Markdown matches its
+  v1 JSON, and that every domain and contract named in the dated §4.2/§4.3
+  snapshot tables exists; `scripts/organization_assets_audit_tables.py` prints
+  their current values.
 - Attested, independently triggered component jobs (#496, P496-B):
   `sose.composition.organization_jobs.build_attested_component_jobs` runs every
   `ScheduledJob` of an admitted organization as its own `SimulationJob` behind its own
@@ -230,15 +239,6 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
-- Baseline audit of organization, domain and composition assets (#784):
-  `docs/architecture/organization-assets-baseline-audit.md` classifies each
-  asset by evidence class (executed, contract, normative, hypothesis, historical,
-  gap), lists where the organization matrix Markdown, its JSON and the code
-  diverge, and names the gaps the organization epic must close. A test checks
-  that every cited path and symbol exists, that the matrix Markdown matches its
-  v1 JSON, and that every domain and contract named in the dated §4.2/§4.3
-  snapshot tables exists; `scripts/organization_assets_audit_tables.py` prints
-  their current values.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
