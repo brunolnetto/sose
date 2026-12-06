@@ -13,6 +13,8 @@
 - **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751),
   `resource_interval` and `job_trigger` (#752); implementation facts are in TRD-0008
   sections 3.3 and 3.4
+- **Catalog bindings:** [dataset-bindings-manifest.md](dataset-bindings-manifest.md)
+  (#753), derived from this manifest
 
 This document defines the versioned contract for exporting SOSE's canonical data
 product as datasets. The producers (#751 entities and state timestamps, #752
@@ -245,8 +247,9 @@ Decided: JSON Lines in a Hive-style layout (decisions 1 and 2).
 - The `run_id=` and `next_tick=` directories are Hive-style partitions. DuckDB and
   Spark read them directly; any JSON reader can read a single file.
 - Paths in the manifest are relative. The layout uses no absolute path, credential,
-  or external catalog. A downstream catalog (#753) registers datasets from the
-  manifests; SOSE does not write to it.
+  or external catalog. A downstream catalog registers datasets from the
+  manifests and from the [dataset bindings manifest](dataset-bindings-manifest.md)
+  derived from them (#753); SOSE does not write to it.
 
 Value encoding:
 

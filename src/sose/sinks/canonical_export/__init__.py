@@ -5,6 +5,7 @@
 ``manifest.json`` last. The pure contract models live in ``sose.export``.
 """
 
+from .bindings import check_published_bindings, partition_bindings, write_bindings
 from .producer import DATASET_BUILDERS, build_export, export_job, export_run
 from .source import BuiltDataset, DatasetBuilder, ExportSource
 from .writer import ExportConflictError, PublishResult, partition
@@ -17,7 +18,10 @@ __all__ = [
     "ExportSource",
     "PublishResult",
     "build_export",
+    "check_published_bindings",
     "export_job",
     "export_run",
     "partition",
+    "partition_bindings",
+    "write_bindings",
 ]

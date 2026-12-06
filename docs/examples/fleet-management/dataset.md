@@ -230,8 +230,9 @@ Fleet changes nothing in `src/sose/export/` and nothing in canonical mode.
 [`dataset-v1/`](dataset-v1/) holds `config.json` (the `test` profile with seed 7),
 the `fleet_manifest.json` of that configuration, and one export with one illustrative
 export dataset, `entity.fleet_vehicle`, of two rows. The row values and the export
-dataset's columns are hand-written and illustrative; #763 and #777 fix the real
-columns. The identities, `config_sha256` and every hash are real.
+dataset's columns are hand-written and illustrative. #763 fixed the entity attributes
+([entities.md](entities.md)); #777 fixes the real columns. The identities,
+`config_sha256` and every hash are real.
 
 `tests/unit/sose/examples/fleet_management/test_fleet_dataset_contract.py` recomputes
 them, verifies the fixture end to end, and checks the validation rules of this

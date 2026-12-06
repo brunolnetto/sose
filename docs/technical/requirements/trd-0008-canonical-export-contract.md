@@ -3,13 +3,13 @@
 - **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
-- **Last updated:** 2026-12-06 (#752)
+- **Last updated:** 2026-12-06 (#753)
 - **Satisfies PRD(s):** none (tracking issue #749)
 - **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md)
 - **Normative contract:** [canonical-export-contract.md](../../architecture/canonical-export-contract.md)
 - **Implementation PRs:** #806 (contract and fixtures), #750 PR 2 (typed models),
   #751 (`entity` and `state_entry` producer), #752 (`resource_interval` and
-  `job_trigger` producer)
+  `job_trigger` producer), #753 (dataset bindings manifest)
 
 This TRD is the technical specification for the export bridge (#749). The contract
 document is normative for the envelope, identities, roles, layout, idempotency and
@@ -187,6 +187,29 @@ its own `job_id`, the run's owner.
    outside a trigger have no per-trigger record. The job checkpoint itself is the
    manifest's `run` and `cut`.
 
+### 3.5 The dataset bindings manifest (#753)
+
+[dataset-bindings-manifest.md](../../architecture/dataset-bindings-manifest.md) is the
+normative description; this section says where it lives.
+
+- `src/sose/export/semantics.py`: `SEMANTICS`, keyed by `(kind, schema major)`, gives
+  each canonical column a `semantic_id`, `value_kind`, `meaning` and `fidelity`
+  (`exact`, `assumed`, `proxy`, `missing`) with a note when not exact; `GAPS` lists
+  the quantities of section 3.4 that have no column. It declares no type, role or
+  nullability. `compatible()` refuses a value kind the column type cannot hold, an
+  `exact` binding on a `projected` column, and a `missing` binding on a non-nullable
+  column.
+- `src/sose/export/bindings.py`: `build_bindings` derives the document from a
+  `Manifest` (copying each column's declaration) and from the domain's
+  `export_attributes`; `AttributeColumn` gains optional `meaning` and `value_kind`,
+  which never change export files. `check_bindings` validates every dataset file,
+  rebuilds the document and fails at the first differing field, and requires
+  `missing` columns to be null in every row.
+- `src/sose/sinks/canonical_export/bindings.py`: `write_bindings`,
+  `partition_bindings`, `check_published_bindings`. The document is written outside
+  the partition, so export bytes are unchanged. CLI: `sose export --bindings FILE`
+  and `sose check-bindings --bindings FILE --export PARTITION`.
+
 ## 4. Data model and ownership
 
 No persisted record changes. The export is derived, non-authoritative output.
@@ -217,6 +240,15 @@ Two exports of equal runs at the same cut produce equal files and hashes. Only
   triggers and queues with nothing lost or merged, occupancy within capacity, retry
   and restart on SQLite byte-identical; a standalone job; the `job_trigger` schema
   equals the v1 fixture).
+
+- #753: `tests/unit/sose/export/test_dataset_bindings.py` (the committed example
+  rebuilt byte for byte from the v1 fixtures; tampered documents, false
+  declarations, compatibility rules, registry invariants) and
+  `tests/unit/sose/sinks/test_canonical_export_bindings.py` (workload runs of
+  `tutorial_job`, `itsm`, `mro` and attested organization runs fully bound; every
+  producer column covered by the registry; exports with a removed, renamed or
+  retyped column, a projected role, an unknown schema major, values in a `missing`
+  column, or tampered or stale files are refused; the CLI).
 
 ## 7. Rollout
 
