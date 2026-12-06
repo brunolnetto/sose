@@ -1,6 +1,7 @@
 # Fleet population: tenants, fleets, vehicles and drivers (v1)
 
-- **Status:** Implemented. Not wired into a workload or an export yet (#772, #777).
+- **Status:** Implemented. Run by the workload mode ([workload.md](workload.md), #772)
+  and exported with a workload run ([export.md](export.md), #777).
 - **Issue:** #771 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/` (`population.py`, `vocabulary.py`,
   `factories.py`, identity recipes in `identity.py`)

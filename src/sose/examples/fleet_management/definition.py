@@ -1,8 +1,9 @@
 """Executable ``DomainDefinition`` of Fleet Management (#772).
 
 It is not registered in any catalog yet: the builtin catalog is pinned by the
-canonical byte-identity baseline (#702), and the Fleet export producer is #777.
-Callers build a ``SimulationJob`` from ``definition`` directly.
+canonical byte-identity baseline (#702). Callers build a ``SimulationJob`` from
+``definition`` directly; ``export.export_fleet_dataset`` exports a run (#777), and the
+declared ``export_attributes`` give its canonical entity datasets stable columns.
 
 - **Canonical mode** (no workload): the job records the population (#771) at
   ``start_at`` and nothing else happens on its ticks. Fleet has no frozen canonical
@@ -32,6 +33,7 @@ from sose.domain.registry import EntityType
 from sose.examples.mro.statecharts import PartDemandChart, WorkOrderChart
 
 from .domain_config import FleetDomainConfig
+from .export_schemas import EXPORT_ATTRIBUTES
 from .identity import DOMAIN_NAME
 from .maintenance import PART_DEMAND_TYPE, WORK_ORDER_TYPE, build_composed_registry
 from .statecharts import AssignmentChart, TripChart, VehicleChart
@@ -67,4 +69,5 @@ definition: DomainDefinition[FleetDomainConfig, None] = DomainDefinition(
     registered_entity_types=ENTITY_TYPES,
     runtime_mutable_fields=frozenset(),
     workload=workload_support,
+    export_attributes=EXPORT_ATTRIBUTES,
 )

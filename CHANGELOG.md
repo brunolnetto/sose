@@ -69,6 +69,30 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: dataset reproducibility (#778). Integrated tests
+  (`tests/integration/sose/examples/fleet_management/test_fleet_reproducibility.py`) compare
+  SHA-256 fingerprints of every exported file and the manifest for the whole pipeline (workload
+  run, transactions, telemetry, anomalies, validation, export). Fingerprints are equal across
+  reruns, restarts at every trigger, replays, crash recovery inside ticks, retried ingestion, and
+  SQLite and PostgreSQL stores reopened at every trigger. Another seed changes the stochastic draws
+  and identities but never the tables, schemas, population or horizon. Domain invariants,
+  validation, verification and duplicate checks run in every scenario; a larger profile runs under
+  the `slow` marker. No runtime code changed. See `docs/examples/fleet-management/reproducibility.md`.
+
+- Fleet Management: dataset export (#777).
+  `fleet_management.export.export_fleet_dataset(job, root)` writes a committed Fleet workload run
+  as a Fleet dataset: the run's canonical export (entities, state-entry histories, and fuel and
+  toll transactions, with declared attribute columns); the telemetry, the #776 corrupted variants
+  with their provenance column and ledgers, and the #775 validation diagnostics, as versioned
+  JSON Lines record tables partitioned by tenant; and a `fleet_manifest.json` of Fleet contract
+  1.1 with per-file SHA-256, the telemetry policy, the anomaly manifest, the validation summaries
+  and the partitioning. Intentional anomalies are classified as flagged through mark-derived
+  provenance flags and allowances, never as violations. Publication is atomic (temporary
+  directory, manifest last, one rename) and idempotent, and exports are byte-identical across
+  runs and the memory, SQLite and PostgreSQL adapters. `read_fleet_dataset` verifies existence,
+  row counts and hashes. `FleetDomainConfig` gains an `anomalies` field, omitted from JSON while
+  empty, so existing configurations are unchanged. See `docs/examples/fleet-management/export.md`.
+
 - Fleet Management: declared anomaly profiles (#776). `fleet_management.anomalies`,
   `anomaly_records` and `anomaly_variants` add six declared anomaly kinds: `absence`,
   `association_ambiguity`, `resolution_inconsistency`, `delay`, `duplication` and `revision`

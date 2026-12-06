@@ -1,8 +1,8 @@
 # Fleet declared anomalies: profiles, variants and provenance (v1)
 
 - **Status:** Implemented over in-memory reference sets of telemetry observations and
-  fuel and toll transactions. Not exported yet (#777): the manifest fragment of
-  section 6 is ready for the Fleet manifest to carry.
+  fuel and toll transactions. The export ([export.md](export.md), #777) writes the
+  variants and ledgers and carries the manifest fragment of section 6.
 - **Issue:** #776 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/` (`anomalies.py`: kinds, scopes,
   rates, plan, fingerprint; `anomaly_records.py`: the clean reference set;
@@ -146,7 +146,8 @@ ingested after the delivered original.
   scope, overrides and only its kind's parameters; `fingerprint(plan)` is the SHA-256
   of its canonical JSON. `anomaly_manifest(reference, plan, seed, variants)` adds the
   seed, the reference digest and, per variant, its name, plan fingerprint, profiles,
-  row count, SHA-256 and summary. #777 places it in the Fleet manifest.
+  row count, SHA-256 and summary. The export (#777) places it in the Fleet manifest as
+  `anomaly_manifest`.
 
 A consumer, such as the consistency checks of #775, never guesses: a row with marks
 is an intentional anomaly of the profiles named, a row without marks must satisfy
@@ -171,4 +172,5 @@ Not in v1:
 - no anomaly of trips, assignments or vehicle lifecycles: only received records
   (telemetry and transactions) are corrupted;
 - no association anomaly of telemetry (its trip and assignment are derived columns);
-- no export of variants (#777) and no consistency validator (#775).
+- the export of variants is [export.md](export.md) (#777), and their validation with
+  the marks as validator flags is its section 6 (#775).
