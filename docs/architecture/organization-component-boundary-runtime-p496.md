@@ -354,3 +354,91 @@ CHANGELOG). The snapshot alone did not see it.
 - network partitions or a PostgreSQL restart; those are the chaos gates;
 - physical resource pools (#477).
 
+
+## Multi-organization isolation and rebuild on SQLite and PostgreSQL (#718)
+
+`tests/integration/sose/composition/test_organization_multiorg_equivalence.py`
+extends the equivalence above to several organizations. Each organization is
+compared with its own reference run, alone on memory. Two oracles are used:
+
+- **Canonical snapshot**, including its digest.
+- **Full durable families.** A namespace must hold exactly the union of the reference
+  runs of the organizations it hosts. No record may be missing, duplicated,
+  rewritten or attributed to another owner. Each owner's correlation and causation
+  identities must be disjoint from those of every other owner.
+
+The test IDs name the adapter, the layout and the crash point. The workload is
+deterministic and has no random seed. Each job runs in its own worker.
+
+**Layouts:**
+
+- **One namespace, disjoint domains.** Organization A declares only fulfillment;
+  organization B declares only warehouse management.
+- **Two namespaces of one database, same domains.** Organizations C and D each
+  declare both components.
+
+### What both adapters support
+
+| Scenario | Memory | SQLite incremental | PostgreSQL |
+| --- | --- | --- | --- |
+| A/B and C/D interleaved trigger by trigger in one process | yes | yes | yes |
+| Rebuild: a reopened store gives the same snapshot, digest and causal DAG | trivially (same object) | yes | yes |
+| Concurrent OS workers, one per job, across organizations | not applicable | yes | yes |
+| A worker of one organization killed after 1, 12 or all but one commit of a trigger; the other organization untouched; replacement refused without `recover`; recovered run equals the reference | not applicable | yes | yes |
+| Two workers racing for one job next to another organization's worker: each loser is fenced (dedicated exit code) or refused; a finisher reaches the reference; no occurrence runs twice | not applicable | yes | yes |
+| A worker killed with a resource demand pending; another owner's worker runs; the demand stays pending until its owner recovers | not applicable | yes | yes |
+| Boundary messages of two organizations in one namespace: distinct identities, no cross-claim or cross-causation, lease expiry and reclaim fence only the stale holder, same snapshot after reopen | yes | yes | yes |
+
+**Commit counts differ.** A fulfillment trigger commits one transaction less on
+SQLite than on PostgreSQL, because the SQLite scoped lease claim is not a
+`transaction()`. The "batch closing" crash point is therefore relative: all but the
+last commit.
+
+**Bug found and fixed.** The racing-workers test found that
+`DurableResourceManager.rebuild_backend` committed the grant of **any** pending
+demand in the namespace. A job of another owner could do it, including a job of
+another organization. The grant was then committed by that job, at that job's
+logical clock (for example the warehouse origin, 2026-01-01). The owner's recovery
+then failed: it could not schedule the work from that instant.
+
+An owned manager (an organization-attested job) now still restores another owner's
+demand in the ephemeral queue, so the demand keeps its place and its capacity. Only
+the demand's owner commits its grant.
+
+**Second bug, same cause.** A repeated run of the crash test failed once on SQLite
+(1 run in 60). There, a job of one owner, during its rebuild, finalized another
+owner's release intent while that owner was finalizing it live. SQLite has no release
+guard, so the rebuild cannot tell a live release from an interrupted one; the live
+owner then failed with "resource release intent changed". An owned manager now
+finalizes only its own interrupted release intents. Another owner's intent and its
+reservation stay as they are until that owner rebuilds; a pending intent is not a
+release.
+
+The following behavior is unchanged:
+
+- unowned managers (standalone jobs);
+- ownerless demands and intents;
+- reservations, which every rebuild restores as held capacity.
+
+`tests/unit/sose/core/test_resource_owner_grants.py` pins both rules in-process.
+
+### Out of contract, made explicit
+
+- **Same domain in one namespace.** Two organizations that run the same domain
+  must not share a namespace. Domain seed identities are not organization-qualified,
+  so the two organizations alias the same entities and each moves the other's
+  machines. The snapshot refuses both organizations ("transitioned by two owners"),
+  so the leak is never reported as an isolated state. Use one namespace per
+  organization, or organizations with disjoint domains. Organization-qualified
+  domain identities are a runtime change and are not part of this issue.
+- **Shared resource ledger.** Resource definitions and capacity are per namespace,
+  so organizations that share a namespace also share capacity. With the fixes above,
+  a dead owner's pending demand, or its unfinished release, holds its queue place or
+  capacity until that owner recovers.
+- **Not covered:**
+  - killing at every commit (only 1, 12 and all but one; a one-off manual sweep of
+    every commit recovered for triggers 0 to 3 on SQLite and trigger 0 on PostgreSQL,
+    but it is not a test);
+  - network partitions and database restarts;
+  - boundary delivery driven by component jobs. Boundary messages are tested
+    through the facade only, because the jobs publish none.
