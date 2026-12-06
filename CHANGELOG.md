@@ -43,6 +43,19 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Fleet Management: declared anomaly profiles (#776). `fleet_management.anomalies`,
+  `anomaly_records` and `anomaly_variants` add six declared anomaly kinds: `absence`,
+  `association_ambiguity`, `resolution_inconsistency`, `delay`, `duplication` and `revision`
+  (a reversal or a correction). Scope and rates can be set per tenant, source, vehicle, record
+  type and period. Selection draws from an independent `anomaly` counter stream, keyed by
+  profile id and record key, so adding a profile never changes another profile's selections.
+  Corrupted variants are deep copies of an untouched reference set of telemetry observations and
+  fuel and toll transactions. Every changed or added row carries an `anomalies` provenance
+  column, and a ledger lists every selection, absences and suppressed selections included. A
+  manifest fragment records the plan, its fingerprint and the reference and variant digests.
+  `FleetDatasetConfig.anomalies` accepts the six kinds; configurations with no anomalies keep
+  their hashes, and canonical mode is unchanged.
+
 - Fleet Management: high-volume telemetry (#774). `fleet_management.telemetry_generation`
   streams telemetry observations (position, odometer, speed, fuel level, ignition) derived from
   the stored vehicle and trip history.
