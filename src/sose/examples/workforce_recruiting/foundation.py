@@ -57,10 +57,6 @@ class WorkforceEntities:
     application_ids: tuple[str, ...]
 
 
-def requisition_id() -> str:
-    return deterministic_id("entity", REQUISITION, SCOPE, "requisition", 1)
-
-
 def application_id(ordinal: int) -> str:
     return deterministic_id("entity", APPLICATION, SCOPE, "application", ordinal)
 
@@ -75,10 +71,6 @@ def employee_id(application_id_value: str) -> str:
 
 def absence_id(employee_id_value: str, ordinal: int) -> str:
     return deterministic_id("entity", ABSENCE, SCOPE, employee_id_value, "absence", ordinal)
-
-
-def separation_id(employee_id_value: str) -> str:
-    return deterministic_id("entity", SEPARATION, SCOPE, employee_id_value, "separation")
 
 
 def recruiter_request_id(application_id_value: str) -> str:

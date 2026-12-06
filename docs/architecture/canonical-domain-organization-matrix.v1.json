@@ -834,6 +834,11 @@
           "component_id": "record_to_report",
           "domain": "record_to_report",
           "owner_binding": "unbound_template"
+        },
+        {
+          "component_id": "workforce_recruiting",
+          "domain": "workforce_recruiting",
+          "owner_binding": "unbound_template"
         }
       ],
       "flow_ids": [],

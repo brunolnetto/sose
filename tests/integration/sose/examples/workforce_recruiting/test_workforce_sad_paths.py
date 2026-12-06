@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -116,6 +116,15 @@ def test_interviewer_capacity_serializes_interviews_of_simultaneous_candidates()
     assert first.attributes["screening_started_at"] == second.attributes["screening_started_at"]
     assert first.attributes["interview_at"] == second.attributes["interview_at"]
     assert second.attributes["interview_started_at"] > first.attributes["interview_started_at"]
+
+
+def test_a_longer_screening_holds_the_recruiter_across_ticks():
+    store, _ = _job({"candidate_paths": ["accept_offer", "accept_offer"],
+                     "screening_duration": timedelta(days=2)}, triggers=4)
+    first, second = (store.entity(APPLICATION, application_id(n)) for n in (1, 2))
+    started = [datetime.fromisoformat(a.attributes["screening_started_at"])
+               for a in (first, second)]
+    assert started[1] - started[0] == timedelta(days=2)
 
 
 def test_a_dismissal_is_an_involuntary_exit():

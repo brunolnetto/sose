@@ -784,6 +784,12 @@
       "ref": "warehouse_management"
     },
     {
+      "id": "matrix:domain:workforce_recruiting",
+      "model": "matrix",
+      "group": "domain",
+      "ref": "workforce_recruiting"
+    },
+    {
       "id": "sose:contract:domain_definition",
       "model": "sose",
       "group": "contract",
@@ -1342,6 +1348,10 @@
       "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
     },
     {
+      "target": "matrix:domain:workforce_recruiting",
+      "reason": "Nenhum referencial setorial do registro cobre este domínio (XA12)."
+    },
+    {
       "target": "sose:contract:process_maturity",
       "reason": "PC0–PC6 é maturidade de evidência SOSE; a única fonte de maturidade do registro (ISO 37004) é de governança e exclui PC0–PC6."
     }
@@ -1676,13 +1686,14 @@
         "matrix:domain:record_to_report",
         "matrix:domain:subscription_saas",
         "matrix:domain:transit",
-        "matrix:domain:warehouse_management"
+        "matrix:domain:warehouse_management",
+        "matrix:domain:workforce_recruiting"
       ],
       "anchors": [],
       "supporting_mappings": [],
       "status": "sem_ancora_externa",
       "justification": "O registro #785 não tem referencial setorial para estes domínios; nenhum outro referencial registrado é estendido a setores que não declara.",
-      "not_anchored": "Os catorze domínios."
+      "not_anchored": "Os quinze domínios."
     },
     {
       "id": "XA13",

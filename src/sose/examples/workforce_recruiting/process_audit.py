@@ -40,6 +40,7 @@ def process_manifest() -> ProcessManifest:
     happy_path = _INTEGRATION + "test_workforce_happy_path.py"
     sad_paths = _INTEGRATION + "test_workforce_sad_paths.py"
     durable = _INTEGRATION + "test_workforce_durable_backends.py"
+    recovery = _UNIT + "test_workforce_recovery.py"
     restart = "tests/e2e/sose/examples/workforce_recruiting/test_workforce_restart_equivalence.py"
 
     evidence_sources: dict[ProcessEvidence, tuple[str, ...]] = {
@@ -56,7 +57,7 @@ def process_manifest() -> ProcessManifest:
         ProcessEvidence.RESTART_EQUIVALENCE: (durable, restart),
         ProcessEvidence.REPLAY_IDEMPOTENCE: (durable,),
         ProcessEvidence.RECURRING_RECONCILIATION: (definition, happy_path, durable),
-        ProcessEvidence.FAULT_RECOVERY: (durable, restart),
+        ProcessEvidence.FAULT_RECOVERY: (durable, recovery, restart),
         ProcessEvidence.KPIS: (metrics, observability, metric_tests, specification),
         ProcessEvidence.ERD: (specification,),
         ProcessEvidence.STATECHART_DOCUMENTATION: (statecharts, chart_tests, specification),

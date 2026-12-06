@@ -1,0 +1,43 @@
+{
+  "approval": "Domains registered after the pre-ADR-0012 baseline. Each record is the domain's canonical bytes when it was introduced, produced by tests/support/canonical_identity.py on that tree; regenerate only by a reviewed decision, never to make the guard pass.",
+  "domains": {
+    "workforce_recruiting": {
+      "collections": {
+        "committed_ticks": {
+          "count": 1,
+          "sha256": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8"
+        },
+        "entities": {
+          "count": 7,
+          "sha256": "0dea72c2931fdf2bf50c94176343e60faf269e46ca7a78b6b17820b8435a5e21"
+        },
+        "events": {
+          "count": 40,
+          "sha256": "7248e06b691df43bf07d831031af13b838998d2c0dc2e96a75f52c962ef0faec"
+        },
+        "job_states": {
+          "count": 1,
+          "sha256": "64c36d575c6832c3d7db1d98482ebbeffb25b3414ad43c7205476a9529612bb4"
+        },
+        "resource_definitions": {
+          "count": 2,
+          "sha256": "5513ea05441821badc3f435e32e7746a38bc67d574afaa74f70df0cf78bf36a0"
+        },
+        "scenario_states": {
+          "count": 1,
+          "sha256": "56c49f5e6e5c98c6e8fb2fcee61e15ca2840e695f9a42a73dc8a7b82faf068a9"
+        },
+        "simulation_positions": {
+          "count": 1,
+          "sha256": "e53e3cb1aac727012c481a22199f149c703eadeb6ca7fd062a90a5154c8f65f9"
+        }
+      },
+      "digest": "1791902590cd887b19266e14e345c856e38ddd67e022122c1b3569124f19b290",
+      "introduced_by": "#734",
+      "status": "eligible"
+    }
+  },
+  "harness_version": 1,
+  "job_id": "canonical-byte-identity",
+  "triggers": 12
+}

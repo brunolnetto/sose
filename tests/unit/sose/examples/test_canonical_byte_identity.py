@@ -23,10 +23,17 @@ from tests.support import canonical_identity
 from tests.support.canonical_identity import domain_record, snapshot
 
 BASELINE = Path(__file__).parents[3] / "fixtures" / "canonical_byte_identity" / "baseline.json"
+# Domains registered after the baseline commit have no pre-ADR-0012 bytes. Each is
+# recorded once, when introduced, and then guarded the same way (#734).
+POST_BASELINE = BASELINE.with_name("post_baseline_domains.json")
 
 
 def _baseline() -> dict:
     return json.loads(BASELINE.read_text(encoding="utf-8"))
+
+
+def _post_baseline() -> dict:
+    return json.loads(POST_BASELINE.read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +64,9 @@ def test_the_baseline_is_pinned_to_a_reviewed_source():
 
 def test_every_domain_has_a_baseline_or_an_explicit_non_eligibility():
     domains = _baseline()["domains"]
-    assert set(domains) == set(builtin_catalog().names())
+    later = _post_baseline()["domains"]
+    assert set(domains).isdisjoint(later)
+    assert set(domains) | set(later) == set(builtin_catalog().names())
     for name, record in domains.items():
         assert record["status"] in {"eligible", "not_eligible"}, name
         assert ("digest" in record) == (record["status"] == "eligible"), name
@@ -69,6 +78,27 @@ def test_canonical_mode_is_byte_identical_to_the_baseline(current):
         _mismatch(name, expected[name], current[name])
         for name in sorted(expected)
         if expected[name]["status"] == "eligible" and current[name] != expected[name]
+    ]
+    assert not mismatches, "\n".join(mismatches)
+
+
+def test_post_baseline_records_are_pinned_like_the_baseline():
+    document, baseline = _post_baseline(), _baseline()
+    assert (document["harness_version"], document["job_id"], document["triggers"]) == (
+        baseline["harness_version"], baseline["job_id"], baseline["triggers"])
+    assert "never to make the guard pass" in document["approval"]
+    for name, record in document["domains"].items():
+        assert record["introduced_by"].startswith("#"), name
+        assert record["status"] == "eligible" and len(record["digest"]) == 64, name
+
+
+def test_domains_added_after_the_baseline_keep_their_introduced_bytes(current):
+    expected = _post_baseline()["domains"]
+    mismatches = [
+        _mismatch(name, expected[name], current[name])
+        for name in sorted(expected)
+        if {key: value for key, value in expected[name].items() if key != "introduced_by"}
+        != current[name]
     ]
     assert not mismatches, "\n".join(mismatches)
 

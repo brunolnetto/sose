@@ -93,7 +93,7 @@ O contrato de estrutura `src/sose/composition/organization.py` implementa `Proce
 | **Utility Company** (`utility_operator`) | `energy_utilities`, `field_service`, `mro`, `warehouse_management`, `record_to_report` | Arquétipo proposto; sem execução ou admissão atestada |
 | **Digital Service Provider** (`digital_service_provider`) | `telecom`, `subscription_saas`, `itsm`, `cards_payments`, `record_to_report` | Arquétipo proposto; sem execução ou admissão atestada |
 | **Financial Services Group** (`financial_services_group`) | `credit_loans`, `insurance`, `cards_payments`, `record_to_report` | Arquétipo proposto; sem execução ou admissão atestada |
-| **Hospital Network** (`hospital_network`) | `hospitals`, `warehouse_management`, `p2p`, `mro`, `cards_payments`, `record_to_report` | Arquétipo proposto; sem execução ou admissão atestada |
+| **Hospital Network** (`hospital_network`) | `hospitals`, `warehouse_management`, `p2p`, `mro`, `cards_payments`, `record_to_report`, `workforce_recruiting` | Arquétipo proposto; sem execução ou admissão atestada |
 | **Hospitality Operator** (`hospitality_operator`) | `hospitality`, `p2p`, `warehouse_management`, `field_service`, `cards_payments` | Arquétipo proposto; sem execução ou admissão atestada |
 
 A mesma definição de domínio pode servir a organizações independentes, mas *compartilhar o módulo* não compartilha `owner_id`, `correlation_id`, entidade, relógio lógico ou reserva física. Para organizações múltiplas, `ProcessComponent` exige binding explícito e a mesma identidade de recurso só pode ser compartilhada quando o ledger autoritativo prova ownership/capacidade.
