@@ -15,6 +15,25 @@
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
 
+- Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
+  pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
+  (`history.open_pipeline`).
+  - A contract v1 naive forecast of the won-amount series serves as the declared baseline. Both
+    forecasts are durable, immutable records written before their period starts.
+  - The domain-local contract `sales_pipeline.forecast` v1 reuses the grid, registry and error
+    rules of ADR-0016. `store_immutable` and `pin_policy` are now public in
+    `sose.forecast.registry`.
+  - Two methods are available. `historical_win_rate` estimates per-stage win rates from deals
+    closed before the cutoff. `stage_weighted` uses declared probabilities, is labelled an
+    assumption-based proxy and never feeds the metric.
+  - Each policy is compared with the baseline by MAE, and worse results are published. The seed
+    matrix is in `docs/examples/sales-pipeline/forecast.md`.
+  - `sales.forecast_accuracy` is now derivable (inferable) in workload mode, and `undefined`,
+    never zero, elsewhere.
+  - The `forecast` block is opt-in and is left out of the serialized configuration when unset.
+    Canonical runs are byte-identical.
+
+
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
   - Policy: declared before the run, with target, demand kind, method,
