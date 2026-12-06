@@ -167,9 +167,11 @@ metrics (completeness, freshness, duplicates, nulls, validity, contracts,
 incidents) can be computed on SOSE's persisted records and sinks. However, these
 records are validated on write, so the values are close to constant by
 construction. They prove the plumbing works; they say little about data quality.
-ADR-0015 (proposed, #707) addresses this with seeded faults injected into a copy
+ADR-0015 (accepted, #707) addresses this with seeded faults injected into a copy
 of the canonical export and a fault ledger that gives each of these metrics an exact
 expected value ([TRD-0009](../technical/requirements/trd-0009-export-fault-injection.md)).
+`sose inject-faults` publishes that copy, its ledger and its measured counts beside a
+fault-free control copy, under `sose_faults/`, never inside the canonical export.
 
 ### Exogenous: tier 5, 8 metrics
 
