@@ -1,0 +1,52 @@
+{
+  "contract": "sose.fleet_dataset",
+  "contract_version": "1.0",
+  "fleet_dataset_id": "63360d16-27a3-54b8-9053-a0cb5f05d563",
+  "seed": 7,
+  "schema_version": "1.0",
+  "generator": {
+    "name": "sose.examples.fleet_management",
+    "version": 1,
+    "rng_mode": "counter"
+  },
+  "config": {
+    "version": 1,
+    "generator_version": 1,
+    "schema_version": "1.0",
+    "seed": 7,
+    "start_at": "2026-01-05T00:00:00Z",
+    "profile": "test",
+    "duration": "P1D",
+    "population": {
+      "tenants": 1,
+      "fleets_per_tenant": 1,
+      "vehicles_per_fleet": 2,
+      "drivers_per_fleet": 2
+    },
+    "telemetry": {
+      "sample_interval": "PT15M"
+    },
+    "anomalies": {}
+  },
+  "config_sha256": "44a0d4b1dda43a72b7dd4c4ef7186f66139e147d347354641ed343dce53fd37e",
+  "anomalies": [],
+  "producer": {
+    "name": "sose",
+    "version": "0.0.0-example"
+  },
+  "exports": [
+    {
+      "shard": 0,
+      "store_namespace": "sose",
+      "job_id": "4b967b59-6592-5512-993d-81c2e18eed3e",
+      "run_id": "86087733-69a0-5d4e-aea7-09c2769dbc8f",
+      "export_id": "9c1c7631-0136-53be-907f-0d220418caab",
+      "next_tick": 24,
+      "path": "sose_export/v1/run_id=86087733-69a0-5d4e-aea7-09c2769dbc8f/next_tick=24/manifest.json",
+      "manifest_sha256": "a38ec4ef566f3e08da8072d95eb8dd7916ff50a9956ddeafd3d7230e87795d2a"
+    }
+  ],
+  "counts": {
+    "entity.fleet_vehicle": 2
+  }
+}

@@ -1,0 +1,55 @@
+"""Identities of a Fleet dataset (#770, ``dataset.md`` section 4).
+
+Every identity is a ``deterministic_id`` over logical parts. The run identity is
+the canonical export's ``run_id`` recipe, unchanged; Fleet adds only the dataset,
+job and tenant recipes, whose kinds are never renamed (ADR-0011, item 5).
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+from sose.core.identity import deterministic_id
+from sose.export import encode_row, run_id
+
+from .config import FleetDatasetConfig
+
+DOMAIN_NAME = "fleet_management"
+FLEET_CONTRACT_MAJOR = 1
+
+
+def canonical_config_json(config: FleetDatasetConfig) -> str:
+    """The resolved configuration as canonical JSON (sorted keys, compact, UTF-8)."""
+    return encode_row(config.model_dump(mode="json"))
+
+
+def config_sha256(config: FleetDatasetConfig) -> str:
+    return hashlib.sha256(canonical_config_json(config).encode("utf-8")).hexdigest()
+
+
+def fleet_dataset_id(config: FleetDatasetConfig) -> str:
+    """Identity of the dataset: the contract major and the resolved configuration.
+
+    The configuration holds the seed, generator version, schema version and every
+    scale and anomaly parameter, so changing any of them is a new dataset.
+    """
+    return deterministic_id("sose.fleet.dataset", FLEET_CONTRACT_MAJOR, config_sha256(config))
+
+
+def fleet_job_id(dataset: str, shard: int) -> str:
+    """The SOSE job that generates shard ``shard`` of the dataset (v1 uses shard 0)."""
+    if shard < 0:
+        raise ValueError("shard must be >= 0")
+    return deterministic_id("sose.fleet.job", dataset, shard)
+
+
+def fleet_run_id(store_namespace: str, job_id: str) -> str:
+    """The canonical export run identity of a Fleet job (export contract section 4)."""
+    return run_id(store_namespace, job_id, DOMAIN_NAME)
+
+
+def tenant_id(dataset: str, tenant_index: int) -> str:
+    """Tenant ``tenant_index`` (0-based) of the dataset; independent of sharding."""
+    if tenant_index < 0:
+        raise ValueError("tenant_index must be >= 0")
+    return deterministic_id("sose.fleet.tenant", dataset, tenant_index)
