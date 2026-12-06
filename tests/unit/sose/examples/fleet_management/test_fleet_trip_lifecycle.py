@@ -125,7 +125,7 @@ class World:
             self.clock.advance()
             if trip.state == state and bool(trip.attributes["interruptions"]) == interrupted:
                 return trip
-        raise AssertionError(f"no {state} trip")  # pragma: no cover - seed-dependent guard
+        raise AssertionError(f"no {state} trip under seed 766")
 
 
 @pytest.fixture
