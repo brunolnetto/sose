@@ -3,8 +3,9 @@
 Every adapter here is opened on the same file by two instances: a reader and an
 independent writer, as two processes would. The workloads are identical for all
 adapters, so the numbers are comparable; what differs is what each adapter does
-to stay fresh (``SQLiteIncrementalPersistence`` checks a revision before
-reloading, the snapshot adapters reload, the JSONL journal replays its history).
+to stay fresh (``SQLiteIncrementalPersistence`` checks a revision and
+``SQLitePersistence`` checks ``PRAGMA data_version`` before reloading (#842),
+DuckDB reloads, the JSONL journal replays its history).
 
 - ``test_persistence_read_cache_state`` times one point read by the reader in
   three states. ``warm``: nothing was committed since its previous read.

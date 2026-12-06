@@ -166,7 +166,7 @@ The integration tests check all three on memory, SQLite and PostgreSQL.
 
 ## 7. Not in v1
 
-- No export dataset (#777) and no workload reconciler that plans and advances trips
-  (#772).
+- No export dataset (#777). The workload reconciler that plans and advances trips is
+  [workload.md](workload.md) (#772).
 - No telemetry records (#774): section 5 only fixes the rule they will follow.
 - No planned departure time and no route: the origin and destination are labels.

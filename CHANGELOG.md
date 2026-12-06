@@ -43,6 +43,22 @@
     Canonical runs are byte-identical.
 
 
+- Archetype falsification scenarios (#795).
+  `docs/architecture/organization-archetype-falsification.v1.json` adds controlled comparative
+  scenarios, with a Markdown twin rendered from it. In each scenario the same domain collection,
+  units and process scope are configured as Unification, Coordination, Replication and
+  Diversification, and only integration, standardization, autonomy, decision rights, ownership
+  and contract scope vary.
+  - Expected structural observations, per-case verdicts and a discrimination matrix over the
+    six archetype pairs are declared before evaluation.
+  - Negative, hybrid and unclassifiable cases come with ordered hybrid/inconclusive criteria,
+    so no organization is forced into a quadrant.
+  - The five minimum falsifiers are validator rules with tests and counterexamples:
+    `indistinct_pair`, `sector_as_definition`, `sharing_as_control`,
+    `undeclared_integration_mechanism` and `holding_executes_subsidiary`.
+  - Reuses the #787–#789 and #791–#794 validators and readers. No runtime or matrix change.
+
+
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
   - Policy: declared before the run, with target, demand kind, method,
@@ -64,6 +80,19 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Performance (#842): `DurableScheduler.schedule()`/`schedule_in()` assign sequences through a
+  new `UnitOfWork.max_scheduled_sequence()` instead of copying the pending backlog (about 130x
+  faster at 10k pending; sequence values unchanged). PC6 restart charging reads the delivery
+  backlog once per charge instead of once per enrolled item. Unit-of-work reads no longer
+  deep-copy immutable boundary records, and copy only a Command's payload and a job state's
+  `bootstrap_state` (recovery scans and trigger replay 10–190x faster in the #728 benchmarks).
+  `SQLitePersistence` reuses its loaded state until another connection commits
+  (`PRAGMA data_version`). Canonical persisted bytes are unchanged. The remaining findings
+  (DuckDB and JSONL read caches, JSONL replay, PostgreSQL reloads and writer contention,
+  trigger-history growth) are accepted with follow-up plans in
+  `docs/benchmarks/runtime-performance.md`.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
@@ -76,6 +105,21 @@
     used by #755. It also documents a seed matrix that includes a run worse than the naive
     baseline, and restart reproduction on SQLite and PostgreSQL.
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
+- Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
+  (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
+  workload mode:
+  - Trip requests arrive through the ADR-0012 workload driver and are routed by arrival index
+    to staffed vehicles.
+  - They are served through the Fleet assignment, trip, vehicle and MRO-maintenance lifecycles
+    and the #769 reactions. Branches are drawn by the #761 runtime from the charts' own weights.
+  - New `workload_checks.check_job` runs `check_history` per tenant plus request and trip
+    invariants. New `workload_truth.assess_job` gives branch-share MECHANISTIC claims.
+  - Runs are deterministic by seed and equivalent under restart, replay and crash on memory,
+    SQLite and PostgreSQL. Canonical mode records only the population.
+  - Weight overrides are not supported yet, because #698 decision points only apply to the
+    workload case.
 
 
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in

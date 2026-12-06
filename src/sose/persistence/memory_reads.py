@@ -41,6 +41,9 @@ from sose.jobs.model import SimulationJobState
 from sose.scenarios.model import ScenarioRuntimeState
 from sose.sinks.model import SinkCheckpoint, SinkDelivery
 
+from .memory_uow_boundary import copy_job_state
+from .memory_uow_core import copy_command
+
 if TYPE_CHECKING:
     from sose.accounting.durable import PostingRecord
 
@@ -54,11 +57,12 @@ class MemoryCommittedReadsMixin:
 
     def job_state(self, job_id: str) -> SimulationJobState | None:
         value = self._state.job_states.get(job_id)
-        return deepcopy(value) if value else None
+        return copy_job_state(value) if value else None
 
     def job_states(self) -> tuple[SimulationJobState, ...]:
         return tuple(
-            deepcopy(self._state.job_states[job_id]) for job_id in sorted(self._state.job_states)
+            copy_job_state(self._state.job_states[job_id])
+            for job_id in sorted(self._state.job_states)
         )
 
     def business_effect(self, effect_id: str) -> BusinessEffectApplied | None:
@@ -151,7 +155,7 @@ class MemoryCommittedReadsMixin:
 
     def command(self, command_id: str) -> Command | None:
         value = self._state.commands.get(command_id)
-        return deepcopy(value) if value else None
+        return copy_command(value) if value else None
 
     def missing_command_ids(self, command_ids: Iterable[str]) -> frozenset[str]:
         """Return absent command IDs without copying command objects."""

@@ -8,8 +8,9 @@
 lifecycle, assignment history, trip lifecycle and fuel and toll transactions.** The
 vehicle (#765), assignment (#764) and trip (#766) StateCharts are the domain's
 lifecycles so far; fuel and toll transactions (#767) are immutable records without
-one. There is no workload or export producer yet, and the domain is not registered in the builtin
-catalog. The work is tracked
+one. An opt-in workload mode ([workload.md](workload.md), #772) serves seeded trip demand
+with the population; there is no export producer yet, and the domain is not registered in
+the builtin catalog. The work is tracked
 by the #758 umbrella (#759 domain model, #760 dataset generation).
 
 | Document | Issue | Content |
@@ -18,6 +19,7 @@ by the #758 umbrella (#759 domain model, #760 dataset generation).
 | [quantities.md](quantities.md) | #773 | seeded, versioned distributions of operational quantities (trip distance, speed and duration, fuel, tolls, maintenance, delays, telemetry interval) with units, bounds and assumed-synthetic parameters |
 | [maintenance.md](maintenance.md) | #768 | maintenance composed with MRO: the Fleet-side association of an MRO work order with a vehicle, raising and linking work orders, return to service, derived unavailability windows, replay and restart, MRO gaps |
 | [dataset.md](dataset.md) | #770 | dataset configuration, profiles, identities and manifest, built on the canonical export contract |
+| [workload.md](workload.md) | #772 | opt-in workload mode: the Fleet job definition, trip requests arriving over the population, routing, the reconciliation that runs the lifecycles and reactions, the #698 decision-point gap, invariants and branch-share ground truth, restart, replay and crash equivalence |
 | [population.md](population.md) | #771 | multi-tenant population of tenants, fleets, vehicles and drivers: sizing, skew, identities, persistence |
 | [scenarios.md](scenarios.md) | #769 | integrated scenarios (one normal, four alternative), precedence between lifecycles, explicit reactions and their provenance, invariant and causal checks over a stored history, replay, restart and crash retry |
 | [assignment-history.md](assignment-history.md) | #764 | temporal driver-to-vehicle assignments: lifecycle, non-overlap rules, effective and recording time, transfers, replay and reconstruction through the Engine |
