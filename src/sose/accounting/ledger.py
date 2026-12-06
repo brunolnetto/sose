@@ -84,7 +84,7 @@ class PostingLedger:
                     f"refusing {entry.content_hash}"
                 )
             return RecordOutcome.DUPLICATE
-        self._check_conforms(entry)
+        check_conforms(entry, self._chart)
         self._entries[entry.entry_id] = entry
         return RecordOutcome.APPLIED
 
@@ -119,18 +119,19 @@ class PostingLedger:
         """Total debits per key; raises if any key's debits and credits differ."""
         return trial_balance(self.balances())
 
-    def _check_conforms(self, entry: PostingEntry) -> None:
-        chart = self._chart
-        if entry.chart_id != chart.chart_id or entry.chart_major != chart.major:
-            raise AccountingContractError(
-                f"entry belongs to {entry.chart_id} {entry.chart_version}, "
-                f"ledger uses {chart.chart_id} {chart.version}"
-            )
-        expected = post(entry.source, chart)
-        if expected.content_hash != entry.content_hash:
-            raise AccountingContractError(
-                f"entry {entry.entry_id} is not the {chart.chart_id} projection of its source"
-            )
+
+def check_conforms(entry: PostingEntry, chart: ChartOfAccounts) -> None:
+    """Raise unless ``entry`` is exactly ``chart``'s projection of its source."""
+    if entry.chart_id != chart.chart_id or entry.chart_major != chart.major:
+        raise AccountingContractError(
+            f"entry belongs to {entry.chart_id} {entry.chart_version}, "
+            f"ledger uses {chart.chart_id} {chart.version}"
+        )
+    expected = post(entry.source, chart)
+    if expected.content_hash != entry.content_hash:
+        raise AccountingContractError(
+            f"entry {entry.entry_id} is not the {chart.chart_id} projection of its source"
+        )
 
 
 def trial_balance(balances: Mapping[BalanceKey, Mapping[str, AccountBalance]]) -> dict[BalanceKey, int]:
@@ -150,5 +151,6 @@ __all__ = [
     "PostingConflict",
     "PostingLedger",
     "RecordOutcome",
+    "check_conforms",
     "trial_balance",
 ]
