@@ -230,6 +230,15 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Baseline audit of organization, domain and composition assets (#784):
+  `docs/architecture/organization-assets-baseline-audit.md` classifies each
+  asset by evidence class (executed, contract, normative, hypothesis, historical,
+  gap), lists where the organization matrix Markdown, its JSON and the code
+  diverge, and names the gaps the organization epic must close. A test checks
+  that every cited path and symbol exists, that the matrix Markdown matches its
+  v1 JSON, and that every domain and contract named in the dated §4.2/§4.3
+  snapshot tables exists; `scripts/organization_assets_audit_tables.py` prints
+  their current values.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
