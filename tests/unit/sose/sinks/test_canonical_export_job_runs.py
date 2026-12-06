@@ -56,8 +56,8 @@ def _stamped(store):
                     *((r.owner_id, r.request_id) for r in store.resource_reservations())])
 
 
-def _resource_rows(rows):
-    return [row for name, items in rows.items() if name.startswith("resource_interval.")
+def _resource_rows(rows, kind="resource_interval"):
+    return [row for name, items in rows.items() if name.startswith(f"{kind}.")
             for row in items]
 
 
@@ -66,6 +66,7 @@ def test_each_owner_exports_its_own_triggers_and_queue_and_nothing_is_lost(tmp_p
     jobs = _run_organization(store)
     exported = Counter()
     occupying = Counter()
+    grants = Counter()
     for job in jobs:
         owner = job.scheduled.job_id
         manifest, rows = _read(export_job(job.runner.job, tmp_path))
@@ -77,10 +78,18 @@ def test_each_owner_exports_its_own_triggers_and_queue_and_nothing_is_lost(tmp_p
             exported[(row["owner_id"], row["request_id"])] += 1
             if row["phase"] == "occupying":
                 occupying[(row["run_id"], row["capacity"])] += 1
+        for row in _resource_rows(rows, "resource_occupancy"):        # #838
+            assert row["owner_id"] == owner and row["run_id"] == manifest.run.run_id
+            grants[(row["owner_id"], row["occupancy_id"], row["released_at"])] += 1
     stamped = _stamped(store)
     assert stamped, "the fixture's jobs must use their resource queue"
     assert exported == stamped                 # every stamped record once, none collapsed
     assert all(count <= capacity for (_, capacity), count in occupying.items())
+    # Every recorded grant once, released or still held, under its own owner.
+    history = Counter((o.owner_id, o.occupancy_id, o.released_at and o.released_at.isoformat())
+                      for o in store.resource_occupancies())
+    assert grants == history
+    assert any(released for (_, _, released) in grants), "the fixture must release a grant"
 
 
 def test_retry_and_restart_re_export_the_same_bytes(tmp_path):
@@ -99,6 +108,7 @@ def test_retry_and_restart_re_export_the_same_bytes(tmp_path):
     assert _snapshot(tmp_path / "a") == _snapshot(tmp_path / "b")
     names = {entry.schema.name for result in first.values() for entry in result.manifest.datasets}
     assert any(name.startswith("resource_interval.") for name in names)
+    assert any(name.startswith("resource_occupancy.") for name in names)
     store.close()
 
 
