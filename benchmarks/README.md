@@ -25,6 +25,22 @@ start Docker or require a PostgreSQL service.
   measured invocation, matching the former runtime baseline.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
+- Write batching and public reads (`test_persistence_batching_and_reads.py`) write
+  the same entities into a fresh store per round (opened outside the timing),
+  either in one transaction or one transaction each, and time a point or a
+  collection read outside a read snapshot. Reads are checked to return detached
+  copies; the allocation peak of one untimed read goes to `extra_info`.
+- Cache states and recovery (`test_persistence_cache_and_recovery.py`) open a
+  reader and an independent writer on the same file and time one point read when
+  nothing changed, right after the writer committed, or in a freshly reopened
+  instance. A second case keeps 100 live entities and grows the committed history
+  behind them, then times a reopen, a point read or one more commit; the JSONL
+  journal replays that history, the SQLite and DuckDB stores do not.
+- PostgreSQL (`test_persistence_postgres.py`) is opt-in: it runs only when
+  `SOSE_BENCHMARK_POSTGRES_DSN` is set and is skipped otherwise. It repeats the
+  single-entity commit and the point/collection reads, and times N connections
+  committing to disjoint entities at once. Each test uses its own namespace and
+  drops it afterwards. Its numbers include the network round trips.
 - Command-existence benchmarks seed once and measure either the batch API or
   the legacy per-ID fallback. The two paths are checked for equivalent results
   before timing.
@@ -55,7 +71,8 @@ start Docker or require a PostgreSQL service.
 Quick mode is used for pull requests and reduces workload sizes and rounds.
 Full mode is used for scheduled and manual runs. PostgreSQL is intentionally
 excluded from local durable-adapter comparisons because its network/service
-conditions require a separately controlled environment.
+conditions require a separately controlled environment; run its opt-in file
+there with `SOSE_BENCHMARK_POSTGRES_DSN`.
 
 ## Interpreting results
 
