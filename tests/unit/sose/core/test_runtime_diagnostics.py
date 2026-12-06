@@ -96,8 +96,12 @@ def test_corruption_is_reported_with_stable_issue_codes():
     diagnostics = collect_runtime_diagnostics(persistence, owner_id=OWNER_ID)
 
     assert not diagnostics.healthy
+    # The demand and the get request carry no owner (#857): they are reported
+    # as unattributed, not as this owner's issues.
     assert [issue.code for issue in diagnostics.issues] == [
         "scheduled.command_missing",
+    ]
+    assert [issue.code for issue in diagnostics.unattributed.issues] == [
         "resource.definition_missing",
         "store.definition_missing",
     ]
@@ -169,7 +173,12 @@ def test_diagnostics_reports_failed_sink_delivery():
             )
         )
 
-    diagnostics = collect_runtime_diagnostics(persistence, owner_id=OWNER_ID)
+    # A job's Engine owner is its job id; another owner never sees job-1's
+    # deliveries (#857).
+    other = collect_runtime_diagnostics(persistence, owner_id=OWNER_ID)
+    assert other.healthy
+    assert other.counts.sink_deliveries_pending == 0
+    diagnostics = collect_runtime_diagnostics(persistence, owner_id="job-1")
 
     assert not diagnostics.healthy
     assert diagnostics.counts.sink_deliveries_pending == 1
@@ -195,16 +204,16 @@ class _DiagnosticsFixturePersistence:
             "events": (_record(owner_id=OWNER_ID), _record(owner_id=OWNER_ID)),
             "resource_definitions": (_record(name="resource-ok"),),
             "resource_demands": (
-                _record(request_id="d-ok", resource_name="resource-ok"),
-                _record(request_id="d-bad", resource_name="resource-missing"),
+                _record(request_id="d-ok", owner_id=OWNER_ID, resource_name="resource-ok"),
+                _record(request_id="d-bad", owner_id=OWNER_ID, resource_name="resource-missing"),
             ),
             "resource_reservations": (
-                _record(reservation_id="r-ok", resource_name="resource-ok"),
-                _record(reservation_id="r-bad", resource_name="resource-missing"),
+                _record(reservation_id="r-ok", owner_id=OWNER_ID, resource_name="resource-ok"),
+                _record(reservation_id="r-bad", owner_id=OWNER_ID, resource_name="resource-missing"),
             ),
             "resource_release_intents": (
-                _record(intent_id="rel-ok", resource_name="resource-ok"),
-                _record(intent_id="rel-bad", resource_name="resource-missing"),
+                _record(intent_id="rel-ok", owner_id=OWNER_ID, resource_name="resource-ok"),
+                _record(intent_id="rel-bad", owner_id=OWNER_ID, resource_name="resource-missing"),
             ),
             "store_definitions": (_record(name="store-ok"),),
             "store_items": (
@@ -253,18 +262,21 @@ class _DiagnosticsFixturePersistence:
             "sink_deliveries": (
                 _record(
                     delivery_id="sink-failed",
+                    batch=_record(job_id=OWNER_ID),
                     sink_name="warehouse",
                     status="pending",
                     last_error="boom",
                 ),
                 _record(
                     delivery_id="sink-pending",
+                    batch=_record(job_id=OWNER_ID),
                     sink_name="warehouse",
                     status="pending",
                     last_error=None,
                 ),
                 _record(
                     delivery_id="sink-complete",
+                    batch=_record(job_id=OWNER_ID),
                     sink_name="warehouse",
                     status="delivered",
                     last_error="ignored",
@@ -277,6 +289,10 @@ class _DiagnosticsFixturePersistence:
     def _read(self, name):
         self.calls[name] = self.calls.get(name, 0) + 1
         return self.values[name]
+
+    def sink_deliveries(self, *, job_id=None):
+        return tuple(delivery for delivery in self._read("sink_deliveries")
+                     if job_id is None or delivery.batch.job_id == job_id)
 
     def command(self, command_id):
         self.calls["command"] = self.calls.get("command", 0) + 1
@@ -314,7 +330,6 @@ for _name in (
     "preemptive_resource_reservations",
     "preemptive_resource_release_intents",
     "resource_preemption_results",
-    "sink_deliveries",
 ):
     setattr(
         _DiagnosticsFixturePersistence,
@@ -333,23 +348,30 @@ def test_diagnostics_reference_matrix_and_snapshot_reads_are_complete():
         "resource.definition_missing",
         "resource.definition_missing",
         "resource.definition_missing",
-        "store.definition_missing",
-        "store.definition_missing",
-        "store.definition_missing",
-        "store.definition_missing",
-        "container.definition_missing",
-        "container.definition_missing",
-        "container.definition_missing",
-        "preemptive.definition_missing",
-        "preemptive.definition_missing",
-        "preemptive.definition_missing",
         "sink.delivery_failed",
     ]
-    assert diagnostics.issues[8].message == ("container state container-missing has no definition")
+    # Store, Container and preemptive records carry no owner (#857).
+    assert [issue.code for issue in diagnostics.unattributed.issues] == [
+        "store.definition_missing",
+        "store.definition_missing",
+        "store.definition_missing",
+        "store.definition_missing",
+        "container.definition_missing",
+        "container.definition_missing",
+        "container.definition_missing",
+        "preemptive.definition_missing",
+        "preemptive.definition_missing",
+        "preemptive.definition_missing",
+    ]
+    assert diagnostics.unattributed.issues[4].message == (
+        "container state container-missing has no definition"
+    )
     assert diagnostics.counts.events == 2
     assert diagnostics.counts.scenario_decisions == 2
     assert diagnostics.counts.scenario_activations == 1
-    assert diagnostics.counts.resource_preemption_results == 2
+    assert diagnostics.counts.resource_demands == 2
+    assert diagnostics.counts.resource_preemption_results == 0
+    assert diagnostics.unattributed.counts.resource_preemption_results == 2
     assert diagnostics.counts.sink_deliveries_pending == 2
     assert diagnostics.counts.sink_deliveries_failed == 1
     assert diagnostics.position.logical_tick == 3

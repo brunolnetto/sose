@@ -155,9 +155,11 @@ def inspect_open_job_health(
 ) -> JobDoctorReport:
     state = persistence.job_state(config.job.id)
     runtime = collect_runtime_diagnostics(persistence, owner_id=config.job.id)
+    # The job's own issues, then those of records that carry no owner: the job's
+    # Engine rebuilds those too, so they still fail the job's health (#857).
     issues: list[JobDoctorIssue] = [
         JobDoctorIssue(issue.code, issue.message)
-        for issue in runtime.issues
+        for issue in (*runtime.issues, *runtime.unattributed.issues)
     ]
 
     if state is not None:
