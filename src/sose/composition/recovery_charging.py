@@ -14,17 +14,28 @@ if TYPE_CHECKING:
     from sose.composition.recovery import TradingCustomerRecoveryRunner
 
 
-def _charge_publications(uow: Any, current_job: SimulationJobState) -> int:
+def _deliveries_by_message(uow: Any) -> dict[str, tuple[Any, ...]]:
+    """Group this UoW's deliveries by message, in ``boundary_deliveries()`` order.
+
+    Read once per charge: a scan per enrolled item made charging cost
+    backlog x enrolled actions (#842). Same snapshot, same matches.
+    """
+    grouped: dict[str, list[Any]] = {}
+    for delivery in uow.boundary_deliveries():
+        grouped.setdefault(delivery.message_id, []).append(delivery)
+    return {message_id: tuple(items) for message_id, items in grouped.items()}
+
+
+def _charge_publications(
+    uow: Any, current_job: SimulationJobState, by_message: dict[str, tuple[Any, ...]],
+) -> int:
     # ACK+Command is one transaction, but is a separate bounded
     # scheduling action from executing that Command. A worker
     # killed after ACK must not apply the domain in the same slot.
     actions = 0
     for message_id in current_job.active_publication_message_ids:
         message = uow.get_boundary_message(message_id)
-        deliveries = tuple(
-            d for d in uow.boundary_deliveries()
-            if d.message_id == message_id
-        )
+        deliveries = by_message.get(message_id, ())
         if message is None or len(deliveries) != 1:
             raise RuntimeError(
                 "enrolled recovery publication lacks durable message/delivery"
@@ -59,13 +70,12 @@ def _charge_consumed_ack(uow: Any, message_id: str, delivery: Any) -> None:
         )
 
 
-def _charge_acks(uow: Any, current_job: SimulationJobState) -> int:
+def _charge_acks(
+    uow: Any, current_job: SimulationJobState, by_message: dict[str, tuple[Any, ...]],
+) -> int:
     actions = 0
     for message_id in current_job.active_boundary_message_ids:
-        matches = tuple(
-            delivery for delivery in uow.boundary_deliveries()
-            if delivery.message_id == message_id
-        )
+        matches = by_message.get(message_id, ())
         if len(matches) != 1:
             raise RuntimeError(
                 "enrolled recovery ACK lost its durable delivery"
@@ -81,7 +91,9 @@ def _charge_acks(uow: Any, current_job: SimulationJobState) -> int:
     return actions
 
 
-def _charge_effect(uow: Any, effect_id: str) -> int:
+def _charge_effect(
+    uow: Any, effect_id: str, by_message: dict[str, tuple[Any, ...]],
+) -> int:
     """Return 1 for a certified effect, 0 while its Command is still pending."""
     certificate = uow.get_business_effect(effect_id)
     command = uow.get_command(effect_id)
@@ -97,10 +109,7 @@ def _charge_effect(uow: Any, effect_id: str) -> int:
         )
     if certificate.effect_id != effect_id:
         raise RuntimeError("recovery certificate changed effect identity")
-    deliveries = tuple(
-        d for d in uow.boundary_deliveries()
-        if d.message_id == certificate.boundary_message_id
-    )
+    deliveries = by_message.get(certificate.boundary_message_id, ())
     if len(deliveries) != 1:
         raise RuntimeError("certified recovery effect lost causal boundary")
     consumption = uow.get_boundary_consumption(deliveries[0].delivery_id)
@@ -130,10 +139,15 @@ def charge_committed_work(
         # that certified non-resource effect to its original occurrence.
         # Mapped effects are instead charged by the physical ledger below.
         if current_job is not None:
-            actions += _charge_publications(uow, current_job)
-            actions += _charge_acks(uow, current_job)
+            by_message = _deliveries_by_message(uow) if (
+                current_job.active_publication_message_ids
+                or current_job.active_boundary_message_ids
+                or current_job.active_effect_ids
+            ) else {}
+            actions += _charge_publications(uow, current_job, by_message)
+            actions += _charge_acks(uow, current_job, by_message)
             for effect_id in current_job.active_effect_ids:
-                actions += _charge_effect(uow, effect_id)
+                actions += _charge_effect(uow, effect_id, by_message)
         if actions > runner.max_actions:
             raise RuntimeError("committed recovery actions exceed trigger budget")
     return actions, active_trigger
