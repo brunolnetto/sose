@@ -1,6 +1,6 @@
 # ADR-0017 — Versioned chart of accounts and idempotent multi-domain posting contract
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none

@@ -310,6 +310,18 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
+  `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
+  posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
+  through per-event rules to balanced double-entry postings with deterministic
+  identities. An identical duplicate is a no-op, and the same identity with different
+  content is rejected. Balances and the trial balance are kept per owner, component,
+  period, currency and observed/assumed status, and `reconcile()` matches postings
+  with their source effects. A missing amount is never posted as zero, and revenue
+  recognition stays separate from cash receipt. The reference chart `sose.reference`
+  1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
+  Durable storage and Record to Report integration follow in a later PR. No domain
+  behavior or canonical output changes.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
