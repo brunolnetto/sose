@@ -533,6 +533,21 @@
   New tests prove that each frozen Manufacturing, O2C and MRO v1 source
   predates the pre-ADR-0012 baseline and contains no `WorkloadSpec`. No freeze,
   digest or source identity changed.
+- Preemptive resource benchmarks (#721):
+  `benchmarks/pytest_benchmarks/test_resource_preemption.py` covers
+  `DurablePreemptiveResourceManager`:
+  - grant with its callback, and release;
+  - withdrawing a queued request;
+  - the two-callback preemption handshake beside N holders and waiters;
+  - request cost as the preemption history grows;
+  - restart over holders, waiters, history and interrupted releases;
+  - preemption of a restored holder after a rebuild;
+  - contention under escalating, queued, mixed and skewed profiles;
+  - cross-resource skew for both resource managers.
+
+  Assertions check ordering, idempotence and transaction counts under both
+  `--benchmark-only` and `--benchmark-disable`. A restart between the two handshake
+  callbacks crashes the SimPy backend (#845); it is not benchmarked until that is fixed.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
