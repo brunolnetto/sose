@@ -572,6 +572,16 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
+- SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
+  On restart, a restored holder and a pending urgent preemptive demand are replayed in
+  the same SimPy step. The holder was preempted before its lifecycle resumed from its
+  resource request, and the `simpy.Interrupt` escaped the process, crashing
+  `SimPyBackend.run_until`. The same crash happened without a restart whenever both
+  were submitted in one step. The backend now reports this case as a grant followed
+  by a preemption, with the same callbacks and order as an ordinary preemption, so the
+  durable two-callback handshake commits exactly one preemption result. Regression
+  tests restart at each handshake point on memory, SQLite and PostgreSQL. Every case
+  matches an uninterrupted run.
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the
