@@ -64,7 +64,8 @@ datasets by the export bridge (#753); a difference between them is resolved ther
   `history.open_pipeline`; until then the metric is not derivable.
 - **Censoring.** `lead_to_opportunity_rate` counts leads decided in the window; leads
   still open are not in the denominator. Rates over the canonical run are properties of
-  its configured cases, not population rates; population rates need workload mode
-  (ADR-0012), which this domain does not implement yet.
+  its configured cases, not population rates. Workload mode (specification, section 17)
+  gives population rates of its sampled decisions, whose weights are assumed model
+  parameters; these derivations are not computed over workload deals.
 - **Cycle lengths.** `average_days_to_close_won` starts at the opportunity;
   `sales_cycle_length` starts at the lead.

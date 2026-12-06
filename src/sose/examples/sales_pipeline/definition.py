@@ -4,6 +4,9 @@ It is admitted by ``sose.examples.catalog.metric_domain_catalog``, not by
 ``builtin_catalog``: the builtin catalog is pinned domain-for-domain by the
 canonical byte-identity baseline (#702), which only a reviewed decision may
 regenerate.
+
+Workload mode (ADR-0012) is opt-in through ``workload``: a job initialized
+without a workload runs the canonical reference unchanged.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from .config import SalesPipelineConfig
 from .entities import ENTITY_TYPES, build_registry
 from .reconcile import reconcile, seed
 from .vocabulary import DOMAIN_NAME
+from .workload import workload_support
 
 
 def build_runtime(persistence: Persistence, config: SalesPipelineConfig, now: datetime,
@@ -44,4 +48,5 @@ definition = DomainDefinition(
     seed=seed,
     reconcile_tick=reconcile,
     registered_entity_types=ENTITY_TYPES,
+    workload=workload_support,
 )
