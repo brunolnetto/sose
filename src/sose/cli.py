@@ -31,6 +31,7 @@ from sose.cli_commands import (
 
 # Names that lived here before the split stay importable from ``sose.cli``.
 from sose.cli_recovery import add_composition_recovery_parser
+from sose.sinks.fault_export.command import add_parser as add_inject_faults_parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -179,6 +180,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Partition directory holding manifest.json (.../run_id=<id>/next_tick=<n>/).",
     )
     check_bindings.set_defaults(handler=_cmd_check_bindings)
+    add_inject_faults_parser(subparsers)
 
     inspect = subparsers.add_parser(
         "inspect",
