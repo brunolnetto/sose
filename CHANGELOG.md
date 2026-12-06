@@ -252,6 +252,19 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Fleet Management: domain specification and dataset contract (#762, #770).
+  - `docs/examples/fleet-management/specification.md` defines the Fleet
+    vocabulary, aggregates, relations, identifier and timestamp rules,
+    invariants, and the boundaries with MRO, Logistics & Transport and Cards &
+    Payments. It contains no metrics.
+  - `docs/examples/fleet-management/dataset.md` and `sose.examples.fleet_management`
+    (`config`, `identity`, `dataset`) add a validated `FleetDatasetConfig` with
+    scale-only profiles (`test`, `small`, `reference_300`) and deterministic
+    dataset, job and tenant identities. They reuse the canonical export `run_id`.
+  - A `fleet_manifest.json` pins the canonical export manifests of its shards by
+    SHA-256, with a verified fixture.
+
+  The domain is not yet in the catalog, and canonical mode is unchanged.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:

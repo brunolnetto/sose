@@ -1,0 +1,117 @@
+{
+  "contract": "sose.canonical_export",
+  "contract_version": "1.0",
+  "export_id": "9c1c7631-0136-53be-907f-0d220418caab",
+  "run": {
+    "run_id": "86087733-69a0-5d4e-aea7-09c2769dbc8f",
+    "store_namespace": "sose",
+    "job_id": "4b967b59-6592-5512-993d-81c2e18eed3e",
+    "owner_id": "4b967b59-6592-5512-993d-81c2e18eed3e",
+    "domain_name": "fleet_management",
+    "config_revision": 1,
+    "config_sha256": "0e317180410eeddf02414b69c592fed8c622599accfe014ca56188fdcd651e8a",
+    "workload_sha256": "7b781bf7bc283f6f3e3e6417ae29e0faa728f1e5a7761c7ea8cb1edc77c34b6e",
+    "organization": null
+  },
+  "cut": {
+    "next_tick": 24,
+    "logical_time": "2026-01-06T00:00:00+00:00",
+    "source_event_offsets": {
+      "from": 0,
+      "to": 2
+    }
+  },
+  "producer": {
+    "name": "sose",
+    "version": "0.0.0-example"
+  },
+  "datasets": [
+    {
+      "dataset_id": "6b2eadc8-0b37-52b1-9df1-60cf02f7b4fb",
+      "batch_id": "8855b168-ce9e-5ad8-aa4f-ec1989f3581d",
+      "name": "entity.fleet_vehicle",
+      "kind": "entity",
+      "entity_type": "fleet_vehicle",
+      "schema_version": "1.0",
+      "row_key": [
+        "run_id",
+        "entity_id"
+      ],
+      "columns": [
+        {
+          "name": "run_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "export.run"
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "nullable": false,
+          "role": "identity",
+          "source": "entity.id"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.state"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.version"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.created_at"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.updated_at"
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes"
+        },
+        {
+          "name": "fleet_id",
+          "type": "string",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes"
+        },
+        {
+          "name": "tank_capacity_l",
+          "type": "number",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "entity.attributes"
+        },
+        {
+          "name": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "role": "operational",
+          "source": "export.batch"
+        }
+      ],
+      "row_count": 2,
+      "content_sha256": "6a2a1a89e52114948f820d1c94726a865073c6f2eeff737a16d0b99a980b8fc6",
+      "path": "entity.fleet_vehicle.jsonl"
+    }
+  ]
+}
