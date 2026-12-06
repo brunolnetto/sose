@@ -156,7 +156,9 @@ order of metric count:
 8. audit/CAPA and complaints (3).
 
 The four metrics that combine spend with a lifetime model (CAC, CAC payback, LTV,
-LTV/CAC) follow once the sales and marketing domains exist. Each new domain is a
+LTV/CAC) are derived across the sales and marketing domains by the #741 projector
+([unit-economics.md](unit-economics.md)). All four are proxies on main: sales cost,
+recurring revenue, margin and a retention model of sales accounts are not modelled. Each new domain is a
 separate design, and the roadmap's rule still applies: new semantics, not
 duplicated generic entities.
 
@@ -167,9 +169,11 @@ metrics (completeness, freshness, duplicates, nulls, validity, contracts,
 incidents) can be computed on SOSE's persisted records and sinks. However, these
 records are validated on write, so the values are close to constant by
 construction. They prove the plumbing works; they say little about data quality.
-ADR-0015 (proposed, #707) addresses this with seeded faults injected into a copy
+ADR-0015 (accepted, #707) addresses this with seeded faults injected into a copy
 of the canonical export and a fault ledger that gives each of these metrics an exact
 expected value ([TRD-0009](../technical/requirements/trd-0009-export-fault-injection.md)).
+`sose inject-faults` publishes that copy, its ledger and its measured counts beside a
+fault-free control copy, under `sose_faults/`, never inside the canonical export.
 
 ### Exogenous: tier 5, 8 metrics
 
@@ -302,8 +306,8 @@ stay with `itsm`.
 | `finance.arpu` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.arr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.burn_rate` | 2 | record_to_report ledger + cost and cash accounts |
-| `finance.cac` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.cac_payback_months` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.cac` | 3 | proxy (#741, [unit-economics.md](unit-economics.md)): marketing_funnel spend / accounts acquired in sales_pipeline; sales cost not modelled |
+| `finance.cac_payback_months` | 3 | proxy (#741): CAC / straight-line contract value per acquired customer; no gross margin |
 | `finance.cash_balance` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -311,8 +315,8 @@ stay with `itsm`.
 | `finance.gross_margin` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_profit` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_revenue` | 1 | order_to_cash invoiced amounts |
-| `finance.ltv` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.ltv_cac_ratio` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.ltv` | 3 | proxy (#741): booked value per acquired customer to a horizon; no retention model or margin |
+| `finance.ltv_cac_ratio` | 3 | proxy (#741): LTV proxy / CAC proxy of the same cohort |
 | `finance.mrr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.mrr_growth_rate` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.net_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -336,7 +340,7 @@ stay with `itsm`.
 | `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
 | `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
 | `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
-| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) headcount; revenue not derivable (cross-domain or exogenous) |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) time-weighted headcount with #741 revenue: derived from #740 recognized revenue, proxy with bookings; no FTE |
 | `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
 | `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
 | `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |
@@ -418,14 +422,25 @@ states the bridge that would make that product metric derivable.
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `quality.audit_nonconformity_rate` | 3 | new audit/CAPA domain |
-| `quality.corrective_action_on_time_rate` | 3 | new audit/CAPA domain |
+| `quality.audit_nonconformity_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
+| `quality.corrective_action_on_time_rate` | 3 | `audit_capa_complaints` (#738), derived from persisted events |
 | `quality.cost_of_poor_quality` | 2 | manufacturing + failure/rework costs |
-| `quality.customer_complaint_rate` | 3 | new complaint intake (or itsm extension) |
+| `quality.customer_complaint_rate` | 3 | `audit_capa_complaints` (#738), complaints from persisted events over an exogenous delivery volume (input-dependent) |
 | `quality.defect_density` | 2 | manufacturing + defect counts per unit |
 | `quality.first_time_quality_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
 | `quality.process_capability_index` | 2 | manufacturing + measured characteristic with spec limits |
 | `quality.scrap_rate` | 1 | manufacturing inspection/quality_hold/rework, yield |
+
+The audit/CAPA and complaints domain exists (#738,
+[specification](../examples/audit-capa-complaints/specification.md),
+[derivations](../examples/audit-capa-complaints/metrics.md)). The nonconformity rate and
+the CAPA on-time rate are derived with a formula, a timestamp and an evidence class. The
+complaint rate counts complaints received from recorded events, but its denominator is a
+delivery volume the domain does not simulate: it is input-dependent and reports
+`input_missing` without that input. In workload mode the on-time rate and the complaint
+rate have exact mechanistic expectations, and the verdict, action and effectiveness
+decision shares are eligible ground truth; audits are not workload cases, so the
+nonconformity rate has no workload population.
 
 #### Sales
 

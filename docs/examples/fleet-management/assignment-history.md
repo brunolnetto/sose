@@ -183,7 +183,8 @@ before and after any later change.
   `state`, `valid_from`, `valid_to`, `transferred_from` and the bookkeeping columns,
   with recording times derived from the transition events. The dataset-v1 fixtures are
   unchanged.
-- No workload reconciler schedules activations and ends yet (#772).
+- The workload reconciler (#772, [workload.md](workload.md)) activates one assignment per
+  staffed vehicle; it schedules no end.
 - Trips (#766) must start and end inside their assignment (FLEET-T2); ASG-5 is the
   part enforced here, and the trip lifecycle enforces the rest
   ([trip-lifecycle.md](trip-lifecycle.md), TRIP-1 and TRIP-2).

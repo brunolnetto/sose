@@ -191,21 +191,45 @@ chart minor maps such a source, together with a new mapping version.
 | Income tax | a tax amount on an accounting event |
 | Loan cash activity | whether the lending component is the organization's operating business |
 
-## Not in this change
+## Composition wiring and the period race (#869)
 
-The follow-up items from #739 PR 2 are not delivered here:
+The follow-up items from #739 PR 2 are delivered by #869:
 
-- **Source adapters** that build `SourceEffect`s from persisted O2C entities. O2C
-  persists `amount` and `currency` but no accounting period, and it has no refund or
-  adjustment event. A period must come from the composition's R2R binding, so the
-  adapter belongs with the composition wiring.
-- **Composition wiring**: `DurablePostingLedger.record_in` and `R2RPeriodGate` in the
-  same unit of work as the domain transition (Trading Company).
-- **PostgreSQL period race**: the R2R gate reads the period at READ COMMITTED and is
-  not serialized against a concurrent close. Publication here only reads, and it
-  requires the period to be `closed`, so a posting racing the close can still land in
-  a period already reported. The fix (a shared advisory lock in the close path)
-  belongs with the wiring.
+- **O2C source adapters** (`sose.composition.o2c_postings`). O2C persists `amount`
+  and `currency` but no accounting period. A `PeriodSource` given by the composition
+  names the R2R `accounting_period` entity that governs an O2C entity, and the
+  effect takes that entity's `period` label: never a label derived from wall-clock
+  or logical time. `o2c_source` maps the `sales_order`/`invoice` and
+  `receivable`/`collect` transition events; `source_event_id` and `occurred_at` are
+  the transition event's. An entity without an `amount` gives an unavailable effect,
+  which is not posted and reconciles as `unavailable`. O2C has no refund or
+  adjustment event, so there is no adapter for one.
+- **Trading Company wiring** (`sose.composition.trading_company_postings`). It is
+  opt-in: `run_customer_demand_path_with_postings` runs the unchanged customer path
+  on an `O2CPostingPersistence`, whose transactions record the entries of the O2C
+  transitions they commit through `DurablePostingLedger.record_in` and an
+  `R2RPeriodGate`, in the same unit of work. The period source is the order's
+  durable settlement binding, its R2R journal and the journal's `period_id`, so a
+  worker resuming on another connection resolves the same period. A period R2R does
+  not hold open rolls the transition back with its posting. The default path writes
+  no posting. Every other durable record of the opted-in path is byte-identical to
+  the default path. Only the invoice occurs in this path: card settlement pays the
+  receivable, so O2C `collect` is not reached and, under ADR-0017 section 8, the
+  card settlement stays unmapped. Revenue is derivable from a Trading Company run;
+  cash received is not.
+- **PostgreSQL period race.** A SOSE unit of work works on the snapshot it loaded
+  when it began, at READ COMMITTED. The gate now reads the period with
+  `uow.get_entity_for_share`, which on PostgreSQL re-reads the committed period
+  record `FOR SHARE`. A close that already wrote the record is waited for and seen;
+  a later close waits for the posting to commit. Every R2R write of the period
+  (prepare, close, reopen) updates that record, so the close path needs no change.
+  Memory and SQLite serialize their write transactions, so they read their snapshot
+  as before. For publication, `read_books` reads the period states, replays the
+  entries, and re-reads each bound period's state and version; a period that moved
+  in between is read again, and `PeriodsMoved` is raised after the given attempts.
+
+Still open: a source for costs, expenses, D&A, interest, tax and operating payments
+(see the gaps above), and a cash receipt source in the Trading Company path.
 
 ## Verification
 
@@ -223,3 +247,11 @@ The follow-up items from #739 PR 2 are not delivered here:
 - `tests/integration/sose/accounting/test_accounting_financial_durable.py`: the report
   after a restart equals the in-memory report on SQLite incremental and PostgreSQL,
   and an R2R period that is reopened is withheld.
+- `tests/integration/sose/accounting/test_accounting_period_gate_race.py`: two
+  PostgreSQL writers. A close committed after the posting's snapshot is seen by the
+  gate; a close started after the gate check waits for the posting to commit.
+- `tests/unit/sose/composition/test_o2c_postings.py` and
+  `tests/integration/sose/composition/test_trading_company_postings.py`: the
+  period comes from the bound R2R period, a closed period rolls the transition back,
+  the opted-in Trading Company path posts the invoice on Memory, SQLite incremental
+  and PostgreSQL, and leaves every other record unchanged.
