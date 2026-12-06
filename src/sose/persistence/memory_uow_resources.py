@@ -15,6 +15,7 @@ from sose.core.runtime import (
     PreemptiveResourceReservation,
     ResourceDefinition,
     ResourceDemand,
+    ResourceOccupancy,
     ResourcePreemptionResult,
     ResourceReleaseIntent,
     ResourceReservation,
@@ -114,6 +115,21 @@ class ResourceRecordsUnitOfWorkMixin:
     def delete_resource_release_intent(self, intent_id: str) -> None:
         self._working.resource_release_intents.pop(intent_id, None)
         self._mark_dirty("resource_release_intents", intent_id)
+
+    def get_resource_occupancy(self, occupancy_id: str) -> ResourceOccupancy | None:
+        return self._working.resource_occupancies.get(occupancy_id)
+
+    def save_resource_occupancy(self, occupancy: ResourceOccupancy) -> None:
+        """Record a grant, or close it once; the history is never rewritten (#838)."""
+        if not isinstance(occupancy, ResourceOccupancy):
+            raise TypeError("save_resource_occupancy needs a ResourceOccupancy")
+        existing = self._working.resource_occupancies.get(occupancy.occupancy_id)
+        if existing is not None and existing != occupancy and not (
+            existing.released_at is None and existing.closed_at(occupancy.released_at) == occupancy
+        ):
+            raise ValueError(f"resource occupancy already recorded: {occupancy.occupancy_id}")
+        self._working.resource_occupancies[occupancy.occupancy_id] = occupancy
+        self._mark_dirty("resource_occupancies", occupancy.occupancy_id)
 
     def get_preemptive_resource_demand(self, request_id: str) -> PreemptiveResourceDemand | None:
         value = self._working.preemptive_resource_demands.get(request_id)

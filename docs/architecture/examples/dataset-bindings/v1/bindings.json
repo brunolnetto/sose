@@ -546,6 +546,11 @@
       "kind": "resource_interval",
       "schema_major": 1,
       "reason": "the run has no owner-stamped waiting or occupying request on any resource at the cut (a standalone job stamps no owner on its queue)"
+    },
+    {
+      "kind": "resource_occupancy",
+      "schema_major": 1,
+      "reason": "the run has no owner-stamped grant on any resource (a standalone job stamps no owner on its queue, so it records no occupancy)"
     }
   ],
   "gaps": [
@@ -563,24 +568,6 @@
       "kind": "state_entry",
       "fidelity": "missing",
       "reason": "the exit time of a state is not exported; it is not a column of any dataset",
-      "proxy_column": null,
-      "proxy_note": null,
-      "tracking": "#838"
-    },
-    {
-      "semantic_id": "sose.resource.released_at",
-      "kind": "resource_interval",
-      "fidelity": "missing",
-      "reason": "the effective release time is not persisted and released reservations have no row",
-      "proxy_column": null,
-      "proxy_note": "release_requested_at is an intent, not a proxy of the release",
-      "tracking": "#838"
-    },
-    {
-      "semantic_id": "sose.resource.granted_request_requested_at",
-      "kind": "resource_interval",
-      "fidelity": "missing",
-      "reason": "the request time and priority of a granted request are deleted at the grant, so the wait of a granted request cannot be derived",
       "proxy_column": null,
       "proxy_note": null,
       "tracking": "#838"

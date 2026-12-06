@@ -21,6 +21,14 @@
   - Admitted by `metric_domain_catalog()` only, so canonical byte identity (#702) is
     unchanged. See `docs/examples/software-delivery/`.
 
+- Workforce and Recruiting reference domain (#734, part of #711). New `workforce_recruiting`
+  domain: a requisition is filled with durable recruiter and interviewer capacity, one offer at a
+  time, with offers that expire on a durable schedule; the hire is then followed through
+  onboarding, absence, role change, notice and exit. It derives the twelve `hr.*` catalog metrics
+  (eight exact, absenteeism as a labelled proxy, three reported as not derivable), exposes the
+  employee experience events #748 will use, and has an opt-in, seeded workload mode with ground
+  truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
+  and canonical byte identity (#702) are unchanged.
 
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
@@ -32,6 +40,25 @@
   Poisson arrivals. P2P, Logistics, O2C, Warehouse Management, Manufacturing and MRO are
   documented as having no suitable demand series. Workload specs without a forecast block, and
   canonical mode, are byte-identical. See `docs/architecture/supply-chain-demand-forecast.md`.
+
+- Sales Pipeline pipeline forecast (#757). At each bucket's cutoff, workload mode can now issue a
+  pipeline forecast of the won amount. It uses only the deals known strictly before the cutoff
+  (`history.open_pipeline`).
+  - A contract v1 naive forecast of the won-amount series serves as the declared baseline. Both
+    forecasts are durable, immutable records written before their period starts.
+  - The domain-local contract `sales_pipeline.forecast` v1 reuses the grid, registry and error
+    rules of ADR-0016. `store_immutable` and `pin_policy` are now public in
+    `sose.forecast.registry`.
+  - Two methods are available. `historical_win_rate` estimates per-stage win rates from deals
+    closed before the cutoff. `stage_weighted` uses declared probabilities, is labelled an
+    assumption-based proxy and never feeds the metric.
+  - Each policy is compared with the baseline by MAE, and worse results are published. The seed
+    matrix is in `docs/examples/sales-pipeline/forecast.md`.
+  - `sales.forecast_accuracy` is now derivable (inferable) in workload mode, and `undefined`,
+    never zero, elsewhere.
+  - The `forecast` block is opt-in and is left out of the serialized configuration when unset.
+    Canonical runs are byte-identical.
+
 
 - Forecast contract v1 (#754, ADR-0016 Accepted): new `sose.forecast` package
   and `docs/architecture/forecast-contract.md`.
@@ -54,6 +81,20 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
+  demand, built from the seeded arrival process: work orders requested and requested repair
+  minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
+  unchanged.
+  - A forecast policy can declare, before the run, a `baseline` policy with the same target and
+    horizon. `evaluate` then reports a paired comparison on their common buckets
+    (`relative_mae`, `mae_skill`).
+  - `docs/architecture/operations-demand-forecast.md` documents the admissibility audit:
+    Manufacturing is excluded because its orders are a plan, and Warehouse Fulfillment is already
+    used by #755. It also documents a seed matrix that includes a run worse than the naive
+    baseline, and restart reproduction on SQLite and PostgreSQL.
+  - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
   `[domain.workload]`: a population of work orders
   (`mro_workload_work_order`, its own chart with a `pending` pre-arrival
@@ -108,6 +149,16 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Workforce employee engagement from experience (#748, ADR-0014). `workforce_recruiting` can now
+  derive synthetic employee engagement through the behavioral response contract.
+  - The model is the versioned `workforce-employee-engagement-v1`. It reads each employee's
+    experience events as persisted by the domain.
+  - Leavers stay in the population, so survivorship bias is avoided. Surveys sample at their
+    scheduled instants, not at the end of the run.
+  - Engagement is reported with its model provenance and labelled as synthetic, never as
+    observed truth. See `docs/architecture/workforce-engagement-experience.md`.
+
+
 - Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
   `sose.examples.subscription_saas.survey` binds the behavioral response contract
   (#745) to the persisted subscription lifecycle. The respondent is the customer
@@ -284,6 +335,19 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Sales Pipeline workload mode (#732, ADR-0012). The domain now offers an opt-in workload
+  mode. Each case is one deal (`sales_workload_deal`): a lead that, once qualified, becomes an
+  opportunity of the same case. Deals arrive by seed and contend for each rep's finite
+  portfolio capacity. Four decision points are sampled with declared weights: qualification,
+  proposal, negotiation and close. A win still needs a signed contract, and every contract
+  carries the drawn amount less its discount. `workload_invariants` reports violations of
+  capacity, holding, release, delay and outcome. The decision rates have eligible
+  ground-truth claims, and a biased draw fails its claim. Runs are deterministic by seed. On
+  memory, SQLite and PostgreSQL a restarted, replayed or crashed job ends the same as an
+  uninterrupted one. The canonical job is byte-identical with or without workload support,
+  and the domain stays out of `builtin_catalog`. See specification section 17.
+
+
 - Sales Pipeline reference domain (#732, workload mode pending). New executable domain
   `sose.examples.sales_pipeline`: leads, opportunities and contracts as StateCharts, a durable
   portfolio-capacity resource per sales rep, and quotas as exogenous input. It runs as a
@@ -313,6 +377,25 @@
 
   No random draw, identity or configuration hash changes. See
   `docs/examples/fleet-management/entities.md`.
+- Marketing funnel reference domain (#733, child of #711). New executable domain
+  `sose.examples.marketing_funnel`:
+  - Campaigns with daily budgets and live periods bring visitors whose website sessions carry
+    campaign provenance. A visitor may convert in a session by lead form or product signup.
+  - A lead is nurtured by email (deliver, bounce, open, click, unsubscribe) and scored. It
+    becomes an MQL or is recycled, then sales accepts it (SQL) or rejects it.
+  - `stop_campaign` ends a live campaign or cancels a planned one, cancelling the traffic it
+    would still bring and discarding its queued emails.
+  - Canonical and opt-in workload modes (ADR-0012) share one process. Twelve of the 18
+    `marketing.*` metrics are derived from persisted transitions with formula, timestamps and
+    evidence class. The six revenue, customer and brand-search metrics are reported as not
+    derivable, never 0. Five rates have mechanistic ground truth.
+  - The domain records the visitors and signups behind `product.signup_conversion_rate` and
+    documents the bridge that would make it derivable.
+  - Admitted by `metric_domain_catalog()`, not `builtin_catalog()`, so canonical byte identity
+    (#702) is unchanged. Restart and crash equivalence is tested on memory, SQLite and
+    PostgreSQL. See `docs/examples/marketing-funnel/`.
+
+
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
@@ -388,6 +471,21 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: integrated scenarios and causality between lifecycles (#769). Five seeded
+  scenarios run assignments, trips, vehicles, MRO work orders, and fuel and toll records
+  together through the real Engine: regular operation, plus four alternatives (scheduled
+  maintenance, breakdown, vehicle transfer and late transactions).
+  - Cross-lifecycle effects are explicit reactions recorded as `fleet.reaction` events: breakdown
+    fault, fault triage, fault work order, return to service and assignment transfer. Each
+    records its cause, its declared effects and any sampled decision.
+  - `provenance()` traces any event back to its root from the store alone.
+  - `check_history()` verifies the hard Fleet invariants and the causal-order rules (CAUSE-1,
+    CAUSE-2) over a stored history.
+  - On memory, SQLite and PostgreSQL the scenarios replay without writing anything, and they
+    end with the uninterrupted history after a restart or a crash. See
+    `docs/examples/fleet-management/scenarios.md`.
+
+
 - Fleet Management: fuel and toll transactions (#767). `fleet_fuel_transaction` and
   `fleet_toll_transaction` are immutable third-party evidence without a lifecycle, recorded
   through the Engine with one `fleet.*_transaction_recorded` event. Amounts are integer minor
@@ -425,6 +523,17 @@
   when called again. See `docs/examples/fleet-management/assignment-history.md`.
   Canonical mode and the dataset-v1 fixtures are unchanged.
 
+- Fleet Management: maintenance composed with MRO (#768). Fleet sends a vehicle to MRO and back
+  without copying MRO's lifecycle: `build_composed_registry()` runs the Fleet charts and MRO's own
+  `WorkOrderChart` and `PartDemandChart` in one `Engine`. Fleet owns only an immutable
+  `fleet_maintenance` record linking a vehicle to an MRO work order, the vehicle's
+  `schedule_maintenance` / `maintenance_completed` events, and maintenance windows derived from the
+  vehicle's state changes (`windows`, `window_at`). `raise_work_order` records a planned MRO work
+  order and its part demand, `link_work_order` attaches an existing one, and
+  `reconcile_maintenance` returns the vehicle to service once MRO completes the work; after a
+  cancellation the vehicle stays out until a successor is linked. MRO's reference flow is
+  unchanged when linked. See `docs/examples/fleet-management/maintenance.md`.
+
 - Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
   probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
   `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
@@ -454,6 +563,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
+  and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
+  archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
+  selected against explicit criteria: semantic distinction, property coverage, external
+  evidence, SOSE domain mapping and falsifiability.
+  - Each summary card is defined only by #788 facets and poles. The #788 reader re-derives its
+    exclusion boundaries and falsifiers, and #788/#789 examples witness it.
+  - The document also gives a coverage matrix, the case against per-industry archetypes, the
+    disposition of the ten matrix organizations, and hybrid and uncovered cases.
+  - Trading Company is recorded as a partial Unification candidate. Its demonstrated
+    properties, which cite code and tests, are kept apart from the merely desired ones.
+  - `test_organization_anchor_archetypes.py` validates every reference, domain and quadrant,
+    with a counterexample per invariant. `test_organization_anchor_archetypes_docs.py` keeps the
+    Markdown in sync with the JSON. No runtime, model or matrix change.
+
+
 - Decision rights, delegation, policies and shared services (#789). Adds
   `docs/architecture/organization-decision-rights-model.md` and its machine-readable
   `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
@@ -598,6 +723,21 @@
   Setup is excluded from timing. The benchmarks assert ordering, fencing,
   idempotence, retry accounting and causal blocking, and pass with or without
   `--benchmark-disable`. There are no timing thresholds.
+- Canonical export: resource occupancy history (#838, partial). Owner-stamped resource queues now
+  keep a durable `ResourceOccupancy` history.
+  - The grant opens a record with the request time and priority. The effective release closes
+    it with the release time. When restart recovery finishes an interrupted release, the record
+    keeps the logical time of the release intent.
+  - The export publishes this history as the new `resource_occupancy.<resource>` dataset: one
+    row per grant, occupying or released, with the wait and the closed occupancy interval. This
+    raises the canonical export contract to 1.1, a minor version. `resource_interval` and
+    `job_trigger` are unchanged.
+  - Unstamped queues persist nothing new. Every canonical run is unstamped, so canonical
+    persisted bytes are unchanged (#702).
+  - TRD-0008 records a decision for each remaining #838 gap. ADR-0019 (Proposed) covers opt-in
+    owner stamping for standalone jobs.
+
+
 - Canonical export: resource intervals and job triggers (#752, ADR-0013). `sose export`
   and `sose.sinks.canonical_export` now also write `resource_interval.<resource>.jsonl`
   and `job_trigger.jsonl`:
@@ -701,6 +841,17 @@
   recipes, canonical row encoding, `validate_dataset_file` and the
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
+
+- Product usage domain (#731, part of #711). New `product_usage` reference domain modelling a
+  self-serve SaaS user journey: trial, onboarding checklist, activation milestone, sessions,
+  feature uses and purchase or upgrade from the free tier. It runs durably on memory, SQLite and
+  PostgreSQL with restart equivalence and crash recovery. An opt-in workload mode (ADR-0012)
+  samples engagement and purchase decisions, and day-1, day-7 and day-30 retention have
+  mechanistic ground truth. Of the 20 `product.*` catalog metrics, 17 are derived from persisted
+  events, the north star is a labelled proxy, and revenue per user and signup conversion are
+  reported as not derivable. The domain is admitted through
+  `sose.examples.catalog.metric_domain_catalog()`, audits at PC2 (it owns no finite resource),
+  and leaves the canonical byte-identity baseline unchanged.
 
 - Exogenous input contract v1 (#710, ADR-0018 Accepted): new `sose.exogenous` package and
   `docs/architecture/exogenous-input-contract.md`. Typed, versioned input series for values

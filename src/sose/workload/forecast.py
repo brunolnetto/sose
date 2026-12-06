@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import hashlib
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sose.forecast import (
@@ -43,6 +43,7 @@ from sose.forecast.contract import sha256_hex
 from sose.forecast.methods import window
 from sose.organizational.domain_reference_ground_truth import GroundTruthClaim
 from sose.workload.driver import CURSOR_TYPE, case_id, cursor_id
+from sose.workload.forecast_baseline import BaselineComparison, compare
 from sose.workload.forecast_target import ForecastTarget
 from sose.workload.spec import PoissonArrivals, WorkloadSpec
 from sose.workload.support import WorkloadRun
@@ -170,6 +171,8 @@ class PolicyEvaluation:
     # Observed buckets that should have a forecast but have no durable record.
     missing: tuple[int, ...]
     min_pairs: int
+    # Opt-in (#756): paired comparison with the policy's declared baseline.
+    versus_baseline: BaselineComparison | None = None
 
     @property
     def volume_sufficient(self) -> bool:
@@ -196,13 +199,14 @@ def evaluate(persistence, *, owner_id: str, run: WorkloadRun, config,
     """Contract error summaries and claims for every declared policy."""
     observed = observed_buckets(run, config, as_of)
     stored = records(persistence, owner_id=owner_id)
-    evaluations = []
+    evaluations, populations = [], {}
     for declared in declared_policies(run, config):
         series = demand_series(persistence, owner_id=owner_id, run=run, config=config,
                                target=declared.target, end_index=observed)
         actuals = {t: Actual(t, value, declared.policy.period_start(t + 1).isoformat())
                    for t, value in series.items()}
         own = [r for r in stored if r.policy.name == declared.policy.name]
+        populations[declared.policy.name] = (declared.policy, own, actuals)
         issued = {r.target_index for r in own}
         missing = tuple(t for t in range(declared.policy.horizon, observed) if t not in issued)
         min_pairs = run.spec.forecast.min_pairs
@@ -210,4 +214,16 @@ def evaluate(persistence, *, owner_id: str, run: WorkloadRun, config,
             policy=declared.policy, unit=declared.target.unit, summary=summarize(own, actuals),
             bias=bias_claim(own, actuals, demand_model(run, declared), min_pairs=min_pairs),
             accuracy=accuracy_claim(own), missing=missing, min_pairs=min_pairs))
-    return tuple(evaluations)
+    baselines = {spec.name: spec.baseline for spec in run.spec.forecast.policies}
+    return tuple(_with_baseline(e, baselines[e.policy.name], populations) for e in evaluations)
+
+
+def _with_baseline(evaluation: PolicyEvaluation, baseline: str | None,
+                   populations) -> PolicyEvaluation:
+    if baseline is None:
+        return evaluation
+    _, own, actuals = populations[evaluation.policy.name]
+    base_policy, base_records, _ = populations[baseline]
+    comparison = compare(own, base_records, actuals, baseline=baseline,
+                         baseline_sha256=base_policy.sha256)
+    return replace(evaluation, versus_baseline=comparison)

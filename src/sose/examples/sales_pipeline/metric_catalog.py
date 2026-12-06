@@ -10,7 +10,7 @@ their evidence class and their derivability:
 - ``input_dependent``: needs an input the simulation does not produce, such as an
   exogenous quota (#710) or assumed stage probabilities. Without it the result is
   ``input_missing``, never zero;
-- ``not_derivable``: no SOSE record supports it yet.
+- ``not_derivable``: no SOSE record supports it yet (no Sales metric since #757).
 
 The evidence class is ``observed`` when the metric reads only recorded facts,
 ``inferable`` when it combines other metrics, and ``assumed`` when it rests on an
@@ -79,10 +79,16 @@ DEFINITIONS: tuple[MetricDefinition, ...] = (
     MetricDefinition("sales.expansion_revenue", P, OBS, Unit.MINOR,
                      "sum(contract_amount) over signed contracts of expansion opportunities",
                      SIGNED, note=BOOKINGS_NOT_REVENUE),
-    MetricDefinition("sales.forecast_accuracy", N, None, Unit.RATIO,
-                     "needs a pipeline forecast recorded before the period closes", "",
-                     note="no forecast is recorded by this domain; the pipeline forecast "
-                          "and its comparison with actuals are #757"),
+    MetricDefinition("sales.forecast_accuracy", D, INF, Unit.RATIO,
+                     "1 - sum(abs(F_t - A_t)) / sum(abs(A_t)) over buckets t in the window; F_t = "
+                     "historical_win_rate pipeline forecast issued at the cutoff of t, A_t = "
+                     "amount of the deals won in t",
+                     "forecast issued_at = start of the cutoff bucket (deals known strictly "
+                     "before it); actual: occurred_at of the deal's win transition, in t",
+                     note="workload mode with a forecast block only (#757); otherwise "
+                          "undefined, never zero. Simulated output, compared with a declared "
+                          "naive baseline; a stage_weighted (assumed-probability) forecast is "
+                          "an assumption-based proxy and never this metric"),
     MetricDefinition("sales.lead_to_opportunity_rate", D, OBS, Unit.RATIO,
                      "converted / (converted + disqualified) over leads decided",
                      "occurred_at of the lead's convert or disqualify transition, in the window",

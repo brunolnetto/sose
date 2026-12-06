@@ -25,8 +25,11 @@ A pipeline forecast is not a time-series forecast of the same quantity. It is
 an expectation over a set of open cases whose outcome is not yet known, and its
 error semantics (win/loss resolution, slippage) differ. Contract v1 refuses
 `kind: pipeline`; the sales pipeline adapter (#757, after domain #732) defines
-it in a later major or a separate contract. A demand metric never reads a
-pipeline record and vice versa.
+it in a later major or a separate contract. #757 chose a separate, domain-local
+contract (`sales_pipeline.forecast`,
+[`forecast.md`](../examples/sales-pipeline/forecast.md)) that reuses this one's
+grid, registry and error rules. A demand metric never reads a pipeline record
+and vice versa.
 
 ## 2. Time grid, cutoff and horizon
 

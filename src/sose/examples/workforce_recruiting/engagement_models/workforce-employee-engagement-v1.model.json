@@ -1,0 +1,42 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "workforce-employee-engagement",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 parameters for #748. An employee's agreement with an engagement statement is assumed to fall with a longer onboarding and with more unplanned (sickness) absence time, and to rise slightly with a role change. These are the only employee experience events the workforce domain (#734) persists besides hire, notice and exit. Whether a role change is a promotion is not persisted, so its positive effect is the weakest assumption here. Hiring, notice (resignation or dismissal), exit, tenure and the employee's lifecycle state are deliberately not score signals: they are retention and turnover facts, and using them would equate retention with engagement. Training and development, team or project allocation, workload, pay, manager relationship and performance are not modelled and are not used. Non-response is assumed MAR: an employee on leave when surveyed is assumed less likely to answer. Nothing here is empirical sentiment.",
+  "instrument": {
+    "instrument_id": "workforce-employee-engagement",
+    "question_id": "engagement-pulse",
+    "kind": "engagement",
+    "wording": "I would recommend this organization as a good place to work.",
+    "scale": {"low": 1, "high": 5},
+    "respondent_role": "employee",
+    "population": {
+      "domain": "workforce_recruiting",
+      "entity_type": "workforce_employee",
+      "trigger": "employment.window_end_or_exit",
+      "description": "Every employee employed at some instant of the window (hired by its end and not exited by its start) who completed onboarding by the survey instant; the employee is the one respondent and the case, surveyed once (wave 0) at the earlier of the window end and their exit. Leavers stay in the population, surveyed at exit; employees still onboarding are outside it."
+    }
+  },
+  "signals": [
+    {"name": "onboarding_days", "source": "workforce_employee hire (created_at) to its complete_onboarding transition", "kind": "duration", "unit": "day", "center": 5.0, "spread": 5.0, "cap": 3.0},
+    {"name": "unplanned_absence_days", "source": "time on leave in unplanned (sickness) absence spells, start_absence to end_absence of workforce_employee, up to the survey instant", "kind": "duration", "unit": "day", "center": 0.0, "spread": 5.0, "cap": 3.0},
+    {"name": "role_changes", "source": "count of workforce_employee change_role transitions up to the survey instant", "kind": "count", "unit": "change", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "on_leave", "source": "1 if a workforce_employee absence spell (any kind) is open at the survey instant, else 0", "kind": "flag", "unit": "flag", "center": 0.0, "spread": 1.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-2.5, -1.2, 0.2, 1.8],
+    "terms": {
+      "onboarding_days": {"coefficient": -0.4, "effect": "negative"},
+      "unplanned_absence_days": {"coefficient": -0.5, "effect": "negative"},
+      "role_changes": {"coefficient": 0.3, "effect": "positive"}
+    }
+  },
+  "response": {
+    "mechanism": "mar",
+    "base_rate": 0.7,
+    "terms": {"on_leave": -1.5},
+    "latent_weight": 0.0
+  }
+}
