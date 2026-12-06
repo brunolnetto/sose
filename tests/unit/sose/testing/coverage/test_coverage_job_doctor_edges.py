@@ -38,7 +38,7 @@ def _state(**overrides) -> SimulationJobState:
 
 def _diagnostics(persistence, *, owner_id):
     assert owner_id == "doctor-edge"
-    return SimpleNamespace(issues=())
+    return SimpleNamespace(issues=(), unattributed=SimpleNamespace(issues=()))
 
 
 def test_inspect_open_job_health_reports_pending_sink_and_missing_position(
@@ -201,3 +201,39 @@ def test_inspect_open_job_health_reports_domain_mismatch(monkeypatch):
 
     codes = {issue.code for issue in report.issues}
     assert "job.domain_mismatch" in codes
+
+
+def test_inspect_open_job_health_keeps_unattributed_runtime_issues(monkeypatch):
+    """#857: records with no owner are rebuilt by the job's Engine, so they still count."""
+    from sose.core.diagnostics import (
+        DiagnosticIssue,
+        RuntimeDiagnostics,
+        UnattributedDiagnostics,
+    )
+    from sose.jobs import doctor as doctor_module
+
+    own = DiagnosticIssue("sink.delivery_failed", "own delivery failed")
+    shared = DiagnosticIssue("store.definition_missing", "shared store record")
+    runtime = RuntimeDiagnostics(
+        position=None,
+        counts=UnattributedDiagnostics().counts,
+        issues=(own,),
+        unattributed=UnattributedDiagnostics(issues=(shared,)),
+    )
+    monkeypatch.setattr(doctor_module, "collect_runtime_diagnostics",
+                        lambda persistence, *, owner_id: runtime)
+
+    class _Persistence:
+        def job_state(self, job_id):
+            return None
+
+    report = inspect_open_job_health(
+        _config(), persistence=_Persistence(), resolved_config_json="{}",
+    )
+
+    assert [(issue.code, issue.message) for issue in report.issues] == [
+        ("sink.delivery_failed", "own delivery failed"),
+        ("store.definition_missing", "shared store record"),
+    ]
+    assert not report.healthy
+    assert report.runtime_diagnostics is runtime

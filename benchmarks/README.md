@@ -97,6 +97,20 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Diagnostics observability benchmarks (`test_runtime_diagnostics_observability.py`)
+  seed outside the timing and time one `collect_runtime_diagnostics` call as each
+  record family grows: resources, stores, containers, preemptive resources,
+  scenario state and sink deliveries. They also run every family on each local
+  adapter, and fix the cardinality while a share of the records is degraded
+  (missing definition, missing command or failed sink delivery). Other cases vary
+  the observed owner's share among nine foreign owners, and compare
+  `count_events` (`OwnerEventCount`) with a scan of `events()`. They run
+  diagnostics with and without the optional capabilities and inside an open
+  snapshot, and time opening a `read_snapshot()` as unrelated entities grow.
+  Counts, issue codes, owner scoping and branch-equivalent results are asserted,
+  and so is the durable state, which must be unchanged after the calls.
+  Memory is the only adapter that can hold a missing definition: every unit of
+  work refuses one, so the degraded case injects it into the memory state.
 - Durable Store and Container benchmarks (`test_durable_store_operations.py`,
   `test_durable_container_operations.py`) write the durable records directly, with
   the identities and sequences the managers derive, and rebuild the backend outside
