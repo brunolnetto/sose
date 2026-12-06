@@ -47,17 +47,6 @@ PYTHONPATH=/tmp/sose-baseline/src python tests/support/canonical_identity.py \
 then restore `source_uv_lock_sha256`, `source_path` and `approval` and explain
 the change in the PR.
 
-## Domains added after the baseline
-
-A domain registered after the baseline commit has no pre-ADR-0012 bytes, so it
-cannot appear in `baseline.json`. It is recorded once, when it is introduced, in
-`tests/fixtures/canonical_byte_identity/post_baseline_domains.json` (same
-harness, job id and trigger count, plus `introduced_by`), and from then on the
-gate compares its canonical bytes with that record exactly as for the baseline
-domains. The two fixtures are disjoint and together cover the whole catalog.
-`workforce_recruiting` (#734) is the first such domain; its record was produced
-twice with different `PYTHONHASHSEED` values and was identical.
-
 ## What it does not replace
 
 Frozen v1 scientific evidence (ADR-0007) keeps its own gates, which replay

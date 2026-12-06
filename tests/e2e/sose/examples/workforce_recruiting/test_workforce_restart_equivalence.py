@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.entities import OFFER
 from sose.examples.workforce_recruiting.foundation import application_id, offer_id
 from sose.examples.workforce_recruiting.simulation import build_runtime
@@ -18,7 +18,7 @@ VALIDITY = timedelta(days=4, hours=6)
 
 
 def _job(store, config, triggers):
-    job = SimulationJob(job_id=JOB_ID, definition=builtin_catalog().get("workforce_recruiting"),
+    job = SimulationJob(job_id=JOB_ID, definition=metric_domain_catalog().get("workforce_recruiting"),
                         persistence=store, backend_factory=lambda at: SimPyBackend(origin=at))
     job.initialize(config)
     for index in range(triggers):

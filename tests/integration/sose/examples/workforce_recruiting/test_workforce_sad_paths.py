@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.config import WorkforceRecruitingConfig
 from sose.examples.workforce_recruiting.entities import (
     APPLICATION,
@@ -26,7 +26,7 @@ from sose.examples.workforce_recruiting.metrics import derive_hr_metrics
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
-DEFINITION = builtin_catalog().get("workforce_recruiting")
+DEFINITION = metric_domain_catalog().get("workforce_recruiting")
 
 
 def _job(config, *, triggers=30):

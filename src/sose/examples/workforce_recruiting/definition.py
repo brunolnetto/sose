@@ -1,4 +1,8 @@
-"""Catalog registration of the workforce and recruiting domain (#734)."""
+"""Definition of the workforce and recruiting domain (#734).
+
+Admitted by ``sose.examples.catalog.metric_domain_catalog()``, not by
+``builtin_catalog``, which the #702 byte-identity baseline pins.
+"""
 
 from __future__ import annotations
 

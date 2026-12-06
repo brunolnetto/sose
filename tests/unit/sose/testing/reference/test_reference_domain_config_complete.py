@@ -29,7 +29,6 @@ EXPECTED = {
     "transit",
     "warehouse_fulfillment",
     "warehouse_management",
-    "workforce_recruiting",
     "tutorial_job",
 }
 
@@ -37,7 +36,7 @@ EXPECTED = {
 def test_builtin_catalog_covers_every_promoted_reference_plus_tutorial():
     catalog = builtin_catalog()
     assert set(catalog.names()) == EXPECTED
-    assert len(catalog.names()) == 29
+    assert len(catalog.names()) == 28
 
 
 def test_every_builtin_domain_has_serializable_default_config_and_builds_runtime():

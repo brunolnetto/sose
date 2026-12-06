@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.foundation import ORIGIN, application_id, employee_id
 from sose.examples.workforce_recruiting.history import load_history
 from sose.examples.workforce_recruiting.metrics import (
@@ -32,7 +32,7 @@ DAY = timedelta(days=1)
 def _store(config=None, triggers=45):
     store = MemoryPersistence()
     job = SimulationJob(job_id="workforce-metrics",
-                        definition=builtin_catalog().get("workforce_recruiting"),
+                        definition=metric_domain_catalog().get("workforce_recruiting"),
                         persistence=store, backend_factory=lambda at: SimPyBackend(origin=at))
     job.initialize(config or {})
     for index in range(triggers):

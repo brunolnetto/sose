@@ -45,9 +45,9 @@ from tests.support import organization_workers as org
 NOW = datetime(2026, 11, 22, tzinfo=UTC)
 ROOT = TransitionAuthority("engine:attributes", "attributes-key:v1", b"0123456789abcdef" * 2)
 CHAIN = ("entity.state_transition", ATTESTATION_EVENT, ATTRIBUTES_EVENT)
-# The catalog domains that save attributes outside transitions (#684 sweep, #734).
+# The seven catalog domains that save attributes outside transitions (#684 sweep).
 ATTRIBUTE_WRITERS = ("construction", "field_service", "hospitality", "insurance", "transit",
-                     "warehouse_fulfillment", "warehouse_management", "workforce_recruiting")
+                     "warehouse_fulfillment", "warehouse_management")
 
 
 def _run(name, store, *, authority=ROOT, triggers=12):

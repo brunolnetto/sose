@@ -62,5 +62,16 @@ def builtin_catalog() -> DomainCatalog:
     catalog.register(manufacturing)
     catalog.register(order_to_cash)
     catalog.register(mro)
+    return catalog
+
+
+def metric_domain_catalog() -> DomainCatalog:
+    """Executable domains added for the metric catalog (#711) after the #702 baseline.
+
+    ``builtin_catalog`` is pinned domain-for-domain by the canonical byte-identity
+    baseline (#702), which only a reviewed decision may regenerate, so these domains
+    are admitted here, explicitly, and stay out of it until such a decision.
+    """
+    catalog = DomainCatalog()
     catalog.register(workforce_recruiting)
     return catalog

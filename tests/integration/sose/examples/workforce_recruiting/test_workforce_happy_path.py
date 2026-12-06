@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.entities import (
     ABSENCE,
     APPLICATION,
@@ -39,7 +39,7 @@ TRIGGERS = 45
 
 def _job(config=None, *, triggers=TRIGGERS, store=None):
     store = store or MemoryPersistence()
-    job = SimulationJob(job_id=JOB_ID, definition=builtin_catalog().get("workforce_recruiting"),
+    job = SimulationJob(job_id=JOB_ID, definition=metric_domain_catalog().get("workforce_recruiting"),
                         persistence=store, backend_factory=lambda at: SimPyBackend(origin=at))
     state = job.initialize(config or {})
     for index in range(triggers):

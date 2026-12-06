@@ -59,7 +59,7 @@ def _assert_membership(matrix: dict) -> None:
     assert domain_ids == set(manifest)
     assert canonical_ids.isdisjoint(domain_ids)
     assert len(canonical_ids) == 5
-    assert len(domain_ids) == 23
+    assert len(domain_ids) == 22
     assert matrix["schema_version"] == 1
     assert matrix["governance"]["not_an_admission"] is True
 

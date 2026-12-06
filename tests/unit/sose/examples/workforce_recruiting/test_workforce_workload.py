@@ -9,7 +9,7 @@ from functools import lru_cache
 import pytest
 
 from sose.backends.simpy import SimPyBackend
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.workload import (
     CASE_TYPE,
     DECISIONS,
@@ -22,7 +22,7 @@ from sose.persistence.memory import MemoryPersistence
 from sose.statecharts.topology import policy_from_statechart
 from sose.workload.ground_truth import assess_job, pool_results
 
-DEFINITION = builtin_catalog().get("workforce_recruiting")
+DEFINITION = metric_domain_catalog().get("workforce_recruiting")
 WORKLOAD = {"arrival": {"kind": "poisson", "rate": 4.0}, "horizon": {"until": "P4D"}}
 
 

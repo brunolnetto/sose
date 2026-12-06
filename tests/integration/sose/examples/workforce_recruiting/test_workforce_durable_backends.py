@@ -15,14 +15,14 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting.metrics import derive_hr_metrics
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 from tests.support.faults import FaultInjector, InjectedCrash
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
-DEFINITION = builtin_catalog().get("workforce_recruiting")
+DEFINITION = metric_domain_catalog().get("workforce_recruiting")
 JOB_ID = "workforce-durable"
 TRIGGERS = 45
 

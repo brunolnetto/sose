@@ -13,7 +13,7 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.domain.entity import Entity
-from sose.examples.catalog import builtin_catalog
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.workforce_recruiting import employment, recruiting
 from sose.examples.workforce_recruiting.entities import REQUISITION
 from sose.examples.workforce_recruiting.foundation import entity_or_error, seed_reference
@@ -39,7 +39,7 @@ def _snapshot(store):
 def _run(config, interrupt=None):
     store = MemoryPersistence()
     job = SimulationJob(job_id="workforce-recovery",
-                        definition=builtin_catalog().get("workforce_recruiting"),
+                        definition=metric_domain_catalog().get("workforce_recruiting"),
                         persistence=store, backend_factory=lambda at: SimPyBackend(origin=at))
     job.initialize(config)
     interrupted = 0

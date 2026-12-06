@@ -189,7 +189,6 @@ Alvos são ids já existentes nos modelos fixados, na matriz de domínios ou no 
 | `matrix:domain:transit` | `matrix` | `domain` | `transit` |
 | `matrix:domain:warehouse_fulfillment` | `matrix` | `domain` | `warehouse_fulfillment` |
 | `matrix:domain:warehouse_management` | `matrix` | `domain` | `warehouse_management` |
-| `matrix:domain:workforce_recruiting` | `matrix` | `domain` | `workforce_recruiting` |
 | `sose:contract:domain_definition` | `sose` | `contract` | `src/sose/domain/config.py::DomainDefinition` |
 | `sose:contract:process_maturity` | `sose` | `contract` | `src/sose/examples/process_manifest.py::ProcessMaturity` |
 
@@ -269,7 +268,6 @@ Conceitos cuja única relação é `no_mapping`; ficam listados, não descartado
 | `matrix:domain:subscription_saas` | Nenhum referencial setorial do registro cobre este domínio (XA12). |
 | `matrix:domain:transit` | Nenhum referencial setorial do registro cobre este domínio (XA12). |
 | `matrix:domain:warehouse_management` | Nenhum referencial setorial do registro cobre este domínio (XA12). |
-| `matrix:domain:workforce_recruiting` | Nenhum referencial setorial do registro cobre este domínio (XA12). |
 | `sose:contract:process_maturity` | PC0–PC6 é maturidade de evidência SOSE; a única fonte de maturidade do registro (ISO 37004) é de governança e exclui PC0–PC6. |
 
 ## 8. Incompatibilidades entre referenciais
@@ -359,7 +357,7 @@ Cada alvo SOSE está em exatamente uma recomendação. O status é derivado dos 
 | XA09 | Domínio `telecom` | `matrix:domain:telecom` | `tmf_etom_gb921_v26_0` (candidate_after_verification) | XM20 | `bloqueado_ate_verificacao` | eTOM é o referencial setorial registrado para service providers, mas sem data (G08). | Todo o domínio até a verificação. |
 | XA10 | Domínios de serviços financeiros | `matrix:domain:cards_payments`, `matrix:domain:credit_loans` | `bian_service_landscape_v14_0` (primary) | XM21, XM22 | `ancorar_com_ressalva` | BIAN com versão e mês registrados é citável com ressalva e o registro já a indica para estes dois domínios. | Service domain BIAN não vira domínio, componente, processo nem unidade SOSE; `insurance` não é coberto (XA12). |
 | XA11 | Domínios de supply chain | `matrix:domain:p2p`, `matrix:domain:order_to_cash`, `matrix:domain:warehouse_fulfillment`, `matrix:domain:logistics` | `ascm_scor_ds` (candidate_after_verification) | XM11, XM12, XM14, XM15 | `bloqueado_ate_verificacao` | SCOR é o referencial funcional registrado para supply chain, mas sem edição nem data (G06). | Os quatro domínios até a verificação; Orchestrate, Plan e Return não têm alvo. |
-| XA12 | Domínios sem referencial setorial registrado | `matrix:domain:airports`, `matrix:domain:aviation`, `matrix:domain:construction`, `matrix:domain:energy_utilities`, `matrix:domain:field_service`, `matrix:domain:hospitality`, `matrix:domain:hospitals`, `matrix:domain:insurance`, `matrix:domain:itsm`, `matrix:domain:mro`, `matrix:domain:record_to_report`, `matrix:domain:subscription_saas`, `matrix:domain:transit`, `matrix:domain:warehouse_management`, `matrix:domain:workforce_recruiting` | — | — | `sem_ancora_externa` | O registro #785 não tem referencial setorial para estes domínios; nenhum outro referencial registrado é estendido a setores que não declara. | Os quinze domínios. |
+| XA12 | Domínios sem referencial setorial registrado | `matrix:domain:airports`, `matrix:domain:aviation`, `matrix:domain:construction`, `matrix:domain:energy_utilities`, `matrix:domain:field_service`, `matrix:domain:hospitality`, `matrix:domain:hospitals`, `matrix:domain:insurance`, `matrix:domain:itsm`, `matrix:domain:mro`, `matrix:domain:record_to_report`, `matrix:domain:subscription_saas`, `matrix:domain:transit`, `matrix:domain:warehouse_management` | — | — | `sem_ancora_externa` | O registro #785 não tem referencial setorial para estes domínios; nenhum outro referencial registrado é estendido a setores que não declara. | Os catorze domínios. |
 | XA13 | Maturidade de processo PC0–PC6 | `sose:contract:process_maturity` | — | — | `sem_ancora_externa` | A única fonte de maturidade registrada (ISO 37004) é de governança e o registro a exclui de PC0–PC6 (XM27). | Toda a escala PC0–PC6, que é evidência SOSE. |
 
 ## 11. Lacunas e follow-ups

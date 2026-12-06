@@ -413,30 +413,6 @@ REFERENCE_CATALOG = (
         ),
     ),
     ReferenceContract(
-        domain="Workforce and Recruiting",
-        package="sose.examples.workforce_recruiting",
-        docs_dir="docs/examples/workforce-recruiting",
-        runtime_entrypoints=("build_runtime", "seed_reference"),
-        capabilities=frozenset({
-            C.STATECHARTS, C.HAPPY_PATH, C.SAD_PATHS, C.RESTART_EQUIVALENCE,
-            C.RESOURCES, C.SCHEDULED_WORK, C.ILLEGAL_PREREQUISITES,
-            C.PROBABILISTIC_TRANSITIONS,
-        }),
-        evidence=_evidence(
-            statecharts=("tests/unit/sose/examples/workforce_recruiting/test_workforce_statecharts.py",),
-            happy_path=("tests/integration/sose/examples/workforce_recruiting/test_workforce_happy_path.py",),
-            sad_paths=("tests/integration/sose/examples/workforce_recruiting/test_workforce_sad_paths.py",),
-            restart_equivalence=(
-                "tests/e2e/sose/examples/workforce_recruiting/test_workforce_restart_equivalence.py",
-                "tests/integration/sose/examples/workforce_recruiting/test_workforce_durable_backends.py",
-            ),
-            resources=("tests/integration/sose/examples/workforce_recruiting/test_workforce_sad_paths.py",),
-            scheduled_work=("tests/e2e/sose/examples/workforce_recruiting/test_workforce_restart_equivalence.py",),
-            illegal_prerequisites=("tests/unit/sose/examples/workforce_recruiting/test_workforce_statecharts.py",),
-            probabilistic_transitions=("tests/unit/sose/examples/workforce_recruiting/test_workforce_workload.py",),
-        ),
-    ),
-    ReferenceContract(
         domain="Warehouse / Fulfillment",
         package="sose.examples.warehouse_fulfillment",
         docs_dir="docs/examples/warehouse-fulfillment",

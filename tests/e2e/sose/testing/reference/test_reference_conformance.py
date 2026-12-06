@@ -35,7 +35,6 @@ def test_reference_catalog_has_all_promoted_domains():
         "Public Transit / Rail",
         "Field Service / Workforce",
         "Hospitality / Reservations",
-        "Workforce and Recruiting",
         "Warehouse / Fulfillment",
         "Subscription / SaaS",
     }

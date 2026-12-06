@@ -5,7 +5,11 @@
 - **Issue:** #734 (child of #711); metric plan #704,
   [`metric-catalog-derivation.md`](../../architecture/metric-catalog-derivation.md)
 - **Code:** `src/sose/examples/workforce_recruiting/`
-- **Domain name:** `workforce_recruiting` (catalog, process manifest PC5, matrix)
+- **Domain name:** `workforce_recruiting`, admitted by
+  `sose.examples.catalog.metric_domain_catalog()`, not by `builtin_catalog`
+  (pinned by the #702 byte-identity baseline). Its PC5 process manifest is
+  `workforce_recruiting.process_audit.process_manifest()`; it stays out of the
+  builtin manifest list and the organization matrix until a reviewed decision.
 - **Later consumer:** #748 (employee engagement) reads the experience events of §7.3.
 
 ## 1. Purpose and scope
