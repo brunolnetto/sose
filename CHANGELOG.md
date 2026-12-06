@@ -77,6 +77,26 @@
   `docs/benchmarks/runtime-performance.md`.
 
 
+- Organization reference catalog (#796).
+  `docs/architecture/organization-reference-catalog.v1.json` is a versioned, closed catalog of
+  the #779 organization reference models, with a Markdown twin rendered from it. It holds:
+  - sources: external frameworks mirrored from the #785 registry, and pinned SOSE documents;
+  - concepts bound to #787/#788/#789 terms and SOSE domains;
+  - the four anchor archetypes as `proposed_archetype`;
+  - typed relations, and evidence claims with status (external reference, SOSE executable,
+    observed, inferable, assumed, proposed, unknown), confidence, scope, caveats and provenance.
+
+  What it enforces:
+  - The schema is closed and ids are stable. Broken references, missing versions, claims
+    without provenance, incompatible statuses and admitted proposed archetypes are rejected.
+    Each rejection code has counterexamples that yield exactly that code.
+  - Tests prove a `proposed_archetype` never implies an admitted OrganizationDefinition.
+  - Canonical serialization and the SHA-256 fingerprint are deterministic: reordering sets
+    never changes the digest, and semantic changes do.
+  - It reuses the #785, #788, #790 and #791–#794 validators and readers. DomainCatalog,
+    ProcessManifest, OrganizationDefinition and the runtime are unchanged.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
