@@ -64,6 +64,19 @@
 
   The change is purely additive: canonical runs, the export contract and the v1
   freezes are unchanged.
+- Performance (#842): `DurableScheduler.schedule()`/`schedule_in()` assign sequences through a
+  new `UnitOfWork.max_scheduled_sequence()` instead of copying the pending backlog (about 130x
+  faster at 10k pending; sequence values unchanged). PC6 restart charging reads the delivery
+  backlog once per charge instead of once per enrolled item. Unit-of-work reads no longer
+  deep-copy immutable boundary records, and copy only a Command's payload and a job state's
+  `bootstrap_state` (recovery scans and trigger replay 10–190x faster in the #728 benchmarks).
+  `SQLitePersistence` reuses its loaded state until another connection commits
+  (`PRAGMA data_version`). Canonical persisted bytes are unchanged. The remaining findings
+  (DuckDB and JSONL read caches, JSONL replay, PostgreSQL reloads and writer contention,
+  trigger-history growth) are accepted with follow-up plans in
+  `docs/benchmarks/runtime-performance.md`.
+
+
 - Operations demand forecast (#756). MRO workload mode now has opt-in forecasts of maintenance
   demand, built from the seeded arrival process: work orders requested and requested repair
   minutes. They reuse the #755 `[domain.workload.forecast]` block and the ADR-0016 contract
@@ -76,6 +89,21 @@
     used by #755. It also documents a seed matrix that includes a run worse than the naive
     baseline, and restart reproduction on SQLite and PostgreSQL.
   - Canonical mode, and specs without `baseline`, serialize exactly as before.
+
+
+- Fleet workload mode (#772). Fleet Management gains a `DomainDefinition`
+  (`sose.examples.fleet_management.definition`, not registered in a catalog) and an opt-in
+  workload mode:
+  - Trip requests arrive through the ADR-0012 workload driver and are routed by arrival index
+    to staffed vehicles.
+  - They are served through the Fleet assignment, trip, vehicle and MRO-maintenance lifecycles
+    and the #769 reactions. Branches are drawn by the #761 runtime from the charts' own weights.
+  - New `workload_checks.check_job` runs `check_history` per tenant plus request and trip
+    invariants. New `workload_truth.assess_job` gives branch-share MECHANISTIC claims.
+  - Runs are deterministic by seed and equivalent under restart, replay and crash on memory,
+    SQLite and PostgreSQL. Canonical mode records only the population.
+  - Weight overrides are not supported yet, because #698 decision points only apply to the
+    workload case.
 
 
 - MRO workload mode (#743, ADR-0012). The MRO reference accepts an opt-in
