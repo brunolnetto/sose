@@ -50,7 +50,9 @@ from sose.accounting.financial_report import (
     FinancialReport,
     MetricValue,
     OpeningCash,
+    PeriodsMoved,
     financial_report,
+    read_books,
     read_period_states,
 )
 from sose.accounting.ledger import (
@@ -117,6 +119,7 @@ __all__ = [
     "MetricValue",
     "OpeningCash",
     "PeriodNotPostable",
+    "PeriodsMoved",
     "PnlLine",
     "PostingConflict",
     "PostingEntry",
@@ -145,6 +148,7 @@ __all__ = [
     "financial_report",
     "parse_chart",
     "post",
+    "read_books",
     "read_period_states",
     "reconcile",
     "to_minor_units",
