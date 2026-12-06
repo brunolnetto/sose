@@ -11,8 +11,8 @@
 - **Fixtures:** [`examples/canonical-export/`](examples/canonical-export/)
 - **Typed models:** `src/sose/export/` (#750 PR 2)
 - **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751),
-  `resource_interval` and `job_trigger` (#752); implementation facts are in TRD-0008
-  sections 3.3 and 3.4
+  `resource_interval` and `job_trigger` (#752), `resource_occupancy` (#838, contract
+  1.1); implementation facts are in TRD-0008 sections 3.3, 3.4 and 3.6
 - **Catalog bindings:** [dataset-bindings-manifest.md](dataset-bindings-manifest.md)
   (#753), derived from this manifest
 
@@ -192,6 +192,7 @@ producers will add.
 | `entity` | one entity type | `run_id, entity_id` | #751 | `entity.tutorial_workload_job.jsonl` |
 | `state_entry` | one entity type | `run_id, entity_id, state, entry_ordinal` | #751 | `state_entry.tutorial_workload_job.jsonl` |
 | `resource_interval` | one resource | `run_id, reservation_id` | #752 | none (TRD-0008 §3.4 has the columns) |
+| `resource_occupancy` | one resource | `run_id, occupancy_id` | #838 (contract 1.1) | none (TRD-0008 §3.6 has the columns) |
 | `job_trigger` | run | `run_id, trigger_id` | #752 | `job_trigger.jsonl` |
 
 Notes:
@@ -219,6 +220,22 @@ Notes:
   `resource_interval` dataset. TRD-0008 section 3.4 lists what the runtime does not
   persist (request time after the grant, effective release time, preemptive
   resources, the physical resource ledger).
+- `resource_occupancy` (#838, added in contract 1.1, a minor) has one row per grant
+  of the run, from the durable `ResourceOccupancy` history that the grant opens and
+  the effective release closes. Rows are `occupying` at the cut or `released`.
+  Columns:
+  - `requested_at` and `priority`: what the deleted demand held, so the wait of a
+    granted request is `[requested_at, acquired_at)`;
+  - `released_at`: the effective release, recorded at its intent's logical time,
+    also when restart recovery finishes the release;
+  - `interval_start` and `interval_end`: projections of `acquired_at` and
+    `released_at`.
+
+  `resource_interval` is unchanged: its `interval_end` stays null.
+
+  Like `resource_interval`, the history exists only for owner-stamped queues.
+  Whether a standalone job may opt in to an owner is
+  [ADR-0019](decisions/adr-0019-standalone-job-resource-owner.md) (Proposed).
 - `job_trigger` copies `SimulationJobState.completed_batch_triggers`. These are
   authoritative job records, not domain facts. The dataset is present, possibly
   empty, at every cut.
@@ -235,6 +252,7 @@ Decided: JSON Lines in a Hive-style layout (decisions 1 and 2).
     entity.<entity_type>.jsonl
     state_entry.<entity_type>.jsonl
     resource_interval.<resource>.jsonl
+    resource_occupancy.<resource>.jsonl
     job_trigger.jsonl
 ```
 

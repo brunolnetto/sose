@@ -67,11 +67,11 @@ def test_every_sales_metric_of_the_plan_is_declared_once() -> None:
 def test_the_plan_states_the_derivability_counts() -> None:
     counts = {kind: sum(1 for item in DEFINITIONS if item.derivability is kind)
               for kind in Derivability}
-    assert counts == {Derivability.DERIVABLE: 12, Derivability.PROXY: 3,
-                      Derivability.INPUT_DEPENDENT: 4, Derivability.NOT_DERIVABLE: 1}
+    assert counts == {Derivability.DERIVABLE: 13, Derivability.PROXY: 3,
+                      Derivability.INPUT_DEPENDENT: 4, Derivability.NOT_DERIVABLE: 0}
     text = " ".join(PLAN.read_text(encoding="utf-8").split())
-    assert ("Twelve are derivable, three are proxies (bookings, not revenue), four need an "
-            "input") in text
+    assert ("Thirteen are derivable, three are proxies (bookings, not revenue), and four need "
+            "an input") in text
 
 
 def test_every_definition_states_formula_timestamp_and_evidence() -> None:
@@ -95,7 +95,7 @@ def test_the_reference_quarter(facts) -> None:
         "sales.bookings": 7_450_000,
         "sales.discount_rate": Fraction(11, 160),
         "sales.expansion_revenue": 1_500_000,
-        "sales.forecast_accuracy": Status.NOT_DERIVABLE,
+        "sales.forecast_accuracy": Status.UNDEFINED,
         "sales.lead_to_opportunity_rate": Fraction(4, 5),
         "sales.lost_rate": Fraction(2, 5),
         "sales.new_logo_revenue": 5_950_000,
@@ -117,7 +117,7 @@ def test_an_empty_denominator_or_a_missing_input_is_never_zero(facts) -> None:
     undefined = {name for name, value in values.items() if value is Status.UNDEFINED}
     assert undefined == {
         "sales.average_days_to_close_won", "sales.average_deal_size", "sales.discount_rate",
-        "sales.lost_rate", "sales.opportunity_to_customer_rate", "sales.sales_cycle_length",
+        "sales.forecast_accuracy", "sales.lost_rate", "sales.opportunity_to_customer_rate", "sales.sales_cycle_length",
         "sales.sales_velocity", "sales.win_rate",
     }
     assert {name for name, value in values.items() if value is Status.INPUT_MISSING} == {
@@ -142,10 +142,11 @@ def test_values_that_need_an_open_pipeline_at_the_window_start(facts) -> None:
 def test_results_carry_their_label(facts) -> None:
     proxy = measure(facts, "sales.new_logo_revenue", QUARTER)
     assert (proxy.derivability, proxy.evidence) == (Derivability.PROXY, EvidenceClass.OBSERVED)
+    # A canonical run issues no forecast: undefined, never zero (#757).
     forecast = measure(facts, "sales.forecast_accuracy", QUARTER)
-    assert (forecast.status, forecast.value, forecast.evidence) == (
-        Status.NOT_DERIVABLE, None, None)
-    assert "#757" in forecast.reason
+    assert (forecast.status, forecast.value, forecast.derivability, forecast.evidence) == (
+        Status.UNDEFINED, None, Derivability.DERIVABLE, EvidenceClass.INFERABLE)
+    assert "workload mode with a forecast block (#757)" in forecast.reason
 
 
 def test_mixed_currencies_are_not_summed(facts) -> None:
@@ -169,3 +170,14 @@ def test_bad_inputs_and_windows_are_refused(facts) -> None:
     with pytest.raises(ValueError, match="timezone-aware"):
         Window(datetime(2026, 1, 1), datetime(2026, 2, 1))
     assert not QUARTER.contains(None)
+
+
+def test_a_not_derivable_declaration_is_never_computed(facts, monkeypatch) -> None:
+    # No Sales metric is not derivable since #757; the label path stays enforced.
+    from sose.examples.sales_pipeline import metrics as module
+
+    declared = dataclasses.replace(BY_ID["sales.win_rate"], derivability=Derivability.NOT_DERIVABLE,
+                                   evidence=None, note="no record")
+    monkeypatch.setitem(module.BY_ID, "sales.win_rate", declared)
+    result = measure(facts, "sales.win_rate", QUARTER)
+    assert (result.status, result.value, result.reason) == (Status.NOT_DERIVABLE, None, "no record")

@@ -6,9 +6,12 @@ facts. A retried trigger finds its record by ``trigger_id`` and adds none, so a
 retry or restart never adds a row. The job writes these records under its own
 ``job_id``, which is the run's owner, so no other owner's triggers can appear.
 
-Not persisted, so not exported: the trigger's wall-clock or scheduled time, a
-trigger that failed or is still active (only ``last_error`` and the active ids
-of the job state hold them), and ticks run with ``run_tick`` outside a trigger.
+Not exported, by decision (#838, TRD-0008 section 3.4 gap 6): the trigger's
+wall-clock time (never in a row), its scheduled time (the scheduled paths derive
+``trigger_id`` from it), a failed attempt (identities exclude attempts), an
+active trigger (never at an exported cut), and a record per tick run with
+``run_tick`` outside a trigger (the uncovered ``[start_tick, end_tick)`` ranges
+count them).
 """
 
 from __future__ import annotations

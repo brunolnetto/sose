@@ -96,7 +96,8 @@ def test_a_workload_export_is_fully_bound_and_checks(tmp_path, domain):
     assert bound[(f"state_entry.{case_type}", "entered_at")]["semantic_id"] == \
         "sose.state_entry.entered_at"
     # A standalone job stamps no owner on its queue: the absence is stated, not silent.
-    assert [a["kind"] for a in document["absent_datasets"]] == ["resource_interval"]
+    assert [a["kind"] for a in document["absent_datasets"]] == [
+        "resource_interval", "resource_occupancy"]
     assert document["gaps"] == [gap.to_dict() for gap in GAPS]
 
 
@@ -118,6 +119,24 @@ def test_attested_runs_bind_resource_intervals_with_assumed_and_missing_columns(
         assert "never the effective release" in columns["release_requested_at"]["note"]
         assert all(b["fidelity"] != "exact" for b in dataset["bindings"]
                    if b["role"] == "projected")
+
+
+def test_attested_runs_bind_resource_occupancy_with_its_assumptions(tmp_path):
+    """#838: the occupancy history is bound; its release time states its assumption."""
+    occupancies = []
+    for job in _attested_jobs(MemoryPersistence()):
+        result = export_job(job.runner.job, tmp_path / "export")
+        document = partition_bindings(result.path, job.runner.job.definition.export_attributes)
+        _assert_describes_the_export(document, result.manifest)
+        occupancies.extend(d for d in document["datasets"] if d["kind"] == "resource_occupancy")
+    assert occupancies, "the fixture's jobs must record a grant"
+    for dataset in occupancies:
+        columns = {b["column"]: b for b in dataset["bindings"]}
+        assert dataset["describes"] == "resource_grant"
+        assert (columns["released_at"]["fidelity"], columns["interval_end"]["fidelity"]) == (
+            "assumed", "assumed")
+        assert "release intent" in columns["released_at"]["note"]
+        assert columns["requested_at"]["semantic_id"] == "sose.resource.requested_at"
 
 
 def test_every_column_the_producers_emit_has_semantics(tmp_path):

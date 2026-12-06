@@ -5,7 +5,8 @@ The durable resource queue (``sose.core.resources``) keeps current state only: a
 until the effective release deletes it, and a ``ResourceReleaseIntent`` between
 the release's first commit and that deletion. A cut therefore holds the run's
 waiting requests and the reservations it still occupies; released reservations
-left no record and have no row.
+have no row here. Their closed intervals, and the request time of a granted
+request, are in ``resource_occupancy`` (#838, ``occupancy_datasets``).
 
 Rules (issue #752, section 11):
 
@@ -101,18 +102,18 @@ def _occupying(reservation, capacity: int, intent) -> dict[str, object]:
             "phase": OCCUPYING, "interval_start": reservation.acquired_at}
 
 
-def _resource_name(name: str) -> str:
+def resource_file_name(name: str) -> str:
     if not name or "/" in name or "\\" in name or name.startswith("."):
         raise ExportContractError(f"resource name {name!r} cannot name a dataset file")
     return name
 
 
-def _capacities(persistence) -> dict[str, int]:
+def capacities_of(persistence) -> dict[str, int]:
     return {definition.name: definition.capacity
             for definition in persistence.resource_definitions()}
 
 
-def _capacity(capacities: dict[str, int], name: str) -> int:
+def capacity_of(capacities: dict[str, int], name: str) -> int:
     if name not in capacities:
         raise ExportContractError(f"resource {name!r} has records but no definition")
     return capacities[name]
@@ -120,19 +121,19 @@ def _capacity(capacities: dict[str, int], name: str) -> int:
 
 def resource_rows(persistence, owner_id: str) -> dict[str, list[dict[str, object]]]:
     """The owner's waiting and occupying requests, by resource name."""
-    capacities = _capacities(persistence)
+    capacities = capacities_of(persistence)
     intents = {intent.reservation_id: intent
                for intent in persistence.resource_release_intents()
                if intent.owner_id == owner_id}
     rows: dict[str, list[dict[str, object]]] = defaultdict(list)
     for demand in persistence.resource_demands():
         if demand.owner_id == owner_id:
-            name = _resource_name(demand.resource_name)
-            rows[name].append(_row(name, _waiting(demand, _capacity(capacities, name))))
+            name = resource_file_name(demand.resource_name)
+            rows[name].append(_row(name, _waiting(demand, capacity_of(capacities, name))))
     for reservation in persistence.resource_reservations():
         if reservation.owner_id == owner_id:
-            name = _resource_name(reservation.resource_name)
-            values = _occupying(reservation, _capacity(capacities, name),
+            name = resource_file_name(reservation.resource_name)
+            values = _occupying(reservation, capacity_of(capacities, name),
                                 intents.get(reservation.reservation_id))
             rows[name].append(_row(name, values))
     return rows
