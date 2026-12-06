@@ -266,6 +266,19 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Sales Pipeline workload mode (#732, ADR-0012). The domain now offers an opt-in workload
+  mode. Each case is one deal (`sales_workload_deal`): a lead that, once qualified, becomes an
+  opportunity of the same case. Deals arrive by seed and contend for each rep's finite
+  portfolio capacity. Four decision points are sampled with declared weights: qualification,
+  proposal, negotiation and close. A win still needs a signed contract, and every contract
+  carries the drawn amount less its discount. `workload_invariants` reports violations of
+  capacity, holding, release, delay and outcome. The decision rates have eligible
+  ground-truth claims, and a biased draw fails its claim. Runs are deterministic by seed. On
+  memory, SQLite and PostgreSQL a restarted, replayed or crashed job ends the same as an
+  uninterrupted one. The canonical job is byte-identical with or without workload support,
+  and the domain stays out of `builtin_catalog`. See specification section 17.
+
+
 - Sales Pipeline reference domain (#732, workload mode pending). New executable domain
   `sose.examples.sales_pipeline`: leads, opportunities and contracts as StateCharts, a durable
   portfolio-capacity resource per sales rep, and quotas as exogenous input. It runs as a
