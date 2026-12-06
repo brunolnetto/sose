@@ -1,6 +1,6 @@
-# TRD-0010 — Fault profile, injection and fault ledger for the canonical export
+# TRD-0009 — Fault profile, injection and fault ledger for the canonical export
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-06
 - **Last updated:** 2026-12-06
@@ -9,7 +9,6 @@
 - **Related ADRs:** [ADR-0015](../../architecture/decisions/adr-0015-export-fault-injection.md), [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0012](../../architecture/decisions/adr-0012-seeded-domain-workload-generation.md), [ADR-0003](../../architecture/decisions/adr-0003-ground-truth-taxonomy.md)
 - **Implementation PRs:** #707 PR 1 (profile, injection, ledger, counts: `src/sose/export/faults/`)
 
-Numbering note: TRD-0009 is left free for concurrent work.
 
 ## 1. Technical context
 

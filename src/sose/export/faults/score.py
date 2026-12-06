@@ -1,4 +1,4 @@
-"""Data-quality counts with declared numerators and denominators (TRD-0010, section 5).
+"""Data-quality counts with declared numerators and denominators (TRD-0009, section 5).
 
 ``measure`` reads rows only: it detects defects without looking at the ledger.
 ``expected_counts`` reads the ledger only. For clean source rows the two agree

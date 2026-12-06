@@ -1,10 +1,10 @@
 # ADR-0015 — Seeded fault injection on a copy of the canonical export
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none (tracking issue #707; the TRD states the exemption)
-- **Related TRD(s):** [TRD-0010](../../technical/requirements/trd-0010-export-fault-injection.md)
+- **Related TRD(s):** [TRD-0009](../../technical/requirements/trd-0009-export-fault-injection.md)
 - **Related issues:** #707 (this decision), #704, #712, #749, #750, #751, #752, #753
 - **Supersedes:** none
 - **Superseded by:** none
@@ -60,7 +60,7 @@ and they must be reproducible (ADR-0012).
    value before and after. A ledger envelope adds the source, output and ledger hashes
    and the expected numerator of each metric.
 6. **Declared denominators over delivered rows.** Each metric has a declared numerator
-   and denominator (TRD-0010, section 5), counted over the rows as delivered, before any
+   and denominator (TRD-0009, section 5), counted over the rows as delivered, before any
    deduplication. Source rows must be clean; otherwise the injection is refused, so each
    measured defect is explained by exactly one ledger record.
 7. **Control runs.** The same profile in control mode injects nothing and adds only the
@@ -89,7 +89,7 @@ and they must be reproducible (ADR-0012).
 ### Negative / trade-offs
 
 - A faulted copy is not a valid canonical export, so it cannot reuse
-  `validate_dataset_file`. It needs its own layout (TRD-0010, section 6).
+  `validate_dataset_file`. It needs its own layout (TRD-0009, section 6).
 - Faults are one per rule per row, and each column has at most one value-changing rule.
   Overlapping defects on one cell are out of scope for v1.
 - Duplicates are clean, on-time copies of the original row. A late or faulted
@@ -140,7 +140,7 @@ canonical file changes. Canonical mode is unchanged.
 
 ## References
 
-- [TRD-0010](../../technical/requirements/trd-0010-export-fault-injection.md)
+- [TRD-0009](../../technical/requirements/trd-0009-export-fault-injection.md)
 - ADR-0003, ADR-0005, ADR-0007, ADR-0012, ADR-0013
 - [canonical-export-contract.md](../canonical-export-contract.md),
   [metric-catalog-derivation.md](../metric-catalog-derivation.md)

@@ -2,7 +2,7 @@
 
 ``apply_faults`` never mutates its input rows and never touches persistence or
 canonical files: it returns new rows and one ledger record per injected fault
-(ADR-0015, TRD-0010).
+(ADR-0015, TRD-0009).
 """
 
 from __future__ import annotations

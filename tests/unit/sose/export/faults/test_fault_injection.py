@@ -1,4 +1,4 @@
-"""Fault injection on a copy of the canonical export (#707, ADR-0015, TRD-0010)."""
+"""Fault injection on a copy of the canonical export (#707, ADR-0015, TRD-0009)."""
 
 from __future__ import annotations
 

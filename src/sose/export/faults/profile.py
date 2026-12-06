@@ -1,4 +1,4 @@
-"""Versioned fault profile: rules, declared constraints and parsing (ADR-0015, TRD-0010).
+"""Versioned fault profile: rules, declared constraints and parsing (ADR-0015, TRD-0009).
 
 A profile names which faults to inject into a *copy* of an exported dataset, at
 which rate, and which validity constraints a data-quality check declares. It is

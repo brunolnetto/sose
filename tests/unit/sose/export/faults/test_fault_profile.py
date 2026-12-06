@@ -1,4 +1,4 @@
-"""FaultProfile parsing and validation (#707, ADR-0015, TRD-0010)."""
+"""FaultProfile parsing and validation (#707, ADR-0015, TRD-0009)."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ def test_a_profile_built_in_code_validates_like_a_parsed_one() -> None:
 
 def test_the_trd_example_profile_is_valid() -> None:
     trd = Path(__file__).resolve().parents[5] / (
-        "docs/technical/requirements/trd-0010-export-fault-injection.md")
+        "docs/technical/requirements/trd-0009-export-fault-injection.md")
     example = trd.read_text(encoding="utf-8").split("```json\n", 1)[1].split("```", 1)[0]
     profile = parse_profile(json.loads(example))
     profile.check(SCHEMA)

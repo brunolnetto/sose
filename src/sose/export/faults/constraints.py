@@ -1,4 +1,4 @@
-"""Declared validity constraints of a fault profile (TRD-0010, section 4)."""
+"""Declared validity constraints of a fault profile (TRD-0009, section 4)."""
 
 from __future__ import annotations
 

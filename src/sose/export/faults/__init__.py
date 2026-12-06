@@ -1,4 +1,4 @@
-"""Data fault injection on a copy of the canonical export (ADR-0015, TRD-0010, #707).
+"""Data fault injection on a copy of the canonical export (ADR-0015, TRD-0009, #707).
 
 A versioned ``FaultProfile`` says which known defects to inject into a copy of
 one exported dataset; ``apply_faults`` returns the faulted copy and a ledger of
