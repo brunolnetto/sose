@@ -443,14 +443,21 @@ are proxies (bookings, not revenue), four need an input the simulation does not 
 
 | Metric | Tier | SOSE source or gap |
 |---|---|---|
-| `security.critical_vulnerability_count` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.mean_time_to_contain` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.mean_time_to_detect` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.mean_time_to_remediate` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.phishing_failure_rate` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.security_control_compliance` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.security_incident_count` | 3 | new security-operations domain (detect, contain, remediate) |
-| `security.vulnerability_remediation_sla_rate` | 3 | new security-operations domain (detect, contain, remediate) |
+| `security.critical_vulnerability_count` | 3 | `security_operations` (#736), derived from persisted events |
+| `security.mean_time_to_contain` | 3 | `security_operations` (#736), derived from persisted events |
+| `security.mean_time_to_detect` | 3 | `security_operations` (#736), derived from persisted events; onset is the simulated true onset (ground truth) |
+| `security.mean_time_to_remediate` | 3 | `security_operations` (#736), derived from persisted events (vulnerabilities) |
+| `security.phishing_failure_rate` | 3 | not derivable in `security_operations` (#736): no workforce or phishing simulation; needs #734 |
+| `security.security_control_compliance` | 3 | `security_operations` (#736), derived from persisted events |
+| `security.security_incident_count` | 3 | `security_operations` (#736), derived from persisted events |
+| `security.vulnerability_remediation_sla_rate` | 3 | `security_operations` (#736), derived from persisted events |
+
+The security-operations domain exists (#736, [specification](../examples/security-operations/specification.md)).
+Seven metrics are derived with a formula, a timestamp and an evidence class; the time to
+detect reads the simulated true onset, kept apart from the detection that observes it. In
+workload mode the mean time to contain has a mechanistic lower bound, and the alerting,
+hunt and triage decision shares are eligible ground truth. The phishing failure rate stays
+not derivable until a workforce population with phishing simulations exists (#734).
 
 #### Strategy
 
