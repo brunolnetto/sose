@@ -27,8 +27,10 @@ def copy_job_state(state: SimulationJobState) -> SimulationJobState:
     or a frozen record (asserted by
     tests/unit/sose/persistence/test_boundary_records_immutable.py). Deep-copying
     ``completed_batch_triggers`` on each read and save made every trigger cost
-    O(completed triggers) copies (#842).
+    O(completed triggers) copies (#842). Any other object is deep-copied, as before.
     """
+    if not isinstance(state, SimulationJobState):
+        return deepcopy(state)
     return replace(state, bootstrap_state=deepcopy(state.bootstrap_state))
 
 
