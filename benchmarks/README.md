@@ -153,6 +153,17 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Scenario and probabilistic transition benchmarks
+  (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
+  counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the
+  registered scenarios or the active activations grow (and its replay), effect
+  resolution (`attribute`, `transition_weight_multiplier`), graph `distribution`
+  plus `sample_draw` with constant, contextual and scenario-weighted policies,
+  `Engine.choose_transition` on a guarded StateChart, `dispatch_probabilistic` with
+  an event-triggered scenario, and `advance_tick` as the scenario decision history
+  grows. Engines that a call changes are rebuilt per round with
+  `pedantic(setup=...)`. Every call is checked: same decisions for the fixed seed,
+  only guard-enabled and legal events and targets, and the expected scenario effects.
 - Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
   independent pending deliveries directly, with the identities `publish` derives,
   outside the timing. Each round times one protocol call: publishing a new message

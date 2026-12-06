@@ -533,6 +533,21 @@
   Undeclared attributes are inferred, and mixed types fail the export.
   `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
   unchanged.
+- Scenario and probabilistic transition benchmarks (#724):
+  `test_scenarios_and_probabilistic_transitions.py` times:
+  - counter and legacy RNG draws;
+  - `ScenarioEngine` evaluation as scenarios and active activations grow, and its
+    replay;
+  - effect resolution;
+  - `ProbabilisticTransitionGraph.distribution` plus sampling with constant,
+    contextual and scenario-weighted policies;
+  - `Engine.choose_transition` on a guarded StateChart;
+  - `dispatch_probabilistic` with an event-triggered scenario;
+  - `advance_tick` as the scenario decision history grows.
+
+  Every call is checked for seed determinism, guard-enabled legal transitions and the
+  expected scenario effects. `advance_tick` cost grows linearly with the unpruned
+  scenario decision history (#842).
 - Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
   open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
   layout; the store namespace joins `run_id` (`run.store_namespace` in the
