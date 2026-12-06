@@ -28,6 +28,16 @@ start Docker or require a PostgreSQL service.
 - Command-existence benchmarks seed once and measure either the batch API or
   the legacy per-ID fallback. The two paths are checked for equivalent results
   before timing.
+- Dispatch, tick, scheduler and temporal-backend benchmarks
+  (`test_engine_dispatch.py`, `test_engine_ticks.py`, `test_durable_scheduler.py`,
+  `test_temporal_backend.py`, `test_engine_scheduled_execution.py`) use the
+  in-memory adapter and the SimPy backend, seed entities and scheduled work
+  before timing and record both in `extra_info`. They measure direct dispatch
+  (by entity count, chart size, entity attributes and command payload), live
+  and stale scheduled dispatch behind a pending backlog, tick batches, durable
+  schedule/cancel/due/lookup, SimPy schedule/cancel/step/run_until and backend
+  rebuild. The end-to-end case rebuilds the backend from durable work in
+  `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
 - Resource lifecycle benchmarks (`test_resource_lifecycle.py`) seed durable

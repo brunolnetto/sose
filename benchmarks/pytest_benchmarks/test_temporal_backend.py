@@ -68,9 +68,12 @@ def test_temporal_backend_schedule_insertion(benchmark, method, queue_size):
 
     benchmark.pedantic(schedule_next, rounds=ROUNDS, iterations=1)
 
-    assert cursor == ROUNDS
+    # --benchmark-disable runs the target once, so assert on the actual calls.
+    assert cursor >= 1
+    assert len(backend._scheduled) == queue_size + cursor
+    benchmark.extra_info["temporal_backend"] = "simpy"
     benchmark.extra_info["existing_queue_size"] = queue_size
-    benchmark.extra_info["inserted_calls"] = ROUNDS
+    benchmark.extra_info["inserted_calls"] = cursor
     benchmark.extra_info["priority_buckets"] = 7
 
 
@@ -96,13 +99,15 @@ def test_temporal_backend_cancel(benchmark, queue_size):
 
     benchmark.pedantic(cancel_next, rounds=ROUNDS, iterations=1)
 
+    assert cancelled
     assert all(cancelled)
     # SimPyBackend uses cancellation tombstones; calls leave _scheduled only
     # when their queue events are eventually consumed.
-    assert len(backend._cancelled) == ROUNDS
+    assert len(backend._cancelled) == cursor
     assert len(backend._scheduled) == queue_size + ROUNDS
+    benchmark.extra_info["temporal_backend"] = "simpy"
     benchmark.extra_info["initial_queue_size"] = queue_size + ROUNDS
-    benchmark.extra_info["cancelled_calls"] = ROUNDS
+    benchmark.extra_info["cancelled_calls"] = cursor
 
 
 @pytest.mark.parametrize("queue_size", QUEUE_SIZES)
@@ -124,9 +129,18 @@ def test_temporal_backend_step(benchmark, queue_size, distribution):
             key=("step", index),
         )
 
-    benchmark.pedantic(backend.step, rounds=ROUNDS, iterations=1)
+    steps = []
 
-    assert len(executed) == ROUNDS
+    def step_once():
+        steps.append(backend.step())
+
+    benchmark.pedantic(step_once, rounds=ROUNDS, iterations=1)
+
+    assert steps
+    assert all(steps)
+    assert len(executed) == len(steps)
+    benchmark.extra_info["temporal_backend"] = "simpy"
+    benchmark.extra_info["steps"] = len(steps)
     benchmark.extra_info["initial_queue_size"] = queue_size
     benchmark.extra_info["same_timestamp_density"] = (
         queue_size if distribution == "same_timestamp" else 1
@@ -161,11 +175,13 @@ def test_temporal_backend_run_until_boundary_batch(benchmark, batch_size):
 
     benchmark.pedantic(run_next_boundary, rounds=ROUNDS, iterations=1)
 
-    assert processed_per_boundary == [batch_size] * ROUNDS
-    assert len(executed) == batch_size * ROUNDS
-    assert backend.now == ORIGIN + timedelta(seconds=ROUNDS)
+    assert cursor >= 1
+    assert processed_per_boundary == [batch_size] * cursor
+    assert len(executed) == batch_size * cursor
+    assert backend.now == ORIGIN + timedelta(seconds=cursor)
+    benchmark.extra_info["temporal_backend"] = "simpy"
     benchmark.extra_info["events_at_each_boundary"] = batch_size
-    benchmark.extra_info["boundaries"] = ROUNDS
+    benchmark.extra_info["boundaries"] = cursor
     benchmark.extra_info["priority_buckets"] = 7
 
 
@@ -225,8 +241,11 @@ def test_engine_rebuild_backend_scheduled_work_scaling(benchmark, size):
 
     benchmark.pedantic(rebuild_next, rounds=ROUNDS, iterations=1)
 
-    assert rebuilt_counts == [size] * ROUNDS
-    assert len(backends[-1]._scheduled) == size
+    assert cursor >= 1
+    assert rebuilt_counts == [size] * cursor
+    assert len(backends[cursor - 1]._scheduled) == size
+    benchmark.extra_info["persistence_adapter"] = "memory"
+    benchmark.extra_info["temporal_backend"] = "simpy"
     benchmark.extra_info["pending_scheduled_work"] = size
-    benchmark.extra_info["rebuilds"] = ROUNDS
+    benchmark.extra_info["rebuilds"] = cursor
     benchmark.extra_info["recovery_participants"] = 4

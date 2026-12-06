@@ -130,11 +130,13 @@ def test_engine_advance_tick_due_batch_scaling(
         iterations=1,
     )
 
-    assert persistence.scheduled_work() == ()
-    assert len(persistence.events()) == batch_size * ROUNDS
-    assert context.clock.tick == ROUNDS
+    # --benchmark-disable runs the target once, so assert on the ticks taken.
+    ticks = context.clock.tick
+    assert ticks >= 1
+    assert len(persistence.scheduled_work()) == batch_size * (ROUNDS - ticks)
+    assert len(persistence.events()) == batch_size * ticks
 
-    final_state = "busy" if (ROUNDS * commands_per_entity) % 2 else "idle"
+    final_state = "busy" if (ticks * commands_per_entity) % 2 else "idle"
     for entity in entities:
         stored = persistence.entity("benchmark", entity.id)
         assert stored is not None
@@ -144,5 +146,6 @@ def test_engine_advance_tick_due_batch_scaling(
     benchmark.extra_info["distinct_entities"] = distinct_entities
     benchmark.extra_info["commands_per_entity"] = commands_per_entity
     benchmark.extra_info["future_backlog_after_first_tick"] = batch_size * (ROUNDS - 1)
-    benchmark.extra_info["ticks"] = ROUNDS
-    benchmark.extra_info["events_emitted"] = batch_size * ROUNDS
+    benchmark.extra_info["ticks"] = ticks
+    benchmark.extra_info["events_emitted"] = batch_size * ticks
+    benchmark.extra_info["persistence_adapter"] = "memory"
