@@ -383,8 +383,8 @@ rely on it.
   work order with the vehicle, and the effect on the vehicle's operational status
   (FLEET-X4).
 - MRO's `WorkOrder` has no vehicle attribute today. The association is held on the
-  Fleet side or by process correlation; #768 decides which, without changing MRO's
-  canonical mode.
+  Fleet side, by an immutable `fleet_maintenance` record, without changing MRO's
+  canonical mode (#768, [maintenance.md](maintenance.md)).
 
 ### 10.2 Logistics & Transport
 
