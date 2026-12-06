@@ -10,8 +10,9 @@
   [metric-catalog-derivation.md](metric-catalog-derivation.md)
 - **Fixtures:** [`examples/canonical-export/`](examples/canonical-export/)
 - **Typed models:** `src/sose/export/` (#750 PR 2)
-- **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751);
-  implementation facts are in TRD-0008 section 3.3
+- **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751),
+  `resource_interval` and `job_trigger` (#752); implementation facts are in TRD-0008
+  sections 3.3 and 3.4
 
 This document defines the versioned contract for exporting SOSE's canonical data
 product as datasets. The producers (#751 entities and state timestamps, #752
@@ -188,7 +189,7 @@ producers will add.
 |---|---|---|---|---|
 | `entity` | one entity type | `run_id, entity_id` | #751 | `entity.tutorial_workload_job.jsonl` |
 | `state_entry` | one entity type | `run_id, entity_id, state, entry_ordinal` | #751 | `state_entry.tutorial_workload_job.jsonl` |
-| `resource_interval` | one resource | `run_id, reservation_id` | #752 | none yet |
+| `resource_interval` | one resource | `run_id, reservation_id` | #752 | none (TRD-0008 §3.4 has the columns) |
 | `job_trigger` | run | `run_id, trigger_id` | #752 | `job_trigger.jsonl` |
 
 Notes:
@@ -204,8 +205,21 @@ Notes:
   (`ResourceReleaseIntent.requested_at`) is not an effective release unless an
   authoritative record says so. Overlapping reservations are separate rows and are
   never summed in the export.
+- `resource_interval` (#752) has one row per request of the run on the durable
+  resource queue at the cut: a `waiting` row for a `ResourceDemand`, an `occupying`
+  row for a `ResourceReservation`. A wait is never occupancy: a waiting row has no
+  `interval_start`. Occupancy starts at the grant (`acquired_at`). The queue deletes
+  a reservation on its effective release and keeps no release time, so
+  `interval_end` is null in v1 and released reservations have no row; a pending
+  release intent fills `release_requested_at` and changes nothing else. A record
+  belongs to the run only when its `owner_id` is the job's; only
+  organization-attested jobs stamp one today, so a standalone job exports no
+  `resource_interval` dataset. TRD-0008 section 3.4 lists what the runtime does not
+  persist (request time after the grant, effective release time, preemptive
+  resources, the physical resource ledger).
 - `job_trigger` copies `SimulationJobState.completed_batch_triggers`. These are
-  authoritative job records, not domain facts.
+  authoritative job records, not domain facts. The dataset is present, possibly
+  empty, at every cut.
 - A domain may add an extension column to an `entity` dataset only as an entity
   attribute. It may not change the meaning of a canonical column (ADR-0005).
 
@@ -218,6 +232,7 @@ Decided: JSON Lines in a Hive-style layout (decisions 1 and 2).
     manifest.json
     entity.<entity_type>.jsonl
     state_entry.<entity_type>.jsonl
+    resource_interval.<resource>.jsonl
     job_trigger.jsonl
 ```
 

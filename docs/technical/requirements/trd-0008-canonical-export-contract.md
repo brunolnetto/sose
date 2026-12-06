@@ -3,12 +3,13 @@
 - **Status:** Accepted
 - **Owner:** SOSE maintainers
 - **Created:** 2026-12-05
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-06 (#752)
 - **Satisfies PRD(s):** none (tracking issue #749)
 - **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md)
 - **Normative contract:** [canonical-export-contract.md](../../architecture/canonical-export-contract.md)
 - **Implementation PRs:** #806 (contract and fixtures), #750 PR 2 (typed models),
-  #751 (`entity` and `state_entry` producer)
+  #751 (`entity` and `state_entry` producer), #752 (`resource_interval` and
+  `job_trigger` producer)
 
 This TRD is the technical specification for the export bridge (#749). The contract
 document is normative for the envelope, identities, roles, layout, idempotency and
@@ -102,11 +103,89 @@ Producers add no `event` dataset (decision 7).
   takes an `ExportSource` (store, job state, the run's records, declared columns)
   and returns `BuiltDataset`s (schema and rows without `run_id`/`batch_id`). The
   producer adds those two values, sorts by `row_key`, checks every file with
-  `validate_dataset_file` and builds the `Manifest`. #752 appends its builders here.
+  `validate_dataset_file` and builds the `Manifest`. #752 appended its builders
+  (section 3.4).
 - `writer.py`: files are written under a temporary name and renamed; datasets
   first, `manifest.json` last. If the partition has a manifest, an export with the
   same batches is a no-op (`written=False`) and anything else raises
   `ExportConflictError`; an existing dataset file with other bytes also raises.
+
+### 3.4 The `resource_interval` and `job_trigger` producer (#752)
+
+Two more builders in `DATASET_BUILDERS`. Both read only persisted records; neither
+writes or reconstructs anything.
+
+**What the runtime persists.** The durable resource queue
+(`sose.core.resources.DurableResourceManager`) keeps current state, not history: a
+`ResourceDemand` while a request waits, a `ResourceReservation` from the grant until
+the effective release deletes it, and a `ResourceReleaseIntent` between the
+release's first commit and that deletion (restart recovery finishes an interrupted
+release). An organization-attested job stamps its `job_id` as `owner_id` on all
+three; a standalone job stamps nothing (the codec omits `None`, so canonical bytes
+are unchanged).
+
+**`resource_interval.<resource>`** (`resource_datasets.py`), one dataset per
+resource on which the run has a row, row key `run_id, reservation_id`:
+
+| Column | Role | Value |
+|---|---|---|
+| `reservation_id` | identity | the reservation's id; for a waiting request, the id its grant will carry (`deterministic_id("resource-reservation", resource, request_id)`, as `commit_grant` computes it), so a row keeps its key from wait to grant |
+| `request_id`, `owner_id`, `sequence` | authoritative | copied from the demand or reservation |
+| `capacity` | authoritative | `ResourceDefinition.capacity`; the store-wide capacity, shared with every owner |
+| `priority`, `requested_at` | authoritative, nullable | from the demand; null once granted, because the reservation does not keep them |
+| `acquired_at` | authoritative, nullable | the grant; null while waiting |
+| `release_requested_at` | authoritative, nullable | `ResourceReleaseIntent.requested_at`, an intent only |
+| `phase` | derived | `waiting` (demand) or `occupying` (reservation, with or without an intent) |
+| `interval_start` | projected, nullable | `acquired_at` of an occupying row; null while waiting |
+| `interval_end` | projected, nullable | the effective release; always null in v1 (below) |
+
+Semantic rules (issue #752, section 11), each with a test in
+`tests/unit/sose/sinks/test_canonical_export_resources.py`:
+
+- **Owner.** A record is the run's only when its `owner_id` is the job's. Records of
+  another owner or of none are never exported for this run; adding them to the store
+  leaves the run's files byte-identical. Two runs in one store get disjoint rows.
+- **Wait is not service.** Wait is `[requested_at, grant)`, occupancy (service on the
+  resource) is `[interval_start, interval_end)`. A waiting row has no
+  `interval_start`, so a queue is never occupancy.
+- **Intent is not release.** A release intent fills `release_requested_at` and
+  changes no other cell; the row stays `occupying` with `interval_end` null. An
+  intent whose reservation is already gone names a finished release and has no row.
+- **No double counting.** The row key is the deterministic reservation id: a
+  retried `ensure_requested`, a rebuilt backend and a restarted process write no
+  new record, so the export adds no row. A demand and a reservation for one request
+  would repeat a key and fail the export. The same cut with a different queue is an
+  `ExportConflictError`, never a second copy.
+- **Utilization is not exported.** Occupancy rows of all owners of a resource can be
+  checked against `capacity` (the test does), but the export computes no ratio.
+
+**`job_trigger`** (`job_datasets.py`), run-scoped, present (possibly empty) at every
+cut: one row per `SimulationJobState.completed_batch_triggers` record, columns as
+in the v1 fixture, all authoritative. `run_trigger` returns the existing record for
+a completed `trigger_id`, so a retry adds no row. The job writes the records under
+its own `job_id`, the run's owner.
+
+**Gaps: named by the contract or #752, not persisted today, so not exported.**
+
+1. Effective release time: the reservation is deleted with no record, so
+   `interval_end` is null and released reservations have no row. Closed occupancy
+   intervals need a durable release record (follow-up).
+2. Request time and priority of a granted request: `commit_grant` deletes the demand
+   and the reservation does not copy them, so the wait duration of a granted request
+   is not derivable.
+3. Owner of a standalone job's queue: only attested jobs stamp `owner_id`. Stamping
+   every job would change persisted bytes of canonical runs (#702 guard), so it needs
+   its own decision.
+4. Preemptive resources (`PreemptiveResourceDemand`, `...Reservation`,
+   `ResourcePreemptionResult`) carry no owner, so no run can claim them; preemption is
+   not exported.
+5. The PostgreSQL temporal resource ledger (physical pools) persists booking history
+   with owners, stop times and outage recovery, but it is opt-in, organization-scoped
+   and admitted separately; it is not read here.
+6. Jobs: a trigger's scheduled or wall-clock time, failed or active triggers (only
+   `last_error` and the active ids of the job state), and ticks run with `run_tick`
+   outside a trigger have no per-trigger record. The job checkpoint itself is the
+   manifest's `run` and `cut`.
 
 ## 4. Data model and ownership
 
@@ -131,6 +210,13 @@ Two exports of equal runs at the same cut produce equal files and hashes. Only
   idempotency) and `test_canonical_export_jobs.py` (workload runs of `tutorial_job`,
   `itsm` and `mro`, a canonical job, restart on SQLite, two jobs in one store, a
   domain warehouse, the CLI); `tests/unit/sose/export/test_export_attribute_columns.py`.
+- #752: `tests/unit/sose/sinks/test_canonical_export_resources.py` (the section 3.4
+  rules over hand-built and live queues: wait versus occupancy, intent versus release,
+  owners, retry, rebuild and interrupted-release recovery) and
+  `test_canonical_export_job_runs.py` (two attested jobs in one store: per-owner
+  triggers and queues with nothing lost or merged, occupancy within capacity, retry
+  and restart on SQLite byte-identical; a standalone job; the `job_trigger` schema
+  equals the v1 fixture).
 
 ## 7. Rollout
 

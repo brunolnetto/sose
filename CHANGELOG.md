@@ -166,6 +166,19 @@
     missing. The "no escalation and no reopen" proxy is retired.
   - Unchanged: canonical mode, and workload runs without `customer` (TRD-0007
     §14.3).
+- ITSM synthetic CSAT and customer effort (#746, ADR-0014). `sose.examples.itsm.survey`
+  binds the behavioral response contract (#745) to closed ITSM workload incidents that
+  have a customer identity. Scores come only from persisted experience
+  (`sose.examples.itsm.experience`): time to first resolution, escalation, reopen,
+  first-response SLA breach and repeat contacts. Two versioned, explicitly assumed
+  models ship as package data under `src/sose/examples/itsm/survey_models/`:
+  `itsm-workload-csat` 1.0 (1–5, MAR non-response) and `itsm-workload-ces` 1.0 (1–7,
+  MCAR). `job_survey_metrics(job)` reports CSAT top-two-box, CES mean, response rate
+  and coverage (open, without customer, unavailable, non-response); the metric is
+  `None` unless coverage is exact. Responses are seeded by the workload seed, identical
+  after a restart, labelled synthetic and assumed, and computed on demand without being
+  written to the store. Canonical mode, workload runs and contact-defined FCR (#709)
+  are unchanged. See `docs/architecture/itsm-survey-experience.md`.
 - Warehouse Fulfillment workload mode (#744, ADR-0012): `warehouse_fulfillment`
   accepts an opt-in `[domain.workload]`. Workload orders (`warehouse_workload_order`,
   with their own chart and a `pending` pre-arrival state) arrive at their configured
@@ -243,6 +256,17 @@
   source has been checked yet: unverified metadata is recorded as gaps, never
   guessed, and entries missing an edition or date are blocked from citation. A
   test keeps the Markdown and the JSON in sync and enforces these rules.
+- Persistence benchmarks (#719): new pytest-benchmark families for persistence:
+  - write batching: one transaction against one transaction per entity;
+  - point and collection reads outside a read snapshot, with copy semantics asserted
+    and allocation peaks recorded;
+  - read cache states on file adapters: warm, invalidated by an independent writer,
+    and reopen/recovery;
+  - the cost of committed-history growth;
+  - an opt-in PostgreSQL file (`SOSE_BENCHMARK_POSTGRES_DSN`) with the same workloads
+    plus concurrent writers on disjoint entities.
+
+  No timing thresholds. Results record the adapter and cardinalities.
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
@@ -329,6 +353,20 @@
   Setup is excluded from timing. The benchmarks assert ordering, fencing,
   idempotence, retry accounting and causal blocking, and pass with or without
   `--benchmark-disable`. There are no timing thresholds.
+- Canonical export: resource intervals and job triggers (#752, ADR-0013). `sose export`
+  and `sose.sinks.canonical_export` now also write `resource_interval.<resource>.jsonl`
+  and `job_trigger.jsonl`:
+  - `resource_interval.<resource>.jsonl`: one row per request of the run on the
+    durable resource queue at the cut. Each row is `waiting` or `occupying` and is
+    attributed by `owner_id`. Occupancy starts at the grant, and a release intent never
+    ends it.
+  - `job_trigger.jsonl`: the job's completed triggers.
+
+  Retrying or restarting re-exports identical bytes. Records of other owners are never
+  attributed to the run. What the runtime does not persist is documented in TRD-0008
+  §3.4 and tracked in #838: the effective release time, the request time after a
+  grant, the owner of a standalone job's queue, preemptive resources and failed
+  triggers. Additive: no persisted record or existing dataset changes.
 - Physical pools in the organization snapshot (#494, #496):
   `snapshot_organization(..., physical_ledger=True)` admits each `PhysicalPoolRef`
   against the PostgreSQL temporal resource ledger. The pool must exist in the scope
@@ -391,6 +429,18 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
+  `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
+  posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
+  through per-event rules to balanced double-entry postings with deterministic
+  identities. An identical duplicate is a no-op, and the same identity with different
+  content is rejected. Balances and the trial balance are kept per owner, component,
+  period, currency and observed/assumed status, and `reconcile()` matches postings
+  with their source effects. A missing amount is never posted as zero, and revenue
+  recognition stays separate from cash receipt. The reference chart `sose.reference`
+  1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
+  Durable storage and Record to Report integration follow in a later PR. No domain
+  behavior or canonical output changes.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
