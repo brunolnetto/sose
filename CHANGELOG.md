@@ -519,6 +519,17 @@
     SHA-256, with a verified fixture.
 
   The domain is not yet in the catalog, and canonical mode is unchanged.
+- Durable Store and Container benchmarks (#722):
+  `test_durable_store_operations.py` and `test_durable_container_operations.py` time:
+  - put/get on FIFO, priority and filter stores as live items or consumed history grow;
+  - container level operations as completed history grows;
+  - handoff to waiting getters and blocked putters, and container wake fan-out;
+  - rebuild with pending waiters and crash replay of pending operations;
+  - idempotent `ensure_put`/`ensure_selection` replays.
+
+  Durable state is seeded outside the timed region. Each case asserts serving order,
+  conservation and idempotence, and records the adapter and cardinalities. No timing
+  thresholds.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
