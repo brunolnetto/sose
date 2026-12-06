@@ -79,6 +79,25 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
+  `sose.examples.subscription_saas.survey` binds the behavioral response contract
+  (#745) to the persisted subscription lifecycle. The respondent is the customer
+  account (`customer_id`), never the subscription or a person.
+  - Plan-change CSAT (`saas-plan-change-csat` 1.0, 1–5, MAR non-response): one record
+    per applied change whose entitlement switch was committed.
+  - Relationship NPS (`saas-relationship-nps` 1.0, 0–10, MCAR): one record per account
+    with a subscription not ended by the window end.
+  - Signals come only from persisted facts: the wait between applying a change and its
+    entitlement switch, and tenure. Cancellation is deliberately not a survey signal.
+  - Lifecycle health (`saas-lifecycle-health` 1.0) is a derived composite on 0–100 with
+    assumed weights. It reads no survey response and is labelled not observed.
+
+  `job_experience_metrics(job)` reports each metric with coverage by exclusion reason; a
+  metric is `None` unless coverage is exact. Responses are seeded by the job's
+  `random_seed`, identical after a restart, and computed on demand without being
+  written to the store. Usage, billing, renewals, request time and individual persons
+  are not persisted; they are documented as gaps and not proxied. See
+  `docs/architecture/subscription-saas-survey-experience.md`.
 - Seeded workload mode for domain references (#697, ADR-0012, PRD-0007,
   TRD-0007). A `[domain.workload]` section declares an arrival process
   (`poisson`, `deterministic` or an explicit `schedule`), a horizon and optional
@@ -236,6 +255,22 @@
   - **No downgrade.** Once a namespace holds an attested checkpoint, an older SOSE
     cannot read that namespace.
 
+- Fleet Management: typed core entities (#763). `FleetTenant`, `FleetFleet`,
+  `FleetVehicle` and `FleetDriver` (`sose.examples.fleet_management.entities`) are typed
+  `Entity` classes.
+  - `validate_entity` checks attributes against the vocabulary and recomputes each
+    deterministic identity from `(tenant_id, ordinal)`.
+  - `persist_population` validates every entity before the FLEET-R1 tenant-isolation
+    check, and saves nothing if any entity fails.
+  - `tenant_entity` and the now-typed `tenant_entities` are tenant-scoped reads on
+    memory, SQLite and PostgreSQL.
+  - No entity has a StateChart until the vehicle lifecycle (#765).
+  - `fixture_population` builds small seeded populations for tests.
+  - Labels, tank capacity and a vehicle's required licence class are derived from the
+    ordinal or the vehicle class, and are no longer stored on population records.
+
+  No random draw, identity or configuration hash changes. See
+  `docs/examples/fleet-management/entities.md`.
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
@@ -256,6 +291,16 @@
   source has been checked yet: unverified metadata is recorded as gaps, never
   guessed, and entries missing an edition or date are blocked from citation. A
   test keeps the Markdown and the JSON in sync and enforces these rules.
+- Domain Warehouse and entity projection benchmarks (#725, part of #610):
+  `benchmarks/pytest_benchmarks/test_domain_warehouse.py` times `DomainWarehouse.apply`
+  for six outcomes (first application, next version, identical replay, superseded older
+  version, identity conflict, version conflict). It also times point lookup and
+  enumeration, straight from the warehouse or through the read-your-writes view as the
+  pending delivery backlog grows, and `DomainMutationOutbox.flush()` over a deterministic
+  mixed backlog. Memory, SQLite and PostgreSQL warehouses run the same workloads;
+  PostgreSQL is opt-in through `SOSE_BENCHMARK_POSTGRES_DSN`. Every result, rejection and
+  final entity version is asserted. No production code changed.
+
 - Persistence benchmarks (#719): new pytest-benchmark families for persistence:
   - write batching: one transaction against one transaction per entity;
   - point and collection reads outside a read snapshot, with copy semantics asserted
@@ -267,6 +312,18 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
+  closed when an attributed transition's `event_id` names more than one event in
+  the read view (memory and SQLite incremental accept a repeated id on write;
+  PostgreSQL refuses it). The digest of valid state is unchanged. A new conformance
+  suite on memory, SQLite incremental and PostgreSQL covers owner and type
+  attribution, one StateChart type shared by two owners, machines moved only
+  outside the organization staying unattributed, checkpoints attested to another
+  binding, ownerless and foreign resource records, a pending release intent not
+  reported as a release, read-only access and the canonical digest form. The
+  architecture note documents each field's source and the snapshot's temporal
+  scope: one coherent read of one store, not a global cut of the components' clocks.
+
 - Canonical organization snapshot (#496):
   `sose.composition.organization_snapshot.snapshot_organization` projects one
   coherent `read_snapshot()` view onto the admitted components. It includes each
@@ -293,6 +350,20 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
+  and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
+  standardization and autonomy are categorical, evidence-backed properties of sets of
+  units from the #787 structure model, assessed per process scope, view and time
+  interval, with no scores. Facets, ordinal scales and 20 observables with explicit caps
+  keep frequent communication from counting as integration and shared templates from
+  counting as effective standardization. MIT CISR archetype names are cited only through
+  the #785 registry, with its unverified-metadata caveat, and are derived readings (or
+  `hybrid` / `undetermined`) rather than classes. Autonomy (execution, decision,
+  configuration) is recorded separately and never inferred from the archetype. Rules
+  cover hybrid, matrix and changing organizations; one example shows the same SOSE
+  domain collection reading as four different archetypes. No runtime contract changes;
+  decision rights remain with #789.
+
 - Organizational structure reference model (#787):
   `docs/architecture/organization-structure-model.md` and its machine-readable
   `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
@@ -318,6 +389,21 @@
   `transition_authority`. `authenticated` means a complete chain signed by that key
   and ending at the stored entity. It is not bound to the store: receipts copied
   with their entity into another store authenticate there too.
+- Organization boundary conformance and recovery (#716). Adversarial tests certify the
+  owner-qualified boundary protocol on memory, SQLite, SQLite incremental and
+  PostgreSQL. They cover:
+  - the source event's owner, entity type, correlation and order;
+  - predecessors, which must be durable, from the same flow and organization, and
+    certified, including the business certificate for terminal contracts;
+  - duplicate publish, claim and consume;
+  - stale, expired and forged leases;
+  - wrong routes, and the generic path refused in both directions;
+  - crash and restart at every transaction boundary, including worker processes killed
+    mid-transaction, and racing workers.
+
+  The published guarantee is at-least-once delivery with an exactly-once logical effect
+  inside the consume transaction. It is documented with the failure matrix in
+  `docs/architecture/organization-boundary-delivery-guarantees.md`.
 - Attested attribute-only saves (#494, #545): under a `transition_authority`, a job's
   domain persistence attests every save that changes an entity's attributes without
   a transition. `Entity.attribute_revision` (omitted by the codec when 0) counts them
@@ -352,6 +438,20 @@
   any. Install with `sose[attestation]` (`cryptography`). HMAC `TransitionAuthority`
   receipts are unchanged; both schemes now share `ReceiptAuthority`, and `Engine` and
   `SimulationJob` accept any `ReceiptAuthority`.
+- Analytical sink outbox benchmarks (#726, part of #610):
+  `benchmarks/pytest_benchmarks/test_sink_outbox.py` times `SinkOutbox` `prepare`,
+  `deliver` and `flush` on the memory and SQLite incremental adapters with an
+  idempotent in-process stub sink, across event history and checkpoint offset, batch
+  size and payload width, sink count and other jobs' pending backlog. It also times a
+  failed delivery, a retry after failures, and the recovery flush after a crash
+  between the sink publish and the checkpoint commit. A tick-and-flush workload with
+  healthy, fan-out, failing and lost-ACK sinks asserts delivered, retried, failed and
+  replayed counts, contiguous exactly-once batches and the transaction count.
+  `test_sink_adapters.py` measures the real adapters separately: the JSONL reference
+  sink as its file grows, Snowflake and Databricks statement building through a fake
+  connection (no network timed), and an opt-in PostgreSQL outbox flush
+  (`SOSE_BENCHMARK_POSTGRES_DSN`). No production code changed.
+
 - Boundary protocol and causal graph benchmarks (#727, part of #610).
   pytest-benchmark coverage of the boundary protocol:
   - publish (new message and idempotent replay) and consumer contract
@@ -415,6 +515,19 @@
   `ComponentSnapshot.resource_queue` lists each component's records and enters the
   digest only when it is not empty.
 
+- Dataset bindings manifest for downstream catalogs (#753). A published canonical
+  export can now carry a `sose.dataset_bindings` v1 document (`sose export --bindings
+  FILE`, or `write_bindings`) for catalogs such as `meta_metrics`. It is derived from
+  the export manifest. It lists every dataset with its identity, schema version,
+  schema hash and run provenance. It binds every column to a semantic id, a value
+  kind and a fidelity (exact, assumed, proxy or missing). It also lists the dataset
+  kinds missing from the export and the coverage gaps tracked by #838.
+  `sose check-bindings` (or `check_published_bindings`) validates the document
+  against the export files and fails on any disagreement. The document is written
+  outside the export partition, so export files stay byte-identical.
+  `AttributeColumn` gains optional `meaning` and `value_kind`. See
+  `docs/architecture/dataset-bindings-manifest.md`.
+
 - Canonical export: `entity` and `state_entry` datasets (#751, ADR-0013).
   `sose.sinks.canonical_export.export_job` and the new
   `sose export --config sose.toml --output DIR` command write a job's canonical
@@ -434,6 +547,21 @@
   Undeclared attributes are inferred, and mixed types fail the export.
   `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
   unchanged.
+- Scenario and probabilistic transition benchmarks (#724):
+  `test_scenarios_and_probabilistic_transitions.py` times:
+  - counter and legacy RNG draws;
+  - `ScenarioEngine` evaluation as scenarios and active activations grow, and its
+    replay;
+  - effect resolution;
+  - `ProbabilisticTransitionGraph.distribution` plus sampling with constant,
+    contextual and scenario-weighted policies;
+  - `Engine.choose_transition` on a guarded StateChart;
+  - `dispatch_probabilistic` with an event-triggered scenario;
+  - `advance_tick` as the scenario decision history grows.
+
+  Every call is checked for seed determinism, guard-enabled legal transitions and the
+  expected scenario effects. `advance_tick` cost grows linearly with the unpruned
+  scenario decision history (#842).
 - Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
   open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
   layout; the store namespace joins `run_id` (`run.store_namespace` in the
@@ -457,6 +585,25 @@
   1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
   Durable storage and Record to Report integration follow in a later PR. No domain
   behavior or canonical output changes.
+- Fleet Management: seeded operational quantity distributions (#773).
+  `sose.examples.fleet_management.distributions` provides bounded fixed, uniform,
+  triangular, truncated-normal and truncated-log-normal families, evaluated by inverse
+  CDF. `sose.examples.fleet_management.quantities` (`QuantityModel` v1) declares nine
+  variables: trip distance and speed, refuel fill fraction, fuel unit price, fuel
+  recording delay, toll base tariff, toll posting delay, maintenance duration and the
+  telemetry interval factor.
+  - Each variable has a unit, bounds, a key and parameters labelled assumed-synthetic.
+  - Every value is one `CounterRandomSource` draw keyed by stream, case identity,
+    mechanism and draw index, so it does not depend on draw order.
+  - Helpers derive trip duration, fuel volume and amount, toll amount, maintenance
+    duration and telemetry intervals while keeping FLEET-P1, T4 and T5.
+  - A deterministic scenario and a pinned model fingerprint support tests and
+    versioning.
+
+  Kolmogorov-Smirnov and mean z-tests on three seeds check every distribution, and
+  mutation tests reject wrong parameters and swapped families. No configuration field,
+  population draw, identity, `config_sha256` or canonical output changes. See
+  `docs/examples/fleet-management/quantities.md`.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
@@ -475,6 +622,18 @@
     and shipped per order and in aggregate (stock drawn = shipped + WIP), and
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
+
+- Runtime diagnostics and observability benchmarks (#723, part of #610):
+  `benchmarks/pytest_benchmarks/test_runtime_diagnostics_observability.py` times
+  `collect_runtime_diagnostics` as each record family grows (resources, stores,
+  containers, preemptive resources, scenario state, sink deliveries), every family on
+  each local adapter, healthy versus degraded at fixed cardinality, and by the observed
+  owner's share among foreign owners. It compares `OwnerEventCount` with a scan of
+  `events()`, runs diagnostics with and without the optional capabilities and inside an
+  open snapshot, and times opening a read snapshot as unrelated state grows. Counts,
+  issue codes, owner scoping, branch equivalence and unchanged durable state are
+  asserted. No timing thresholds; no runtime behaviour change. The owner-scoping gap it
+  found is tracked as #857.
 
 - Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
   covers:
@@ -500,6 +659,17 @@
     SHA-256, with a verified fixture.
 
   The domain is not yet in the catalog, and canonical mode is unchanged.
+- Durable Store and Container benchmarks (#722):
+  `test_durable_store_operations.py` and `test_durable_container_operations.py` time:
+  - put/get on FIFO, priority and filter stores as live items or consumed history grow;
+  - container level operations as completed history grows;
+  - handoff to waiting getters and blocked putters, and container wake fan-out;
+  - rebuild with pending waiters and crash replay of pending operations;
+  - idempotent `ensure_put`/`ensure_selection` replays.
+
+  Durable state is seeded outside the timed region. Each case asserts serving order,
+  conservation and idempotence, and records the adapter and cardinalities. No timing
+  thresholds.
 - Frozen v1 replays are guarded against workload-mode leakage (#702, ADR-0012,
   ADR-0007). Before any replay, the historical replay governance checker now
   fails closed if the job:
@@ -514,6 +684,21 @@
   New tests prove that each frozen Manufacturing, O2C and MRO v1 source
   predates the pre-ADR-0012 baseline and contains no `WorkloadSpec`. No freeze,
   digest or source identity changed.
+- Preemptive resource benchmarks (#721):
+  `benchmarks/pytest_benchmarks/test_resource_preemption.py` covers
+  `DurablePreemptiveResourceManager`:
+  - grant with its callback, and release;
+  - withdrawing a queued request;
+  - the two-callback preemption handshake beside N holders and waiters;
+  - request cost as the preemption history grows;
+  - restart over holders, waiters, history and interrupted releases;
+  - preemption of a restored holder after a rebuild;
+  - contention under escalating, queued, mixed and skewed profiles;
+  - cross-resource skew for both resource managers.
+
+  Assertions check ordering, idempotence and transaction counts under both
+  `--benchmark-only` and `--benchmark-disable`. A restart between the two handshake
+  callbacks crashes the SimPy backend (#845); it is not benchmarked until that is fixed.
 - Archived three expiring GitHub Actions artifacts byte for byte under
   `docs/organizational/evidence/archive/expiring-actions-artifacts-20261206/`:
   the defective Stage-1 bootstrap (its digest is the one main already cites), the
@@ -524,6 +709,10 @@
 
 ### Fixed
 
+- `BoundaryService.consume` could return a consumed delivery's receipt to a lease
+  naming a different message, letting a caller ACK a message that was never consumed
+  and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
+  (#716).
 - Hierarchical StateCharts (#808–#811, found by the #761 contract tests):
   - The durable codec stores a compound or parallel configuration (the
     `OrderedSet` python-statemachine writes to `entity.state`) as a sorted `set`,
@@ -538,6 +727,31 @@
     decision does nothing (#811). `Engine.dispatch(command, once=True)` exposes the
     same guard.
 
+- Runtime diagnostics no longer report one owner's records to another owner (#857,
+  found by the #723 benchmarks). `collect_runtime_diagnostics(persistence, owner_id=...)`
+  and `Engine.diagnostics()` now count and check Resource demands, reservations and
+  release intents only when they carry the owner's `owner_id`, and sink deliveries only
+  for the owner's job. Before, these families were read store-wide, so an owner with
+  no records could see another job's resource queue and `sink.delivery_failed` issues.
+  Definitions stay global. Records that carry no owner (Store, Container and
+  preemptive Resource records, and Resource records written without an owner) are
+  reported in the new `RuntimeDiagnostics.unattributed` section, with its own
+  `counts`, `issues` and `healthy`, and kept out of the owner's health. `sose doctor`
+  and the owner migration still fail on unattributed issues. The #723 diagnostics
+  benchmark is adjusted to the scoped result. `docs/architecture/runtime-diagnostics.md`
+  now passes `owner_id` in its example, documents the owner scope and lists
+  `sink.delivery_failed`.
+
+- SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
+  On restart, a restored holder and a pending urgent preemptive demand are replayed in
+  the same SimPy step. The holder was preempted before its lifecycle resumed from its
+  resource request, and the `simpy.Interrupt` escaped the process, crashing
+  `SimPyBackend.run_until`. The same crash happened without a restart whenever both
+  were submitted in one step. The backend now reports this case as a grant followed
+  by a preemption, with the same callbacks and order as an ordinary preemption, so the
+  durable two-callback handshake commits exactly one preemption result. Regression
+  tests restart at each handshake point on memory, SQLite and PostgreSQL. Every case
+  matches an uninterrupted run.
 - A batch trigger recovered after its worker died during a child tick recorded a
   wrong start in its `CompletedJobTrigger` (for example 3→3 instead of 2→3). The
   child tick's advance had already moved `next_tick`, and recovery derived the

@@ -1,0 +1,39 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "saas-relationship-nps",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 parameters for #747. Likelihood to recommend is a relationship question asked once per customer account, not per subscription. It is assumed to fall with the worst wait for an entitlement switch the account experienced and to rise slightly with tenure. Cancellation requests are deliberately not signals: they are the customer's own retention decision, a likely consequence of the sentiment being modeled rather than a delivered experience, and using them would mix churn with declared sentiment. Billing, payment failures, renewals, support and product usage are not persisted and are not used. Non-response is assumed MCAR. Nothing here is empirical sentiment.",
+  "instrument": {
+    "instrument_id": "saas-relationship-nps",
+    "question_id": "nps-relationship",
+    "kind": "nps",
+    "wording": "How likely are you to recommend this service to a friend or colleague?",
+    "scale": {"low": 0, "high": 10},
+    "respondent_role": "customer",
+    "population": {
+      "domain": "subscription_saas",
+      "entity_type": "saas_subscription",
+      "trigger": "relationship.window_end",
+      "description": "Every customer account with at least one observed subscription not ended by the window end, surveyed once at the window end (wave 0); the case is the account's earliest such subscription and signals aggregate all of them. Accounts whose subscriptions all ended are churned and outside the population."
+    }
+  },
+  "signals": [
+    {"name": "provisioning_hours", "source": "worst, over applied plan changes of the account's current subscriptions, of the apply transition to the commit of its plan_change saas_subscription_occurrence; 0 without an applied change", "kind": "duration", "unit": "hour", "center": 0.0, "spread": 1.0, "cap": 3.0},
+    {"name": "tenure_days", "source": "longest, over the account's current subscriptions, of term_start_at to the window end", "kind": "duration", "unit": "day", "center": 30.0, "spread": 30.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.3, 0.6, 1.8],
+    "terms": {
+      "provisioning_hours": {"coefficient": -0.7, "effect": "negative"},
+      "tenure_days": {"coefficient": 0.3, "effect": "positive"}
+    }
+  },
+  "response": {
+    "mechanism": "mcar",
+    "base_rate": 0.25,
+    "terms": {},
+    "latent_weight": 0.0
+  }
+}

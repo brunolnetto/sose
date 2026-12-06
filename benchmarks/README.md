@@ -52,6 +52,18 @@ start Docker or require a PostgreSQL service.
 
 - End-to-end runtime workloads include their full setup and teardown in each
   measured invocation, matching the former runtime baseline.
+- Domain Warehouse benchmarks (`test_domain_warehouse.py`) run the same deterministic
+  workloads on the memory, SQLite and PostgreSQL warehouses; the PostgreSQL cases are
+  skipped unless `SOSE_BENCHMARK_POSTGRES_DSN` is set, and include its round trips. The
+  Engine side of the delivery backlog is always the memory adapter. Warehouse state is
+  seeded through `apply` with the mutation identities the Engine derives, outside the
+  timing. They time one `apply` per outcome (first application, next version, identical
+  replay, superseded older version, identity conflict, version conflict), a point read
+  and an enumeration straight from the warehouse or through the read-your-writes view as
+  the pending backlog grows, and `DomainMutationOutbox.flush()` over a fresh mixed
+  backlog (new, next-version, replayed-after-crash, superseded). Every result, rejection
+  and final entity version is asserted; a conflict or a superseded version must leave
+  the entity untouched.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
 - Write batching and public reads (`test_persistence_batching_and_reads.py`) write
@@ -85,6 +97,32 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Diagnostics observability benchmarks (`test_runtime_diagnostics_observability.py`)
+  seed outside the timing and time one `collect_runtime_diagnostics` call as each
+  record family grows: resources, stores, containers, preemptive resources,
+  scenario state and sink deliveries. They also run every family on each local
+  adapter, and fix the cardinality while a share of the records is degraded
+  (missing definition, missing command or failed sink delivery). Other cases vary
+  the observed owner's share among nine foreign owners, and compare
+  `count_events` (`OwnerEventCount`) with a scan of `events()`. They run
+  diagnostics with and without the optional capabilities and inside an open
+  snapshot, and time opening a `read_snapshot()` as unrelated entities grow.
+  Counts, issue codes, owner scoping and branch-equivalent results are asserted,
+  and so is the durable state, which must be unchanged after the calls.
+  Memory is the only adapter that can hold a missing definition: every unit of
+  work refuses one, so the degraded case injects it into the memory state.
+- Durable Store and Container benchmarks (`test_durable_store_operations.py`,
+  `test_durable_container_operations.py`) write the durable records directly, with
+  the identities and sequences the managers derive, and rebuild the backend outside
+  the timing. They time one put or get per FIFO, priority or filter store as the live
+  items or the consumed history grow, one container level operation as its completed
+  history grows, the handoff to the oldest of N waiting getters or blocked putters, a
+  container put that wakes N getters at once, a rebuild with pending waiters, the
+  crash replay of N pending puts and gets, and idempotent `ensure_put` /
+  `ensure_selection` replays. Serving order, conservation of items and levels, and
+  idempotence are asserted against the calls actually made. Every commit re-reads the
+  whole durable state, so the crash replay and the fan-out grow quadratically and run
+  three rounds.
 - Resource lifecycle benchmarks (`test_resource_lifecycle.py`) seed durable
   holders and waiters once, then measure lookups, an immediate grant and release, a
   release that hands the resource to the next waiter, and a backend rebuild. Seeding
@@ -98,6 +136,29 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` outside the timing. They measure withdrawing a pending or a
   granted request, finalizing interrupted releases during a rebuild, and a release
   right after a rebuild.
+- Preemptive resource benchmarks (`test_resource_preemption.py`) cover
+  `DurablePreemptiveResourceManager`, the second manager `Engine` wires. Durable
+  holders, waiters, preemption history and release intents are written directly
+  with the identities the manager derives, outside the timing. They time a grant
+  with its callback and release, withdrawing a queued request, the durable
+  preemption handshake (demand, acquisition and preemption callbacks, atomic swap
+  with its `ResourcePreemptionResult`) beside N holders and N waiters, and a request
+  as the preemption history grows. Restart cases seed a fresh store per round and
+  time a fresh manager's rebuild over N holders, N waiters, N past preemptions and
+  interrupted releases (the freed slots go to the best waiters), and a rebuild
+  followed by the preemption of a restored holder. A memory-only workload per
+  profile (escalating priorities with and without preemption, mixed priorities,
+  half of the requests skewed onto one of four resources) asserts that every
+  request ends once, displaced or released, that only a strictly more urgent
+  request of the same resource displaces a holder, and that the workload opens
+  `4 × requests − 2 × preemptions` transactions; preemptions, queue wait and
+  throughput go to `extra_info`. A last case times a request on an idle resource
+  beside N holders of a hot one, for both managers. Each benchmark records its
+  adapter, mode, cardinalities and timed region in `extra_info`; pytest-benchmark
+  adds the commit SHA (`commit_info`) and the runtime and machine (`machine_info`).
+  The 1,000-size restart cases take seconds per round in full mode, on both
+  adapters: restoring each holder re-reads every durable reservation (the memory
+  adapter deep-copies the preemptive records on each read).
 - Resource contention benchmarks (`test_resource_contention.py`) time a whole
   workload: N requests arrive at once and are served in hold periods until the queue
   drains. Profiles: one hot resource, evenly distributed, low/high capacity, mixed
@@ -106,6 +167,17 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Scenario and probabilistic transition benchmarks
+  (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
+  counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the
+  registered scenarios or the active activations grow (and its replay), effect
+  resolution (`attribute`, `transition_weight_multiplier`), graph `distribution`
+  plus `sample_draw` with constant, contextual and scenario-weighted policies,
+  `Engine.choose_transition` on a guarded StateChart, `dispatch_probabilistic` with
+  an event-triggered scenario, and `advance_tick` as the scenario decision history
+  grows. Engines that a call changes are rebuilt per round with
+  `pedantic(setup=...)`. Every call is checked: same decisions for the fixed seed,
+  only guard-enabled and legal events and targets, and the expected scenario effects.
 - Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
   independent pending deliveries directly, with the identities `publish` derives,
   outside the timing. Each round times one protocol call: publishing a new message
@@ -125,6 +197,23 @@ start Docker or require a PostgreSQL service.
   children (descendant check) and the rejection of a publication that would close a
   causal cycle of length N. Blocked children are asserted to stay pending; only the
   parents are claimable after a late publication.
+- Analytical sink outbox benchmarks (`test_sink_outbox.py`) use an in-process stub
+  sink, idempotent by `batch_id`, on the memory and SQLite incremental adapters.
+  Events, checkpoints and pending deliveries are seeded outside the timing, or per
+  round in `pedantic(setup=...)`. They time `prepare` as the event history grows,
+  with the checkpoint near the end or at zero, and `deliver` by batch size and
+  payload width. `flush` is timed for N sinks of one job and beside other jobs'
+  pending deliveries. They also time a failed delivery, a retry after three
+  failures, and the recovery `flush` after a crash between the sink publish and
+  the checkpoint commit. A workload runs ticks of appends and `flush_sinks`-style
+  flushes with healthy, fan-out, failing and lost-ACK sinks. It asserts that every
+  event reaches each sink once, in contiguous batches. Delivered, retried, failed
+  and replayed counts and transactions go to `extra_info`.
+  `test_sink_adapters.py` keeps real adapters apart from those numbers: the JSONL
+  reference sink as its file grows, and statement building for Snowflake and
+  Databricks through a fake connection. No network is timed there; the statement
+  count per batch is asserted. The opt-in PostgreSQL outbox `flush` runs only with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 
 Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
 also records the commit SHA (`commit_info`), the Python runtime and the machine

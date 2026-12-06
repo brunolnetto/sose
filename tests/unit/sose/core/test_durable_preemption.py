@@ -1282,3 +1282,37 @@ def test_definition_and_callback_helpers_cover_internal_branches():
     assert ("preemption", "match-grant") in calls
     assert ("grant", "match-grant") in calls
     assert ("callback", "notify") in calls
+
+
+def test_simpy_restart_before_preemption_callbacks_commits_the_preemption_once():
+    """#845: a restored holder and a replayed urgent demand meet in one SimPy step."""
+    store = MemoryPersistence()
+    manager = DurablePreemptiveResourceManager(store)
+    manager.define(PreemptiveResourceDefinition("crew", capacity=1))
+    backend = SimPyBackend(origin=NOW)
+    manager.rebuild_backend(backend)
+    manager.ensure_requested(
+        backend, resource_name="crew", request_id="holder", requested_at=NOW, priority=100
+    )
+    # Crash after the urgent demand is saved, before either handshake callback ran.
+    manager.request(
+        backend,
+        resource_name="crew",
+        request_id="urgent",
+        requested_at=NOW,
+        priority=0,
+        preempt=True,
+    )
+
+    recovered_backend = SimPyBackend(origin=NOW)
+    recovered = DurablePreemptiveResourceManager(store)
+    assert recovered.rebuild_backend(recovered_backend) == 2
+    recovered_backend.run_until(NOW)
+
+    assert [r.request_id for r in store.preemptive_resource_reservations()] == ["urgent"]
+    assert store.preemptive_resource_demands() == ()
+    results = store.resource_preemption_results()
+    assert [(r.displaced_request_id, r.preempting_request_id) for r in results] == [
+        ("holder", "urgent")
+    ]
+    assert recovered_backend.preemptive_resource_snapshot("crew").in_use == 1

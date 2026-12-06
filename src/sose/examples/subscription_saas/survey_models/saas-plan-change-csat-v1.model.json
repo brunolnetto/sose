@@ -1,0 +1,35 @@
+{
+  "contract": "sose.behavioral-response",
+  "contract_version": "1.0",
+  "model_id": "saas-plan-change-csat",
+  "model_version": "1.0",
+  "parameter_status": "assumed",
+  "rationale": "ASSUMED, uncalibrated v1 parameters for #747. A customer account's satisfaction with one plan change is assumed to fall with the time between the change being applied and its new entitlement being committed, the only delivered-service fact the domain records for a change. The apply instant equals the promised effective instant by construction (the apply command is scheduled at effective_at), so lateness against the promise is not a signal. The direction of the change (upgrade or downgrade), prices, billing and product usage are not persisted and are not used. Non-response is assumed MAR: accounts that waited longer are assumed somewhat more likely to answer. Nothing here is empirical sentiment.",
+  "instrument": {
+    "instrument_id": "saas-plan-change-csat",
+    "question_id": "csat-plan-change",
+    "kind": "csat",
+    "wording": "How satisfied are you with how your plan change was handled?",
+    "scale": {"low": 1, "high": 5},
+    "respondent_role": "customer",
+    "population": {
+      "domain": "subscription_saas",
+      "entity_type": "saas_change_request",
+      "trigger": "plan_change.provisioned",
+      "description": "Every plan change of an observed subscription that was applied and whose entitlement switch was committed by the window end, and whose subscription declares a customer account; that account is the one respondent, surveyed once per change (wave 0)."
+    }
+  },
+  "signals": [
+    {"name": "provisioning_hours", "source": "saas_change_request apply transition to the commit transition of its plan_change saas_subscription_occurrence (entity.state_transition occurred_at)", "kind": "duration", "unit": "hour", "center": 0.0, "spread": 1.0, "cap": 3.0}
+  ],
+  "score": {
+    "thresholds": [-3.0, -2.0, -1.0, 0.5],
+    "terms": {"provisioning_hours": {"coefficient": -0.8, "effect": "negative"}}
+  },
+  "response": {
+    "mechanism": "mar",
+    "base_rate": 0.3,
+    "terms": {"provisioning_hours": 0.4},
+    "latent_weight": 0.0
+  }
+}

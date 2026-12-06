@@ -1,0 +1,152 @@
+# Dataset bindings manifest (v1)
+
+- **Status:** Accepted with #753 (fourth child of #749)
+- **Date:** 2026-12-06
+- **Builds on:** [canonical-export-contract.md](canonical-export-contract.md) (ADR-0013,
+  [TRD-0008](../technical/requirements/trd-0008-canonical-export-contract.md) §3.5)
+- **Consumer:** `meta_metrics` ([metric-catalog-derivation.md](metric-catalog-derivation.md), #704)
+- **Code:** `src/sose/export/semantics.py` (semantic registry),
+  `src/sose/export/bindings.py` (build and check),
+  `src/sose/sinks/canonical_export/bindings.py` (files and CLI)
+- **Example:** [`examples/dataset-bindings/v1/bindings.json`](examples/dataset-bindings/v1/bindings.json),
+  built from the [`canonical-export/v1`](examples/canonical-export/v1/) fixtures
+
+A catalog that registers SOSE datasets needs to know what each column means, not
+only its name and type. The bindings manifest gives it that, for one published
+export, without restating the export's schema and without SOSE touching the catalog.
+
+## 1. One schema source
+
+The export's `manifest.json` stays the only schema: dataset names, versions, row
+keys and every column's `type`, `nullable`, `role`, `source` and `derivation`. The
+bindings manifest is **derived** from it:
+
+- `build_bindings(manifest, manifest_sha256=..., declared=...)` copies each column's
+  declaration from the export manifest and adds its meaning from the semantic
+  registry (`sose.export.semantics.SEMANTICS`, keyed by dataset kind and schema
+  major) or, for an entity attribute, from the domain's `export_attributes`.
+- The registry holds meanings, value kinds and fidelities only. It never declares a
+  type, role or nullability; it is checked against the export's declarations.
+- `check_bindings(document, manifest_raw, files)` rebuilds the document from the
+  published export and fails on the first field that differs, after checking every
+  dataset file against the manifest (`validate_dataset_file`).
+
+The bindings document is written **outside** the export partition. The partition's
+files and its commit marker are unchanged, so export bytes and the #702 guard are
+unaffected.
+
+## 2. Document
+
+```text
+contract            "sose.dataset_bindings"
+contract_version    "1.0"
+export              contract, contract_version, export_id, manifest_sha256, producer
+run                 copy of the export manifest's run (run_id, store_namespace, job_id,
+                    owner_id, domain_name, config_revision, config_sha256,
+                    workload_sha256, organization)
+cut                 next_tick, logical_time
+time_basis          "sose_logical_time": every timestamp is SOSE logical time
+datasets[]          one per dataset of the export, in manifest order
+absent_datasets[]   dataset kinds this release produces that the export does not hold,
+                    with the reason
+gaps[]              quantities with no column at all, each "missing", with an optional
+                    labelled proxy
+```
+
+Each `datasets[]` entry:
+
+| Field | Meaning |
+|---|---|
+| `dataset_id`, `batch_id`, `path`, `row_count`, `content_sha256` | From the export manifest. |
+| `name`, `kind`, `entity_type`, `schema_version`, `row_key` | From the export manifest. |
+| `family` | `<name>@<schema major>`. Datasets of one family from different runs share a meaning, never rows: every row carries `run_id`. Families of different majors are not interchangeable. |
+| `domain` | The run's `domain_name`, the owner of the semantics. |
+| `describes`, `grain` | What one row is (`entity`, `state_entry`, `resource_request`, `job_trigger`) and the row grain in words. |
+| `schema_sha256` | SHA-256 of the canonical JSON (export row encoding) of `name`, `kind`, `entity_type`, `schema_version`, `row_key`, `columns` as the export manifest declares them. |
+| `bindings[]` | One per column, in column order. |
+
+Each binding:
+
+| Field | Meaning |
+|---|---|
+| `column`, `type`, `nullable`, `role`, `source`, `derivation` | The export manifest's declaration of the column. |
+| `semantic_id` | Stable SOSE identifier of the quantity, such as `sose.state_entry.entered_at`. Entity attributes use `sose.entity.attribute` with the `attribute` object. |
+| `value_kind` | `identifier`, `category`, `text`, `timestamp`, `count`, `ordinal`, `quantity`, `flag` or `document`. Each kind admits only some column types. |
+| `fidelity` | `exact`, `assumed`, `proxy` or `missing` (section 3). |
+| `meaning` | What the value is, in words. |
+| `note` | Required unless `exact`: the assumption, the stand-in, or why the value is missing. |
+| `attribute` | `null`, or `domain`, `entity_type`, `name`, and whether the domain declared the attribute's type, meaning and value kind. |
+
+## 3. Fidelity
+
+| Fidelity | Meaning | Rule the check enforces |
+|---|---|---|
+| `exact` | The column holds the named quantity, copied or derived by its declared rule. | Never on a `projected` column. |
+| `assumed` | The value rests on a stated assumption. | `note` required. |
+| `proxy` | A nearby quantity standing in for the named one. | `note` required. |
+| `missing` | The column exists but SOSE does not persist the value. | Column nullable; every row null. |
+
+v1 marks:
+
+- `resource_interval.interval_start` **assumed**: occupancy is assumed to start at the
+  grant (`acquired_at`).
+- `resource_interval.interval_end` **missing**: the effective release is not
+  persisted (#838 gap 1).
+- `release_requested_at` is exact *as a release intent*; its note says it is never
+  the effective release, and the `sose.resource.released_at` gap says it is not a
+  proxy of it.
+- `capacity`, `priority`, `requested_at` are exact with notes: capacity is
+  store-wide, and priority and request time are null once a request is granted.
+- An entity attribute the domain does not declare is **assumed**: its type was
+  inferred from the values at this cut. Its meaning is reported as not declared
+  (`meaning_declared: false`); a consumer must get it from the domain owner rather
+  than guess it from the name.
+
+Gaps (`gaps[]`, all `missing`, tracked by #838): initial state entry time (proxy
+`entity.created_at`, labelled), state exit time, effective release time, request
+time of a granted request, preemption, a trigger's scheduled or wall-clock time
+(proxy `job_trigger.logical_time`, labelled), failed or active triggers.
+
+## 4. Registering in the catalog (consumer side)
+
+The catalog's ingestion contract is not versioned in this repository. These are
+**assumptions** about the `dataset` and `attribute_binding` objects named by #704,
+to be confirmed with the consumer. SOSE implements none of them and never connects
+to the catalog.
+
+- **Assumption A.** A catalog `dataset` row needs a stable identifier, a physical
+  location, a grain or entity, and a version. Use `family` (or `dataset_id` when the
+  catalog registers one dataset per run), `path` under the export partition,
+  `describes`/`grain`/`entity_type`, and `schema_version` with `schema_sha256`.
+- **Assumption B.** A catalog `attribute_binding` row maps a catalog semantic
+  attribute to a dataset column. Choose the column by `semantic_id` (and, for
+  attributes, `attribute.domain`/`entity_type`/`name`), never by column name.
+  Carry `fidelity` and `note` with the binding; bind a `proxy` or `assumed` column
+  only to a catalog attribute flagged as such, and never bind a `missing` one.
+- **Assumption C.** The catalog keeps provenance: `run.run_id`, `run.owner_id`,
+  `run.config_sha256`, `run.workload_sha256` and `export.export_id`. Rows of
+  different runs are told apart by `run_id`.
+- Before registering, run the check (`sose check-bindings --bindings FILE --export
+  PARTITION`, or `check_published_bindings`). It needs only the files.
+- A metric's formula stays in the catalog. A binding is not evidence that a metric is
+  computable or informative.
+
+## 5. Versioning
+
+`contract_version` is `MAJOR.MINOR`. A minor version may add document fields,
+semantics for a new dataset kind or schema major, a gap, or a binding for a column a
+minor export schema added. Anything else is a major version: changing a
+`semantic_id`, `value_kind` or `meaning` of an existing binding, raising a fidelity
+(for example `assumed` to `exact`), or removing a gap. A new export schema major has
+no bindings until the registry gains an entry for it; `build_bindings` refuses it.
+
+## 6. Producing it
+
+```bash
+sose export --config sose.toml --output out/ --bindings out/bindings.json
+sose check-bindings --bindings out/bindings.json \
+    --export out/sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/
+```
+
+In Python: `write_bindings(partition, output, job.definition.export_attributes)` and
+`check_published_bindings(bindings, partition)` from `sose.sinks.canonical_export`.

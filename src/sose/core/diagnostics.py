@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Any
 
+from sose.core.diagnostics_references import reference_issues
 from sose.core.runtime import SimulationPosition
 from sose.persistence.base import (
     BatchCommandExistence,
@@ -42,32 +42,62 @@ class RuntimeCounts:
     sink_deliveries_failed: int = 0
 
 
+_NO_COUNTS = RuntimeCounts(**{field.name: 0 for field in fields(RuntimeCounts)})
+
+
 @dataclass(frozen=True, slots=True)
-class RuntimeDiagnostics:
-    position: SimulationPosition | None
-    counts: RuntimeCounts
-    issues: tuple[DiagnosticIssue, ...]
+class UnattributedDiagnostics:
+    """Records that carry no owner, so no owner's diagnostics can claim them (#857).
+
+    Store, Container and preemptive Resource records have no ``owner_id``; normal
+    Resource records have one only when written by an owned manager. These are
+    the same for every owner of a store and never enter an owner's ``counts``,
+    ``issues`` or ``healthy``. Events, ScheduledWork, scenario state and sink
+    deliveries are always attributed, so their counts here are zero.
+    """
+
+    counts: RuntimeCounts = _NO_COUNTS
+    issues: tuple[DiagnosticIssue, ...] = ()
 
     @property
     def healthy(self) -> bool:
         return not self.issues
 
 
-def _append_missing_reference_issues(
-    issues: list[DiagnosticIssue],
-    records: Iterable[Any],
-    known_references: set[str],
-    *,
-    code: str,
-    reference_of: Callable[[Any], str],
-    message_of: Callable[[Any, str], str],
-) -> None:
-    """Append one issue for every record whose referenced definition is absent."""
+@dataclass(frozen=True, slots=True)
+class RuntimeDiagnostics:
+    """One owner's runtime view: ``counts``/``issues`` hold only its records."""
 
-    for record in records:
-        reference = reference_of(record)
-        if reference not in known_references:
-            issues.append(DiagnosticIssue(code, message_of(record, reference)))
+    position: SimulationPosition | None
+    counts: RuntimeCounts
+    issues: tuple[DiagnosticIssue, ...]
+    unattributed: UnattributedDiagnostics = UnattributedDiagnostics()
+
+    @property
+    def healthy(self) -> bool:
+        """The owner's own health; see ``unattributed.healthy`` for shared records."""
+        return not self.issues
+
+
+# Record families read once per diagnostics call. Only normal Resource records
+# carry ``owner_id``; the others carry no owner (#857).
+_OWNED_FAMILIES = frozenset({
+    "resource_demands", "resource_reservations", "resource_release_intents",
+})
+_COUNTED_FAMILIES = (
+    "resource_demands", "resource_reservations", "resource_release_intents",
+    "store_items", "store_put_intents", "store_get_requests", "store_get_results",
+    "container_operation_intents", "container_operation_results",
+    "preemptive_resource_demands", "preemptive_resource_reservations",
+    "preemptive_resource_release_intents", "resource_preemption_results",
+)
+_RECORD_FAMILIES = (*_COUNTED_FAMILIES, "container_states")
+_DEFINITION_READERS = {
+    "resource": "resource_definitions",
+    "store": "store_definitions",
+    "container": "container_definitions",
+    "preemptive": "preemptive_resource_definitions",
+}
 
 
 def _append_missing_command_issues(
@@ -94,178 +124,6 @@ def _append_missing_command_issues(
             )
 
 
-def _append_resource_reference_issues(
-    issues: list[DiagnosticIssue],
-    *,
-    resource_definitions,
-    resource_demands,
-    resource_reservations,
-    resource_release_intents,
-) -> None:
-    resource_names = {definition.name for definition in resource_definitions}
-    _append_missing_reference_issues(
-        issues,
-        resource_demands,
-        resource_names,
-        code="resource.definition_missing",
-        reference_of=lambda demand: demand.resource_name,
-        message_of=lambda demand, name: (
-            f"resource demand {demand.request_id} references unknown resource {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        resource_reservations,
-        resource_names,
-        code="resource.definition_missing",
-        reference_of=lambda reservation: reservation.resource_name,
-        message_of=lambda reservation, name: (
-            f"resource reservation {reservation.reservation_id} references unknown resource {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        resource_release_intents,
-        resource_names,
-        code="resource.definition_missing",
-        reference_of=lambda intent: intent.resource_name,
-        message_of=lambda intent, name: (
-            f"resource release intent {intent.intent_id} references unknown resource {name}"
-        ),
-    )
-
-
-def _append_store_reference_issues(
-    issues: list[DiagnosticIssue],
-    *,
-    store_definitions,
-    store_items,
-    store_put_intents,
-    store_get_requests,
-    store_get_results,
-) -> None:
-    store_names = {definition.name for definition in store_definitions}
-    _append_missing_reference_issues(
-        issues,
-        store_items,
-        store_names,
-        code="store.definition_missing",
-        reference_of=lambda item: item.store_name,
-        message_of=lambda item, name: f"store item {item.item_id} references unknown store {name}",
-    )
-    _append_missing_reference_issues(
-        issues,
-        store_put_intents,
-        store_names,
-        code="store.definition_missing",
-        reference_of=lambda intent: intent.store_name,
-        message_of=lambda intent, name: (
-            f"store put intent {intent.item_id} references unknown store {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        store_get_requests,
-        store_names,
-        code="store.definition_missing",
-        reference_of=lambda request: request.store_name,
-        message_of=lambda request, name: (
-            f"store get request {request.request_id} references unknown store {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        store_get_results,
-        store_names,
-        code="store.definition_missing",
-        reference_of=lambda result: result.store_name,
-        message_of=lambda result, name: (
-            f"store get result {result.request_id} references unknown store {name}"
-        ),
-    )
-
-
-def _append_container_reference_issues(
-    issues: list[DiagnosticIssue],
-    *,
-    container_definitions,
-    container_states,
-    container_operation_intents,
-    container_operation_results,
-) -> None:
-    container_names = {definition.name for definition in container_definitions}
-    _append_missing_reference_issues(
-        issues,
-        container_states,
-        container_names,
-        code="container.definition_missing",
-        reference_of=lambda state: state.name,
-        message_of=lambda state, name: f"container state {name} has no definition",
-    )
-    _append_missing_reference_issues(
-        issues,
-        container_operation_intents,
-        container_names,
-        code="container.definition_missing",
-        reference_of=lambda intent: intent.container_name,
-        message_of=lambda intent, name: (
-            f"container intent {intent.request_id} references unknown container {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        container_operation_results,
-        container_names,
-        code="container.definition_missing",
-        reference_of=lambda result: result.container_name,
-        message_of=lambda result, name: (
-            f"container result {result.request_id} references unknown container {name}"
-        ),
-    )
-
-
-def _append_preemptive_reference_issues(
-    issues: list[DiagnosticIssue],
-    *,
-    preemptive_definitions,
-    preemptive_demands,
-    preemptive_reservations,
-    preemptive_release_intents,
-) -> None:
-    preemptive_names = {definition.name for definition in preemptive_definitions}
-    _append_missing_reference_issues(
-        issues,
-        preemptive_demands,
-        preemptive_names,
-        code="preemptive.definition_missing",
-        reference_of=lambda demand: demand.resource_name,
-        message_of=lambda demand, name: (
-            f"preemptive demand {demand.request_id} references unknown resource {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        preemptive_reservations,
-        preemptive_names,
-        code="preemptive.definition_missing",
-        reference_of=lambda reservation: reservation.resource_name,
-        message_of=lambda reservation, name: (
-            f"preemptive reservation {reservation.reservation_id} references "
-            f"unknown resource {name}"
-        ),
-    )
-    _append_missing_reference_issues(
-        issues,
-        preemptive_release_intents,
-        preemptive_names,
-        code="preemptive.definition_missing",
-        reference_of=lambda intent: intent.resource_name,
-        message_of=lambda intent, name: (
-            f"preemptive release intent {intent.intent_id} references unknown resource {name}"
-        ),
-    )
-
-
 def _sink_delivery_health(sink_deliveries) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
     pending_sink_deliveries = tuple(
         delivery for delivery in sink_deliveries if delivery.status == "pending"
@@ -287,6 +145,49 @@ def collect_runtime_diagnostics(persistence: Persistence, *, owner_id: str) -> R
     return _collect_runtime_diagnostics(persistence, owner_id=owner_id)
 
 
+def _read_families(persistence: Persistence) -> dict[str, tuple[Any, ...]]:
+    return {name: tuple(getattr(persistence, name)()) for name in _RECORD_FAMILIES}
+
+
+def _views(
+    families: dict[str, tuple[Any, ...]],
+    owner_id: str,
+) -> tuple[dict[str, tuple[Any, ...]], dict[str, tuple[Any, ...]]]:
+    """Split the record families into the owner's records and the unattributed ones.
+
+    Only normal Resource records carry ``owner_id``; a record owned by another
+    owner is in neither view. Every other family carries no owner (#857).
+    """
+    owned: dict[str, tuple[Any, ...]] = {}
+    unattributed: dict[str, tuple[Any, ...]] = {}
+    for name, records in families.items():
+        if name in _OWNED_FAMILIES:
+            owned[name] = tuple(record for record in records if record.owner_id == owner_id)
+            unattributed[name] = tuple(record for record in records if record.owner_id is None)
+        else:
+            owned[name] = ()
+            unattributed[name] = records
+    return owned, unattributed
+
+
+def _family_counts(records: dict[str, tuple[Any, ...]]) -> dict[str, int]:
+    return {name: len(records[name]) for name in _COUNTED_FAMILIES}
+
+
+def _wrap(issues) -> list[DiagnosticIssue]:
+    return [DiagnosticIssue(code, message) for code, message in issues]
+
+
+def _unattributed_diagnostics(definitions, records) -> UnattributedDiagnostics:
+    return UnattributedDiagnostics(
+        counts=RuntimeCounts(
+            events=0, scheduled_work=0, scenario_decisions=0, scenario_activations=0,
+            **_family_counts(records),
+        ),
+        issues=tuple(_wrap(reference_issues(definitions, records))),
+    )
+
+
 def _collect_runtime_diagnostics(
     persistence: Persistence,
     *,
@@ -302,60 +203,19 @@ def _collect_runtime_diagnostics(
         event_count = persistence.count_events(owner_id=owner_id)
     else:
         event_count = sum(event.owner_id == owner_id for event in persistence.events())
-    resource_definitions = persistence.resource_definitions()
-    resource_demands = persistence.resource_demands()
-    resource_reservations = persistence.resource_reservations()
-    resource_release_intents = persistence.resource_release_intents()
-    store_definitions = persistence.store_definitions()
-    store_items = persistence.store_items()
-    store_put_intents = persistence.store_put_intents()
-    store_get_requests = persistence.store_get_requests()
-    store_get_results = persistence.store_get_results()
-    container_definitions = persistence.container_definitions()
-    container_operation_intents = persistence.container_operation_intents()
-    container_operation_results = persistence.container_operation_results()
-    preemptive_definitions = persistence.preemptive_resource_definitions()
-    preemptive_demands = persistence.preemptive_resource_demands()
-    preemptive_reservations = persistence.preemptive_resource_reservations()
-    preemptive_release_intents = persistence.preemptive_resource_release_intents()
-    preemption_results = persistence.resource_preemption_results()
-    sink_deliveries = persistence.sink_deliveries()
+    definitions = {kind: tuple(getattr(persistence, reader)())
+                   for kind, reader in _DEFINITION_READERS.items()}
+    owned, unattributed = _views(_read_families(persistence), owner_id)
+    # A sink delivery belongs to the job of its batch; a job's Engine owner is
+    # its job id (``sose.jobs``), so the owner's deliveries are its job's.
+    sink_deliveries = persistence.sink_deliveries(job_id=owner_id)
 
-    container_states = persistence.container_states()
     _append_missing_command_issues(
         issues,
         persistence,
         scheduled,
     )
-    _append_resource_reference_issues(
-        issues,
-        resource_definitions=resource_definitions,
-        resource_demands=resource_demands,
-        resource_reservations=resource_reservations,
-        resource_release_intents=resource_release_intents,
-    )
-    _append_store_reference_issues(
-        issues,
-        store_definitions=store_definitions,
-        store_items=store_items,
-        store_put_intents=store_put_intents,
-        store_get_requests=store_get_requests,
-        store_get_results=store_get_results,
-    )
-    _append_container_reference_issues(
-        issues,
-        container_definitions=container_definitions,
-        container_states=container_states,
-        container_operation_intents=container_operation_intents,
-        container_operation_results=container_operation_results,
-    )
-    _append_preemptive_reference_issues(
-        issues,
-        preemptive_definitions=preemptive_definitions,
-        preemptive_demands=preemptive_demands,
-        preemptive_reservations=preemptive_reservations,
-        preemptive_release_intents=preemptive_release_intents,
-    )
+    issues.extend(_wrap(reference_issues(definitions, owned)))
 
     pending_sink_deliveries, failed_sink_deliveries = _sink_delivery_health(sink_deliveries)
     issues.extend(
@@ -373,19 +233,7 @@ def _collect_runtime_diagnostics(
         scheduled_work=len(scheduled),
         scenario_decisions=0 if scenario_state is None else len(scenario_state.decisions),
         scenario_activations=0 if scenario_state is None else len(scenario_state.activations),
-        resource_demands=len(resource_demands),
-        resource_reservations=len(resource_reservations),
-        resource_release_intents=len(resource_release_intents),
-        store_items=len(store_items),
-        store_put_intents=len(store_put_intents),
-        store_get_requests=len(store_get_requests),
-        store_get_results=len(store_get_results),
-        container_operation_intents=len(container_operation_intents),
-        container_operation_results=len(container_operation_results),
-        preemptive_resource_demands=len(preemptive_demands),
-        preemptive_resource_reservations=len(preemptive_reservations),
-        preemptive_resource_release_intents=len(preemptive_release_intents),
-        resource_preemption_results=len(preemption_results),
+        **_family_counts(owned),
         sink_deliveries_pending=len(pending_sink_deliveries),
         sink_deliveries_failed=len(failed_sink_deliveries),
     )
@@ -393,4 +241,5 @@ def _collect_runtime_diagnostics(
         position=persistence.simulation_position(owner_id=owner_id),
         counts=counts,
         issues=tuple(issues),
+        unattributed=_unattributed_diagnostics(definitions, unattributed),
     )
