@@ -383,6 +383,21 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: integrated scenarios and causality between lifecycles (#769). Five seeded
+  scenarios run assignments, trips, vehicles, MRO work orders, and fuel and toll records
+  together through the real Engine: regular operation, plus four alternatives (scheduled
+  maintenance, breakdown, vehicle transfer and late transactions).
+  - Cross-lifecycle effects are explicit reactions recorded as `fleet.reaction` events: breakdown
+    fault, fault triage, fault work order, return to service and assignment transfer. Each
+    records its cause, its declared effects and any sampled decision.
+  - `provenance()` traces any event back to its root from the store alone.
+  - `check_history()` verifies the hard Fleet invariants and the causal-order rules (CAUSE-1,
+    CAUSE-2) over a stored history.
+  - On memory, SQLite and PostgreSQL the scenarios replay without writing anything, and they
+    end with the uninterrupted history after a restart or a crash. See
+    `docs/examples/fleet-management/scenarios.md`.
+
+
 - Fleet Management: fuel and toll transactions (#767). `fleet_fuel_transaction` and
   `fleet_toll_transaction` are immutable third-party evidence without a lifecycle, recorded
   through the Engine with one `fleet.*_transaction_recorded` event. Amounts are integer minor
@@ -460,6 +475,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
+  and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
+  archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
+  selected against explicit criteria: semantic distinction, property coverage, external
+  evidence, SOSE domain mapping and falsifiability.
+  - Each summary card is defined only by #788 facets and poles. The #788 reader re-derives its
+    exclusion boundaries and falsifiers, and #788/#789 examples witness it.
+  - The document also gives a coverage matrix, the case against per-industry archetypes, the
+    disposition of the ten matrix organizations, and hybrid and uncovered cases.
+  - Trading Company is recorded as a partial Unification candidate. Its demonstrated
+    properties, which cite code and tests, are kept apart from the merely desired ones.
+  - `test_organization_anchor_archetypes.py` validates every reference, domain and quadrant,
+    with a counterexample per invariant. `test_organization_anchor_archetypes_docs.py` keeps the
+    Markdown in sync with the JSON. No runtime, model or matrix change.
+
+
 - Decision rights, delegation, policies and shared services (#789). Adds
   `docs/architecture/organization-decision-rights-model.md` and its machine-readable
   `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
