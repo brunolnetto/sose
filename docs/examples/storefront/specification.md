@@ -1,0 +1,474 @@
+# Storefront — Reference specification
+
+**Status: executable reference domain, admitted by `metric_domain_catalog()` (see [README](README.md)).**
+
+Issue #737, a child of #711. The metric plan is #704 and
+[`metric-catalog-derivation.md`](../../architecture/metric-catalog-derivation.md).
+The code is in `src/sose/examples/storefront/`.
+
+## 1. Purpose and scope
+
+The domain models the demand side of an online store: what a shopper does in a
+visit, and what the storefront does with the order the visit places. It is the
+process behind the four ecommerce metrics no SOSE domain could derive
+(conversion, cart add, cart abandonment, checkout completion), and it also
+derives the order counts and values, the return rate and three process metrics
+of its own.
+
+**Inside the slice**
+
+- a session (one visit) with product views, one step at a time;
+- a cart created by the first add, with adds and removals;
+- a checkout that quotes the cart, **reserves** each line against the SKU's
+  sellable allocation, and makes **one payment authorization attempt**;
+- the order placed by an authorized payment;
+- what becomes of the order on the storefront's side: a **cancellation** with a
+  reason inside the cancellation window, its hand-over to fulfilment, the
+  delivery notice, and a **return** with a reason inside the return window;
+- business exceptions: a shopper who leaves (with a cart, or during payment), a
+  declined payment, a refused reservation (`out_of_stock`, `delisted`), a
+  cancellation after hand-over (refused), a session timeout.
+
+**Outside the slice, and the bridges to it**
+
+| Concern | Owner | Bridge |
+|---|---|---|
+| picking, packing, shipping, invoicing, cash collection | `order_to_cash` (sales order, invoice), `warehouse_fulfillment` | the order's `release` hands it over: its id, session, lines, merchandise value and units are what an `order_to_cash` sales order is `submitted` with. The storefront then only waits for the delivery notice (`deliver`), which here comes after an **assumed** `delivery_lead_time`, never from a simulated fulfilment |
+| physical stock, replenishment, the stock of returned goods | `warehouse_management` (inventory), `p2p` | each SKU's `allocation` is an exogenous input: the units the inventory owner makes sellable here. Reservations are soft holds against it; a return does not raise it |
+| capture, settlement, chargebacks, refunds | `cards_payments`, `order_to_cash` | the storefront records the authorization request (`amount_minor`) and the provider's answer, nothing after it |
+| the product master | `warehouse_management` / catalogue owner | the storefront owns its listings (price, listed or delisted), keyed by SKU |
+| traffic acquisition | marketing funnel (#733) | a workload visit carries a `traffic_source` label for attribution joins; it changes no behaviour |
+| customer accounts | `order_to_cash` tier-2 attributes | none: visits are anonymous, which is why per-customer metrics are not derivable (section 14) |
+
+## 2. Operational story
+
+A shopper arrives and a **session** starts at the next planning boundary with a
+first product view. From then on the shopper acts once every `step_interval`
+(a **step**): views another product, adds the product last viewed to the cart,
+removes a line, starts a checkout, or leaves.
+
+The first add creates the **cart**. A checkout **quotes** the cart at the listed
+prices and tries to **reserve** every line at once. If every SKU is listed and
+has enough unreserved allocation, the units are held and the checkout awaits
+payment; otherwise it is **refused** (`out_of_stock` or `delisted`), the cart
+reopens and nothing is held. At the next step the shopper submits the payment
+(or leaves): the provider **authorizes** or **declines** it. A decline ends the
+checkout, frees its units and reopens the cart; the shopper may try again. An
+authorization places the **order**, commits the units to it, converts the cart
+and ends the session.
+
+The order then stays `placed` for the `cancellation_window`. A shopper who
+cancels does so `cancel_after` the placement, with a reason, and the units are
+released. Otherwise the order is **released** to fulfilment when the window
+ends (its units are transferred), is **delivered** after the delivery lead
+time, and is either **closed** when the `return_window` ends or, if the shopper
+returns it, gets a **return request** (with a reason) `return_after` the
+delivery and is **returned** after the `return_transit`.
+
+## 3. Domain entities
+
+### StorefrontSku (`storefront_sku`)
+
+**Responsibility:** a listing: `sku_key`, `unit_price_minor`, `allocation`;
+`listed` until `delisted`. **Does not own:** stock levels or movements.
+
+### StorefrontSession (`storefront_session`)
+
+**Responsibility:** one visit: its shopper key (the scripted key, or the workload
+case), `started_at`, and its product views (`views`, `last_viewed`). Its
+`start`, `view` and `end` transitions are the observed visit times.
+
+### StorefrontCart (`storefront_cart`)
+
+**Responsibility:** the session's cart, created by the first add: `lines`
+(`[sku, quantity]`, in order of first add), the checkouts opened for it, and the
+order it was converted into. Outcomes: `converted` or `abandoned`.
+
+### StorefrontCheckout (`storefront_checkout`)
+
+**Responsibility:** one checkout attempt: the quoted `lines`
+(`[sku, quantity, unit_price_minor]`), `merchandise_value_minor`, `units`, and
+its outcome: `completed`, `unavailable` (stock reason), `declined` (decline
+reason) or `abandoned`.
+
+### StorefrontReservation (`storefront_reservation`)
+
+**Responsibility:** the hold of one checkout line on one SKU's allocation:
+`held`, then `committed` to the order and `transferred` at hand-over, or
+`released`.
+
+### StorefrontPayment (`storefront_payment`)
+
+**Responsibility:** the one authorization request of a checkout (`amount_minor`)
+and the provider's answer: `authorized` or `declined` (reason).
+
+### StorefrontOrder (`storefront_order`)
+
+**Responsibility:** the placed order: session, checkout, lines, merchandise value,
+units, `placed_at`; its storefront lifecycle and the cancellation or return
+reason. **Does not own:** shipment, invoice, payment capture or refund.
+
+### Workload visit (`storefront_workload_visit`)
+
+**Responsibility:** one arrival of workload mode and its sampled decisions
+(section 5.2). Metrics never read it.
+
+## 4. Persistent data model / ERD
+
+### 4.1 Business entities ERD
+
+```mermaid
+erDiagram
+    SESSION ||--o| CART : "fills (first add)"
+    CART ||--o{ CHECKOUT : "is checked out by"
+    CHECKOUT ||--o{ RESERVATION : "holds one per line"
+    SKU ||--o{ RESERVATION : "allocation is held by"
+    CHECKOUT ||--o| PAYMENT : "makes one attempt"
+    CHECKOUT ||--o| ORDER : "places"
+```
+
+Relationships are deterministic identities, not foreign keys: a cart is keyed
+by its session, a checkout by `(session, step)`, a reservation by
+`(checkout, sku)`, a payment and an order by their checkout. Each record also
+stores the identifiers it belongs to.
+
+### 4.2 Durable operational ERD
+
+```mermaid
+erDiagram
+    ORDER ||--o{ SCHEDULED_WORK : "cancel / release / deliver / request_return / receive_return / close"
+    RESERVATION ||--o{ SCHEDULED_WORK : "transfer at release, release at cancel"
+    SCHEDULED_WORK ||--|| COMMAND : "executes"
+    COMMAND ||--o| EVENT : "entity.state_transition"
+    COMMAND ||--o| CONSUMED_MARKER : "direct commands, at most once"
+    WORKLOAD_CURSOR ||--o{ WORKLOAD_VISIT : "creates (workload mode)"
+```
+
+`SimulationPosition` holds the job's logical time. A shopper step's effects are
+direct commands dispatched at most once (a consumed marker per command id); an
+order's future effects are durable `ScheduledWork` with their `Command`. The
+sellable allocation is not a SOSE `Resource`: a shopper never queues for
+stock, so availability is derived from the reservation records (section 9).
+
+### 4.3 Persistence ownership
+
+| Business fact | Durable owner |
+|---|---|
+| session start, views, end | session `start` / `view` / `end` transition events |
+| cart contents | cart `lines`, written by the `add_item` / `remove_item` transitions |
+| prices and value of a purchase | checkout `lines` and `merchandise_value_minor`, quoted once at checkout |
+| units taken from an allocation | reservation records in `held`, `committed` or `transferred` |
+| payment answer | payment `authorize` / `decline` events |
+| order and its value | order record (`placed_at` = checkout `complete`) |
+| what will happen to an order | `ScheduledWork` + `Command`, written at placement |
+| a sampled decision (workload) | the visit's decision transition, consumed once |
+
+## 5. StateCharts
+
+State and event names match `statecharts.py` and `workload_chart.py`. Every
+chart refuses an event its state or a guard does not allow: the command raises,
+and the entity and the event log are unchanged.
+
+### 5.1 Canonical charts
+
+```mermaid
+stateDiagram-v2
+    state "storefront_order" as O {
+        [*] --> placed
+        placed --> cancelled : cancel(reason)
+        placed --> released : release
+        released --> delivered : deliver
+        delivered --> returning : request_return(reason)
+        returning --> returned : receive_return
+        delivered --> closed : close
+    }
+```
+
+```mermaid
+stateDiagram-v2
+    state "storefront_checkout" as C {
+        [*] --> started
+        started --> awaiting_payment : reserve
+        started --> unavailable : reject(reason)
+        awaiting_payment --> completed : complete(order_id)
+        awaiting_payment --> declined : decline(reason)
+        awaiting_payment --> abandoned : abandon
+    }
+```
+
+| Chart | State | Command | Guard / precondition | Next state | Durable evidence |
+|---|---|---|---|---|---|
+| sku | listed | delist | — | delisted | delist event |
+| session | scheduled | start | its start boundary | browsing | start event |
+| session | browsing | view(sku) | a SKU key | browsing | view event, `views` |
+| session | browsing | end | the shopper left, ordered or timed out | ended | end event |
+| cart | open | add_item(sku, quantity) | a SKU key and an integer quantity ≥ 1 | open | add_item event, `lines` |
+| cart | open | remove_item(sku) | the SKU is a line | open | remove_item event, `lines` |
+| cart | open | begin_checkout(checkout_id) | at least one line | checking_out | begin_checkout event |
+| cart | checking_out | resume | the checkout was refused or declined | open | resume event |
+| cart | checking_out | convert(order_id) | an order id | converted | convert event |
+| cart | open, checking_out | abandon | the shopper left | abandoned | abandon event |
+| checkout | started | reserve | every line reserved (in one transaction) | awaiting_payment | reserve event, reservations |
+| checkout | started | reject(reason) | reason in `out_of_stock`, `delisted` | unavailable | reject event |
+| checkout | awaiting_payment | complete(order_id) | an order id | completed | complete event |
+| checkout | awaiting_payment | decline(reason) | a decline reason | declined | decline event |
+| checkout | awaiting_payment | abandon | the shopper left | abandoned | abandon event |
+| payment | requested | authorize / decline(reason) | the provider's answer; a decline reason | authorized / declined | event |
+| reservation | held | commit | the order is placed | committed | commit event |
+| reservation | held, committed | release | declined, abandoned or cancelled | released | release event |
+| reservation | committed | transfer | the order is released | transferred | transfer event |
+| order | placed | cancel(reason) | a cancel reason, before release | cancelled | cancel event |
+| order | placed | release | the cancellation window ended | released | release event |
+| order | released | deliver | the delivery notice | delivered | deliver event |
+| order | delivered | request_return(reason) | a return reason, inside the return window | returning | request_return event |
+| order | returning | receive_return | the return transit ended | returned | receive_return event |
+| order | delivered | close | the return window ended | closed | close event |
+
+Reasons are closed vocabularies (`vocabulary.py`): stock `out_of_stock`,
+`delisted`; decline `insufficient_funds`, `suspected_fraud`, `card_expired`;
+cancel `changed_mind`, `found_cheaper`, `ordered_by_mistake`; return
+`wrong_size`, `damaged`, `not_as_described`, `changed_mind`.
+
+### 5.2 Workload visit chart (`storefront_workload_visit`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> shopping : arrive
+    shopping --> shopping : a decision (below)
+    shopping --> departed : depart
+```
+
+Decision points, every candidate enabled whenever the point is reached; default
+weights, all **assumed**:
+
+| Point | Reached when | Candidates (weight) |
+|---|---|---|
+| `browse` | the cart has no line | `view_product` 0.55, `add_to_cart` 0.25, `leave` 0.2 |
+| `cart` | the open cart has a line | `keep_browsing` 0.25, `add_viewed` 0.1, `remove_item` 0.1, `checkout` 0.35, `abandon_cart` 0.2 |
+| `pay` | a checkout awaits payment | `submit_payment` 0.85, `abandon_checkout` 0.15 |
+| `authorization` | a payment was submitted (the provider's answer) | `authorize` 0.9, `decline` 0.1 |
+| `after_purchase` | an order was placed | `keep_order` 0.82, `cancel_order` 0.06, `return_order` 0.12 |
+
+`[domain.workload.decisions]` can override them. A decision command carries its
+step (`visit`), which the chart keeps in `choices` so that a retried step
+replays its decisions. No metric reads a decision.
+
+## 6. Process specifications
+
+### 6.1 Happy path (canonical default configuration)
+
+The default script (`config.py`) runs six sessions from 2027-06-07 09:00 UTC with
+five-minute steps; times below use the compressed lifecycle of the tests
+(cancellation window 30 min, delivery 1 h, return window 2 h).
+
+1. **browser** (09:10): views a tee and a mug and leaves at 09:20. No cart.
+2. **abandoner** (09:10): adds a tee and a mug, removes the mug, leaves at
+   09:35: the cart is **abandoned** with one tee.
+3. **buyer** (09:15): adds two hoodies and a tee, checks out at 09:35 (units
+   held), the payment is **declined** (`insufficient_funds`) at 09:40, the units
+   are released and the cart reopens. A second checkout at 09:45 is authorized
+   at 09:50: the order (14 500 minor units, 3 units) is placed, the session
+   ends. The order is released at 10:20, delivered at 11:20, a return is
+   requested (`wrong_size`) at 12:20 and received at 12:50.
+4. **collector** (09:20): reserves the only poster at 09:30 and orders it at
+   09:35; the order is released at 10:05, delivered at 11:05 and closed at 13:05.
+5. **latecomer** (09:25): checks out a poster at 09:35, but the collector's
+   order holds the only unit: the checkout is **refused** (`out_of_stock`),
+   the cart reopens, the scripted payment is inapplicable, and the shopper
+   leaves at 09:40 (cart abandoned).
+6. **canceller** (09:30): orders three mugs at 09:45 and **cancels**
+   (`found_cheaper`) at 09:55; the three units are released.
+
+### 6.2 Sad paths
+
+| Sad path | Trigger | Expected behaviour | Durable truth | Terminal |
+|---|---|---|---|---|
+| browse only | the shopper leaves with no line | session ends; no cart | end event | session `ended` |
+| cart abandoned | leaves with an open cart | cart `abandon` | abandon event | cart `abandoned` |
+| checkout abandoned | leaves while payment is awaited | checkout `abandon`, units released, cart abandoned | abandon and release events | checkout `abandoned` |
+| payment declined | provider declines | payment and checkout `decline` (reason), units released, cart reopens | decline, release, resume events | checkout `declined`; the shopper may retry |
+| out of stock | a line exceeds the unreserved allocation | checkout `reject` (`out_of_stock`), nothing held, cart reopens | reject event; no reservation | checkout `unavailable` |
+| SKU delisted | `simulation.delist` before checkout | checkout `reject` (`delisted`) | reject event | checkout `unavailable` |
+| order cancelled | shopper cancels inside the window | order `cancel` (reason), units released | cancel and release events | order `cancelled` |
+| cancel after hand-over | `cancel` on a released order | refused: entity and log unchanged | — | order unchanged |
+| order returned | shopper returns after delivery | `request_return` (reason), `receive_return` | events | order `returned` |
+| session timeout | `session_timeout_steps` steps without leaving | the shopper leaves at that step | end event | session `ended` |
+| inapplicable scripted step | e.g. a payment after a refused checkout | the shopper gives up and leaves | end event | session `ended` |
+| crash inside a step | a process dies after part of a step's effects | the recovered tick re-runs the step; nothing happens twice | deterministic ids, consumed markers | equal to an uninterrupted run |
+| crash after a sampled decision (workload) | dies after a decision transition | the retried step replays it and does not decide again | decision command consumed once; `choices` | equal to an uninterrupted run |
+
+## 7. Commands and domain events
+
+| Command | Target | Meaning |
+|---|---|---|
+| `arrive` | workload visit | the arrival (`pending -> shopping`) |
+| decision events (section 5.2) | workload visit | one sampled decision |
+| `depart` | workload visit | the visit's session ended |
+| every event of section 5.1 | its record | see section 5.1 |
+
+Every transition emits one `entity.state_transition` event with the logical
+`occurred_at`, `trigger`, `from_state` and `to_state`. The correlation ID is
+the session's flow ID, or the visit ID for decisions.
+
+## 8. Invariants
+
+Checked by `invariants.violations` on persisted records (canonical and workload tests):
+
+- **SF-01** At no time do a SKU's reservations take more units than its allocation.
+- **SF-02** Every order has exactly one completed checkout, one authorized
+  payment for its value, and a converted cart of its session.
+- **SF-03** A cancelled order's units are released; a handed-over order's units
+  are transferred; an order is cancelled only before its release (chart guard).
+- **SF-04** A session has at most one open checkout; a checkout that did not
+  complete holds no unit.
+- **SF-05** A step is idempotent: re-running it, or recovering it after a crash,
+  gives the records of one uninterrupted run (tested by performing every step twice).
+- **SF-06** No metric reads a reason, a decision, or an attribute that says how a
+  record ended (tested by stripping them).
+
+## 9. Durable truth and ownership
+
+| Concept | Durable owner | Why |
+|---|---|---|
+| when things happened | transition events | logical time from the engine |
+| the step a session takes now | `started_at` and the logical time | `k = (now - started_at) / step_interval`; nothing to keep in step |
+| availability of a SKU | `allocation` minus the units of reservations in a taking state | derived, so it cannot drift from the reservations |
+| what will happen to an order | `ScheduledWork` + `Command` | written at placement, at exact times |
+| decisions (workload) | decision transitions keyed by `(visit, point, step)` | consumed once; the draw is keyed by seed, case, point and step |
+
+**The finite resource.** `sku_allocation` binds: with the default configuration
+the poster's single unit refuses the latecomer's checkout, and in workload mode a
+small allocation refuses many checkouts (`storefront.stock_refusal_rate`). A held
+unit is unavailable to every other checkout until it is released (decline,
+abandonment, cancellation), so abandoned checkouts and cancellations change
+what later shoppers can buy. No other resource is modelled: a storefront serves
+every session, and a payment provider answers every request, so no other
+capacity gates a transition.
+
+Ephemeral: the SimPy backend and the in-memory engine of a tick.
+
+## 10. Restart semantics
+
+The crash boundaries tested are: after a checkout's reservations were saved and
+before `reserve`; after an order was saved and before its units were committed;
+after any step's effects; after a sampled decision and before the step's
+effects. A job restarted at every trigger, and a job that crashed and recovered
+at those boundaries, persist the same entities and events as a continuous job,
+on memory, SQLite and PostgreSQL, in canonical and in workload mode.
+
+## 11. Scenario specification
+
+The domain declares no scenarios. Exceptions are scripted actions
+(configuration), sampled decisions (workload), or commands (`delist`).
+
+## 12. Time semantics
+
+- Step `k` of a session is at `started_at + k * step_interval`. `tick_step`
+  must divide `step_interval`, so every step is a planning boundary, and a
+  different divisor replays the same steps.
+- A scripted session starts at the first boundary at or after
+  `start_at + start_offset`; a workload visit at the first boundary at or after
+  its arrival. That wait (under one `tick_step`) is the only tick quantization.
+- Sessions acting at the same boundary act in a fixed order (scripted: start
+  offset, then key; workload: arrival order), which decides who gets a
+  contended unit.
+- Within a step, effects share its logical time; a checkout's reservation and
+  the payment's answer are instantaneous.
+- An order's lifecycle (`cancel_after`, `cancellation_window`,
+  `delivery_lead_time`, `return_after`, `return_window`, `return_transit`) is
+  scheduled at exact times at placement.
+
+## 13. Configuration (`StorefrontConfig`)
+
+All behavioural values are **assumed** model parameters (EvidenceClass
+`assumed`); `allocation` is an **exogenous** input.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `skus` | tee 2500 (500 units, weight 4), mug 1200 (500, 3), hoodie 6000 (200, 2), poster 3000 (1, 1) | listings: price in minor units, sellable allocation, view weight (workload) |
+| `step_interval` / `tick_step` | 5 min / 5 min | one shopper step; `tick_step` must divide it |
+| `session_timeout_steps` | 30 | the shopper leaves at this step |
+| `cancellation_window` / `cancel_after` | 1 h / 20 min | hand-over delay; when a cancelling shopper cancels |
+| `delivery_lead_time` | 3 days | assumed delay of the fulfilment domain's delivery notice |
+| `return_window` / `return_after` / `return_transit` | 14 / 5 / 4 days | return policy and a returning shopper's timing |
+| `decline_reasons`, `cancel_reasons`, `return_reasons` | uniform over each vocabulary | reason mixes of workload mode (labels only) |
+| `sessions` | the six scripts of section 6.1 | canonical sessions: key, `start_offset`, `actions`, `after_purchase` |
+
+Scripted actions: `view:<sku>`, `add:<sku>[:<quantity>]` (a viewed SKU),
+`remove:<sku>`, `checkout`, `pay:authorize`, `pay:decline:<reason>`, `leave`;
+`after_purchase`: `keep`, `cancel:<reason>`, `return:<reason>`. A script is
+checked at configuration time as if every reservation succeeds.
+
+Workload attribute: `traffic_source` (categorical or constant), a label for
+attribution joins with the marketing funnel (#733). Decision points: section 5.2.
+
+## 14. Metrics: derivability, formula, timestamps and evidence
+
+`metric_catalog.py` declares each of the 15 catalog ecommerce metrics once, plus
+three storefront process metrics. `metrics.py` computes them from persisted
+records over `[start_at, observed_until)`. A rate with no population is
+`not_computable`, with a reason; a metric the domain cannot supply is
+`not_derivable`. Neither is reported as 0 (a count or sum of nothing is 0).
+
+Every derived value is **observed** (read from persisted simulated records);
+every parameter that generated it is **assumed**, so no value is empirical truth.
+
+| Metric | Status | Formula | Timestamps | Ground truth |
+|---|---|---|---|---|
+| `ecommerce.average_order_value` | derived | GMV / orders, orders placed in the window | `placed_at` | none |
+| `ecommerce.cart_abandonment_rate` | derived | abandoned / (abandoned + converted) carts resolved in the window | cart abandon / convert | none |
+| `ecommerce.cart_add_rate` | derived | sessions with an `add_item` / sessions ended in the window | session end, add_item | **mechanistic** |
+| `ecommerce.checkout_completion_rate` | derived | completed / ended checkout attempts (completed, declined, refused, abandoned) | checkout ends | none |
+| `ecommerce.conversion_rate` | derived | sessions that placed an order / sessions ended in the window | session end, `placed_at` | none |
+| `ecommerce.customer_lifetime_orders` | **not derivable** | — | — | — |
+| `ecommerce.discount_rate` | **not derivable** | — | — | — |
+| `ecommerce.gross_merchandise_value` | derived | Σ merchandise value of orders placed in the window | `placed_at` | none |
+| `ecommerce.items_per_order` | derived | Σ units / orders placed in the window | `placed_at` | none |
+| `ecommerce.net_merchandise_value` | **proxy** | GMV minus the value of those orders cancelled or returned before the window end | `placed_at`, cancel, receive_return | none |
+| `ecommerce.orders` | derived | orders placed in the window | `placed_at` | none |
+| `ecommerce.purchasers` | **not derivable** | — | — | — |
+| `ecommerce.refund_rate` | **not derivable** | — | — | — |
+| `ecommerce.repeat_purchase_rate` | **not derivable** | — | — | — |
+| `ecommerce.return_rate` | derived | return requests / orders delivered whose return window ended in the window | deliver, request_return | **mechanistic** |
+| `storefront.order_cancellation_rate` | derived | cancelled / orders placed whose cancellation window ended in the window | `placed_at`, cancel | **mechanistic** |
+| `storefront.payment_authorization_rate` | derived | authorized / answered payment attempts | authorize / decline | **mechanistic** |
+| `storefront.stock_refusal_rate` | derived | refused / ended checkout attempts | checkout ends | none |
+
+- **Cohorts, not snapshots.** The return and cancellation rates count only
+  orders whose window has ended. A return is requested before the window closes
+  a kept order, so "returns / delivered so far" would overstate the rate in any
+  finite window.
+- **Proxy.** `net_merchandise_value` assumes no discount (none is modelled) and
+  whole-order returns.
+- **Not derivable.** `customer_lifetime_orders`, `purchasers` and
+  `repeat_purchase_rate` need a customer identity across visits; visits are
+  anonymous (order_to_cash tier-2 customer attributes). `discount_rate` needs a
+  promotion model. `refund_rate` needs the refund, a payment movement owned by
+  `cards_payments` and `order_to_cash`.
+- **Mechanistic ground truth (workload mode, `ground_truth.py`).** With `s` the
+  normalized weights: `E[cart_add_rate] = a/(a+l) (1 - v^(T-1))` (`browse`
+  shares of `add_to_cart`, `leave`, `view_product`; `T` the timeout, because the
+  first add can only come from `browse`, reached at steps 1 to `T-1`);
+  `E[return_rate] = r/(k+r)` and `E[order_cancellation_rate] = c` (the
+  `after_purchase` shares); `E[payment_authorization_rate]` = the share of
+  `authorize`. Each is compared within `z = 4` binomial standard deviations and
+  is eligible only when `min(n p, n (1 - p)) >= 10`; the cart-add claim is also
+  ineligible while a session is still open at the window end, which would
+  censor it. Conversion, abandonment and checkout completion depend on stock
+  contention and on retries, so they get an ineligible claim with the reason.
+  The generic workload claims also apply (#699).
+
+## 15. Executable evidence
+
+| Specification area | Implementation | Tests |
+|---|---|---|
+| charts, guards, illegal events | `statecharts.py`, `workload_chart.py` | `tests/unit/sose/examples/storefront/test_storefront_statecharts.py` |
+| configuration and scripts | `config.py`, `script.py` | `tests/unit/sose/examples/storefront/test_storefront_config.py` |
+| happy path, time semantics, contention | `shopping.py`, `checkout.py`, `orders.py`, `stock.py` | `tests/integration/sose/examples/storefront/test_storefront_happy_path.py` |
+| sad paths, idempotence, crash recovery | as above | `tests/integration/sose/examples/storefront/test_storefront_sad_paths.py` |
+| restart, crash recovery, SQLite and PostgreSQL | as above | `tests/e2e/sose/examples/storefront/test_storefront_restart_equivalence.py` |
+| workload, decisions, ground truth, invariants, SQLite and PostgreSQL | `workload.py`, `ground_truth.py`, `invariants.py` | `tests/integration/sose/workload/test_storefront_workload.py` |
+| metric catalog and computation | `metric_catalog.py`, `metrics.py` | `tests/unit/sose/examples/storefront/test_storefront_metrics.py` |
+| invariants | `invariants.py` | `tests/unit/sose/examples/storefront/test_storefront_invariants.py` |
+| process manifest (PC5) | `process_audit.py` | `tests/unit/sose/examples/storefront/test_storefront_process_audit.py` |
