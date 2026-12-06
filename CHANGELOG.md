@@ -517,6 +517,23 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organization archetype reference models (#791–#794). Adds
+  `docs/architecture/organization-archetype-models.v1.json` and five documents: an index, plus
+  one each for Unification, Coordination, Replication and Diversification. They are
+  non-executable reference models, one per #790 anchor card. Each model has:
+  - a structure, assessment and decision rights validated by the #787/#788/#789 validators;
+  - Mermaid diagrams of units, relations, owners, decisions and boundaries;
+  - a capability × SOSE domain matrix, with evidence marked demonstrated, modeled or desired;
+  - decision examples, contracts, and failure scenarios with a derived blast radius;
+  - pole-based distinctions from the neighbouring quadrants.
+
+  `test_organization_archetype_models.py` resolves every reference and checks each model
+  against its anchor card. Every demonstrated claim must cite an existing `path::symbol` test.
+  Unit-to-unit failure propagation is tied to the integration pole, and Trading Company stays a
+  partial candidate. Each invariant has a counterexample. The Markdown is rendered from the
+  JSON. No runtime, matrix or #790 content changes.
+
+
 - Organization anchor archetypes (#790). Adds `docs/architecture/organization-anchor-archetypes.md`
   and its machine-readable `organization-anchor-archetypes.v1.json`. One non-executable anchor
   archetype per MIT CISR quadrant (Unification, Coordination, Replication, Diversification) is
