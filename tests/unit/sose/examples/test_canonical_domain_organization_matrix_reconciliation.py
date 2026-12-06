@@ -381,9 +381,17 @@ def _dropped_capability(matrix: dict, _docs: dict) -> None:
     _row(matrix, "archetype_unification", "order_to_cash")["capabilities"].remove("UC9")
 
 
+def _canonical_named_as_mapped_domain(matrix: dict, _docs: dict) -> None:
+    # Closed fields, but a canonical's id collides with a domain an archetype maps:
+    # only the id-overlap half of the separation rule catches this.
+    matrix["canonicals"][0]["id"] = "order_to_cash"
+
+
 COUNTEREXAMPLES = {
     "stale_catalog_pin": (_stale_pin, "pin_mismatch"),
     "canonical_carries_operating_model": (_canonical_quadrant, "canonical_operating_model_conflation"),
+    "canonical_named_as_mapped_domain": (
+        _canonical_named_as_mapped_domain, "canonical_operating_model_conflation"),
     "matrix_restates_runtime_contract": (_restated_runtime, "authority_duplication"),
     "template_read_as_archetype": (_rc("hospitality_operator", "verdict", "replication"), "template_promoted"),
     "template_promoted_to_instance": (_template_as_instance, "template_promoted"),
