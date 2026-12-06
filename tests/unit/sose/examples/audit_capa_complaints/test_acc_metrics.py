@@ -195,6 +195,16 @@ def test_the_on_time_rate_judges_each_due_capa_by_its_effective_closure() -> Non
     assert Fraction(2, 5) not in wrong.values()
 
 
+def test_a_capa_cancelled_exactly_at_its_due_date_is_not_judged() -> None:
+    # "Cancelled at or before its due date" is excluded: the boundary instant counts as
+    # before. A strict comparison would judge it as missed and give 1/2.
+    capas = (
+        _capa("on_time", 10, _t("submit", 8), _t("confirm_effective", 9)),
+        _capa("cancelled_at_due", 12, _t("cancel", 12)),
+    )
+    assert _value(AccFacts((), (), (), capas), ON_TIME, CAPA_WINDOW) == Fraction(1, 1)
+
+
 def test_the_on_time_rate_is_placed_by_the_due_date() -> None:
     assert _value(_capa_facts(), ON_TIME, Window(T0, T0 + 20 * D)) == Fraction(0, 2)
     assert _value(_capa_facts(), ON_TIME, Window(T0 + 20 * D, T0 + 40 * D)) == Fraction(3, 4)
