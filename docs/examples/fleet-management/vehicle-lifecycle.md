@@ -133,7 +133,8 @@ through the triage.
   when it ends, and passes `assignment_open` to every other vehicle event. An
   assignment of a vehicle that is not `available` is refused by the chart (VEH-4).
   Whether an assignment ends when its vehicle goes out of service is #764's rule; the
-  vehicle supports both.
+  vehicle supports both. #764 keeps the assignment open
+  ([assignment-history.md](assignment-history.md), section 6).
 - **Trips (#766).** #766 dispatches `depart` / `arrive` with `trip_in_progress`. A
   fault during a trip is reported after the trip ends: `report_fault` is not legal in
   `in_operation` (VEH-3).
@@ -154,6 +155,7 @@ cover the flat shape on memory, SQLite and PostgreSQL.
 
 ## 8. Not in v1
 
-- No assignment, trip or work-order records: #764, #766, #768.
+- No trip or work-order records: #766, #768. Assignments are recorded by #764
+  ([assignment-history.md](assignment-history.md)).
 - No workload reconciler takes the triage yet: #772.
 - No state-entry times are exported: #777 derives them from the transition events.

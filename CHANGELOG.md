@@ -312,6 +312,17 @@
     plus concurrent writers on disjoint entities.
 
   No timing thresholds. Results record the adapter and cardinalities.
+- Multi-organization isolation and rebuild on SQLite and PostgreSQL (#718, #496).
+  `test_organization_multiorg_equivalence` checks organizations interleaved in one
+  namespace (disjoint domains) and in separate namespaces (same domains), in one process
+  and with concurrent OS workers: a crash in one organization while the other keeps
+  running, with recovery refused until explicitly requested; two workers racing for one
+  job; reopened stores with the same snapshot, digest and causal DAG; and two
+  organizations' boundary messages with lease expiry and reclaim. Each organization is
+  compared with its own solo reference (snapshot plus every durable record). Two
+  organizations running the same domain in one namespace are out of contract, and the
+  snapshot refuses them.
+
 - Organization snapshot conformance (#717, #496). `snapshot_organization` now fails
   closed when an attributed transition's `event_id` names more than one event in
   the read view (memory and SQLite incremental accept a repeated id on write;
@@ -334,6 +345,19 @@
   declared jobs (with `attested`), the organization's owner-qualified boundary
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
+
+- Fleet Management: assignment history (#764). Adds the `fleet_assignment` aggregate
+  and `AssignmentChart` (`scheduled`, `active`, `ended`, `cancelled`). Driver-to-vehicle
+  assignments use half-open `[valid_from, valid_to)` intervals with exclusivity per
+  vehicle (FLEET-X1) and per driver (FLEET-X2); coincident boundaries are allowed and
+  open intervals block later starts. Effective time and recording time stay apart, and
+  `history(known_at=)` / `effective_at()` rebuild the history as it was known at any
+  recording instant. Transfers keep the tenant and link the new assignment to the old
+  one (`transferred_from`) without changing past records. Every change runs as `Engine`
+  transitions and drives the vehicle chart's `assign` / `release` with the right
+  `assignment_open`; replaying a step writes nothing and an interrupted step completes
+  when called again. See `docs/examples/fleet-management/assignment-history.md`.
+  Canonical mode and the dataset-v1 fixtures are unchanged.
 
 - Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
   probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
@@ -364,6 +388,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Decision rights, delegation, policies and shared services (#789). Adds
+  `docs/architecture/organization-decision-rights-model.md` and its machine-readable
+  `organization-decision-rights-model.v1.json` (v1.0.0). Each allocation records, per
+  decision class, scope, affected #787 units and time interval, who decides, who is
+  accountable, who executes and who is consulted or informed; authority is central,
+  delegated, local or joint. Delegation requires a #787 `delegation` relation and stays
+  within the delegator's own right. Override, veto and escalation are separate rules,
+  and joint decisions need an escalation rule. Global policies, temporary local
+  exceptions and declared configurable parameters each record who may change them.
+  Shared services and centers of excellence are providers, not owners; no right is
+  derived from control, ownership, provision, archetype or observed autonomy. Each #788
+  archetype has an example with both central authority and local autonomy. The
+  validator reuses the #787 and #788 validators and pins both versions; 33
+  counterexamples each break exactly one of 30 invariants. Only `iso_37000_2021` is
+  cited, through the #785 registry with its caveat. No runtime change.
+
 - Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
   and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
   standardization and autonomy are categorical, evidence-backed properties of sets of
@@ -377,6 +417,15 @@
   cover hybrid, matrix and changing organizations; one example shows the same SOSE
   domain collection reading as four different archetypes. No runtime contract changes;
   decision rights remain with #789.
+
+- Organization framework crosswalk (#786). Adds `docs/architecture/organization-framework-crosswalk.v1.json`
+  (v1.0.0) and its Markdown twin, which compare the #785-registered frameworks with SOSE targets:
+  #787 kinds and relations, #788 dimensions and archetypes, #789 roles (via a pinned vocabulary
+  snapshot), catalog domains and PC0–PC6. Each relation is typed (equivalent, broader, narrower,
+  related, no_mapping), carries its source's registry claim gate, a standing derived from that gate,
+  and a justification. Coverage, incompatibilities, unmapped concepts, unanchored targets and
+  anchoring recommendations are recorded, and rejected mappings are executable single-invariant
+  counterexamples. No runtime, model or registry changes.
 
 - Organizational structure reference model (#787):
   `docs/architecture/organization-structure-model.md` and its machine-readable
@@ -587,6 +636,33 @@
   `minor_compatible` evolution rule. The v1 example fixtures were regenerated for
   the new `run_id` recipe; the v0 event stream is unchanged.
 
+- Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
+  from the posting ledger to per-period statements and financial metrics. A `StatementMapping`
+  classifies one chart major's revenue and expense accounts into P&L lines and its cash-moving
+  rules into cash-flow activities, without adding accounts, rules or amounts. `consolidate()`
+  builds component and owner statements per owner, period, currency and value status, with
+  component and entry provenance, after checking the Record to Report period close, balance,
+  reconciliation with source effects, cash buckets and duplicate source facts.
+  `financial_report()` evaluates 16 metrics (revenue, cash received, net cash movement, gross
+  profit, EBITDA, operating and net income with their margins, operating and free cash flow,
+  burn, cash balance, runway), each with an explicit formula, period and recognition basis, and
+  classified as computable, input-dependent or not derivable. Unpublished values are `None`
+  with a reason, never zero. Under `sose.reference` 1.0 only revenue, cash received and net cash
+  movement are computable; the chart is unchanged. See `docs/architecture/financial-consolidation.md`.
+
+- Accounting: durable postings, replay and the Record to Report period gate (#739,
+  ADR-0017; provisional API). Posting entries now persist through every SOSE
+  persistence adapter as an append-only `posting_entries` record family.
+  `sose.accounting.DurablePostingLedger` keeps the in-memory ledger's rules: an
+  identical duplicate is a no-op and the same identity with other content raises
+  `PostingConflict`, across restarts and between concurrent PostgreSQL writers, whose
+  inserts meet at the primary key. `record_in` posts inside the caller's unit of work,
+  and `replay()` rebuilds balances and the trial balance identically after a restart.
+  `R2RPeriodGate` makes Record to Report's `accounting_period` lifecycle the authority
+  for new postings: only `open` and `reopened` periods accept them, and exact replays
+  stay no-ops. A store holding postings is refused by older SOSE versions (unknown
+  durable record collection). Domain behaviour and canonical output are unchanged.
+
 - Chart of accounts and posting contract (#739, ADR-0017 Accepted; provisional API).
   `sose.accounting` adds a versioned chart of accounts and the idempotent multi-domain
   posting contract `sose.accounting-postings` 1.0. Owner-qualified source effects map
@@ -660,6 +736,22 @@
   The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
   the calls actually made. They also pass with `--benchmark-disable` in full mode,
   where 39 failed before, and record the adapter and temporal backend in `extra_info`.
+- Monte Carlo, initialization and long-horizon benchmarks (#730, part of #610):
+  - `benchmarks/pytest_benchmarks/test_monte_carlo_replications.py` times one `tutorial_job`
+    workload replication, R replications in series, and the same replications on a warm pool of
+    W spawned processes, plus the pool start. It asserts seed reproducibility across processes,
+    replication independence (same outcome per seed in any order, worker or completion order;
+    distinct runs for distinct seeds) and convergence of the mean arrival count and the cancel
+    fraction within a pre-declared 4 standard errors of their analytical values.
+  - `test_startup_and_model_initialization.py` times cold interpreter starts, configuration
+    parsing, the domain catalog and, per domain, `initialize` and the runtime rebuilt every tick.
+  - `test_long_horizon.py` times H ticks with and without an analytical sink on the memory and
+    SQLite incremental adapters, the next tick after H, and a resume from an H-tick checkpoint.
+    It asserts the same engine state on every adapter and profile, no leaked scheduled work,
+    exactly-once in-order sink delivery and restart equivalence; per-tick cost growth and history
+    size go to `extra_info`. No compaction case: no adapter compacts its history.
+  - Quick mode is a smoke test with no timing thresholds. No production code changed.
+
 - Durable job and orchestration benchmarks (#729, part of #610):
   `test_durable_job_ticks.py` times `SimulationJob` runtime initialization (from
   config, `initialize` alone, reopen), the same ticks run through `run_tick`, a
@@ -769,6 +861,16 @@
   benchmark is adjusted to the scoped result. `docs/architecture/runtime-diagnostics.md`
   now passes `owner_id` in its example, documents the owner scope and lists
   `sink.delivery_failed`.
+
+- A component job bound to an organization no longer completes another owner's resource
+  work when it rebuilds a shared namespace's resource queue (#718, found by the
+  multi-organization tests). It used to commit another owner's pending grant at its
+  own logical clock, so that owner's recovery later failed with "scheduled work cannot
+  be created before backend logical time". It also finalized another owner's release
+  intent while that owner was still releasing it, so the live owner failed with
+  "resource release intent changed". The other owner's demand now keeps its place and
+  capacity in the queue, and only its owner commits the grant or finalizes the release.
+  Standalone jobs and records without an owner are unchanged.
 
 - SimPy: a durable preemption no longer crashes when replayed after a restart (#845).
   On restart, a restored holder and a pending urgent preemptive demand are replayed in
