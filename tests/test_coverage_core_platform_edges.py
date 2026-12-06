@@ -381,7 +381,9 @@ def test_job_doctor_uninitialized_job_is_healthy(monkeypatch):
     monkeypatch.setattr(
         module,
         "collect_runtime_diagnostics",
-        lambda persistence, *, owner_id: SimpleNamespace(issues=()),
+        lambda persistence, *, owner_id: SimpleNamespace(
+            issues=(), unattributed=SimpleNamespace(issues=())
+        ),
     )
     report = module.inspect_open_job_health(
         _doctor_config(),
@@ -402,7 +404,8 @@ def test_job_doctor_reports_state_delivery_and_position_failures(monkeypatch):
         module,
         "collect_runtime_diagnostics",
         lambda persistence, *, owner_id: SimpleNamespace(
-            issues=(SimpleNamespace(code="runtime.issue", message="runtime problem"),)
+            issues=(SimpleNamespace(code="runtime.issue", message="runtime problem"),),
+            unattributed=SimpleNamespace(issues=()),
         ),
     )
     state = _doctor_state(
@@ -458,7 +461,9 @@ def test_job_doctor_reports_config_tick_and_time_drift(monkeypatch):
     monkeypatch.setattr(
         module,
         "collect_runtime_diagnostics",
-        lambda persistence, *, owner_id: SimpleNamespace(issues=()),
+        lambda persistence, *, owner_id: SimpleNamespace(
+            issues=(), unattributed=SimpleNamespace(issues=())
+        ),
     )
     state = _doctor_state(config_json='{"enabled": false}')
     position = SimpleNamespace(

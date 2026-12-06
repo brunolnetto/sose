@@ -85,6 +85,30 @@ start Docker or require a PostgreSQL service.
 - Command-existence benchmarks seed once and measure either the batch API or
   the legacy per-ID fallback. The two paths are checked for equivalent results
   before timing.
+- Durable job benchmarks (`test_durable_job_ticks.py`,
+  `test_durable_job_orchestration.py`) run `SimulationJob` with the SimPy backend on
+  the memory and SQLite incremental adapters. The workloads are tutorial_job in
+  workload mode (Poisson arrivals, about six cases per tick) and
+  warehouse_fulfillment with a domain warehouse, both with an in-process analytical
+  sink. The benchmarks time runtime initialization: `build_job_from_config` on new
+  stores, `initialize` alone, and reopening a job that already ran. They time the
+  same ticks run as `run_tick` calls, as one `run_trigger` batch or as one-tick
+  triggers, from a fresh store each round; the three must reach the same durable
+  simulation. They time each phase of `run_tick` alone (retry flush, claim, advance,
+  reconcile, checkpoint, warehouse flush and sink flush), with the rest of the tick
+  untimed; the stepped job must equal one run by `run_tick`. They also time a
+  one-tick trigger, new or replayed, as the completed-trigger history grows. A
+  catalog puts N jobs in one SQLite file, one namespace each, and the benchmarks
+  time one job's tick beside the others and one tick of every job. The other jobs
+  must keep their state, and each namespace holds only its own job's events. Other
+  cases kill a worker with a `BaseException`, so no failure is recorded: before the
+  advance, right after the advance committed, or in reconcile. The setup reopens the
+  store and the timed region is `run_tick(recover=True)`, or `run_trigger(recover=True)`
+  for a batch that died halfway. The recovered job must equal one that never crashed.
+  `PersistentJobRunner` cases compare a leased tick with a plain one and time a
+  takeover; the new lease must fence the dead worker out. `test_durable_job_postgres.py`
+  repeats the lease, takeover and catalog cases on PostgreSQL. It is opt-in, with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 - Dispatch, tick, scheduler and temporal-backend benchmarks
   (`test_engine_dispatch.py`, `test_engine_ticks.py`, `test_durable_scheduler.py`,
   `test_temporal_backend.py`, `test_engine_scheduled_execution.py`) use the
@@ -97,6 +121,20 @@ start Docker or require a PostgreSQL service.
   `pedantic(setup=...)` and times only `run_until()` draining it.
 - Diagnostics cardinality tests continue to vary scheduled work, event history,
   and command-index size independently.
+- Diagnostics observability benchmarks (`test_runtime_diagnostics_observability.py`)
+  seed outside the timing and time one `collect_runtime_diagnostics` call as each
+  record family grows: resources, stores, containers, preemptive resources,
+  scenario state and sink deliveries. They also run every family on each local
+  adapter, and fix the cardinality while a share of the records is degraded
+  (missing definition, missing command or failed sink delivery). Other cases vary
+  the observed owner's share among nine foreign owners, and compare
+  `count_events` (`OwnerEventCount`) with a scan of `events()`. They run
+  diagnostics with and without the optional capabilities and inside an open
+  snapshot, and time opening a `read_snapshot()` as unrelated entities grow.
+  Counts, issue codes, owner scoping and branch-equivalent results are asserted,
+  and so is the durable state, which must be unchanged after the calls.
+  Memory is the only adapter that can hold a missing definition: every unit of
+  work refuses one, so the degraded case injects it into the memory state.
 - Durable Store and Container benchmarks (`test_durable_store_operations.py`,
   `test_durable_container_operations.py`) write the durable records directly, with
   the identities and sequences the managers derive, and rebuild the backend outside
@@ -183,6 +221,23 @@ start Docker or require a PostgreSQL service.
   children (descendant check) and the rejection of a publication that would close a
   causal cycle of length N. Blocked children are asserted to stay pending; only the
   parents are claimable after a late publication.
+- Analytical sink outbox benchmarks (`test_sink_outbox.py`) use an in-process stub
+  sink, idempotent by `batch_id`, on the memory and SQLite incremental adapters.
+  Events, checkpoints and pending deliveries are seeded outside the timing, or per
+  round in `pedantic(setup=...)`. They time `prepare` as the event history grows,
+  with the checkpoint near the end or at zero, and `deliver` by batch size and
+  payload width. `flush` is timed for N sinks of one job and beside other jobs'
+  pending deliveries. They also time a failed delivery, a retry after three
+  failures, and the recovery `flush` after a crash between the sink publish and
+  the checkpoint commit. A workload runs ticks of appends and `flush_sinks`-style
+  flushes with healthy, fan-out, failing and lost-ACK sinks. It asserts that every
+  event reaches each sink once, in contiguous batches. Delivered, retried, failed
+  and replayed counts and transactions go to `extra_info`.
+  `test_sink_adapters.py` keeps real adapters apart from those numbers: the JSONL
+  reference sink as its file grows, and statement building for Snowflake and
+  Databricks through a fake connection. No network is timed there; the statement
+  count per batch is asserted. The opt-in PostgreSQL outbox `flush` runs only with
+  `SOSE_BENCHMARK_POSTGRES_DSN`.
 
 Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
 also records the commit SHA (`commit_info`), the Python runtime and the machine
