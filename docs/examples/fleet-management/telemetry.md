@@ -107,7 +107,8 @@ A counter reset is a device state change: it is applied even when its sample fal
 in a gap, and then shows only in the next `counter_epoch`. Odometer readings do not
 decrease within an epoch (FLEET-P2 is soft for this reason, specification ambiguity
 6). These delivery behaviours belong to the telemetry feed; the dataset's declared
-anomalies of #776 are separate and none is enabled here.
+anomalies ([anomalies.md](anomalies.md), #776) are separate corruptions of a
+generated reference set, drawn from the `anomaly` stream.
 
 ## 6. Randomness
 
@@ -179,4 +180,5 @@ when #772 is merged:
 - No refuelling, idling or ignition outside a trip; no device clock skew.
 - No `caused_by` event on a record: the trip is its derived cause (specification
   6.3, 6.4).
-- No export dataset (#777) and no declared anomaly profile (#776).
+- No export dataset (#777). Declared anomaly profiles are applied to generated
+  observations by [anomalies.md](anomalies.md) (#776), not here.
