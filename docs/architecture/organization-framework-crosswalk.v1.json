@@ -39,7 +39,7 @@
   "decision_rights_model": {
     "path": "docs/architecture/organization-decision-rights-model.v1.json",
     "model_version": "1.0.0",
-    "status": "pr_aberto",
+    "status": "na_main",
     "pull_request": 863,
     "snapshot_branch": "claude/789-decision-rights",
     "snapshot_commit": "e4738ca6",
@@ -1181,7 +1181,7 @@
       "target": "789:role:decision_right",
       "claim_gate": "citavel_com_ressalva",
       "standing": "sustenta_claim_com_ressalva",
-      "rationale": "O #789 (PR aberto) usa o nome do conceito de topo autoridade para o papel `decision_right`; papéis, modos e classes de decisão são hipóteses SOSE (DRG02)."
+      "rationale": "O #789 usa o nome do conceito de topo autoridade para o papel `decision_right`; papéis, modos e classes de decisão são hipóteses SOSE (DRG02)."
     },
     {
       "id": "XM25",
@@ -1190,7 +1190,7 @@
       "target": "789:role:accountability",
       "claim_gate": "citavel_com_ressalva",
       "standing": "sustenta_claim_com_ressalva",
-      "rationale": "O #789 (PR aberto) usa o nome do conceito de topo accountability para o papel homônimo; a definição do papel é autoral (DRG02)."
+      "rationale": "O #789 usa o nome do conceito de topo accountability para o papel homônimo; a definição do papel é autoral (DRG02)."
     },
     {
       "id": "XM26",
@@ -1199,7 +1199,7 @@
       "target": null,
       "claim_gate": "citavel_com_ressalva",
       "standing": "sustenta_claim_com_ressalva",
-      "rationale": "Nenhum alvo SOSE modela supervisão: o #789 (PR aberto) deixa conselhos e órgãos de supervisão fora de escopo (DRG03)."
+      "rationale": "Nenhum alvo SOSE modela supervisão: o #789 deixa conselhos e órgãos de supervisão fora de escopo (DRG03)."
     },
     {
       "id": "XM27",
@@ -2203,7 +2203,7 @@
     {
       "id": "XG04",
       "depends_on": 789,
-      "gap": "O #789 está em PR aberto (#863): os alvos `789:*` resolvem contra o snapshot de vocabulário fixado; quando a JSON do #789 estiver na main, o teste também a confere."
+      "gap": "O #789 entrou na main pelo PR #863: os alvos `789:*` resolvem contra o snapshot de vocabulário fixado, e o teste confere que a JSON do #789 tem a mesma versão e o mesmo vocabulário."
     },
     {
       "id": "XG05",

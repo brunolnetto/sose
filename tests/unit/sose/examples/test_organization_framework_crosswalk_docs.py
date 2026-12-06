@@ -3,9 +3,8 @@
 Checks the version pins against the #785 registry and the #787, #788 and #789
 models, resolves every SOSE target in those models, in the domain matrix and in
 the code, rejects id collisions with the vocabularies it references, and compares
-the Markdown twin's tables with the JSON. The #789 model is still in an open pull
-request: its targets resolve against the pinned vocabulary snapshot, and against
-the model itself once it is on the branch.
+the Markdown twin's tables with the JSON. The #789 targets resolve against the
+pinned vocabulary snapshot, which must equal the #789 model's vocabulary.
 """
 from __future__ import annotations
 
@@ -130,16 +129,14 @@ def test_every_target_resolves_in_its_model_or_in_the_code() -> None:
     assert domains == _domains()
 
 
-def test_789_targets_resolve_against_the_snapshot_and_the_model_when_present() -> None:
+def test_789_targets_resolve_against_the_snapshot_and_the_model() -> None:
     pin = _crosswalk()["decision_rights_model"]
     snapshot = {key: set(ids) for key, ids in pin["vocabulary_snapshot"].items()}
     path = ROOT / pin["path"]
-    if path.is_file():
-        model = json.loads(path.read_text(encoding="utf-8"))
-        assert model["model_version"] == pin["model_version"]
-        assert _decision_rights_ids(model) == snapshot
-    else:
-        assert pin["status"] == "pr_aberto"
+    assert pin["status"] == "na_main"
+    model = json.loads(path.read_text(encoding="utf-8"))
+    assert model["model_version"] == pin["model_version"]
+    assert _decision_rights_ids(model) == snapshot
     assert {t["ref"] for t in _targets().values() if t["model"] == "789"} <= snapshot["roles"]
 
 
@@ -156,11 +153,9 @@ def _foreign_ids() -> set[str]:
         ids |= {item["id"] for item in operating[key]}
     pin = _crosswalk()["decision_rights_model"]
     ids |= set().union(*map(set, pin["vocabulary_snapshot"].values()))
-    path = ROOT / pin["path"]
-    if path.is_file():
-        model = json.loads(path.read_text(encoding="utf-8"))
-        for key in ("hypotheses", "composition_rules", "gaps", "examples", "counterexamples"):
-            ids |= {item["id"] for item in model[key]}
+    model = json.loads((ROOT / pin["path"]).read_text(encoding="utf-8"))
+    for key in ("hypotheses", "composition_rules", "gaps", "examples", "counterexamples"):
+        ids |= {item["id"] for item in model[key]}
     return ids
 
 
