@@ -646,6 +646,20 @@
   The dispatch, tick, durable-scheduler and temporal-backend benchmarks now assert on
   the calls actually made. They also pass with `--benchmark-disable` in full mode,
   where 39 failed before, and record the adapter and temporal backend in `extra_info`.
+- Durable job and orchestration benchmarks (#729, part of #610):
+  `test_durable_job_ticks.py` times `SimulationJob` runtime initialization (from
+  config, `initialize` alone, reopen), the same ticks run through `run_tick`, a
+  `run_trigger` batch or one-tick triggers, each `run_tick` phase alone (retry flush,
+  claim, advance, reconcile, checkpoint, domain warehouse flush, sink flush), and a
+  trigger as the completed-trigger history grows. `test_durable_job_orchestration.py`
+  times a catalog of jobs sharing one SQLite file, recovery of a worker killed before
+  the advance, after the advance committed, in reconcile or halfway through a batch,
+  and leased ticks and takeover through `PersistentJobRunner`.
+  `test_durable_job_postgres.py` repeats the lease, takeover and catalog cases on
+  PostgreSQL when `SOSE_BENCHMARK_POSTGRES_DSN` is set. Job state, committed ticks and
+  leases are asserted, and recovered jobs must equal a job that never crashed. No
+  production code changed.
+
 - Fleet Management: domain specification and dataset contract (#762, #770).
   - `docs/examples/fleet-management/specification.md` defines the Fleet
     vocabulary, aggregates, relations, identifier and timestamp rules,
