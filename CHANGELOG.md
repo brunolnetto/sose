@@ -124,6 +124,24 @@
     denominators.
 
   CLI and producer wiring follow in a later PR.
+- Unit economics (#741). New read-only projector `sose.unit_economics` derives `finance.cac`,
+  `finance.ltv`, `finance.cac_payback_months`, `finance.ltv_cac_ratio` and
+  `hr.revenue_per_employee`, plus a separate `hr.revenue_per_fte` variant. Its sources are
+  `marketing_funnel` campaign spend, `sales_pipeline` contracts, `workforce_recruiting`
+  employment spans and recognized revenue from the #740 financial report.
+  - All four acquisition metrics read one cohort: accounts whose first signed contract is new
+    business in a half-open window.
+  - CAC is blended and period-matched. LTV is booked value to an explicit horizon. Payback uses
+    straight-line contract value. Revenue per employee divides by time-weighted headcount and
+    is never mixed with FTE.
+  - Each result carries derivability, evidence class, the sources it read (with how far each
+    was observed), coverage and a reason.
+  - Missing, duplicated, misdated, mixed-currency or not-yet-observed sources are
+    `not_calculable`, and empty cohorts are `undefined`, never 0.
+  - On main all five are proxies, because sales cost, recurring revenue, margin, retention and
+    FTE are not modelled. See `docs/architecture/unit-economics.md`.
+
+
 - Canonical byte-identity gate (#702, ADR-0012): a unit test reruns the canonical
   recurring job of all 28 built-in domains and compares every persisted
   collection (entities, ordered events, commands, scheduled work, resource,
