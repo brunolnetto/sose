@@ -570,6 +570,18 @@
     resource capacity and release.
   - The canonical manufacturing path and the frozen v1 evidence are unchanged.
 
+- Runtime diagnostics and observability benchmarks (#723, part of #610):
+  `benchmarks/pytest_benchmarks/test_runtime_diagnostics_observability.py` times
+  `collect_runtime_diagnostics` as each record family grows (resources, stores,
+  containers, preemptive resources, scenario state, sink deliveries), every family on
+  each local adapter, healthy versus degraded at fixed cardinality, and by the observed
+  owner's share among foreign owners. It compares `OwnerEventCount` with a scan of
+  `events()`, runs diagnostics with and without the optional capabilities and inside an
+  open snapshot, and times opening a read snapshot as unrelated state grows. Counts,
+  issue codes, owner scoping, branch equivalence and unchanged durable state are
+  asserted. No timing thresholds; no runtime behaviour change. The owner-scoping gap it
+  found is tracked as #857.
+
 - Runtime benchmarks (#720): `benchmarks/pytest_benchmarks/test_engine_scheduled_execution.py`
   covers:
   - `Engine.dispatch()` as entity attributes and command payload grow;
