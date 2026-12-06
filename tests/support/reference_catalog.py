@@ -437,6 +437,30 @@ REFERENCE_CATALOG = (
         ),
     ),
     ReferenceContract(
+        domain="Product usage",
+        package="sose.examples.product_usage",
+        docs_dir="docs/examples/product-usage",
+        capabilities=frozenset({
+            C.STATECHARTS, C.HAPPY_PATH, C.SAD_PATHS, C.RESTART_EQUIVALENCE,
+            C.SCHEDULED_WORK, C.CRASH_RECOVERY, C.ILLEGAL_PREREQUISITES, C.PROBABILISTIC_TRANSITIONS,
+        }),
+        evidence=_evidence(
+            statecharts=("tests/integration/sose/examples/product_usage/test_product_usage_statecharts.py",),
+            happy_path=("tests/integration/sose/examples/product_usage/test_product_usage_happy_path.py",),
+            sad_paths=("tests/integration/sose/examples/product_usage/test_product_usage_sad_paths.py",),
+            restart_equivalence=(
+                "tests/e2e/sose/examples/product_usage/test_product_usage_restart_equivalence.py",
+            ),
+            scheduled_work=("tests/integration/sose/examples/product_usage/test_product_usage_happy_path.py",),
+            crash_recovery=(
+                "tests/e2e/sose/examples/product_usage/test_product_usage_restart_equivalence.py",
+                "tests/integration/sose/workload/test_product_usage_workload.py",
+            ),
+            illegal_prerequisites=("tests/integration/sose/examples/product_usage/test_product_usage_sad_paths.py",),
+            probabilistic_transitions=("tests/integration/sose/workload/test_product_usage_workload.py",),
+        ),
+    ),
+    ReferenceContract(
         domain="Subscription / SaaS",
         package="sose.examples.subscription_saas",
         docs_dir="docs/examples/subscription-saas",

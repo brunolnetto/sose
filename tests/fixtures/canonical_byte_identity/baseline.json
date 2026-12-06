@@ -847,6 +847,10 @@
       "digest": "e733e6c9fd48837dd4fe5b85a01e449d069adfe21e117e465b755b143abdd967",
       "status": "eligible"
     },
+    "product_usage": {
+      "reason": "added by #731 after the baseline source commit 47c5b324; not in the pre-ADR-0012 tree, so it has no approved baseline bytes. Its canonical journey is pinned by tests/integration/sose/examples/product_usage and tests/e2e/sose/examples/product_usage",
+      "status": "not_eligible"
+    },
     "readers_writers": {
       "collections": {
         "committed_ticks": {

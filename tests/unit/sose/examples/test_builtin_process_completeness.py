@@ -78,6 +78,19 @@ def test_warehouse_management_audit_reaches_pc5_after_restart_equivalence() -> N
     assert manifest.missing_for(ProcessMaturity.PC5_OBSERVABLE) == frozenset()
 
 
+def test_product_usage_audit_stops_at_pc2_because_it_owns_no_finite_resource() -> None:
+    manifest = builtin_process_manifests()["product_usage"]
+
+    assert manifest.assessment_complete
+    assert manifest.maturity is ProcessMaturity.PC2_PROCESS
+    assert manifest.trigger == "user_signed_up"
+    assert manifest.resources == frozenset()
+    assert ProcessEvidence.FINITE_RESOURCES not in manifest.evidence
+    assert ProcessEvidence.FINITE_RESOURCES in manifest.missing_for(ProcessMaturity.PC3_OPERATIONAL)
+    assert manifest.missing_for(ProcessMaturity.PC2_PROCESS) == frozenset()
+    assert {ProcessEvidence.RESTART_EQUIVALENCE, ProcessEvidence.SAD_PATHS} <= manifest.evidence
+
+
 def test_every_audited_process_claim_has_provenance_and_existing_sources() -> None:
     pc0 = PROCESS_MATURITY_REQUIREMENTS[ProcessMaturity.PC0_REGISTERED]
 

@@ -30,6 +30,11 @@ commit, the SHA-256 of its `uv.lock`, the harness version and the approval
 note. All 28 domains are eligible; a domain whose canonical run fails would be
 recorded as `not_eligible` with its reason, never with a digest.
 
+A domain added to the catalog after the baseline commit has no approved
+pre-ADR-0012 bytes. It is recorded as `not_eligible` with that reason, by hand
+and without a digest, and its canonical behaviour is pinned by its own tests:
+`product_usage` (#731) is the first such domain. No existing digest changes.
+
 The baseline was generated twice with different `PYTHONHASHSEED` values and
 was identical; the current tree matched it for every domain when the gate was
 introduced.

@@ -22,6 +22,7 @@ from sose.examples.manufacturing.definition import definition as manufacturing
 from sose.examples.mro.definition import definition as mro
 from sose.examples.order_to_cash.definition import definition as order_to_cash
 from sose.examples.p2p.definition import definition as p2p
+from sose.examples.product_usage.definition import definition as product_usage
 from sose.examples.record_to_report.definition import definition as record_to_report
 from sose.examples.subscription_saas.definition import definition as subscription_saas
 from sose.examples.telecom.definition import definition as telecom
@@ -51,6 +52,7 @@ def builtin_catalog() -> DomainCatalog:
     catalog.register(hospitality)
     catalog.register(logistics)
     catalog.register(p2p)
+    catalog.register(product_usage)
     catalog.register(record_to_report)
     catalog.register(airports)
     catalog.register(construction)
