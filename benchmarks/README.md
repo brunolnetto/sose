@@ -52,6 +52,18 @@ start Docker or require a PostgreSQL service.
 
 - End-to-end runtime workloads include their full setup and teardown in each
   measured invocation, matching the former runtime baseline.
+- Domain Warehouse benchmarks (`test_domain_warehouse.py`) run the same deterministic
+  workloads on the memory, SQLite and PostgreSQL warehouses; the PostgreSQL cases are
+  skipped unless `SOSE_BENCHMARK_POSTGRES_DSN` is set, and include its round trips. The
+  Engine side of the delivery backlog is always the memory adapter. Warehouse state is
+  seeded through `apply` with the mutation identities the Engine derives, outside the
+  timing. They time one `apply` per outcome (first application, next version, identical
+  replay, superseded older version, identity conflict, version conflict), a point read
+  and an enumeration straight from the warehouse or through the read-your-writes view as
+  the pending backlog grows, and `DomainMutationOutbox.flush()` over a fresh mixed
+  backlog (new, next-version, replayed-after-crash, superseded). Every result, rejection
+  and final entity version is asserted; a conflict or a superseded version must leave
+  the entity untouched.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
 - Write batching and public reads (`test_persistence_batching_and_reads.py`) write
@@ -141,6 +153,17 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Scenario and probabilistic transition benchmarks
+  (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
+  counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the
+  registered scenarios or the active activations grow (and its replay), effect
+  resolution (`attribute`, `transition_weight_multiplier`), graph `distribution`
+  plus `sample_draw` with constant, contextual and scenario-weighted policies,
+  `Engine.choose_transition` on a guarded StateChart, `dispatch_probabilistic` with
+  an event-triggered scenario, and `advance_tick` as the scenario decision history
+  grows. Engines that a call changes are rebuilt per round with
+  `pedantic(setup=...)`. Every call is checked: same decisions for the fixed seed,
+  only guard-enabled and legal events and targets, and the expected scenario effects.
 - Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
   independent pending deliveries directly, with the identities `publish` derives,
   outside the timing. Each round times one protocol call: publishing a new message

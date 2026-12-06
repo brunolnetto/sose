@@ -1,0 +1,3405 @@
+{
+  "schema_version": 1,
+  "model_version": "1.0.0",
+  "purpose": "Dimensões de operating model (integração, padronização e autonomia) como propriedades categóricas e observáveis de conjuntos de unidades do modelo estrutural #787, com arquétipos de referência, regras para híbridos, matrizes e tempo, exemplos e contraexemplos.",
+  "traceability": {
+    "issue": 788,
+    "parent": 781,
+    "epic": 779,
+    "depends_on": [
+      786,
+      787
+    ],
+    "related": [
+      782,
+      783,
+      789
+    ]
+  },
+  "structure_model": {
+    "path": "docs/architecture/organization-structure-model.v1.json",
+    "model_version": "1.0.0",
+    "binding": "Unidades, contêineres e nós de referência são nós do #787; visões são as do #787; cada exemplo embute uma estrutura válida pelo validador do #787. Este modelo não define kind, relação nem visão."
+  },
+  "governance": {
+    "normative_for_sose": false,
+    "runtime_change_required": false,
+    "provenance": "sose_hipotese",
+    "semantics": "Modelo de referência: não é API de runtime, não amplia OrganizationDefinition, não admite organizações, não atribui direitos de decisão e não produz score."
+  },
+  "sources": [
+    {
+      "registry": "docs/architecture/organization-reference-frameworks.v1.json",
+      "registry_version": "1.0.0",
+      "id": "mit_cisr_operating_models_2005",
+      "claim_gate": "citavel_com_ressalva",
+      "verification": {
+        "edition": "declarado_na_issue",
+        "date": "declarado_na_issue",
+        "primary_url": "declarado_na_issue"
+      },
+      "used_for": [
+        "nomes dos eixos integração e padronização",
+        "nomes dos quatro operating models como arquétipos de referência"
+      ],
+      "not_used_for": [
+        "facetas, escalas, polos, observáveis ou limiares",
+        "autonomia",
+        "direitos de decisão"
+      ],
+      "caveat": "metadados não verificados na fonte primária"
+    }
+  ],
+  "assessable_kinds": [
+    "legal_entity",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit",
+    "site",
+    "plant",
+    "branch",
+    "local_operation"
+  ],
+  "autonomy_reference_kinds": [
+    "organization",
+    "organizational_group",
+    "legal_entity",
+    "business_unit",
+    "operating_unit",
+    "department",
+    "shared_service_unit"
+  ],
+  "dimensions": [
+    {
+      "id": "integration",
+      "label": "Integração de processos",
+      "scale": "integration_scale",
+      "applies_to": "assessment",
+      "facets": [
+        "shared_data",
+        "causal_dependency",
+        "decision_coordination",
+        "end_to_end_flow"
+      ],
+      "accepts_variants": false,
+      "definition": "Grau em que a execução de um processo em uma unidade do escopo depende de dados, resultados ou decisões de outra unidade do mesmo escopo, ou opera sobre o mesmo registro, fluxo ou decisão.",
+      "not_confused_with": "Frequência de comunicação, existência de relatórios ou troca de informação sem dependência de execução; ownership, controle ou delegação (#787).",
+      "external_anchor": "mit_cisr_operating_models_2005",
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "standardization",
+      "label": "Padronização de processos",
+      "scale": "standardization_scale",
+      "applies_to": "assessment",
+      "facets": [
+        "process",
+        "data",
+        "policy",
+        "technology",
+        "controls"
+      ],
+      "accepts_variants": true,
+      "definition": "Grau em que a execução nas unidades do escopo segue observavelmente um mesmo padrão de processo, dado, política, tecnologia ou controle.",
+      "not_confused_with": "Template, política escrita, glossário ou plataforma comuns sem evidência de que a execução os segue.",
+      "external_anchor": "mit_cisr_operating_models_2005",
+      "provenance": "sose_hipotese"
+    },
+    {
+      "id": "autonomy",
+      "label": "Autonomia local",
+      "scale": "autonomy_scale",
+      "applies_to": "autonomy",
+      "facets": [
+        "execution",
+        "decision",
+        "configuration"
+      ],
+      "accepts_variants": false,
+      "definition": "Grau em que uma unidade define por si como executa, decide ou configura um processo, relativo a um nó de referência declarado (`relative_to`). Cada faceta é avaliada separadamente e nunca é derivada de integração, padronização ou arquétipo.",
+      "not_confused_with": "Direito de decisão formal, accountability ou autoridade de política (#789); baixa padronização ou baixa integração.",
+      "external_anchor": null,
+      "provenance": "sose_hipotese"
+    }
+  ],
+  "facets": [
+    {
+      "id": "shared_data",
+      "dimension": "integration",
+      "label": "Compartilhamento de dados",
+      "definition": "As unidades usam o mesmo dado de referência ou transacional para executar o processo do escopo.",
+      "does_not_count": "Relatório enviado depois da execução; cópia local sem dependência."
+    },
+    {
+      "id": "causal_dependency",
+      "dimension": "integration",
+      "label": "Dependência causal",
+      "definition": "A execução numa unidade consome um resultado produzido por outra (handoff) e não prossegue sem ele.",
+      "does_not_count": "Ordem cronológica sem consumo de resultado; aviso informativo."
+    },
+    {
+      "id": "decision_coordination",
+      "dimension": "integration",
+      "label": "Coordenação de decisões",
+      "definition": "Uma decisão de uma unidade condiciona, por regra explícita, a decisão de outra, ou uma única decisão cobre o escopo.",
+      "does_not_count": "Reuniões ou mensagens frequentes sem regra que condicione decisões. Quem detém o direito de decidir é do #789."
+    },
+    {
+      "id": "end_to_end_flow",
+      "dimension": "integration",
+      "label": "Fluxo end-to-end",
+      "definition": "Um mesmo caso de negócio atravessa as unidades como um único fluxo rastreável.",
+      "does_not_count": "Fluxos locais independentes que tratam o mesmo tipo de caso."
+    },
+    {
+      "id": "process",
+      "dimension": "standardization",
+      "label": "Processo",
+      "definition": "Sequência de atividades e regras de execução.",
+      "does_not_count": "Fluxograma ou template publicado sem verificação de execução."
+    },
+    {
+      "id": "data",
+      "dimension": "standardization",
+      "label": "Dados",
+      "definition": "Definição, formato e semântica dos registros usados no processo.",
+      "does_not_count": "Glossário declarado sem conferência dos registros."
+    },
+    {
+      "id": "policy",
+      "dimension": "standardization",
+      "label": "Políticas",
+      "definition": "Regras de negócio e critérios aplicados nas decisões do processo.",
+      "does_not_count": "Política escrita ou referência de configuração sem evidência de aplicação."
+    },
+    {
+      "id": "technology",
+      "dimension": "standardization",
+      "label": "Tecnologia",
+      "definition": "Plataforma, aplicação e configuração usadas para executar o processo.",
+      "does_not_count": "Mesmo produto adquirido com configurações divergentes."
+    },
+    {
+      "id": "controls",
+      "dimension": "standardization",
+      "label": "Controles internos",
+      "definition": "Verificações, aprovações e trilhas de auditoria aplicadas ao processo (não é a relação `control` do #787).",
+      "does_not_count": "Matriz de controles publicada sem teste de operação."
+    },
+    {
+      "id": "execution",
+      "dimension": "autonomy",
+      "label": "Autonomia de execução",
+      "definition": "A unidade escolhe sequência, ritmo e recursos com que executa o processo do escopo.",
+      "does_not_count": "Escolha de quem decide o que fazer (é `decision`) ou de como o processo é definido (é `configuration`)."
+    },
+    {
+      "id": "decision",
+      "dimension": "autonomy",
+      "label": "Autonomia de decisão",
+      "definition": "A unidade toma as decisões de negócio do escopo (o quê, quanto, para quem) sem aprovação do nó de referência.",
+      "does_not_count": "Direito formal de decisão, delegação ou veto: registrados pelo #789, não aqui."
+    },
+    {
+      "id": "configuration",
+      "dimension": "autonomy",
+      "label": "Autonomia de configuração",
+      "definition": "A unidade altera parâmetros ou a própria definição do processo, regra ou sistema que executa.",
+      "does_not_count": "Escolher o ritmo de execução de um processo cuja definição ela não pode alterar (é `execution`)."
+    }
+  ],
+  "scales": [
+    {
+      "id": "integration_scale",
+      "dimension": "integration",
+      "levels": [
+        {
+          "id": "none",
+          "rank": 0,
+          "interpretation": "Nenhuma unidade do escopo usa dado, resultado ou decisão de outra para executar o processo."
+        },
+        {
+          "id": "informational",
+          "rank": 1,
+          "interpretation": "Informação circula entre as unidades (relatórios, mensagens, reuniões), mas a execução de cada uma prossegue sem ela."
+        },
+        {
+          "id": "dependent",
+          "rank": 2,
+          "interpretation": "A execução ou decisão de pelo menos uma unidade consome dado, resultado ou decisão de outra; há acoplamento declarado e observável."
+        },
+        {
+          "id": "unified",
+          "rank": 3,
+          "interpretation": "As unidades operam sobre o mesmo registro, fluxo ou decisão para o escopo, sem cópias locais reconciliadas."
+        }
+      ]
+    },
+    {
+      "id": "standardization_scale",
+      "dimension": "standardization",
+      "levels": [
+        {
+          "id": "none",
+          "rank": 0,
+          "interpretation": "Cada unidade define seu próprio padrão para a faceta."
+        },
+        {
+          "id": "nominal",
+          "rank": 1,
+          "interpretation": "Existe artefato comum (template, política escrita, glossário, plataforma adquirida), sem evidência de que a execução o segue."
+        },
+        {
+          "id": "effective_with_variants",
+          "rank": 2,
+          "interpretation": "A execução observada segue um padrão comum, com variantes locais declaradas e nomeadas."
+        },
+        {
+          "id": "uniform",
+          "rank": 3,
+          "interpretation": "A execução observada segue um padrão comum sem variantes locais."
+        }
+      ]
+    },
+    {
+      "id": "autonomy_scale",
+      "dimension": "autonomy",
+      "levels": [
+        {
+          "id": "prescribed",
+          "rank": 0,
+          "interpretation": "A unidade executa, decide ou configura apenas o que o nó de referência define."
+        },
+        {
+          "id": "bounded",
+          "rank": 1,
+          "interpretation": "A unidade escolhe dentro de limites definidos pelo nó de referência."
+        },
+        {
+          "id": "self_directed",
+          "rank": 2,
+          "interpretation": "A unidade define por si, sem limites do nó de referência no escopo."
+        }
+      ]
+    }
+  ],
+  "observables": [
+    {
+      "id": "reporting_exchange",
+      "facets": [
+        "shared_data",
+        "decision_coordination"
+      ],
+      "max_level": "informational",
+      "proxy": "Relação `information_exchange` do #787 ou envio periódico de relatórios entre as unidades.",
+      "limit": "Não mostra que a execução do destino depende da informação.",
+      "sose_contract": null
+    },
+    {
+      "id": "communication_frequency",
+      "facets": [
+        "decision_coordination"
+      ],
+      "max_level": "informational",
+      "proxy": "Frequência de reuniões, mensagens ou chamadas entre as unidades.",
+      "limit": "Comunicação frequente não é integração: nenhuma frequência sustenta nível acima de `informational`.",
+      "sose_contract": null
+    },
+    {
+      "id": "replicated_record_reconciliation",
+      "facets": [
+        "shared_data"
+      ],
+      "max_level": "dependent",
+      "proxy": "Cópias locais de um registro sincronizadas ou reconciliadas periodicamente, das quais a execução depende.",
+      "limit": "Há duas versões do registro; não é registro único.",
+      "sose_contract": null
+    },
+    {
+      "id": "shared_master_record",
+      "facets": [
+        "shared_data"
+      ],
+      "max_level": "unified",
+      "proxy": "As unidades leem e escrevem o mesmo registro de referência (clientes, itens, fornecedores) sem cópia local reconciliada.",
+      "limit": "Mostra dado compartilhado, não fluxo nem decisão compartilhados.",
+      "sose_contract": null
+    },
+    {
+      "id": "declared_flow_dependency",
+      "facets": [
+        "causal_dependency",
+        "end_to_end_flow"
+      ],
+      "max_level": "dependent",
+      "proxy": "A execução numa unidade consome um resultado de outra; em SOSE, uma `BoundaryBinding` entre componentes vinculados (binding #787) a unidades distintas.",
+      "limit": "Handoff entre fluxos locais; não mostra fluxo único nem registro compartilhado.",
+      "sose_contract": "src/sose/composition/organization.py::BoundaryBinding"
+    },
+    {
+      "id": "end_to_end_trace",
+      "facets": [
+        "end_to_end_flow"
+      ],
+      "max_level": "unified",
+      "proxy": "Um mesmo caso de negócio é rastreável de ponta a ponta através das unidades sem recaptura; em SOSE, o mesmo `correlation_id` nos eventos dos componentes vinculados.",
+      "limit": "Evidência de fluxo, nunca de estrutura: `correlation_id` não cria nó, relação nem binding (MD-12 do #787).",
+      "sose_contract": "src/sose/core/events.py::DomainEvent.correlation_id"
+    },
+    {
+      "id": "joint_planning_rule",
+      "facets": [
+        "decision_coordination"
+      ],
+      "max_level": "dependent",
+      "proxy": "Regra explícita pela qual a decisão de uma unidade condiciona a de outra (por exemplo, alocação de capacidade em ciclo conjunto).",
+      "limit": "Não diz quem detém o direito de decisão (#789).",
+      "sose_contract": null
+    },
+    {
+      "id": "single_scope_decision",
+      "facets": [
+        "decision_coordination"
+      ],
+      "max_level": "unified",
+      "proxy": "Uma única decisão registrada cobre o escopo de todas as unidades.",
+      "limit": "Não diz quem detém o direito de decisão (#789).",
+      "sose_contract": null
+    },
+    {
+      "id": "common_template",
+      "facets": [
+        "process",
+        "policy",
+        "controls"
+      ],
+      "max_level": "nominal",
+      "proxy": "Template, procedimento, política ou matriz de controles comum publicada para as unidades.",
+      "limit": "Template comum não é padronização efetiva: nenhum artefato publicado sustenta nível acima de `nominal`.",
+      "sose_contract": null
+    },
+    {
+      "id": "shared_data_definition",
+      "facets": [
+        "data"
+      ],
+      "max_level": "nominal",
+      "proxy": "Glossário ou esquema de dados comum declarado.",
+      "limit": "Não mostra que os registros das unidades o seguem.",
+      "sose_contract": null
+    },
+    {
+      "id": "same_platform",
+      "facets": [
+        "technology"
+      ],
+      "max_level": "nominal",
+      "proxy": "Mesmo produto ou plataforma adquirido ou implantado nas unidades.",
+      "limit": "Mesma plataforma com configurações divergentes não é padronização.",
+      "sose_contract": null
+    },
+    {
+      "id": "policy_config_reference",
+      "facets": [
+        "policy"
+      ],
+      "max_level": "nominal",
+      "proxy": "Em SOSE, componentes vinculados às unidades citam a mesma `OperationalConfigReference` de política (mesmo `reference_id` e `reference_version`).",
+      "limit": "O próprio contrato declara que a referência não atesta que a política está instalada ou válida.",
+      "sose_contract": "src/sose/composition/organization.py::OperationalConfigReference"
+    },
+    {
+      "id": "same_process_definition",
+      "facets": [
+        "process"
+      ],
+      "max_level": "uniform",
+      "proxy": "Em SOSE, componentes vinculados às unidades executam o mesmo `domain` com o mesmo `process_version`.",
+      "limit": "Vale para a execução simulada SOSE, onde o runtime executa a definição; numa organização real exige `conformance_observation`.",
+      "sose_contract": "src/sose/composition/organization.py::ProcessComponent.process_version"
+    },
+    {
+      "id": "conformance_observation",
+      "facets": [
+        "process",
+        "data",
+        "policy",
+        "technology",
+        "controls"
+      ],
+      "max_level": "uniform",
+      "proxy": "Verificação registrada de que a execução nas unidades segue o padrão (amostra, auditoria, comparação de traces), com as variantes encontradas.",
+      "limit": "Vale para o período e o escopo verificados.",
+      "sose_contract": null
+    },
+    {
+      "id": "execution_within_envelope",
+      "facets": [
+        "execution"
+      ],
+      "max_level": "bounded",
+      "proxy": "A unidade escolhe sequência e ritmo dentro de envelope (prazo, janela, nível de serviço) definido pelo nó de referência.",
+      "limit": "Não mostra escolha fora do envelope.",
+      "sose_contract": null
+    },
+    {
+      "id": "local_execution_choice",
+      "facets": [
+        "execution"
+      ],
+      "max_level": "self_directed",
+      "proxy": "A unidade escolhe sequência, ritmo e recursos sem envelope do nó de referência.",
+      "limit": "Não diz nada sobre decisão nem configuração.",
+      "sose_contract": null
+    },
+    {
+      "id": "decision_within_limits",
+      "facets": [
+        "decision"
+      ],
+      "max_level": "bounded",
+      "proxy": "Decisões do escopo tomadas na unidade dentro de limites (alçada, faixa de preço, orçamento) do nó de referência.",
+      "limit": "Não é registro de direito de decisão formal (#789).",
+      "sose_contract": null
+    },
+    {
+      "id": "local_decision_record",
+      "facets": [
+        "decision"
+      ],
+      "max_level": "self_directed",
+      "proxy": "Decisões do escopo tomadas e registradas na unidade sem aprovação nem limite do nó de referência.",
+      "limit": "Não é registro de direito de decisão formal (#789).",
+      "sose_contract": null
+    },
+    {
+      "id": "local_parameter_change",
+      "facets": [
+        "configuration"
+      ],
+      "max_level": "bounded",
+      "proxy": "A unidade altera parâmetros previstos de um padrão comum (limites, calendários, listas de valores).",
+      "limit": "Não mostra alteração da definição do processo.",
+      "sose_contract": null
+    },
+    {
+      "id": "local_definition_change",
+      "facets": [
+        "configuration"
+      ],
+      "max_level": "self_directed",
+      "proxy": "A unidade altera a própria definição de processo, regra ou sistema que executa.",
+      "limit": "Não mostra que a alteração foi aplicada (é `conformance_observation` da padronização).",
+      "sose_contract": null
+    }
+  ],
+  "poles": {
+    "integration": {
+      "low": [
+        "none",
+        "informational"
+      ],
+      "high": [
+        "dependent",
+        "unified"
+      ]
+    },
+    "standardization": {
+      "low": [
+        "none",
+        "nominal"
+      ],
+      "high": [
+        "effective_with_variants",
+        "uniform"
+      ]
+    }
+  },
+  "archetypes": [
+    {
+      "id": "diversification",
+      "label": "Diversification",
+      "integration": "low",
+      "standardization": "low",
+      "source": "mit_cisr_operating_models_2005",
+      "role": "Arquétipo de referência: nome citado do registro #785; a combinação de polos é leitura SOSE (H03), não definição da fonte."
+    },
+    {
+      "id": "coordination",
+      "label": "Coordination",
+      "integration": "high",
+      "standardization": "low",
+      "source": "mit_cisr_operating_models_2005",
+      "role": "Arquétipo de referência: nome citado do registro #785; a combinação de polos é leitura SOSE (H03), não definição da fonte."
+    },
+    {
+      "id": "replication",
+      "label": "Replication",
+      "integration": "low",
+      "standardization": "high",
+      "source": "mit_cisr_operating_models_2005",
+      "role": "Arquétipo de referência: nome citado do registro #785; a combinação de polos é leitura SOSE (H03), não definição da fonte."
+    },
+    {
+      "id": "unification",
+      "label": "Unification",
+      "integration": "high",
+      "standardization": "high",
+      "source": "mit_cisr_operating_models_2005",
+      "role": "Arquétipo de referência: nome citado do registro #785; a combinação de polos é leitura SOSE (H03), não definição da fonte."
+    }
+  ],
+  "readings": {
+    "archetype": "Todas as facetas avaliadas de integração caem num mesmo polo e todas as de padronização caem num mesmo polo: a leitura é o arquétipo dessa combinação.",
+    "hybrid": "Pelo menos uma das duas dimensões tem facetas em polos diferentes: o escopo não é forçado a um arquétipo.",
+    "undetermined": "Uma das duas dimensões não tem faceta avaliada: não há leitura de arquétipo."
+  },
+  "hypotheses": [
+    {
+      "id": "H01",
+      "statement": "As facetas de integração (dados, dependência causal, coordenação de decisões, fluxo end-to-end), de padronização (processo, dados, política, tecnologia, controle) e de autonomia (execução, decisão, configuração) são decomposição autoral SOSE; nenhuma fonte do registro #785 as define."
+    },
+    {
+      "id": "H02",
+      "statement": "As escalas são ordinais e categóricas: cada nível tem interpretação; níveis não são somados, ponderados nem convertidos em score, e não há nível agregado por dimensão."
+    },
+    {
+      "id": "H03",
+      "statement": "A partição de cada escala em polo baixo e polo alto, usada só para a leitura de arquétipo, é hipótese SOSE não calibrada; a fonte citada só fornece os nomes dos eixos e dos quatro modelos."
+    },
+    {
+      "id": "H04",
+      "statement": "A leitura de arquétipo exige concordância de polo entre as facetas avaliadas de cada dimensão; discordância é `hybrid`, nunca média."
+    },
+    {
+      "id": "H05",
+      "statement": "O nível máximo que cada observável sustenta (`max_level`) é hipótese SOSE; comunicação e artefatos publicados nunca sustentam nível acima de `informational`/`nominal`."
+    },
+    {
+      "id": "H06",
+      "statement": "Autonomia é registrada por unidade, faceta e nó de referência, independente de integração, padronização e arquétipo; o mesmo arquétipo admite autonomias diferentes."
+    }
+  ],
+  "composition_rules": [
+    {
+      "id": "R01",
+      "topic": "unidade de leitura",
+      "rule": "Toda leitura é de uma avaliação (unidades × visão × contêiner × escopo de processo × intervalo). Não existe leitura da organização inteira: a organização é a coleção de avaliações, sem agregação."
+    },
+    {
+      "id": "R02",
+      "topic": "híbridos por processo",
+      "rule": "As mesmas unidades podem ter avaliações com escopos de processo diferentes e leituras diferentes; facetas em polos diferentes dentro de uma avaliação dão `hybrid`."
+    },
+    {
+      "id": "R03",
+      "topic": "organizações matriciais",
+      "rule": "Cada avaliação declara a visão #787 em que as unidades são agrupadas e o contêiner comum nessa visão; a mesma unidade pode entrar em avaliações de visões diferentes (operacional e funcional) com leituras diferentes, sem visão privilegiada. Autonomia declara o nó de referência, e uma unidade pode ter autonomias diferentes relativas a contêineres de visões diferentes."
+    },
+    {
+      "id": "R04",
+      "topic": "mudança no tempo",
+      "rule": "Mudanças são novas avaliações com intervalos semiabertos sucessivos `[valid_from, valid_to)`; avaliações com a mesma chave não se sobrepõem. Um período de transição com facetas em polos diferentes é `hybrid`, não erro."
+    },
+    {
+      "id": "R05",
+      "topic": "pertencimento ao escopo",
+      "rule": "Em cada instante do intervalo da avaliação, toda unidade avaliada pertence (direta ou transitivamente) ao contêiner na visão declarada, segundo as relações `organizational_membership` vigentes do #787."
+    },
+    {
+      "id": "R06",
+      "topic": "autonomia separada",
+      "rule": "Autonomia nunca é campo de avaliação nem é derivada de arquétipo, integração ou padronização; direitos de decisão e autoridade de política ficam para o #789."
+    }
+  ],
+  "record_fields": {
+    "assessment": {
+      "required": [
+        "id",
+        "units",
+        "view",
+        "container",
+        "process_scope",
+        "valid_from",
+        "valid_to",
+        "integration",
+        "standardization"
+      ],
+      "optional": []
+    },
+    "facet_value": {
+      "required": [
+        "level",
+        "evidence"
+      ],
+      "optional": [
+        "variants"
+      ]
+    },
+    "evidence": {
+      "required": [
+        "observable",
+        "note"
+      ],
+      "optional": []
+    },
+    "autonomy": {
+      "required": [
+        "id",
+        "unit",
+        "relative_to",
+        "facet",
+        "level",
+        "process_scope",
+        "valid_from",
+        "valid_to",
+        "evidence"
+      ],
+      "optional": []
+    },
+    "component_domain": {
+      "required": [
+        "binding",
+        "domain"
+      ],
+      "optional": []
+    }
+  },
+  "reserved_fields": {
+    "archetype": "archetype_asserted",
+    "derived_from": "derived_value",
+    "autonomy": "autonomy_not_separate",
+    "decision_right": "decision_right_out_of_scope",
+    "accountability": "decision_right_out_of_scope",
+    "policy_authority": "decision_right_out_of_scope",
+    "authority_source": "decision_right_out_of_scope"
+  },
+  "invariants": [
+    {
+      "code": "unknown_field",
+      "rule": "Cada registro (avaliação, valor de faceta, evidência, autonomia, domínio de componente) só aceita os campos do seu tipo e traz todos os obrigatórios; `variants` só existe em facetas de padronização."
+    },
+    {
+      "code": "archetype_asserted",
+      "rule": "Arquétipo é leitura derivada das facetas, nunca campo declarado: `archetype` em qualquer registro é recusado."
+    },
+    {
+      "code": "derived_value",
+      "rule": "Níveis são avaliados com evidência, nunca derivados: `derived_from` em qualquer registro é recusado (inclusive autonomia derivada de arquétipo)."
+    },
+    {
+      "code": "autonomy_not_separate",
+      "rule": "Autonomia é registro próprio: uma avaliação de integração/padronização com campo `autonomy` é recusada."
+    },
+    {
+      "code": "decision_right_out_of_scope",
+      "rule": "Direito de decisão, accountability, autoridade de política e fonte de autoridade são do #789: os campos `decision_right`, `accountability`, `policy_authority` e `authority_source` são recusados."
+    },
+    {
+      "code": "duplicate_id",
+      "rule": "Identificadores de avaliação e de autonomia são únicos no exemplo."
+    },
+    {
+      "code": "invalid_structure",
+      "rule": "A estrutura do exemplo (nós, relações, bindings) é válida pelo validador do modelo #787: as dimensões se ligam a uma estrutura #787 sem redefini-la."
+    },
+    {
+      "code": "unknown_node",
+      "rule": "Unidades, contêiner, unidade e nó de referência citados existem na estrutura #787 do exemplo."
+    },
+    {
+      "code": "kind_not_allowed",
+      "rule": "Unidades avaliadas e unidades de autonomia têm kind em `assessable_kinds`; nós de referência de autonomia têm kind em `autonomy_reference_kinds`."
+    },
+    {
+      "code": "too_few_units",
+      "rule": "Integração e padronização são entre unidades: uma avaliação tem pelo menos duas unidades distintas."
+    },
+    {
+      "code": "unknown_vocabulary",
+      "rule": "Visão, faceta, nível e observável pertencem ao vocabulário fechado (visões do #787; facetas, escalas e observáveis deste modelo)."
+    },
+    {
+      "code": "scope_not_in_view",
+      "rule": "Em cada instante do intervalo, toda unidade avaliada pertence ao contêiner na visão declarada (R05)."
+    },
+    {
+      "code": "invalid_interval",
+      "rule": "Toda avaliação e toda autonomia têm `valid_from` ISO e `valid_to` nulo ou posterior."
+    },
+    {
+      "code": "overlapping_record",
+      "rule": "Avaliações com as mesmas unidades, visão e escopo de processo, e autonomias com a mesma unidade, nó de referência, faceta e escopo, não se sobrepõem no tempo."
+    },
+    {
+      "code": "missing_process_scope",
+      "rule": "Todo registro declara um escopo de processo não vazio: nenhuma leitura vale implicitamente para a organização inteira (R01)."
+    },
+    {
+      "code": "empty_assessment",
+      "rule": "Uma avaliação avalia pelo menos uma faceta de integração ou de padronização."
+    },
+    {
+      "code": "level_without_observable",
+      "rule": "Todo nível acima do mínimo da escala cita pelo menos um observável cujo `max_level` o alcança; comunicação frequente e template comum não sustentam integração nem padronização efetiva."
+    },
+    {
+      "code": "observable_facet_mismatch",
+      "rule": "Cada observável citado se aplica à faceta em que é citado."
+    },
+    {
+      "code": "variant_mismatch",
+      "rule": "`effective_with_variants` exige variantes locais nomeadas; os demais níveis de padronização não têm variantes."
+    },
+    {
+      "code": "autonomy_self_reference",
+      "rule": "Uma unidade não tem autonomia relativa a si mesma."
+    },
+    {
+      "code": "unknown_domain",
+      "rule": "Todo domínio de componente cita um binding da estrutura e um domínio da matriz canônica × domínios × organizações."
+    }
+  ],
+  "examples": [
+    {
+      "id": "same_domains_four_quadrants",
+      "description": "Quatro organizações com a mesma coleção de domínios SOSE (order_to_cash e warehouse_fulfillment em duas regiões) e leituras diferentes: o arquétipo depende de como as unidades integram e padronizam, não dos domínios.",
+      "demonstrates": [
+        "A mesma coleção de domínios pode ocupar quadrantes diferentes.",
+        "Template comum e mesma plataforma não são padronização efetiva."
+      ],
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_div",
+            "kind": "organization",
+            "label": "Organização Diversificada"
+          },
+          {
+            "id": "div_n",
+            "kind": "operating_unit",
+            "label": "Operação Norte (Diversificada)"
+          },
+          {
+            "id": "div_s",
+            "kind": "operating_unit",
+            "label": "Operação Sul (Diversificada)"
+          },
+          {
+            "id": "org_rep",
+            "kind": "organization",
+            "label": "Organização Replicada"
+          },
+          {
+            "id": "rep_n",
+            "kind": "operating_unit",
+            "label": "Operação Norte (Replicada)"
+          },
+          {
+            "id": "rep_s",
+            "kind": "operating_unit",
+            "label": "Operação Sul (Replicada)"
+          },
+          {
+            "id": "org_coo",
+            "kind": "organization",
+            "label": "Organização Coordenada"
+          },
+          {
+            "id": "coo_n",
+            "kind": "operating_unit",
+            "label": "Operação Norte (Coordenada)"
+          },
+          {
+            "id": "coo_s",
+            "kind": "operating_unit",
+            "label": "Operação Sul (Coordenada)"
+          },
+          {
+            "id": "org_uni",
+            "kind": "organization",
+            "label": "Organização Unificada"
+          },
+          {
+            "id": "uni_n",
+            "kind": "operating_unit",
+            "label": "Operação Norte (Unificada)"
+          },
+          {
+            "id": "uni_s",
+            "kind": "operating_unit",
+            "label": "Operação Sul (Unificada)"
+          }
+        ],
+        "relations": [
+          {
+            "id": "m_div_n",
+            "type": "organizational_membership",
+            "source": "div_n",
+            "target": "org_div",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_div_s",
+            "type": "organizational_membership",
+            "source": "div_s",
+            "target": "org_div",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_rep_n",
+            "type": "organizational_membership",
+            "source": "rep_n",
+            "target": "org_rep",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_rep_s",
+            "type": "organizational_membership",
+            "source": "rep_s",
+            "target": "org_rep",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_coo_n",
+            "type": "organizational_membership",
+            "source": "coo_n",
+            "target": "org_coo",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_coo_s",
+            "type": "organizational_membership",
+            "source": "coo_s",
+            "target": "org_coo",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_uni_n",
+            "type": "organizational_membership",
+            "source": "uni_n",
+            "target": "org_uni",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_uni_s",
+            "type": "organizational_membership",
+            "source": "uni_s",
+            "target": "org_uni",
+            "valid_from": "2024-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": [
+          {
+            "id": "b_div_n_o2c",
+            "node": "div_n",
+            "organization_id": "OD-DIV",
+            "component_id": "div_n-o2c",
+            "owner_id": "div_n-o2c-owner"
+          },
+          {
+            "id": "b_div_n_wf",
+            "node": "div_n",
+            "organization_id": "OD-DIV",
+            "component_id": "div_n-wf",
+            "owner_id": "div_n-wf-owner"
+          },
+          {
+            "id": "b_div_s_o2c",
+            "node": "div_s",
+            "organization_id": "OD-DIV",
+            "component_id": "div_s-o2c",
+            "owner_id": "div_s-o2c-owner"
+          },
+          {
+            "id": "b_div_s_wf",
+            "node": "div_s",
+            "organization_id": "OD-DIV",
+            "component_id": "div_s-wf",
+            "owner_id": "div_s-wf-owner"
+          },
+          {
+            "id": "b_rep_n_o2c",
+            "node": "rep_n",
+            "organization_id": "OD-REP",
+            "component_id": "rep_n-o2c",
+            "owner_id": "rep_n-o2c-owner"
+          },
+          {
+            "id": "b_rep_n_wf",
+            "node": "rep_n",
+            "organization_id": "OD-REP",
+            "component_id": "rep_n-wf",
+            "owner_id": "rep_n-wf-owner"
+          },
+          {
+            "id": "b_rep_s_o2c",
+            "node": "rep_s",
+            "organization_id": "OD-REP",
+            "component_id": "rep_s-o2c",
+            "owner_id": "rep_s-o2c-owner"
+          },
+          {
+            "id": "b_rep_s_wf",
+            "node": "rep_s",
+            "organization_id": "OD-REP",
+            "component_id": "rep_s-wf",
+            "owner_id": "rep_s-wf-owner"
+          },
+          {
+            "id": "b_coo_n_o2c",
+            "node": "coo_n",
+            "organization_id": "OD-COO",
+            "component_id": "coo_n-o2c",
+            "owner_id": "coo_n-o2c-owner"
+          },
+          {
+            "id": "b_coo_n_wf",
+            "node": "coo_n",
+            "organization_id": "OD-COO",
+            "component_id": "coo_n-wf",
+            "owner_id": "coo_n-wf-owner"
+          },
+          {
+            "id": "b_coo_s_o2c",
+            "node": "coo_s",
+            "organization_id": "OD-COO",
+            "component_id": "coo_s-o2c",
+            "owner_id": "coo_s-o2c-owner"
+          },
+          {
+            "id": "b_coo_s_wf",
+            "node": "coo_s",
+            "organization_id": "OD-COO",
+            "component_id": "coo_s-wf",
+            "owner_id": "coo_s-wf-owner"
+          },
+          {
+            "id": "b_uni_n_o2c",
+            "node": "uni_n",
+            "organization_id": "OD-UNI",
+            "component_id": "uni_n-o2c",
+            "owner_id": "uni_n-o2c-owner"
+          },
+          {
+            "id": "b_uni_n_wf",
+            "node": "uni_n",
+            "organization_id": "OD-UNI",
+            "component_id": "uni_n-wf",
+            "owner_id": "uni_n-wf-owner"
+          },
+          {
+            "id": "b_uni_s_o2c",
+            "node": "uni_s",
+            "organization_id": "OD-UNI",
+            "component_id": "uni_s-o2c",
+            "owner_id": "uni_s-o2c-owner"
+          },
+          {
+            "id": "b_uni_s_wf",
+            "node": "uni_s",
+            "organization_id": "OD-UNI",
+            "component_id": "uni_s-wf",
+            "owner_id": "uni_s-wf-owner"
+          }
+        ]
+      },
+      "component_domains": [
+        {
+          "binding": "b_div_n_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_div_n_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_div_s_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_div_s_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_rep_n_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_rep_n_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_rep_s_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_rep_s_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_coo_n_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_coo_n_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_coo_s_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_coo_s_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_uni_n_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_uni_n_wf",
+          "domain": "warehouse_fulfillment"
+        },
+        {
+          "binding": "b_uni_s_o2c",
+          "domain": "order_to_cash"
+        },
+        {
+          "binding": "b_uni_s_wf",
+          "domain": "warehouse_fulfillment"
+        }
+      ],
+      "assessments": [
+        {
+          "id": "a_div",
+          "units": [
+            "div_n",
+            "div_s"
+          ],
+          "view": "operational",
+          "container": "org_div",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            },
+            "causal_dependency": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            },
+            "data": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "shared_data_definition",
+                  "note": "Glossário comum declarado; registros não conferidos."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "a_rep",
+          "units": [
+            "rep_n",
+            "rep_s"
+          ],
+          "view": "operational",
+          "container": "org_rep",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório mensal de vendas de cada região à organização."
+                }
+              ]
+            },
+            "causal_dependency": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "same_process_definition",
+                  "note": "Componentes das duas regiões executam o mesmo domain e process_version."
+                }
+              ]
+            },
+            "data": {
+              "level": "effective_with_variants",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Comparação dos registros de pedido das duas regiões."
+                }
+              ],
+              "variants": [
+                "campo fiscal regional"
+              ]
+            }
+          }
+        },
+        {
+          "id": "a_coo",
+          "units": [
+            "coo_n",
+            "coo_s"
+          ],
+          "view": "operational",
+          "container": "org_coo",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "shared_master_record",
+                  "note": "Cadastro único de clientes e itens usado pelas duas regiões."
+                }
+              ]
+            },
+            "causal_dependency": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "declared_flow_dependency",
+                  "note": "BoundaryBinding do order_to_cash de uma região ao warehouse_fulfillment da outra."
+                }
+              ]
+            },
+            "end_to_end_flow": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "end_to_end_trace",
+                  "note": "Mesmo correlation_id do pedido ao despacho entre regiões."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "common_template",
+                  "note": "Procedimento comum publicado; execução não verificada."
+                }
+              ]
+            },
+            "policy": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "policy_config_reference",
+                  "note": "Mesma OperationalConfigReference de política de crédito, sem atestação de instalação."
+                }
+              ]
+            },
+            "technology": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "same_platform",
+                  "note": "Mesma plataforma com configurações regionais distintas."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "a_uni",
+          "units": [
+            "uni_n",
+            "uni_s"
+          ],
+          "view": "operational",
+          "container": "org_uni",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "shared_master_record",
+                  "note": "Cadastro único de clientes e itens."
+                }
+              ]
+            },
+            "decision_coordination": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "single_scope_decision",
+                  "note": "Uma decisão única de alocação de estoque cobre as duas regiões."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "same_process_definition",
+                  "note": "Mesmo domain e process_version nas duas regiões."
+                }
+              ]
+            },
+            "policy": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria de aplicação da política de crédito nas duas regiões."
+                }
+              ]
+            },
+            "controls": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Teste de operação dos controles de despacho nas duas regiões."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": [],
+      "expected_readings": {
+        "a_div": "diversification",
+        "a_rep": "replication",
+        "a_coo": "coordination",
+        "a_uni": "unification"
+      }
+    },
+    {
+      "id": "hybrid_by_process_scope",
+      "description": "As mesmas duas unidades integram e padronizam compras, operam vendas separadamente e têm pós-venda com facetas discordantes.",
+      "demonstrates": [
+        "Variação por processo: a organização não tem um único quadrante.",
+        "Comunicação frequente não é integração.",
+        "Facetas discordantes dão `hybrid`; dimensão não avaliada dá `undetermined`."
+      ],
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_h",
+            "kind": "organization",
+            "label": "Organização híbrida"
+          },
+          {
+            "id": "h_a",
+            "kind": "operating_unit",
+            "label": "Unidade A"
+          },
+          {
+            "id": "h_b",
+            "kind": "operating_unit",
+            "label": "Unidade B"
+          }
+        ],
+        "relations": [
+          {
+            "id": "m_h_a",
+            "type": "organizational_membership",
+            "source": "h_a",
+            "target": "org_h",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_h_b",
+            "type": "organizational_membership",
+            "source": "h_b",
+            "target": "org_h",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "h_purchase",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "compras",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "shared_master_record",
+                  "note": "Cadastro único de fornecedores."
+                }
+              ]
+            },
+            "decision_coordination": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "single_scope_decision",
+                  "note": "Negociação única de contratos de compra para as duas unidades."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria do processo de compras nas duas unidades."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "h_sales",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório semanal de vendas trocado entre as unidades."
+                }
+              ]
+            },
+            "decision_coordination": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "communication_frequency",
+                  "note": "Reuniões diárias entre gerentes, sem regra que condicione preços."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        },
+        {
+          "id": "h_service",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "pós-venda",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            },
+            "causal_dependency": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "declared_flow_dependency",
+                  "note": "Reparos da unidade B consomem diagnósticos da unidade A."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "common_template",
+                  "note": "Roteiro de atendimento comum publicado."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "h_logistics",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "logística",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "causal_dependency": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "declared_flow_dependency",
+                  "note": "Expedição da unidade B consome separação da unidade A."
+                }
+              ]
+            }
+          },
+          "standardization": {}
+        }
+      ],
+      "autonomy": [
+        {
+          "id": "au_h_a_purchase",
+          "unit": "h_a",
+          "relative_to": "org_h",
+          "facet": "decision",
+          "level": "prescribed",
+          "process_scope": "compras",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        },
+        {
+          "id": "au_h_a_sales",
+          "unit": "h_a",
+          "relative_to": "org_h",
+          "facet": "decision",
+          "level": "self_directed",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "local_decision_record",
+              "note": "Preços e descontos decididos e registrados na unidade A."
+            }
+          ]
+        }
+      ],
+      "expected_readings": {
+        "h_purchase": "unification",
+        "h_sales": "diversification",
+        "h_service": "hybrid",
+        "h_logistics": "undetermined"
+      }
+    },
+    {
+      "id": "matrix_views",
+      "description": "Organização matricial: operações agrupadas na visão operacional sob a unidade de negócio e áreas financeiras agrupadas na visão funcional sob a função corporativa, com leituras e autonomias diferentes por visão.",
+      "demonstrates": [
+        "Regras para organizações matriciais: leitura relativa à visão e ao contêiner.",
+        "Autonomia relativa a nós de referência de visões diferentes."
+      ],
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_m",
+            "kind": "organization",
+            "label": "Organização matricial"
+          },
+          {
+            "id": "bu_retail",
+            "kind": "business_unit",
+            "label": "Unidade de negócio varejo"
+          },
+          {
+            "id": "m_1",
+            "kind": "operating_unit",
+            "label": "Operação 1"
+          },
+          {
+            "id": "m_2",
+            "kind": "operating_unit",
+            "label": "Operação 2"
+          },
+          {
+            "id": "fin_function",
+            "kind": "department",
+            "label": "Função financeira corporativa"
+          },
+          {
+            "id": "dep_fin_1",
+            "kind": "department",
+            "label": "Finanças da operação 1"
+          },
+          {
+            "id": "dep_fin_2",
+            "kind": "department",
+            "label": "Finanças da operação 2"
+          }
+        ],
+        "relations": [
+          {
+            "id": "o_bu",
+            "type": "organizational_membership",
+            "source": "bu_retail",
+            "target": "org_m",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_m1",
+            "type": "organizational_membership",
+            "source": "m_1",
+            "target": "bu_retail",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_m2",
+            "type": "organizational_membership",
+            "source": "m_2",
+            "target": "bu_retail",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_d1",
+            "type": "organizational_membership",
+            "source": "dep_fin_1",
+            "target": "m_1",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "o_d2",
+            "type": "organizational_membership",
+            "source": "dep_fin_2",
+            "target": "m_2",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "f_fin",
+            "type": "organizational_membership",
+            "source": "fin_function",
+            "target": "org_m",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "functional"
+          },
+          {
+            "id": "f_d1",
+            "type": "organizational_membership",
+            "source": "dep_fin_1",
+            "target": "fin_function",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "functional"
+          },
+          {
+            "id": "f_d2",
+            "type": "organizational_membership",
+            "source": "dep_fin_2",
+            "target": "fin_function",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "functional"
+          }
+        ],
+        "bindings": []
+      },
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "m_operational",
+          "units": [
+            "m_1",
+            "m_2"
+          ],
+          "view": "operational",
+          "container": "bu_retail",
+          "process_scope": "atendimento em loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "replicated_record_reconciliation",
+                  "note": "Cópias locais do cadastro de clientes reconciliadas diariamente."
+                }
+              ]
+            },
+            "causal_dependency": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "declared_flow_dependency",
+                  "note": "Transferências de estoque entre as operações."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "common_template",
+                  "note": "Manual de loja comum, execução não verificada."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "m_functional",
+          "units": [
+            "dep_fin_1",
+            "dep_fin_2"
+          ],
+          "view": "functional",
+          "container": "fin_function",
+          "process_scope": "contas a pagar",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "shared_master_record",
+                  "note": "Cadastro único de fornecedores da função financeira."
+                }
+              ]
+            },
+            "decision_coordination": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "joint_planning_rule",
+                  "note": "Calendário de pagamentos conjunto condiciona as duas áreas."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria de contas a pagar nas duas áreas."
+                }
+              ]
+            },
+            "controls": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Teste de operação da dupla aprovação."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": [
+        {
+          "id": "au_d1_exec",
+          "unit": "dep_fin_1",
+          "relative_to": "m_1",
+          "facet": "execution",
+          "level": "bounded",
+          "process_scope": "contas a pagar",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "execution_within_envelope",
+              "note": "Ritmo de lançamento escolhido dentro do prazo da operação 1."
+            }
+          ]
+        },
+        {
+          "id": "au_d1_config",
+          "unit": "dep_fin_1",
+          "relative_to": "fin_function",
+          "facet": "configuration",
+          "level": "prescribed",
+          "process_scope": "contas a pagar",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        }
+      ],
+      "expected_readings": {
+        "m_operational": "coordination",
+        "m_functional": "unification"
+      }
+    },
+    {
+      "id": "transition_over_time",
+      "description": "Duas unidades passam de processos próprios a um processo comum: antes, transição e depois são avaliações sucessivas, e a autonomia de configuração muda à parte.",
+      "demonstrates": [
+        "Mudança ao longo do tempo por avaliações sucessivas sem sobreposição.",
+        "Período de transição é `hybrid`."
+      ],
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_t",
+            "kind": "organization",
+            "label": "Organização em transição"
+          },
+          {
+            "id": "t_1",
+            "kind": "operating_unit",
+            "label": "Unidade T1"
+          },
+          {
+            "id": "t_2",
+            "kind": "operating_unit",
+            "label": "Unidade T2"
+          }
+        ],
+        "relations": [
+          {
+            "id": "m_t_1",
+            "type": "organizational_membership",
+            "source": "t_1",
+            "target": "org_t",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_t_2",
+            "type": "organizational_membership",
+            "source": "t_2",
+            "target": "org_t",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "t_before",
+          "units": [
+            "t_1",
+            "t_2"
+          ],
+          "view": "operational",
+          "container": "org_t",
+          "process_scope": "faturamento",
+          "valid_from": "2020-01-01",
+          "valid_to": "2023-07-01",
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        },
+        {
+          "id": "t_transition",
+          "units": [
+            "t_1",
+            "t_2"
+          ],
+          "view": "operational",
+          "container": "org_t",
+          "process_scope": "faturamento",
+          "valid_from": "2023-07-01",
+          "valid_to": "2024-07-01",
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "effective_with_variants",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Piloto do processo comum verificado em amostra."
+                }
+              ],
+              "variants": [
+                "aprovação manual na unidade T2"
+              ]
+            },
+            "data": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "shared_data_definition",
+                  "note": "Esquema de fatura comum declarado; migração em curso."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "t_after",
+          "units": [
+            "t_1",
+            "t_2"
+          ],
+          "view": "operational",
+          "container": "org_t",
+          "process_scope": "faturamento",
+          "valid_from": "2024-07-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório de faturamento consolidado."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria pós-migração."
+                }
+              ]
+            },
+            "data": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Conferência dos registros de fatura."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": [
+        {
+          "id": "au_t1_before",
+          "unit": "t_1",
+          "relative_to": "org_t",
+          "facet": "configuration",
+          "level": "self_directed",
+          "process_scope": "faturamento",
+          "valid_from": "2020-01-01",
+          "valid_to": "2024-07-01",
+          "evidence": [
+            {
+              "observable": "local_definition_change",
+              "note": "Unidade T1 mantinha regras de faturamento próprias."
+            }
+          ]
+        },
+        {
+          "id": "au_t1_after",
+          "unit": "t_1",
+          "relative_to": "org_t",
+          "facet": "configuration",
+          "level": "bounded",
+          "process_scope": "faturamento",
+          "valid_from": "2024-07-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "local_parameter_change",
+              "note": "Unidade T1 ajusta só prazos e calendários previstos no padrão."
+            }
+          ]
+        }
+      ],
+      "expected_readings": {
+        "t_before": "diversification",
+        "t_transition": "hybrid",
+        "t_after": "replication"
+      }
+    },
+    {
+      "id": "same_archetype_different_autonomy",
+      "description": "Franqueados e lojas próprias seguem o mesmo padrão de loja (mesma leitura), mas franqueados têm mais autonomia de execução, decisão e configuração.",
+      "demonstrates": [
+        "Autonomia representada separadamente, não inferida do quadrante.",
+        "Rede de franquia sem hierarquia societária (#787)."
+      ],
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_f",
+            "kind": "organization",
+            "label": "Perímetro da rede"
+          },
+          {
+            "id": "fzor",
+            "kind": "legal_entity",
+            "label": "Franqueador",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-FZOR",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/FZOR"
+              }
+            }
+          },
+          {
+            "id": "fzee_1",
+            "kind": "legal_entity",
+            "label": "Franqueado 1",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-FZE1",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/FZE1"
+              }
+            }
+          },
+          {
+            "id": "fzee_2",
+            "kind": "legal_entity",
+            "label": "Franqueado 2",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-FZE2",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/FZE2"
+              }
+            }
+          },
+          {
+            "id": "net",
+            "kind": "franchise_network",
+            "label": "Rede de franquia"
+          },
+          {
+            "id": "own_1",
+            "kind": "operating_unit",
+            "label": "Loja própria 1"
+          },
+          {
+            "id": "own_2",
+            "kind": "operating_unit",
+            "label": "Loja própria 2"
+          }
+        ],
+        "relations": [
+          {
+            "id": "a_fzor",
+            "type": "affiliation",
+            "source": "fzor",
+            "target": "net",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "arrangement_role": "franchisor"
+          },
+          {
+            "id": "a_1",
+            "type": "affiliation",
+            "source": "fzee_1",
+            "target": "net",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "arrangement_role": "franchisee"
+          },
+          {
+            "id": "a_2",
+            "type": "affiliation",
+            "source": "fzee_2",
+            "target": "net",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "arrangement_role": "franchisee"
+          },
+          {
+            "id": "k_1",
+            "type": "contract",
+            "source": "fzor",
+            "target": "fzee_1",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "contract_document",
+              "reference": "synthetic:k_1"
+            },
+            "contract_type": "franchise"
+          },
+          {
+            "id": "k_2",
+            "type": "contract",
+            "source": "fzor",
+            "target": "fzee_2",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": {
+              "kind": "contract_document",
+              "reference": "synthetic:k_2"
+            },
+            "contract_type": "franchise"
+          },
+          {
+            "id": "l_fzor",
+            "type": "organizational_membership",
+            "source": "fzor",
+            "target": "org_f",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_1",
+            "type": "organizational_membership",
+            "source": "fzee_1",
+            "target": "org_f",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_2",
+            "type": "organizational_membership",
+            "source": "fzee_2",
+            "target": "org_f",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_own_1",
+            "type": "organizational_membership",
+            "source": "own_1",
+            "target": "fzor",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          },
+          {
+            "id": "l_own_2",
+            "type": "organizational_membership",
+            "source": "own_2",
+            "target": "fzor",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "legal"
+          }
+        ],
+        "bindings": []
+      },
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "f_franchisees",
+          "units": [
+            "fzee_1",
+            "fzee_2"
+          ],
+          "view": "legal",
+          "container": "org_f",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório de vendas enviado ao franqueador."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria do padrão de loja da rede."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "f_owned",
+          "units": [
+            "own_1",
+            "own_2"
+          ],
+          "view": "legal",
+          "container": "fzor",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório de vendas enviado ao franqueador."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria do padrão de loja da rede."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": [
+        {
+          "id": "au_fz_exec",
+          "unit": "fzee_1",
+          "relative_to": "fzor",
+          "facet": "execution",
+          "level": "self_directed",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "local_execution_choice",
+              "note": "Franqueado define horários, equipe e sequência."
+            }
+          ]
+        },
+        {
+          "id": "au_fz_dec",
+          "unit": "fzee_1",
+          "relative_to": "fzor",
+          "facet": "decision",
+          "level": "bounded",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "decision_within_limits",
+              "note": "Preço local dentro da faixa da rede."
+            }
+          ]
+        },
+        {
+          "id": "au_fz_conf",
+          "unit": "fzee_1",
+          "relative_to": "fzor",
+          "facet": "configuration",
+          "level": "bounded",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "local_parameter_change",
+              "note": "Ajusta mix de produtos previsto no padrão."
+            }
+          ]
+        },
+        {
+          "id": "au_own_exec",
+          "unit": "own_1",
+          "relative_to": "fzor",
+          "facet": "execution",
+          "level": "bounded",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "execution_within_envelope",
+              "note": "Horários e escalas dentro do envelope da sede."
+            }
+          ]
+        },
+        {
+          "id": "au_own_dec",
+          "unit": "own_1",
+          "relative_to": "fzor",
+          "facet": "decision",
+          "level": "prescribed",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        },
+        {
+          "id": "au_own_conf",
+          "unit": "own_1",
+          "relative_to": "fzor",
+          "facet": "configuration",
+          "level": "prescribed",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        }
+      ],
+      "expected_readings": {
+        "f_franchisees": "replication",
+        "f_owned": "replication"
+      }
+    }
+  ],
+  "counterexamples": [
+    {
+      "id": "assessment_with_organization_id",
+      "violates": "unknown_field",
+      "description": "Avaliação carrega `organization_id` como se a leitura fosse atributo da `OrganizationDefinition`.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "organization_id": "OD-H"
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "integration_facet_with_variants",
+      "violates": "unknown_field",
+      "description": "Faceta de integração com `variants`: variantes locais só existem na padronização.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": [],
+              "variants": [
+                "região sul"
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "archetype_declared_on_assessment",
+      "violates": "archetype_asserted",
+      "description": "Avaliação declara o arquétipo em vez de deixá-lo ser lido das facetas.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "archetype": "diversification"
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "autonomy_derived_from_archetype",
+      "violates": "derived_value",
+      "description": "Autonomia de decisão derivada mecanicamente do quadrante (`replication` ⇒ baixa autonomia).",
+      "structure_from": "same_archetype_different_autonomy",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_x",
+          "unit": "own_1",
+          "relative_to": "fzor",
+          "facet": "decision",
+          "level": "prescribed",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [],
+          "derived_from": "archetype:replication"
+        }
+      ]
+    },
+    {
+      "id": "autonomy_inside_assessment",
+      "violates": "autonomy_not_separate",
+      "description": "Avaliação de integração/padronização embute a autonomia das unidades.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "autonomy": {
+            "execution": "bounded"
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "autonomy_with_decision_right",
+      "violates": "decision_right_out_of_scope",
+      "description": "Registro de autonomia atribui um direito de decisão formal, que é do #789.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_x",
+          "unit": "h_a",
+          "relative_to": "org_h",
+          "facet": "decision",
+          "level": "prescribed",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [],
+          "decision_right": "pricing"
+        }
+      ]
+    },
+    {
+      "id": "duplicate_assessment_id",
+      "violates": "duplicate_id",
+      "description": "Duas avaliações de escopos diferentes com o mesmo id.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "dup",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        },
+        {
+          "id": "dup",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "compras",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "structure_violates_787",
+      "violates": "invalid_structure",
+      "description": "A estrutura dá identidade legal a uma unidade operacional, violando o modelo #787; as dimensões não podem se apoiar nela.",
+      "structure": {
+        "nodes": [
+          {
+            "id": "org_x",
+            "kind": "organization",
+            "label": "Organização"
+          },
+          {
+            "id": "x_1",
+            "kind": "operating_unit",
+            "label": "Unidade com identidade legal",
+            "legal_identity": {
+              "scheme": "synthetic",
+              "identifier": "SYN-X001",
+              "jurisdiction": "synthetic",
+              "authority_source": {
+                "kind": "registry_record",
+                "reference": "synthetic:registry/X001"
+              }
+            }
+          },
+          {
+            "id": "x_2",
+            "kind": "operating_unit",
+            "label": "Unidade 2"
+          }
+        ],
+        "relations": [
+          {
+            "id": "m_x_1",
+            "type": "organizational_membership",
+            "source": "x_1",
+            "target": "org_x",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          },
+          {
+            "id": "m_x_2",
+            "type": "organizational_membership",
+            "source": "x_2",
+            "target": "org_x",
+            "valid_from": "2020-01-01",
+            "valid_to": null,
+            "authority_source": null,
+            "view": "operational"
+          }
+        ],
+        "bindings": []
+      },
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "x_1",
+            "x_2"
+          ],
+          "view": "operational",
+          "container": "org_x",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "assessment_unknown_unit",
+      "violates": "unknown_node",
+      "description": "Avaliação cita uma unidade que não existe na estrutura.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "ghost"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "assessment_on_organization_node",
+      "violates": "kind_not_allowed",
+      "description": "Avaliação trata dois perímetros `organization` como unidades comparadas.",
+      "structure_from": "same_domains_four_quadrants",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "org_div",
+            "org_rep"
+          ],
+          "view": "operational",
+          "container": "org_div",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "autonomy_relative_to_arrangement",
+      "violates": "kind_not_allowed",
+      "description": "Autonomia de um franqueado relativa a um arranjo (`franchise_network`), que não é nó de referência.",
+      "structure_from": "same_archetype_different_autonomy",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_x",
+          "unit": "fzee_1",
+          "relative_to": "net",
+          "facet": "execution",
+          "level": "prescribed",
+          "process_scope": "operação de loja",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "single_unit_assessment",
+      "violates": "too_few_units",
+      "description": "Integração e padronização avaliadas para uma unidade só.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_a"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "frequent_meetings_as_facet",
+      "violates": "unknown_vocabulary",
+      "description": "Avaliação inventa a faceta `frequent_meetings` fora do vocabulário fechado.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "frequent_meetings": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "matrix_unit_outside_functional_view",
+      "violates": "scope_not_in_view",
+      "description": "Operações avaliadas sob a função financeira na visão funcional, onde não são membros.",
+      "structure_from": "matrix_views",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "m_1",
+            "m_2"
+          ],
+          "view": "functional",
+          "container": "fin_function",
+          "process_scope": "contas a pagar",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "assessment_before_membership",
+      "violates": "scope_not_in_view",
+      "description": "Avaliação começa antes de as unidades pertencerem à organização na visão operacional.",
+      "structure_from": "same_domains_four_quadrants",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "div_n",
+            "div_s"
+          ],
+          "view": "operational",
+          "container": "org_div",
+          "process_scope": "atendimento de pedidos (order_to_cash + warehouse_fulfillment)",
+          "valid_from": "2023-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "assessment_inverted_interval",
+      "violates": "invalid_interval",
+      "description": "Avaliação termina antes de começar.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-06-01",
+          "valid_to": "2024-01-01",
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "overlapping_transition",
+      "violates": "overlapping_record",
+      "description": "Avaliação posterior começa antes do fim da transição para o mesmo escopo.",
+      "structure_from": "transition_over_time",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "t_transition",
+          "units": [
+            "t_1",
+            "t_2"
+          ],
+          "view": "operational",
+          "container": "org_t",
+          "process_scope": "faturamento",
+          "valid_from": "2023-07-01",
+          "valid_to": "2024-07-01",
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "effective_with_variants",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Piloto do processo comum verificado em amostra."
+                }
+              ],
+              "variants": [
+                "aprovação manual na unidade T2"
+              ]
+            },
+            "data": {
+              "level": "nominal",
+              "evidence": [
+                {
+                  "observable": "shared_data_definition",
+                  "note": "Esquema de fatura comum declarado; migração em curso."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "t_after",
+          "units": [
+            "t_1",
+            "t_2"
+          ],
+          "view": "operational",
+          "container": "org_t",
+          "process_scope": "faturamento",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "informational",
+              "evidence": [
+                {
+                  "observable": "reporting_exchange",
+                  "note": "Relatório de faturamento consolidado."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria pós-migração."
+                }
+              ]
+            },
+            "data": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Conferência dos registros de fatura."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "overlapping_autonomy",
+      "violates": "overlapping_record",
+      "description": "Duas autonomias de configuração sobrepostas para a mesma unidade, referência e escopo.",
+      "structure_from": "transition_over_time",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_t1_before",
+          "unit": "t_1",
+          "relative_to": "org_t",
+          "facet": "configuration",
+          "level": "self_directed",
+          "process_scope": "faturamento",
+          "valid_from": "2020-01-01",
+          "valid_to": "2024-07-01",
+          "evidence": [
+            {
+              "observable": "local_definition_change",
+              "note": "Unidade T1 mantinha regras de faturamento próprias."
+            }
+          ]
+        },
+        {
+          "id": "au_t1_after",
+          "unit": "t_1",
+          "relative_to": "org_t",
+          "facet": "configuration",
+          "level": "bounded",
+          "process_scope": "faturamento",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": [
+            {
+              "observable": "local_parameter_change",
+              "note": "Unidade T1 ajusta só prazos e calendários previstos no padrão."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "organization_wide_assessment",
+      "violates": "missing_process_scope",
+      "description": "Avaliação sem escopo de processo, lida como quadrante da organização inteira.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": " ",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "assessment_without_facets",
+      "violates": "empty_assessment",
+      "description": "Avaliação sem nenhuma faceta avaliada.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {},
+          "standardization": {}
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "communication_counted_as_integration",
+      "violates": "level_without_observable",
+      "description": "Reuniões frequentes usadas como prova de coordenação `dependent`.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "decision_coordination": {
+              "level": "dependent",
+              "evidence": [
+                {
+                  "observable": "communication_frequency",
+                  "note": "Reuniões diárias entre gerentes."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "template_counted_as_standardization",
+      "violates": "level_without_observable",
+      "description": "Template comum publicado usado como prova de processo `uniform`.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "common_template",
+                  "note": "Procedimento comum publicado."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "autonomy_without_evidence",
+      "violates": "level_without_observable",
+      "description": "Autonomia de execução `self_directed` sem observável.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_x",
+          "unit": "h_a",
+          "relative_to": "org_h",
+          "facet": "execution",
+          "level": "self_directed",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "decision_observable_for_shared_data",
+      "violates": "observable_facet_mismatch",
+      "description": "Decisão única citada como prova de compartilhamento de dados.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "unified",
+              "evidence": [
+                {
+                  "observable": "single_scope_decision",
+                  "note": "Alocação única."
+                }
+              ]
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "none",
+              "evidence": []
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "uniform_with_variants",
+      "violates": "variant_mismatch",
+      "description": "Processo declarado `uniform` com variantes locais.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [
+        {
+          "id": "x",
+          "units": [
+            "h_a",
+            "h_b"
+          ],
+          "view": "operational",
+          "container": "org_h",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "integration": {
+            "shared_data": {
+              "level": "none",
+              "evidence": []
+            }
+          },
+          "standardization": {
+            "process": {
+              "level": "uniform",
+              "evidence": [
+                {
+                  "observable": "conformance_observation",
+                  "note": "Auditoria."
+                }
+              ],
+              "variants": [
+                "aprovação manual"
+              ]
+            }
+          }
+        }
+      ],
+      "autonomy": []
+    },
+    {
+      "id": "autonomy_relative_to_itself",
+      "violates": "autonomy_self_reference",
+      "description": "Unidade com autonomia relativa a si mesma.",
+      "structure_from": "hybrid_by_process_scope",
+      "component_domains": [],
+      "assessments": [],
+      "autonomy": [
+        {
+          "id": "au_x",
+          "unit": "h_a",
+          "relative_to": "h_a",
+          "facet": "execution",
+          "level": "prescribed",
+          "process_scope": "vendas",
+          "valid_from": "2024-01-01",
+          "valid_to": null,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "component_domain_not_in_matrix",
+      "violates": "unknown_domain",
+      "description": "Binding de componente associado a um domínio inexistente na matriz canônica.",
+      "structure_from": "same_domains_four_quadrants",
+      "component_domains": [
+        {
+          "binding": "b_div_n_o2c",
+          "domain": "order_management"
+        }
+      ],
+      "assessments": [],
+      "autonomy": []
+    }
+  ],
+  "gaps": [
+    {
+      "id": "D01",
+      "depends_on": null,
+      "gap": "Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo é o nome dos eixos e dos quatro modelos de `mit_cisr_operating_models_2005`, `citavel_com_ressalva` com metadados `declarado_na_issue`."
+    },
+    {
+      "id": "D02",
+      "depends_on": 786,
+      "gap": "O crosswalk entre frameworks e a recomendação de quais fontes ancoram cada dimensão são do #786 (aberto); facetas, escalas, polos e observáveis permanecem hipóteses SOSE até lá."
+    },
+    {
+      "id": "D03",
+      "depends_on": null,
+      "gap": "Polos, níveis máximos de observáveis e a regra de concordância (H03–H05) não foram calibrados com dados de nenhuma organização; não há limiar empírico."
+    },
+    {
+      "id": "D04",
+      "depends_on": 789,
+      "gap": "Direitos de decisão, accountability, delegação detalhada e autoridade de política ficam para o #789; aqui autonomia de decisão só registra o grau observado."
+    },
+    {
+      "id": "D05",
+      "depends_on": 783,
+      "gap": "Os exemplos usam estruturas e bindings sintéticos; vincular avaliações a `OrganizationDefinition` reais e catalogar arquétipos é do #783 (e #782)."
+    },
+    {
+      "id": "D06",
+      "depends_on": null,
+      "gap": "Integração e padronização com partes externas (cadeia de suprimento) estão fora do escopo: só nós internos do #787 são avaliáveis."
+    }
+  ],
+  "update_policy": {
+    "model_versioning": "SemVer em `model_version`: MAJOR muda esquema ou remove dimensão, faceta, nível, observável ou invariante; MINOR adiciona faceta, observável, invariante ou exemplo; PATCH corrige texto sem mudar semântica.",
+    "structure_model": "`structure_model.model_version` fixa a versão do modelo #787 usada; um MAJOR do #787 exige revisar este modelo na mesma entrega; MINOR/PATCH do #787 só atualizam o pino.",
+    "sources": "Cada fonte citada repete `registry_version`, `claim_gate` e estados de verificação do registro #785; mudança no registro exige atualizar a citação, e um `claim_gate` bloqueado retira a fonte de `external_anchor`.",
+    "counterexamples": "Todo invariante tem pelo menos um contraexemplo que o viola sozinho; remover um invariante exige remover seus contraexemplos na mesma versão MAJOR.",
+    "runtime": "Este modelo não altera contratos de runtime SOSE; transformar dimensões em campos de `OrganizationDefinition` ou em admissão exige ADR própria."
+  }
+}

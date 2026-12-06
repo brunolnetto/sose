@@ -291,6 +291,16 @@
   source has been checked yet: unverified metadata is recorded as gaps, never
   guessed, and entries missing an edition or date are blocked from citation. A
   test keeps the Markdown and the JSON in sync and enforces these rules.
+- Domain Warehouse and entity projection benchmarks (#725, part of #610):
+  `benchmarks/pytest_benchmarks/test_domain_warehouse.py` times `DomainWarehouse.apply`
+  for six outcomes (first application, next version, identical replay, superseded older
+  version, identity conflict, version conflict). It also times point lookup and
+  enumeration, straight from the warehouse or through the read-your-writes view as the
+  pending delivery backlog grows, and `DomainMutationOutbox.flush()` over a deterministic
+  mixed backlog. Memory, SQLite and PostgreSQL warehouses run the same workloads;
+  PostgreSQL is opt-in through `SOSE_BENCHMARK_POSTGRES_DSN`. Every result, rejection and
+  final entity version is asserted. No production code changed.
+
 - Persistence benchmarks (#719): new pytest-benchmark families for persistence:
   - write batching: one transaction against one transaction per entity;
   - point and collection reads outside a read snapshot, with copy semantics asserted
@@ -340,6 +350,20 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
+  and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
+  standardization and autonomy are categorical, evidence-backed properties of sets of
+  units from the #787 structure model, assessed per process scope, view and time
+  interval, with no scores. Facets, ordinal scales and 20 observables with explicit caps
+  keep frequent communication from counting as integration and shared templates from
+  counting as effective standardization. MIT CISR archetype names are cited only through
+  the #785 registry, with its unverified-metadata caveat, and are derived readings (or
+  `hybrid` / `undetermined`) rather than classes. Autonomy (execution, decision,
+  configuration) is recorded separately and never inferred from the archetype. Rules
+  cover hybrid, matrix and changing organizations; one example shows the same SOSE
+  domain collection reading as four different archetypes. No runtime contract changes;
+  decision rights remain with #789.
+
 - Organizational structure reference model (#787):
   `docs/architecture/organization-structure-model.md` and its machine-readable
   `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
@@ -509,6 +533,21 @@
   Undeclared attributes are inferred, and mixed types fail the export.
   `sose.export.Manifest` gains `to_dict()`/`to_json()`. Canonical bytes are
   unchanged.
+- Scenario and probabilistic transition benchmarks (#724):
+  `test_scenarios_and_probabilistic_transitions.py` times:
+  - counter and legacy RNG draws;
+  - `ScenarioEngine` evaluation as scenarios and active activations grow, and its
+    replay;
+  - effect resolution;
+  - `ProbabilisticTransitionGraph.distribution` plus sampling with constant,
+    contextual and scenario-weighted policies;
+  - `Engine.choose_transition` on a guarded StateChart;
+  - `dispatch_probabilistic` with an event-triggered scenario;
+  - `advance_tick` as the scenario decision history grows.
+
+  Every call is checked for seed determinism, guard-enabled legal transitions and the
+  expected scenario effects. `advance_tick` cost grows linearly with the unpruned
+  scenario decision history (#842).
 - Canonical export contract v1 accepted (#750, ADR-0013, TRD-0008). The eight
   open questions are settled: JSON Lines in a Hive-style `run_id=/next_tick=`
   layout; the store namespace joins `run_id` (`run.store_namespace` in the
