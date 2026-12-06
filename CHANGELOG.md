@@ -346,6 +346,19 @@
   messages, and a digest. The same durable state gives the same digest on every
   adapter and after a restart. Resources and physical pools are not included.
 
+- Fleet Management: assignment history (#764). Adds the `fleet_assignment` aggregate
+  and `AssignmentChart` (`scheduled`, `active`, `ended`, `cancelled`). Driver-to-vehicle
+  assignments use half-open `[valid_from, valid_to)` intervals with exclusivity per
+  vehicle (FLEET-X1) and per driver (FLEET-X2); coincident boundaries are allowed and
+  open intervals block later starts. Effective time and recording time stay apart, and
+  `history(known_at=)` / `effective_at()` rebuild the history as it was known at any
+  recording instant. Transfers keep the tenant and link the new assignment to the old
+  one (`transferred_from`) without changing past records. Every change runs as `Engine`
+  transitions and drives the vehicle chart's `assign` / `release` with the right
+  `assignment_open`; replaying a step writes nothing and an interrupted step completes
+  when called again. See `docs/examples/fleet-management/assignment-history.md`.
+  Canonical mode and the dataset-v1 fixtures are unchanged.
+
 - Fleet Management: vehicle lifecycle (#765). `fleet_vehicle` now has a flat,
   probabilistic `VehicleChart` (`available`, `assigned`, `in_operation`, `unavailable`,
   `under_maintenance`, `retired`) registered by `build_registry()`. Vehicles are created
