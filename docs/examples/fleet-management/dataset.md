@@ -214,8 +214,10 @@ export keeps its own `contract_version` and dataset `schema_version`.
 4. **Telemetry and transactions.** The export contract v1 has the kinds `entity`,
    `state_entry`, `resource_interval` and `job_trigger`. Whether telemetry
    observations and fuel and toll transactions export as entity datasets or need a
-   new export kind (a minor change of the export contract) is decided by #774 and
-   #777, not here.
+   new export kind (a minor change of the export contract) is decided by #777, not
+   here. #774 fixed what it starts from: telemetry is not persisted as entities but
+   regenerated deterministically from the stored trips and the seed, as a stream of
+   JSON-ready rows ([telemetry.md](telemetry.md), section 8).
 
 Fleet changes nothing in `src/sose/export/` and nothing in canonical mode.
 
