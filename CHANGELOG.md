@@ -340,6 +340,20 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Operating-model dimensions (#788). Adds `docs/architecture/organization-operating-model.md`
+  and its machine-readable `organization-operating-model.v1.json` (v1.0.0). Integration,
+  standardization and autonomy are categorical, evidence-backed properties of sets of
+  units from the #787 structure model, assessed per process scope, view and time
+  interval, with no scores. Facets, ordinal scales and 20 observables with explicit caps
+  keep frequent communication from counting as integration and shared templates from
+  counting as effective standardization. MIT CISR archetype names are cited only through
+  the #785 registry, with its unverified-metadata caveat, and are derived readings (or
+  `hybrid` / `undetermined`) rather than classes. Autonomy (execution, decision,
+  configuration) is recorded separately and never inferred from the archetype. Rules
+  cover hybrid, matrix and changing organizations; one example shows the same SOSE
+  domain collection reading as four different archetypes. No runtime contract changes;
+  decision rights remain with #789.
+
 - Organizational structure reference model (#787):
   `docs/architecture/organization-structure-model.md` and its machine-readable
   `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
