@@ -1,0 +1,138 @@
+{
+  "archive_version": "sose-expiring-actions-artifacts/v1",
+  "archive_date": "2026-12-06",
+  "source_repository": "brunolnetto/sose",
+  "purpose": "Byte-for-byte copies of GitHub Actions artifacts that expire on 2027-01-04/05 and whose contents are not otherwise in main. Each zip_sha256 equals the artifact digest GitHub reports.",
+  "validation_allowed": false,
+  "entries": [
+    {
+      "file": "prospective-stage1-bootstrap-v2-37539632949.zip",
+      "artifact_id": 11447678321,
+      "artifact_name": "prospective-stage1-bootstrap-v2-37539632949",
+      "workflow": "Prospective Stage-1 Bootstrap Acquisition v2",
+      "workflow_run_ids": [
+        37539632949
+      ],
+      "source": [
+        {
+          "branch": "automation/prospective-stage1-bootstrap-acquisition",
+          "commit": "26a2863c664f"
+        }
+      ],
+      "cited_by": "docs/organizational/pr-review-v2-stage1-corrected-evidence-manifest.json (defective_bootstrap.artifact_digest)",
+      "interpretation": "Defective Stage-1 bootstrap: all acquired PRs had zero workflow jobs. Superseded by the corrected reacquisition (run 37548381207) before any model fitting or freeze. Historical record only.",
+      "zip_sha256": "b37092b67697083f81a0a1fde57a001b9f4465d93a0adff18d6f42c8e2682e44",
+      "github_artifact_digest": "sha256:b37092b67697083f81a0a1fde57a001b9f4465d93a0adff18d6f42c8e2682e44",
+      "members": [
+        {
+          "name": "bound-protocol.json",
+          "size": 287,
+          "sha256": "c98f0e5053e54087e2f726798db3af795178f55ee9056bab8fa342fa2c4f787f"
+        },
+        {
+          "name": "cumulative-acquisition.json",
+          "size": 33177,
+          "sha256": "723e1dc5deff142499545d8c078c021dc99a7971b50bcbfb1b6db5e5adc1b6d7"
+        },
+        {
+          "name": "prospective-state.json",
+          "size": 11684,
+          "sha256": "7831afea38b02fdccfab38e0f3f1226715bb95735175078dddecf0c5866bedbd"
+        },
+        {
+          "name": "stage1-readiness.json",
+          "size": 945,
+          "sha256": "7fb094ce46fd1ef04f3c141c4ca0f1292e5cb5e442f0a5840761276dea6d3694"
+        },
+        {
+          "name": "tranche-acquisition.json",
+          "size": 33177,
+          "sha256": "723e1dc5deff142499545d8c078c021dc99a7971b50bcbfb1b6db5e5adc1b6d7"
+        }
+      ]
+    },
+    {
+      "file": "prospective-stage2-v2-37615318891.zip",
+      "artifact_id": 11479109321,
+      "artifact_name": "prospective-stage2-v2-37615318891",
+      "workflow": "Prospective Stage-2 Bootstrap 330-331",
+      "workflow_run_ids": [
+        37615318891
+      ],
+      "source": [
+        {
+          "branch": "automation/prospective-stage2-bootstrap-330-331",
+          "commit": "4a9ce3bcaa27"
+        }
+      ],
+      "cited_by": "docs/organizational/evidence/pr-review-v2-stage2/checkpoint-003/stage2-checkpoint.json (previous_state_hash = this checkpoint's state_hash edfcd171...)",
+      "interpretation": "Stage-2 holdout state after 2 of 12 observations (checkpoints 001-002); the predecessor of checkpoint-003 in main. Incomplete prospective evidence; validation_allowed=false.",
+      "zip_sha256": "86802d2540a368daf291d945de744ebeccfb063f6bacf06da35b89ea9bcde906",
+      "github_artifact_digest": "sha256:86802d2540a368daf291d945de744ebeccfb063f6bacf06da35b89ea9bcde906",
+      "members": [
+        {
+          "name": "cumulative-acquisition.json",
+          "size": 357224,
+          "sha256": "141116d1c396bdf1280d49bad31ff96c2cd05a646881e2938f9ec75502bb87dc"
+        },
+        {
+          "name": "prospective-state.json",
+          "size": 313127,
+          "sha256": "6cce0b7788b2c82d67078b11bb9c1baf1934a8f6ecaaabb46c3a9347882244ef"
+        },
+        {
+          "name": "stage2-checkpoint.json",
+          "size": 711,
+          "sha256": "e64510c68b0e5e1e51361990ca9b5c9f3490ca32e90f9fa801e361830466b22a"
+        },
+        {
+          "name": "tranche-acquisition.json",
+          "size": 40881,
+          "sha256": "63a18b19cb1f4c21a6db1ea696ca7c6cd106c95f3eb1ce00445863b3ec233c97"
+        }
+      ]
+    },
+    {
+      "file": "a1-scientific-v1-37683250079.zip",
+      "artifact_id": 11510526621,
+      "artifact_name": "a1-scientific-v1-37683250079",
+      "workflow": "A1 Scientific Experiment v1 / v1 Final",
+      "workflow_run_ids": [
+        37683250079,
+        37691731774
+      ],
+      "also_artifact": {
+        "artifact_id": 11513926711,
+        "artifact_name": "a1-scientific-v1-final-37691731774",
+        "zip_sha256": "96655d959de79824c41f6ec13248b31edc11ee54b315cc8da0bdc706bfcf752a",
+        "note": "Different zip bytes, byte-identical report.json and summary.json; stored once."
+      },
+      "source": [
+        {
+          "branch": "automation/a1-scientific-report-v1",
+          "commit": "a1e1b992c8cd"
+        },
+        {
+          "branch": "automation/a1-scientific-report-v1-clean",
+          "commit": "dfaf872b596b"
+        }
+      ],
+      "cited_by": "none; superseded by docs/organizational/evidence/synthetic-a1-reference-v1 (run 37692924898, artifact 11514201903)",
+      "interpretation": "Superseded A1 v1 result, before direction-eligibility was introduced (24 direction comparisons vs 8 eligible in the published reference). Not the published A1 reference; historical record only.",
+      "zip_sha256": "19ac9c0feb97a510315a893e3619a388e5126cd40bf15454035aca25b1f42f42",
+      "github_artifact_digest": "sha256:19ac9c0feb97a510315a893e3619a388e5126cd40bf15454035aca25b1f42f42",
+      "members": [
+        {
+          "name": "report.json",
+          "size": 11507,
+          "sha256": "a4fdf12d8f257e4066ed2b02b73334ae9d052bcfbaf31f6dac4b67b1a497aa2c"
+        },
+        {
+          "name": "summary.json",
+          "size": 791,
+          "sha256": "8ed7b89a7b76968009ff98eb5ee1e0a85664c664979daede3c4b78915455c4c8"
+        }
+      ]
+    }
+  ]
+}
