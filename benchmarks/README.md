@@ -67,6 +67,29 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Boundary protocol benchmarks (`test_boundary_protocol.py`) seed a backlog of
+  independent pending deliveries directly, with the identities `publish` derives,
+  outside the timing. Each round times one protocol call: publishing a new message
+  or replaying a durable one, resolving a consumer contract (exact producer key or
+  destination-only fallback, as the registry grows), `claim_next` with no selector,
+  a destination or a correlation selector, the ACK (`consume`) of a delivery claimed
+  in the untimed setup, and the reclaim of an expired lease by a second worker. The
+  claim order, the fencing epoch and the idempotent ACK are asserted; a reclaim is
+  counted as an attempt, never as a new message. A drain workload times the whole
+  lifecycle of N messages on a fresh memory store per worker/destination/correlation
+  profile and reports claim misses and transactions per delivery in `extra_info`.
+- Boundary causal graph benchmarks (`test_boundary_causal_graph.py`) time a claim
+  that skips N causally blocked deliveries (unconsumed or missing typed parent), and
+  over chain, tree (branching 4) and fan-out graphs of the same size: publishing a
+  leaf under the deepest message, the ancestry walk of an idempotent replay, and
+  `audit_causal_history`. They also time a late parent published over N waiting
+  children (descendant check) and the rejection of a publication that would close a
+  causal cycle of length N. Blocked children are asserted to stay pending; only the
+  parents are claimable after a late publication.
+
+Every benchmark writes its adapter and cardinalities to `extra_info`; the JSON report
+also records the commit SHA (`commit_info`), the Python runtime and the machine
+(`machine_info`).
 
 Quick mode is used for pull requests and reduces workload sizes and rounds.
 Full mode is used for scheduled and manual runs. PostgreSQL is intentionally

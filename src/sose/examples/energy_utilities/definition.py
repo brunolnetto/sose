@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import EnergyUtilitiesConfig
@@ -79,4 +80,8 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_meter_reading","meter_reading_quantity","demand_response_enabled"]),
+    # Null until set, so the export cannot infer their types (#751).
+    export_attributes=(
+        AttributeColumn("utility_meter_reading", "supersedes_reading_id", "string", nullable=True),
+    ),
 )
