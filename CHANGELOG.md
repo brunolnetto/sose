@@ -293,6 +293,22 @@
     with tenant-isolation checks and a tenant-scoped read.
 
   It is not in the builtin catalog, and canonical mode is unchanged.
+- Organizational structure reference model (#787):
+  `docs/architecture/organization-structure-model.md` and its machine-readable
+  `organization-structure-model.v1.json` (model 1.0.0). It is a typed vocabulary and
+  conceptual model that separates organization, group, legal entity, units, locations,
+  arrangements (franchise, joint venture, consortium, alliance) and external parties.
+  - Nine typed relations, each with direction, per-instant cardinality, temporal
+    validity and authority source.
+  - Legal, operational, functional and geographic hierarchies.
+  - Legal identity exists only on legal entities and stays apart from
+    `organization_id`, `owner_id`, `component_id` and `correlation_id`.
+  - Operating structure binds to existing `ProcessComponent` identities, with no
+    runtime change.
+
+  Tests validate the synthetic examples, require each counterexample to break exactly
+  the invariant it declares, resolve every mapped SOSE field against the code, and keep
+  the Markdown in sync with the JSON.
 - Transition receipt verification in the organization snapshot (#494, #545):
   `TransitionAuthority.verify_history` authenticates one entity's whole chain of HMAC
   receipts, ending at the stored entity. `snapshot_organization(...,
