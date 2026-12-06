@@ -1,6 +1,6 @@
 # ADR-0016 — Versioned forecast contract with pre-declared methods and durable records
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none

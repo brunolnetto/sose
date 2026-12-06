@@ -36,7 +36,7 @@ SOSE Runtime
 | `scenario-engine.md` | External conditions, shocks, and interventions. |
 | `scheduler.md` | Logical time and future work. |
 | `runtime.md` | Canonical execution lifecycle. |
-| [Forecast contract](forecast-contract.md) | Proposed v1 contract for forecasts issued by a simulated planning step: cutoff and horizon, naive / moving-average / exponential-smoothing methods, durable immutable records, error metrics and ground-truth eligibility ([ADR-0016](decisions/adr-0016-forecast-contract.md)). |
+| [Forecast contract](forecast-contract.md) | v1 contract for forecasts issued by a simulated planning step: cutoff and horizon, naive / moving-average / exponential-smoothing methods, durable immutable records, error metrics and ground-truth eligibility ([ADR-0016](decisions/adr-0016-forecast-contract.md)). |
 | `factories.md` | Canonical object construction. |
 | `persistence.md` | State, event, schedule, and commit durability. |
 | [Canonical export contract](canonical-export-contract.md) | Accepted v1 contract for exporting the canonical data product as datasets: envelope, identities, column roles, schema evolution ([ADR-0013](decisions/adr-0013-canonical-export-contract.md)). |

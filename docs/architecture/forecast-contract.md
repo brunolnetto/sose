@@ -1,6 +1,6 @@
 # Forecast contract v1
 
-- **Status:** Proposed (with [ADR-0016](decisions/adr-0016-forecast-contract.md))
+- **Status:** Accepted (with [ADR-0016](decisions/adr-0016-forecast-contract.md))
 - **Date:** 2026-12-06
 - **Issues:** #754 (this contract), umbrella #706; adapters #755, #756, #757
 - **Code:** `src/sose/forecast/`
