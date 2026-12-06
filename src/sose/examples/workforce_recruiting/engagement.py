@@ -234,6 +234,33 @@ def _draw(model: BehavioralResponseModel, root_seed: int, experience: Experience
                    observed_at_us=_observed_at_us(experience.surveyed_at))
 
 
+def _partition(timelines, start: datetime, end: datetime):
+    """Employees hired by ``end``: the eligible experiences and the exclusions by reason."""
+    excluded, eligible, units = dict.fromkeys(EXCLUSION_REASONS, 0), [], 0
+    for timeline in timelines:
+        if timeline.hired_at > end:
+            continue
+        units += 1
+        found = classify(timeline, start=start, end=end)
+        if isinstance(found, str):
+            excluded[found] += 1
+        else:
+            eligible.append(found)
+    return units, excluded, eligible
+
+
+def _responses(model, root_seed: int, eligible, *, derivable: bool):
+    """One record per eligible employee whose signals are known; the rest are unavailable."""
+    responses, unavailable = [], 0
+    for experience in eligible:
+        signals = signals_for(model, experience) if derivable else None
+        if signals is None:
+            unavailable += 1
+        else:
+            responses.append(_draw(model, root_seed, experience, signals))
+    return responses, unavailable
+
+
 def engagement(model: BehavioralResponseModel, timelines: Iterable[EmployeeTimeline], *,
                start: datetime, end: datetime, root_seed: int) -> EngagementResult:
     """One record per eligible employee; nothing is drawn if the model is not derivable."""
@@ -242,24 +269,11 @@ def engagement(model: BehavioralResponseModel, timelines: Iterable[EmployeeTimel
     if root_seed < 0:
         raise SurveyContractError("survey draws need a non-negative run seed")
     missing = missing_signals(model)
-    observed = [t for t in timelines if t.hired_at <= end]
-    excluded, eligible = dict.fromkeys(EXCLUSION_REASONS, 0), []
-    for timeline in observed:
-        found = classify(timeline, start=start, end=end)
-        if isinstance(found, str):
-            excluded[found] += 1
-        else:
-            eligible.append(found)
-    responses, unavailable = [], 0
-    for experience in eligible:
-        signals = None if missing else signals_for(model, experience)
-        if signals is None:
-            unavailable += 1
-        else:
-            responses.append(_draw(model, root_seed, experience, signals))
+    units, excluded, eligible = _partition(timelines, start, end)
+    responses, unavailable = _responses(model, root_seed, eligible, derivable=not missing)
     responded = sum(response.score is not None for response in responses)
     coverage = EngagementCoverage(
-        units=len(observed), excluded=excluded, eligible=len(eligible),
+        units=units, excluded=excluded, eligible=len(eligible),
         leavers=sum(e.left for e in eligible), unavailable=unavailable,
         responded=responded, non_response=len(responses) - responded)
     return EngagementResult(
