@@ -39,7 +39,7 @@ them would require invalidating an already-tested stronger contract.
 | `backends/simpy_preemptive.py:83` | Preemptive resource lifecycle executes inside an active SimPy process |
 | `persistence/postgres_schema.py:114` | Metadata singleton cannot disappear after transactional bootstrap |
 | `persistence/postgres_writes.py:114` | Record changes have a closed internal operation set |
-| `persistence/postgres.py:326` | Metadata singleton cannot disappear during revision update |
+| `persistence/postgres.py:328` | Metadata singleton cannot disappear during revision update |
 | `persistence/sqlite_incremental_schema.py:91` | Metadata singleton cannot disappear after transactional bootstrap |
 | `persistence/sqlite_incremental.py:202` | Record changes have a closed internal operation set |
 | `persistence/sqlite_incremental.py:237` | Writer metadata cannot disappear after a successful compare-and-swap update |

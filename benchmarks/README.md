@@ -191,6 +191,22 @@ start Docker or require a PostgreSQL service.
   max queue length, utilization, transactions per request and waiters awakened per
   release. Throughput is taken from the last round. A second case times one request
   as the number of resource definitions grows.
+- Monte Carlo, initialization and long-horizon experiments
+  (`test_monte_carlo_replications.py`, `test_startup_and_model_initialization.py`,
+  `test_long_horizon.py`) use `tutorial_job` in workload mode on its own store per
+  run. The Monte Carlo cases time one replication, R replications in series, and the
+  same replications on a pool of W spawned processes that is started and warmed
+  outside the timing; the pool start is timed on its own. Each seed must give the
+  same outcome alone, in a batch, in any worker and in any completion order, and
+  distinct seeds distinct runs. The mean arrival count and the cancel fraction must
+  be within 4 standard errors of their declared values (`RATE × TICKS`, 0.1). The
+  startup cases time a fresh interpreter importing SOSE, configuration parsing, the
+  domain catalog, and, for every domain, `initialize` and the runtime the runner
+  rebuilds at every tick. The long-horizon cases time H ticks with and without an
+  analytical sink (the same engine state either way), the next tick after H, and a
+  resume from an H-tick SQLite checkpoint, which plus one tick must equal an
+  uninterrupted run. No adapter compacts its history, so there is no compaction to
+  time. The 168-tick cases take seconds per round, in full mode only.
 - Scenario and probabilistic transition benchmarks
   (`test_scenarios_and_probabilistic_transitions.py`) time `draw_uniform` with the
   counter and the legacy RNG, `ScenarioEngine.evaluate` of one tick as the

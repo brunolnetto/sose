@@ -22,6 +22,7 @@ from sose.core.resource_identity import ResourceAddress
 from .memory import MemoryUnitOfWork, _State, fork_state, tracked_transaction_depth
 from .postgres_fencing import PostgresWriterFencingMixin
 from .postgres_leases import ScopedWriterLease, StaleWriterError, WriterLease
+from .postgres_postings import PostgresPostingWritesMixin
 from .postgres_reads import PostgresFreshReadsMixin
 from .postgres_schema import (
     bootstrap_schema,
@@ -41,6 +42,7 @@ _NAMESPACE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,39}$")
 
 
 class PostgresPersistence(
+    PostgresPostingWritesMixin,
     PostgresRecordWritesMixin,
     PostgresWriterFencingMixin,
     PostgresFreshReadsMixin,

@@ -1,4 +1,8 @@
-"""Vehicle operational lifecycle (#765): a flat, probabilistic ``StateChart``.
+"""Vehicle operational lifecycle (#765) and assignment lifecycle (#764).
+
+``AssignmentChart`` is deterministic: every assignment event is a recorded fact
+(``docs/examples/fleet-management/assignment-history.md``). The rest of this
+docstring is about the vehicle, a flat, probabilistic ``StateChart``.
 
 The chart is the legal topology of a vehicle's operational status. Its states,
 events, guards and invariants are documented in
@@ -17,6 +21,8 @@ hands the same keywords to the guard check and to the executed event.
 """
 
 from __future__ import annotations
+
+from datetime import datetime
 
 from statemachine import State, StateChart
 
@@ -114,3 +120,41 @@ class VehicleChart(StateChart):
 
 
 require_declared_weights(VehicleChart, FAULT_TRIAGE)
+
+
+# --- Assignment lifecycle (#764) ---------------------------------------------------
+
+ASSIGNMENT_STATES = ("scheduled", "active", "ended", "cancelled")
+ASSIGNMENT_INITIAL_STATE = "scheduled"
+ASSIGNMENT_FINAL_STATES = frozenset({"ended", "cancelled"})
+ASSIGNMENT_EVENTS = ("activate", "end", "cancel")
+
+
+class AssignmentChart(StateChart):
+    """Lifecycle of one ``fleet_assignment`` (``assignment-history.md``, section 2).
+
+    ``end`` is the only transition that writes an attribute: it sets ``valid_to``,
+    which is ``null`` until then, once. Its guard is FLEET-T1: the end it is given
+    (an ISO-8601 instant, the ``valid_to`` keyword) is after ``valid_from``. Nothing
+    leaves ``ended`` or ``cancelled``, so a recorded interval is never rewritten.
+    """
+
+    allow_event_without_transition = False
+
+    scheduled = State(initial=True)
+    active = State()
+    ended = State(final=True)
+    cancelled = State(final=True)
+
+    activate = scheduled.to(active)
+    end = active.to(ended, cond="ends_after_start", on="record_end")
+    cancel = scheduled.to(cancelled)
+
+    def ends_after_start(self, valid_to: str | None = None, **_kwargs: object) -> bool:
+        if not isinstance(valid_to, str):
+            return False
+        start = datetime.fromisoformat(self.model.attributes["valid_from"])
+        return datetime.fromisoformat(valid_to) > start
+
+    def record_end(self, valid_to: str, **_kwargs: object) -> None:
+        self.model.attributes["valid_to"] = valid_to

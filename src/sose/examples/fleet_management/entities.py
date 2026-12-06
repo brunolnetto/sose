@@ -14,6 +14,8 @@ Plate and VIN are attributes, not keys (specification, section 8.1).
 Lifecycle: only the vehicle has one, the operational status of #765
 (``statecharts.VehicleChart``). Tenants, fleets and drivers have none (specification,
 section 7) and keep an empty ``state``; a vehicle starts in ``INITIAL_STATE``.
+Assignments (#764) are not population entities: ``assignment.py`` types them and
+``build_registry`` registers their chart.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from sose.domain.registry import DomainRegistry, EntityType
 
 from . import identity, vocabulary
 from .population import FleetPopulationError
-from .statecharts import INITIAL_STATE, VEHICLE_STATES, VehicleChart
+from .statecharts import INITIAL_STATE, VEHICLE_STATES, AssignmentChart, VehicleChart
 
 ENTITY_TYPES = ("fleet_tenant", "fleet_fleet", "fleet_vehicle", "fleet_driver")
 # Entity types with a StateChart: the vehicle lifecycle (#765).
@@ -179,12 +181,15 @@ _RECIPES: Mapping[str, Callable[[str, int], str]] = {
 
 
 def build_registry() -> DomainRegistry:
-    """The Fleet ``DomainRegistry``: a StateChart factory per type in ``LIFECYCLE_TYPES``.
+    """The Fleet ``DomainRegistry``: one StateChart factory per lifecycle.
 
-    Only ``fleet_vehicle`` has one (#765); registry-only entities get no chart (#763).
+    Of the population types only ``fleet_vehicle`` has one (``LIFECYCLE_TYPES``, #765);
+    registry-only entities get no chart (#763). ``fleet_assignment`` (#764) is not a
+    population type: assignments are created by ``assignment_lifecycle``.
     """
     registry = DomainRegistry()
     registry.register(EntityType("fleet_vehicle", VehicleChart))
+    registry.register(EntityType("fleet_assignment", AssignmentChart))
     return registry
 
 
