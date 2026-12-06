@@ -52,6 +52,18 @@ start Docker or require a PostgreSQL service.
 
 - End-to-end runtime workloads include their full setup and teardown in each
   measured invocation, matching the former runtime baseline.
+- Domain Warehouse benchmarks (`test_domain_warehouse.py`) run the same deterministic
+  workloads on the memory, SQLite and PostgreSQL warehouses; the PostgreSQL cases are
+  skipped unless `SOSE_BENCHMARK_POSTGRES_DSN` is set, and include its round trips. The
+  Engine side of the delivery backlog is always the memory adapter. Warehouse state is
+  seeded through `apply` with the mutation identities the Engine derives, outside the
+  timing. They time one `apply` per outcome (first application, next version, identical
+  replay, superseded older version, identity conflict, version conflict), a point read
+  and an enumeration straight from the warehouse or through the read-your-writes view as
+  the pending backlog grows, and `DomainMutationOutbox.flush()` over a fresh mixed
+  backlog (new, next-version, replayed-after-crash, superseded). Every result, rejection
+  and final entity version is asserted; a conflict or a superseded version must leave
+  the entity untouched.
 - Persistence scaling seeds durable entities once, closes and reopens the
   adapter, then measures one-record transactions. Setup is excluded.
 - Write batching and public reads (`test_persistence_batching_and_reads.py`) write

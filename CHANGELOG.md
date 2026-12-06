@@ -291,6 +291,16 @@
   source has been checked yet: unverified metadata is recorded as gaps, never
   guessed, and entries missing an edition or date are blocked from citation. A
   test keeps the Markdown and the JSON in sync and enforces these rules.
+- Domain Warehouse and entity projection benchmarks (#725, part of #610):
+  `benchmarks/pytest_benchmarks/test_domain_warehouse.py` times `DomainWarehouse.apply`
+  for six outcomes (first application, next version, identical replay, superseded older
+  version, identity conflict, version conflict). It also times point lookup and
+  enumeration, straight from the warehouse or through the read-your-writes view as the
+  pending delivery backlog grows, and `DomainMutationOutbox.flush()` over a deterministic
+  mixed backlog. Memory, SQLite and PostgreSQL warehouses run the same workloads;
+  PostgreSQL is opt-in through `SOSE_BENCHMARK_POSTGRES_DSN`. Every result, rejection and
+  final entity version is asserted. No production code changed.
+
 - Persistence benchmarks (#719): new pytest-benchmark families for persistence:
   - write batching: one transaction against one transaction per entity;
   - point and collection reads outside a read snapshot, with copy semantics asserted
