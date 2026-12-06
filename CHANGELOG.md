@@ -441,6 +441,25 @@
   1.0 maps O2C invoice and collection and credit-loan disbursement and repayment.
   Durable storage and Record to Report integration follow in a later PR. No domain
   behavior or canonical output changes.
+- Fleet Management: seeded operational quantity distributions (#773).
+  `sose.examples.fleet_management.distributions` provides bounded fixed, uniform,
+  triangular, truncated-normal and truncated-log-normal families, evaluated by inverse
+  CDF. `sose.examples.fleet_management.quantities` (`QuantityModel` v1) declares nine
+  variables: trip distance and speed, refuel fill fraction, fuel unit price, fuel
+  recording delay, toll base tariff, toll posting delay, maintenance duration and the
+  telemetry interval factor.
+  - Each variable has a unit, bounds, a key and parameters labelled assumed-synthetic.
+  - Every value is one `CounterRandomSource` draw keyed by stream, case identity,
+    mechanism and draw index, so it does not depend on draw order.
+  - Helpers derive trip duration, fuel volume and amount, toll amount, maintenance
+    duration and telemetry intervals while keeping FLEET-P1, T4 and T5.
+  - A deterministic scenario and a pinned model fingerprint support tests and
+    versioning.
+
+  Kolmogorov-Smirnov and mean z-tests on three seeds check every distribution, and
+  mutation tests reject wrong parameters and swapped families. No configuration field,
+  population draw, identity, `config_sha256` or canonical output changes. See
+  `docs/examples/fleet-management/quantities.md`.
 - Manufacturing workload mode (#742, ADR-0012, part of #701): `manufacturing`
   accepts an opt-in `[domain.workload]`. Workload orders
   (`manufacturing_workload_order`) use the canonical production-order chart plus a
