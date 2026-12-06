@@ -1,7 +1,8 @@
 # Fleet operational quantities: seeded distributions (v1)
 
-- **Status:** Implemented. Not wired into a workload, trip, transaction or telemetry
-  producer yet (#766, #767, #772, #774).
+- **Status:** Implemented. The telemetry generator (#774, [telemetry.md](telemetry.md))
+  uses `telemetry_interval` and the trip speed of `trip_quantities`. Not wired into a
+  workload, trip or transaction producer yet (#766, #767, #772).
 - **Issue:** #773 (child of #760, under the #758 umbrella)
 - **Code:** `src/sose/examples/fleet_management/` (`distributions.py`, `quantities.py`)
 - **Builds on:** the [dataset contract](dataset.md) (#770, section 3 Randomness) and

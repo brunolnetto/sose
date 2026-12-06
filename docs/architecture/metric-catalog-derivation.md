@@ -156,7 +156,9 @@ order of metric count:
 8. audit/CAPA and complaints (3).
 
 The four metrics that combine spend with a lifetime model (CAC, CAC payback, LTV,
-LTV/CAC) follow once the sales and marketing domains exist. Each new domain is a
+LTV/CAC) are derived across the sales and marketing domains by the #741 projector
+([unit-economics.md](unit-economics.md)). All four are proxies on main: sales cost,
+recurring revenue, margin and a retention model of sales accounts are not modelled. Each new domain is a
 separate design, and the roadmap's rule still applies: new semantics, not
 duplicated generic entities.
 
@@ -297,8 +299,8 @@ The Tier column uses the numbers defined above.
 | `finance.arpu` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.arr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.burn_rate` | 2 | record_to_report ledger + cost and cash accounts |
-| `finance.cac` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.cac_payback_months` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.cac` | 3 | proxy (#741, [unit-economics.md](unit-economics.md)): marketing_funnel spend / accounts acquired in sales_pipeline; sales cost not modelled |
+| `finance.cac_payback_months` | 3 | proxy (#741): CAC / straight-line contract value per acquired customer; no gross margin |
 | `finance.cash_balance` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -306,8 +308,8 @@ The Tier column uses the numbers defined above.
 | `finance.gross_margin` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_profit` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.gross_revenue` | 1 | order_to_cash invoiced amounts |
-| `finance.ltv` | 3 | needs sales/marketing spend (new domains) + LTV model |
-| `finance.ltv_cac_ratio` | 3 | needs sales/marketing spend (new domains) + LTV model |
+| `finance.ltv` | 3 | proxy (#741): booked value per acquired customer to a horizon; no retention model or margin |
+| `finance.ltv_cac_ratio` | 3 | proxy (#741): LTV proxy / CAC proxy of the same cohort |
 | `finance.mrr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.mrr_growth_rate` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.net_margin` | 2 | record_to_report ledger + cost and cash accounts |
@@ -331,7 +333,7 @@ The Tier column uses the numbers defined above.
 | `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
 | `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
 | `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
-| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) headcount; revenue not derivable (cross-domain or exogenous) |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) time-weighted headcount with #741 revenue: derived from #740 recognized revenue, proxy with bookings; no FTE |
 | `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
 | `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
 | `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |

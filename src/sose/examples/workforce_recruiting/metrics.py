@@ -96,7 +96,8 @@ HR_METRICS: tuple[HrMetric, ...] = (
     HrMetric("hr.revenue_per_employee", "missing", "revenue / mean headcount",
              unit="currency_per_employee",
              note="Revenue is not produced by this domain; it is cross-domain or exogenous "
-                  "input (#710) and is never simulated here."),
+                  "input (#710) and is never simulated here. sose.unit_economics (#741) "
+                  "derives it from another domain's revenue and this headcount."),
     HrMetric("hr.time_to_fill", "exact", "requisition fill - requisition opening",
              ("workforce_job_requisition.created_at",
               "workforce_job_requisition fill.occurred_at"), unit="days"),
