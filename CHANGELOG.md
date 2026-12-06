@@ -132,6 +132,16 @@
   Only MECHANISTIC and INVARIANT claims are accepted. The contract is
   `docs/architecture/behavioral-response-contract.md`, with an example model
   and responses. No domain behaviour or persisted data changes.
+- Workforce employee engagement from experience (#748, ADR-0014). `workforce_recruiting` can now
+  derive synthetic employee engagement through the behavioral response contract.
+  - The model is the versioned `workforce-employee-engagement-v1`. It reads each employee's
+    experience events as persisted by the domain.
+  - Leavers stay in the population, so survivorship bias is avoided. Surveys sample at their
+    scheduled instants, not at the end of the run.
+  - Engagement is reported with its model provenance and labelled as synthetic, never as
+    observed truth. See `docs/architecture/workforce-engagement-experience.md`.
+
+
 - Subscription SaaS synthetic CSAT, NPS and lifecycle health (#747, ADR-0014).
   `sose.examples.subscription_saas.survey` binds the behavioral response contract
   (#745) to the persisted subscription lifecycle. The respondent is the customer
@@ -350,6 +360,25 @@
 
   No random draw, identity or configuration hash changes. See
   `docs/examples/fleet-management/entities.md`.
+- Marketing funnel reference domain (#733, child of #711). New executable domain
+  `sose.examples.marketing_funnel`:
+  - Campaigns with daily budgets and live periods bring visitors whose website sessions carry
+    campaign provenance. A visitor may convert in a session by lead form or product signup.
+  - A lead is nurtured by email (deliver, bounce, open, click, unsubscribe) and scored. It
+    becomes an MQL or is recycled, then sales accepts it (SQL) or rejects it.
+  - `stop_campaign` ends a live campaign or cancels a planned one, cancelling the traffic it
+    would still bring and discarding its queued emails.
+  - Canonical and opt-in workload modes (ADR-0012) share one process. Twelve of the 18
+    `marketing.*` metrics are derived from persisted transitions with formula, timestamps and
+    evidence class. The six revenue, customer and brand-search metrics are reported as not
+    derivable, never 0. Five rates have mechanistic ground truth.
+  - The domain records the visitors and signups behind `product.signup_conversion_rate` and
+    documents the bridge that would make it derivable.
+  - Admitted by `metric_domain_catalog()`, not `builtin_catalog()`, so canonical byte identity
+    (#702) is unchanged. Restart and crash equivalence is tested on memory, SQLite and
+    PostgreSQL. See `docs/examples/marketing-funnel/`.
+
+
 - Registry of external organization reference frameworks (#785):
   `docs/architecture/organization-reference-frameworks.md` and its
   machine-readable `organization-reference-frameworks.v1.json` (registry 1.0.0)
@@ -820,6 +849,20 @@
   The `sose.exogenous_inputs` v1 document accompanies a canonical export, linked by export id,
   run id and manifest SHA-256, and replays byte for byte. Canonical runs and the export and
   bindings v1 contracts are unchanged.
+
+- Accounting: O2C postings in the Trading Company path and a PostgreSQL lock for the R2R period
+  gate (#869).
+  - `R2RPeriodGate` now reads the period through `uow.get_entity_for_share`. On PostgreSQL this
+    re-reads the committed period `FOR SHARE`, so a posting can no longer commit into a period
+    that a concurrent close has already closed. Memory and SQLite are unchanged.
+  - The new `read_books` reads the R2R period states and the posted entries as one consistent
+    view. It raises `PeriodsMoved` if a period keeps changing between reads.
+  - The new `sose.composition.o2c_postings` builds O2C invoice and collection source effects.
+    Their period comes from the R2R period the composition binds, never from time.
+  - The new opt-in `run_customer_demand_path_with_postings` posts the Trading Company invoice
+    in the same unit of work as the transition. The default path and its canonical bytes are
+    unchanged.
+
 
 - Financial consolidation from postings (#740). `sose.accounting` gains a read-only projection
   from the posting ledger to per-period statements and financial metrics. A `StatementMapping`

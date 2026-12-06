@@ -7,6 +7,11 @@ unit of work and accepts a new entry only while its period is ``open`` or
 ``reopened``. It never writes R2R entities, and it never infers a period: each
 period label is bound explicitly to the R2R period entity that governs it.
 
+The gate reads the period with ``uow.get_entity_for_share``. On PostgreSQL that
+locks the committed period record until the posting's unit of work ends, so a
+concurrent close either commits first and is seen, or waits for the posting to
+commit (#869). Memory and SQLite serialize their write transactions already.
+
 An identical replay of an entry that is already stored stays a no-op after the
 period closes, since it changes nothing. Postings into a closed period, such as a
 prior-period adjustment, are not modeled in v1.
@@ -51,7 +56,7 @@ class R2RPeriodGate:
         period_id = self.periods.get(label)
         if period_id is None:
             raise PeriodNotPostable(f"no Record to Report period is bound to {label}")
-        period = uow.get_entity(PERIOD_ENTITY_TYPE, period_id)
+        period = uow.get_entity_for_share(PERIOD_ENTITY_TYPE, period_id)
         if period is None:
             raise PeriodNotPostable(f"Record to Report period {period_id} does not exist")
         if period.attributes.get("period") != label:
