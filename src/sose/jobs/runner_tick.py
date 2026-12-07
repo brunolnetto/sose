@@ -200,8 +200,9 @@ class _TickExecutionMixin:
             raise RuntimeError("domain runtime owner does not match configured job_id")
         self._attach_domain_warehouse(engine)
         self._register_tick_workload(engine)
-        if self.organization_attestation is not None:
-            # The organization snapshot attributes this job's resource queue (#496).
+        if self.organization_attestation is not None or self.stamp_resource_owner:
+            # The organization snapshot (#496), or a standalone job's opt-in fixed at
+            # initialization (ADR-0019), attributes this job's resource queue.
             engine.resources.owner_id = self.job_id
         if self.transition_authority is not None:
             if engine.domain_warehouse is not None:

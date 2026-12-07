@@ -19,6 +19,7 @@ class _JobLifecycleMixin:
     persistence: Persistence
     domain_persistence: object
     organization_attestation: object
+    stamp_resource_owner: bool
 
     def state(self) -> SimulationJobState | None:
         state = self.persistence.job_state(self.job_id)
@@ -37,6 +38,12 @@ class _JobLifecycleMixin:
             raise ValueError(
                 f"job {self.job_id}: durable organizational attestation differs from "
                 "this runner's"
+            )
+        if state.stamp_resource_owner != self.stamp_resource_owner:
+            # Fixed at initialization (ADR-0019): one run never mixes stamped and
+            # unstamped queue records, so a differently configured runner is refused.
+            raise ValueError(
+                f"job {self.job_id}: durable stamp_resource_owner differs from this runner's"
             )
 
     def initialize(
@@ -75,6 +82,7 @@ class _JobLifecycleMixin:
                 next_tick=0,
                 organization_attestation=self.organization_attestation,
                 workload_json=workload_json,
+                stamp_resource_owner=self.stamp_resource_owner,
             )
             with self.persistence.transaction() as uow:
                 # SQLite callers have no PostgreSQL advisory guard. The

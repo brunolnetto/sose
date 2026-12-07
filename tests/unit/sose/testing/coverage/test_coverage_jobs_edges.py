@@ -324,6 +324,7 @@ def _runner_job(persistence):
         state=lambda: None,
         organization_attestation="attestation",
         transition_authority="authority",
+        stamp_resource_owner=True,           # ADR-0019: forwarded to the fenced job
     )
 
 
@@ -428,6 +429,7 @@ def test_persistent_runner_builds_fenced_job_and_wraps_all_entrypoints(monkeypat
     assert instance.kwargs["sink_bindings"] == ("sink",)
     assert instance.kwargs["organization_attestation"] is None
     assert instance.kwargs["transition_authority"] == "authority"
+    assert instance.kwargs["stamp_resource_owner"] is True
     assert instance.kwargs["persistence"].lease.epoch == 5
 
 

@@ -104,12 +104,14 @@ class SimulationJob(
         domain_warehouse: DomainWarehouse | None = None,
         organization_attestation: OrganizationJobAttestation | None = None,
         transition_authority: ReceiptAuthority | None = None,
+        stamp_resource_owner: bool = False,
     ) -> None:
         if not isinstance(job_id, str) or not job_id.strip():
             raise ValueError("job_id cannot be empty")
         self.job_id = job_id
         require_truthful_attestation(organization_attestation, job_id, definition.name)
         self.organization_attestation = organization_attestation
+        self.stamp_resource_owner = stamp_resource_owner  # ADR-0019, fixed at initialize
         if transition_authority is not None and domain_warehouse is not None:
             raise ValueError("transition proof requires entity and event in one store")
         # Engines built for each tick issue HMAC transition receipts with it (#545).

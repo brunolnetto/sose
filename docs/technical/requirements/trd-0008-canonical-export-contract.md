@@ -5,7 +5,7 @@
 - **Created:** 2026-12-05
 - **Last updated:** 2026-12-06 (#838)
 - **Satisfies PRD(s):** none (tracking issue #749)
-- **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md), [ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md) (proposed, #838 gap 3)
+- **Related ADRs:** [ADR-0013](../../architecture/decisions/adr-0013-canonical-export-contract.md), [ADR-0005](../../architecture/decisions/adr-0005-canonical-experiment-data-product.md), [ADR-0011](../../architecture/decisions/adr-0011-deprecation-policy.md), [ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md) (accepted, #838 gap 3)
 - **Normative contract:** [canonical-export-contract.md](../../architecture/canonical-export-contract.md)
 - **Implementation PRs:** #806 (contract and fixtures), #750 PR 2 (typed models),
   #751 (`entity` and `state_entry` producer), #752 (`resource_interval` and
@@ -122,8 +122,9 @@ writes or reconstructs anything.
 the effective release deletes it, and a `ResourceReleaseIntent` between the
 release's first commit and that deletion (restart recovery finishes an interrupted
 release). An organization-attested job stamps its `job_id` as `owner_id` on all
-three; a standalone job stamps nothing (the codec omits `None`, so canonical bytes
-are unchanged).
+three. A standalone job stamps nothing by default (the codec omits `None`, so
+canonical bytes are unchanged), unless it opted in with `stamp_resource_owner`
+at initialization (ADR-0019).
 
 **`resource_interval.<resource>`** (`resource_datasets.py`), one dataset per
 resource on which the run has a row, row key `run_id, reservation_id`:
@@ -178,12 +179,18 @@ unchanged, or rejected with its rationale.
    (section 3.6).** The grant copies them from the demand it deletes into the
    occupancy record. The wait of a granted request is `[requested_at, acquired_at)`
    of its `resource_occupancy` row. `resource_interval` keeps its v1 declaration.
-3. **Owner of a standalone job's queue: not decided here.** Stamping every job
-   would change the persisted bytes of canonical runs (#702).
-   [ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md)
-   (Proposed) keeps the default and proposes an opt-in owner, fixed at
-   initialization. Until it is accepted or rejected, a standalone job exports no
-   resource dataset.
+3. **Owner of a standalone job's queue: persisted and exported on opt-in
+   ([ADR-0019](../../architecture/decisions/adr-0019-standalone-job-resource-owner.md),
+   Accepted).** Stamping every job would change the persisted bytes of canonical
+   runs (#702), so the default does not change: a standalone job stamps no owner
+   and exports no resource dataset. `SimulationJob(stamp_resource_owner=True)`
+   fixes the opt-in at `initialize` in `SimulationJobState.stamp_resource_owner`
+   (the codec omits it when `False`). Such a job stamps its `job_id` on its
+   demands, reservations and release intents, records `ResourceOccupancy` history
+   and exports `resource_interval` and `resource_occupancy` like an attested job.
+   The flag is immutable: a runner whose flag differs from the checkpoint is
+   refused on every read of it, so `apply_config` and `update_config` cannot change
+   it. Unstamped records are never attributed to a job.
 4. **Preemptive resources: deferred, not rejected.**
    `PreemptiveResourceDemand`, `...Reservation`, `...ReleaseIntent` and
    `ResourcePreemptionResult` carry no owner. Persisting their history needs owner
@@ -351,7 +358,11 @@ Two exports of equal runs at the same cut produce equal files and hashes. Only
 
   `test_canonical_export_job_runs.py` checks that every grant of two attested jobs
   is exported once, under its owner. `test_canonical_export_bindings.py` binds the
-  new kind.
+  new kind. Gap 3 (ADR-0019): `tests/unit/sose/jobs/test_standalone_resource_owner.py`
+  (default checkpoint bytes and an unstamped queue; an opted-in job exports both
+  kinds under its owner; unstamped records of a shared store are not attributed; a
+  differently configured runner is refused; config changes keep the flag; retry,
+  restart and rebuild byte-identical on memory, SQLite and PostgreSQL).
 - #753: `tests/unit/sose/export/test_dataset_bindings.py` (the committed example
   rebuilt byte for byte from the v1 fixtures; tampered documents, false
   declarations, compatibility rules, registry invariants) and

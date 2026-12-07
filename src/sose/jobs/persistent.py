@@ -72,6 +72,7 @@ class PersistentJobRunner:
             sink_bindings=self.job.sink_bindings,
             organization_attestation=self.job.organization_attestation,
             transition_authority=self.job.transition_authority,
+            stamp_resource_owner=self.job.stamp_resource_owner,
         )
 
     def initialize(self, config, **kwargs):

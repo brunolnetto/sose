@@ -1,6 +1,6 @@
 # ADR-0019 — Owner stamping of a standalone job's resource queue
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none
@@ -43,7 +43,8 @@ decision, never to make the guard pass.
 
 ## Decision
 
-Proposed:
+Accepted on 2026-12-06. Implemented as `SimulationJob(stamp_resource_owner=True)`
+and `SimulationJobState.stamp_resource_owner`:
 
 1. **The default does not change.** A standalone job stamps no owner on its
    resource queue. Canonical runs keep their persisted bytes and the #702 baseline
@@ -107,9 +108,8 @@ make the attribution wrong without any error. That collapses owners.
 
 ### Alternative C — Keep the status quo
 
-This leaves nothing to decide. It is still an option, and it is the outcome if
-this ADR is rejected: standalone jobs then never export resource datasets, and
-#838 gap 3 is closed as rejected.
+This leaves nothing to decide. It was not selected: standalone jobs would never
+export resource datasets.
 
 ## Compatibility and migration
 
@@ -118,7 +118,8 @@ record, export file or canonical digest changes unless a job opts in.
 
 ## Verification
 
-If this ADR is accepted, the implementation must:
+The implementation must (covered by
+`tests/unit/sose/jobs/test_standalone_resource_owner.py`):
 
 - keep the #702 guard green with no baseline change;
 - add a test showing that a standalone job with the flag exports

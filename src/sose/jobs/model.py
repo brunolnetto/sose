@@ -127,9 +127,14 @@ class SimulationJobState:
     # Canonical JSON of the job's WorkloadSpec (ADR-0012, TRD-0007), fixed at
     # initialization. None for canonical jobs; the codec omits None.
     workload_json: str | None = None
+    # Opt-in owner stamping of a standalone job's resource queue (ADR-0019, #838
+    # gap 3), fixed at initialization. False for canonical jobs; the codec omits it.
+    stamp_resource_owner: bool = False
 
     def __post_init__(self) -> None:
         self._validate_identity()
+        if not isinstance(self.stamp_resource_owner, bool):
+            raise TypeError("stamp_resource_owner must be a bool")
         if self.active_batch_start_tick is not None:
             _require_non_negative(self.active_batch_start_tick, label="active_batch_start_tick")
             if self.active_batch_trigger_id is None:
