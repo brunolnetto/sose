@@ -191,7 +191,8 @@ unchanged, or rejected with its rationale.
    The flag is immutable: a runner whose flag differs from the checkpoint is
    refused on every read of it, so `apply_config` and `update_config` cannot change
    it. Unstamped records are never attributed to a job.
-4. **Preemptive resources: deferred, not rejected.**
+4. **Preemptive resources: persisted and exported (section 3.7, #909).** Before
+   #909 they were deferred, not rejected:
    `PreemptiveResourceDemand`, `...Reservation`, `...ReleaseIntent` and
    `ResourcePreemptionResult` carry no owner. Persisting their history needs owner
    stamping on four record families, codec-omitted when `None` like #496, and a
@@ -314,10 +315,79 @@ Adding a dataset kind is a contract minor (section 9), so `CONTRACT_VERSION` is
 `1.1`. Contract 1.0 manifests and the v1 fixtures stay valid, and
 `resource_interval` and `job_trigger` keep their declarations and bytes.
 
+
+### 3.7 The preemptive grant history and `resource_preemption` (#909)
+
+**Persistence.** `PreemptiveResourceDemand`, `PreemptiveResourceReservation`,
+`PreemptiveResourceReleaseIntent` and `ResourcePreemptionResult` take an optional
+`owner_id`, omitted by the codec when `None`. A job stamps it on the same rule as
+the common queue: organization-attested, or the ADR-0019 opt-in. `sose.core.runtime.
+PreemptiveOccupancy` is a new record family, `preemptive_occupancies`, keyed by
+`occupancy_id = deterministic_id("preemptive-resource-occupancy", reservation_id,
+grant_ordinal)`. It is written by `sose.core.preemption_history`:
+
+- `record_grant` runs in the transaction that commits a normal grant, and in the
+  preemption's transaction for the successor's grant. It opens the occupancy with
+  the demand's `requested_at`, `priority` and `preempt`.
+- `record_preemption` runs in the preemption's transaction, the one that deletes the
+  displaced reservation. It ends the displaced grant with `end_reason="preempted"`
+  at the result's `preempted_at`, and names the result, the preempting request and
+  that request's owner.
+- `record_release` runs in the effective release's transaction. It ends the grant
+  with `end_reason="released"` at the release intent's `requested_at`, also when
+  restart recovery finishes the release.
+- The preemptive owner and its history arrived together, so every stamped grant has
+  an open record. Ending a stamped reservation whose record is missing or already
+  ended is refused as a disagreement between history and queue.
+- The unit of work accepts a record once and its end once; nothing rewrites it.
+
+The durable queue does not re-queue a preempted request. A domain that resumes it
+requests it again; with the same request id, that is a new grant of the same
+reservation identity, with the next ordinal. Its `acquired_at` is the resume time.
+
+Only owner-stamped grants have a history. An unstamped queue writes nothing, and its
+records carry no `owner_id` bytes, so the #702 baseline is unchanged.
+
+**`resource_preemption.<resource>`** (`preemption_datasets.py`) has one dataset per
+preemptive resource on which the run has a recorded grant, row key
+`run_id, occupancy_id`:
+
+| Column | Role | Value |
+|---|---|---|
+| `occupancy_id` | identity | the grant's identity (above) |
+| `reservation_id`, `grant_ordinal`, `request_id`, `owner_id`, `sequence`, `priority`, `preempt` | authoritative | copied from the record |
+| `capacity` | authoritative | `PreemptiveResourceDefinition.capacity`, store-wide |
+| `requested_at` | authoritative | from the demand at the grant |
+| `acquired_at` | authoritative | the grant; for a resumed request, the resume time |
+| `ended_at`, `end_reason`, `preemption_result_id` | authoritative, nullable | how and when the grant ended; null while held |
+| `preempted_by_request_id` | derived, nullable | the preempting request, only when the run owns it |
+| `preempted_by_other_owner` | derived, nullable | true when another owner preempted the grant; null if not preempted |
+| `resumes_occupancy_id` | derived, nullable | the previous grant of the same reservation, when it ended preempted |
+| `phase` | derived | `occupying`, `released` or `preempted` |
+| `interval_start`, `interval_end` | projected | `acquired_at`, `ended_at` |
+
+Another owner is never named: the run's export carries only the run's records,
+and a grant preempted by another owner shows `preempted_by_other_owner` instead of
+that owner's request. One indirect signal remains. The reservation identity is
+derived from the resource and the request id only, so if two owners use the same
+request id on one shared preemptive resource, the second owner's first grant can
+carry `grant_ordinal` 2 with no row 1 in its export. That shows the identity was
+used before, not by whom. Owners that share a preemptive resource should use
+owner-qualified request ids. The export checks the history against the preemptive queue at
+the cut. An open occupancy must name a reservation the run holds, and no reservation
+may have two open occupancies.
+
+Adding a dataset kind is a contract minor (section 9), so `CONTRACT_VERSION` is
+`1.2`. Earlier manifests stay valid, and earlier kinds keep their declarations and
+bytes. The semantic gap `sose.resource.preemption` is closed.
+
 ## 4. Data model and ownership
 
-One persisted record family is added: `resource_occupancies` (#838, section 3.6).
-It is written only for owner-stamped grants. No existing record changes. The export is derived, non-authoritative output.
+Two persisted record families are added: `resource_occupancies` (#838, section 3.6)
+and `preemptive_occupancies` (#909, section 3.7). Both are written only for
+owner-stamped grants. The four preemptive records (demand, reservation, release
+intent, preemption result) gain an optional `owner_id`, omitted by the codec when
+`None`, so unstamped records keep their bytes. The export is derived, non-authoritative output.
 `sose.`-prefixed entity types are never exported.
 
 ## 5. Determinism

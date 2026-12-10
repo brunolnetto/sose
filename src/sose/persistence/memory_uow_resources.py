@@ -9,6 +9,7 @@ from copy import deepcopy
 from typing import TYPE_CHECKING
 
 from sose.core.runtime import (
+    PreemptiveOccupancy,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
     PreemptiveResourceReleaseIntent,
@@ -131,6 +132,22 @@ class ResourceRecordsUnitOfWorkMixin:
         self._working.resource_occupancies[occupancy.occupancy_id] = occupancy
         self._mark_dirty("resource_occupancies", occupancy.occupancy_id)
 
+    def get_preemptive_occupancy(self, occupancy_id: str) -> PreemptiveOccupancy | None:
+        return self._working.preemptive_occupancies.get(occupancy_id)
+
+    def save_preemptive_occupancy(self, occupancy: PreemptiveOccupancy) -> None:
+        """Record a preemptive grant, or end it once; never rewritten (#909)."""
+        if not isinstance(occupancy, PreemptiveOccupancy):
+            raise TypeError("save_preemptive_occupancy needs a PreemptiveOccupancy")
+        existing = self._working.preemptive_occupancies.get(occupancy.occupancy_id)
+        if existing is not None and existing != occupancy and not (
+            existing.end_reason is None and occupancy.end_reason is not None
+            and _same_grant(existing, occupancy)
+        ):
+            raise ValueError(f"preemptive occupancy already recorded: {occupancy.occupancy_id}")
+        self._working.preemptive_occupancies[occupancy.occupancy_id] = occupancy
+        self._mark_dirty("preemptive_occupancies", occupancy.occupancy_id)
+
     def get_preemptive_resource_demand(self, request_id: str) -> PreemptiveResourceDemand | None:
         value = self._working.preemptive_resource_demands.get(request_id)
         return deepcopy(value) if value else None
@@ -246,3 +263,11 @@ class ResourceRecordsUnitOfWorkMixin:
             raise ValueError(f"resource preemption result already exists: {result.result_id}")
         self._working.resource_preemption_results[result.result_id] = deepcopy(result)
         self._mark_dirty("resource_preemption_results", result.result_id)
+
+
+def _same_grant(opened: PreemptiveOccupancy, ended: PreemptiveOccupancy) -> bool:
+    """``ended`` closes ``opened`` and changes nothing else."""
+    from dataclasses import replace
+
+    return replace(ended, ended_at=None, end_reason=None, preemption_result_id=None,
+                   preempted_by_request_id=None, preempted_by_owner_id=None) == opened

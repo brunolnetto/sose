@@ -39,7 +39,7 @@ def transition(entity_id: str, source: str, target: str, *, tick: int | None = 0
 
 class Store:
     """The read surface the producer uses: ``job_state``, ``events``, ``entity`` and
-    the resource queue and occupancy families (empty unless given)."""
+    the resource queue, occupancy and preemptive families (empty unless given)."""
 
     def __init__(self, *, states=(), events=(), entities=(), definitions=(), demands=(),
                  reservations=(), intents=(), occupancies=(), **attributes) -> None:
@@ -74,3 +74,13 @@ class Store:
 
     def resource_occupancies(self):
         return self._resources[4]
+
+    # The preemptive queue and its history (#909): empty unless given as attributes.
+    def preemptive_resource_definitions(self):
+        return getattr(self, "preemptive_definitions", ())
+
+    def preemptive_resource_reservations(self):
+        return getattr(self, "preemptive_reservations", ())
+
+    def preemptive_occupancies(self):
+        return getattr(self, "preemptive_history", ())

@@ -551,6 +551,11 @@
       "kind": "resource_occupancy",
       "schema_major": 1,
       "reason": "the run has no owner-stamped grant on any resource (a standalone job stamps no owner on its queue, so it records no occupancy)"
+    },
+    {
+      "kind": "resource_preemption",
+      "schema_major": 1,
+      "reason": "the run has no owner-stamped grant on any preemptive resource"
     }
   ],
   "gaps": [
@@ -568,15 +573,6 @@
       "kind": "state_entry",
       "fidelity": "missing",
       "reason": "the exit time of a state is not exported; it is not a column of any dataset",
-      "proxy_column": null,
-      "proxy_note": null,
-      "tracking": "#838"
-    },
-    {
-      "semantic_id": "sose.resource.preemption",
-      "kind": "resource_interval",
-      "fidelity": "missing",
-      "reason": "preemptive resource records carry no owner and are not exported",
       "proxy_column": null,
       "proxy_note": null,
       "tracking": "#838"

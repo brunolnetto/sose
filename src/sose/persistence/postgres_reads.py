@@ -122,6 +122,10 @@ class PostgresFreshReadsMixin(MemoryPersistence):
         self._fresh()
         return super().resource_occupancies()
 
+    def preemptive_occupancies(self):
+        self._fresh()
+        return super().preemptive_occupancies()
+
     def store_definitions(self):
         self._fresh()
         return super().store_definitions()

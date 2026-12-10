@@ -185,6 +185,16 @@ unstamped queue writes no history, so canonical runs keep their persisted bytes.
 The canonical export reads the history as `resource_occupancy` (TRD-0008
 section 3.6).
 
+The preemptive queue (`DurablePreemptiveResourceManager`) follows the same rule
+(#909). An owner-stamped job stamps its preemptive demands, reservations, release
+intents and preemption results, and each grant opens a `PreemptiveOccupancy`. The
+record is closed once, in the transaction that deletes the reservation: at the
+effective release (`end_reason="released"`), or at a preemption
+(`end_reason="preempted"`, naming the preemption result and the preempting request).
+A request that is requested again after a preemption, as MRO does to resume an
+interrupted order, is a new grant with the next ordinal. The export reads it as
+`resource_preemption` (TRD-0008 section 3.7).
+
 ---
 
 ## Queues

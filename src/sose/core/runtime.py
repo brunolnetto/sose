@@ -11,6 +11,7 @@ from sose.core.runtime_containers import (
     ContainerState,
 )
 from sose.core.runtime_preemption import (
+    PreemptiveOccupancy,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
     PreemptiveResourceReleaseIntent,
@@ -29,7 +30,7 @@ from sose.core.runtime_stores import (
 # deterministic_id class paths), so they must stay importable from it.
 __all__ = [
     "ContainerDefinition", "ContainerOperationIntent", "ContainerOperationResult",
-    "ContainerState", "DurableStoreItem", "PreemptiveResourceDefinition",
+    "ContainerState", "DurableStoreItem", "PreemptiveOccupancy", "PreemptiveResourceDefinition",
     "PreemptiveResourceDemand", "PreemptiveResourceReleaseIntent", "PreemptiveResourceReservation",
     "ResourceDefinition", "ResourceDemand", "ResourceOccupancy", "ResourcePreemptionResult",
     "ResourceReleaseIntent", "ResourceReservation", "ScheduledWork", "SimulationPosition",
