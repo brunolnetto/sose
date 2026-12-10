@@ -109,10 +109,11 @@ v1 marks:
   than guess it from the name.
 
 Gaps (`gaps[]`, all `missing`, tracked by #838): initial state entry time (proxy
-`entity.created_at`, labelled), state exit time, preemption, a trigger's scheduled
-or wall-clock time (proxy `job_trigger.logical_time`, labelled), failed or active
-triggers. The effective release time and the request time of a granted request
-left this list in #838: `resource_occupancy` carries them. TRD-0008 section 3.4
+`entity.created_at`, labelled), state exit time, a trigger's scheduled or wall-clock
+time (proxy `job_trigger.logical_time`, labelled), failed or active triggers. The
+effective release time and the request time of a granted request left this list in
+#838: `resource_occupancy` carries them. Preemption left it in #909:
+`resource_preemption` carries it. TRD-0008 section 3.4
 records the decision on each remaining gap.
 
 ## 4. Registering in the catalog (consumer side)

@@ -140,6 +140,11 @@ _LEGACY_OMITTED_NONE_FIELDS = {
     "sose.core.runtime:ResourceDemand": frozenset({"owner_id"}),
     "sose.core.runtime:ResourceReservation": frozenset({"owner_id"}),
     "sose.core.runtime:ResourceReleaseIntent": frozenset({"owner_id"}),
+    # The preemptive queue's owner (#909), set only for owner-stamped jobs.
+    "sose.core.runtime:PreemptiveResourceDemand": frozenset({"owner_id"}),
+    "sose.core.runtime:PreemptiveResourceReservation": frozenset({"owner_id"}),
+    "sose.core.runtime:PreemptiveResourceReleaseIntent": frozenset({"owner_id"}),
+    "sose.core.runtime:ResourcePreemptionResult": frozenset({"owner_id"}),
 }
 
 # Opt-in flags added later whose False value is omitted for the same reason:

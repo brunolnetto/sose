@@ -30,6 +30,7 @@ from sose.jobs.model import SimulationJobState
 from .entity_datasets import entity_and_state_entry_datasets
 from .job_datasets import job_trigger_datasets
 from .occupancy_datasets import resource_occupancy_datasets
+from .preemption_datasets import resource_preemption_datasets
 from .resource_datasets import resource_interval_datasets
 from .run import EntityReader, require_committed_cut, select_run, sha256_text
 from .source import BuiltDataset, DatasetBuilder, ExportSource
@@ -38,10 +39,10 @@ from .writer import PublishResult, publish
 PRODUCER = {"name": "sose", "version": __version__}
 
 # Dataset kinds this release produces: entities and state entries (#751), resource
-# intervals and job triggers (#752), resource occupancies (#838).
+# intervals and job triggers (#752), resource occupancies (#838), preemptive grants (#909).
 DATASET_BUILDERS: tuple[DatasetBuilder, ...] = (
     entity_and_state_entry_datasets, resource_interval_datasets, resource_occupancy_datasets,
-    job_trigger_datasets,
+    resource_preemption_datasets, job_trigger_datasets,
 )
 
 

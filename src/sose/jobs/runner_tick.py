@@ -204,6 +204,7 @@ class _TickExecutionMixin:
             # The organization snapshot (#496), or a standalone job's opt-in fixed at
             # initialization (ADR-0019), attributes this job's resource queue.
             engine.resources.owner_id = self.job_id
+            engine.preemptive_resources.owner_id = self.job_id
         if self.transition_authority is not None:
             if engine.domain_warehouse is not None:
                 raise ValueError("transition proof requires entity and event in one store")

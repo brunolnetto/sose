@@ -16,6 +16,7 @@ from sose.core.runtime import (
     ContainerOperationResult,
     ContainerState,
     DurableStoreItem,
+    PreemptiveOccupancy,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
     PreemptiveResourceReleaseIntent,
@@ -72,6 +73,9 @@ class _State:
     resource_release_intents: dict[str, ResourceReleaseIntent] = field(default_factory=dict)
     # Owner-stamped grant history by occupancy_id (#838); empty for unstamped queues.
     resource_occupancies: dict[str, ResourceOccupancy] = field(default_factory=dict)
+    # Owner-stamped preemptive grant history by occupancy_id (#909); empty for
+    # unstamped queues.
+    preemptive_occupancies: dict[str, PreemptiveOccupancy] = field(default_factory=dict)
     store_definitions: dict[str, StoreDefinition] = field(default_factory=dict)
     store_items: dict[str, DurableStoreItem] = field(default_factory=dict)
     store_put_intents: dict[str, StorePutIntent] = field(default_factory=dict)

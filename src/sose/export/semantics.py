@@ -239,6 +239,66 @@ _OCCUPANCY = KindSemantics(
             note="the value is released_at, with its assumption; null while held at the cut"),
     },
 )
+_PREEMPTIVE = "the preemptive grant"
+_PREEMPTION = KindSemantics(
+    describes="preemptive_resource_grant",
+    grain="one row per granted request of the run on a preemptive resource, occupying at the "
+          "cut, released, or preempted; waiting requests have no row",
+    absent_when="the run has no owner-stamped grant on any preemptive resource",
+    columns={
+        "run_id": _RUN, "batch_id": _BATCH,
+        "occupancy_id": _s("sose.resource.preemptive_occupancy_id", "identifier",
+                           "Identity of the grant: its reservation and grant ordinal."),
+        "reservation_id": _s("sose.resource.reservation_id", "identifier",
+                             "Identity of the reservation; a request requested again after a "
+                             "preemption or release reuses it."),
+        "grant_ordinal": _s("sose.resource.grant_ordinal", "ordinal",
+                            "1 for the first grant of the reservation identity, then 2, 3..."),
+        "request_id": _s("sose.resource.request_id", "identifier", "Identity of the request."),
+        "owner_id": _s("sose.run.owner_id", "identifier", "Owner of the request: the run's job."),
+        "sequence": _s("sose.resource.request_sequence", "ordinal",
+                       "Order number given when the request was made; not a time."),
+        "capacity": _s("sose.resource.capacity", "quantity",
+                       "Capacity of the preemptive resource definition.",
+                       note="store-wide capacity shared with every owner, not this run's share"),
+        "priority": _s("sose.resource.request_priority", "ordinal",
+                       f"Queue priority of {_PREEMPTIVE}; lower values win."),
+        "preempt": _s("sose.resource.request_may_preempt", "flag",
+                      "Whether the request was allowed to preempt a lower-priority holder."),
+        "requested_at": _s("sose.resource.requested_at", "timestamp",
+                           "Logical time the request was made.",
+                           note="null only for a grant recorded before the history existed"),
+        "acquired_at": _s("sose.resource.granted_at", "timestamp",
+                          "Logical time the request was granted; for a resumed request, the "
+                          "resume time."),
+        "ended_at": _s("sose.resource.grant_ended_at", "timestamp",
+                       "Logical time the grant ended, by release or preemption; null while "
+                       "held.", fidelity="assumed",
+                       note="a release is recorded at its release intent's logical time; a "
+                            "preemption at the preemption result's preempted_at"),
+        "end_reason": _s("sose.resource.grant_end_reason", "category",
+                         "'released' or 'preempted'; null while held."),
+        "preemption_result_id": _s("sose.resource.preemption_result_id", "identifier",
+                                   "The preemption that ended the grant; null otherwise."),
+        "preempted_by_request_id": _s(
+            "sose.resource.preempting_request_id", "identifier",
+            "The request that preempted the grant, when it belongs to the run's owner.",
+            note="null when another owner preempted the grant: other owners are never named"),
+        "preempted_by_other_owner": _s("sose.resource.preempted_by_other_owner", "flag",
+                                       "Whether another owner's request preempted the grant."),
+        "resumes_occupancy_id": _s("sose.resource.resumed_occupancy_id", "identifier",
+                                   "The preempted grant this grant resumes, if any."),
+        "phase": _s("sose.resource.grant_phase", "category",
+                    "'occupying' (held at the cut), 'released' or 'preempted'."),
+        "interval_start": _s(
+            "sose.resource.occupancy_start", "timestamp", "Start of occupancy of the resource.",
+            fidelity="assumed", note="the value is acquired_at"),
+        "interval_end": _s(
+            "sose.resource.occupancy_end", "timestamp",
+            "End of occupancy: the effective release or the preemption.",
+            fidelity="assumed", note="the value is ended_at, with its assumption"),
+    },
+)
 _TRIGGER = "the completed job trigger"
 _JOB_TRIGGER = KindSemantics(
     describes="job_trigger",
@@ -266,6 +326,7 @@ SEMANTICS: dict[tuple[str, int], KindSemantics] = {
     ("state_entry", 1): _STATE_ENTRY,
     ("resource_interval", 1): _RESOURCE,
     ("resource_occupancy", 1): _OCCUPANCY,
+    ("resource_preemption", 1): _PREEMPTION,
     ("job_trigger", 1): _JOB_TRIGGER,
 }
 
@@ -277,8 +338,6 @@ GAPS: tuple[Gap, ...] = (
                    "time, not an observed state entry"),
     Gap("sose.state_entry.exited_at", "state_entry",
         "the exit time of a state is not exported; it is not a column of any dataset"),
-    Gap("sose.resource.preemption", "resource_interval",
-        "preemptive resource records carry no owner and are not exported"),
     Gap("sose.job.trigger_scheduled_at", "job_trigger",
         "the scheduled or wall-clock time of a trigger is not persisted",
         proxy_column="job_trigger.logical_time",

@@ -310,6 +310,10 @@ class JSONLJournalPersistence(MemoryPersistence):
         self._refresh_from_journal()
         return super().resource_occupancies()
 
+    def preemptive_occupancies(self):
+        self._refresh_from_journal()
+        return super().preemptive_occupancies()
+
     def store_definitions(self):
         self._refresh_from_journal()
         return super().store_definitions()

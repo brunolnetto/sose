@@ -12,7 +12,8 @@
 - **Typed models:** `src/sose/export/` (#750 PR 2)
 - **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751),
   `resource_interval` and `job_trigger` (#752), `resource_occupancy` (#838, contract
-  1.1); implementation facts are in TRD-0008 sections 3.3, 3.4 and 3.6
+  1.1), `resource_preemption` (#909, contract 1.2); implementation facts are in
+  TRD-0008 sections 3.3, 3.4, 3.6 and 3.7
 - **Catalog bindings:** [dataset-bindings-manifest.md](dataset-bindings-manifest.md)
   (#753), derived from this manifest
 
@@ -193,6 +194,7 @@ producers will add.
 | `state_entry` | one entity type | `run_id, entity_id, state, entry_ordinal` | #751 | `state_entry.tutorial_workload_job.jsonl` |
 | `resource_interval` | one resource | `run_id, reservation_id` | #752 | none (TRD-0008 §3.4 has the columns) |
 | `resource_occupancy` | one resource | `run_id, occupancy_id` | #838 (contract 1.1) | none (TRD-0008 §3.6 has the columns) |
+| `resource_preemption` | one preemptive resource | `run_id, occupancy_id` | #909 (contract 1.2) | none (TRD-0008 §3.7 has the columns) |
 | `job_trigger` | run | `run_id, trigger_id` | #752 | `job_trigger.jsonl` |
 
 Notes:
@@ -230,6 +232,17 @@ Notes:
     also when restart recovery finishes the release;
   - `interval_start` and `interval_end`: projections of `acquired_at` and
     `released_at`.
+- `resource_preemption` (#909, added in contract 1.2, a minor) has one row per grant
+  of the run on a preemptive resource, from the durable `PreemptiveOccupancy`
+  history. Rows are `occupying` at the cut, `released`, or `preempted`:
+  - `ended_at` and `end_reason`: the grant ends at its effective release, at the
+    release intent's logical time, or at the preemption, at the preemption result's
+    `preempted_at`, in the transaction that deleted the reservation;
+  - a request requested again after a preemption is a new grant of the same
+    reservation identity. It names the preempted grant in `resumes_occupancy_id`,
+    and its `acquired_at` is the resume time;
+  - `preempted_by_request_id` names the preempting request only when the run owns
+    it. Otherwise it is null and `preempted_by_other_owner` is true.
 
   `resource_interval` is unchanged: its `interval_end` stays null.
 
@@ -254,6 +267,7 @@ Decided: JSON Lines in a Hive-style layout (decisions 1 and 2).
     state_entry.<entity_type>.jsonl
     resource_interval.<resource>.jsonl
     resource_occupancy.<resource>.jsonl
+    resource_preemption.<resource>.jsonl
     job_trigger.jsonl
 ```
 

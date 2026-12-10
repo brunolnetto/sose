@@ -9,6 +9,7 @@ from datetime import datetime
 
 from sose.backends.base import ResourceLease, ResourcePreemption
 from sose.core.identity import deterministic_id
+from sose.core.preemption_history import record_grant, record_preemption
 from sose.core.runtime import (
     PreemptiveResourceDemand,
     PreemptiveResourceReservation,
@@ -99,6 +100,8 @@ class _PreemptiveGrantHandshake:
             uow.delete_preemptive_resource_reservation(displaced.reservation_id)
             uow.save_preemptive_resource_reservation(successor)
             uow.save_resource_preemption_result(result)
+            record_preemption(uow, displaced, result)
+            record_grant(uow, demand, successor)
 
         self._backend_leases.pop(displaced.reservation_id, None)
         self._backend_leases[successor.reservation_id] = lease
@@ -156,6 +159,7 @@ class _PreemptiveGrantHandshake:
             acquired_at=acquired_at,
             priority=demand.priority,
             sequence=demand.sequence,
+            owner_id=demand.owner_id,
         )
         result = ResourcePreemptionResult(
             result_id=deterministic_id(
@@ -170,6 +174,7 @@ class _PreemptiveGrantHandshake:
             successor_reservation_id=successor.reservation_id,
             preempted_at=preempted_at,
             sequence=demand.sequence,
+            owner_id=demand.owner_id,
         )
         return successor, result
 
@@ -189,6 +194,7 @@ class _PreemptiveGrantHandshake:
             acquired_at=lease.acquired_at,
             priority=demand.priority,
             sequence=demand.sequence,
+            owner_id=demand.owner_id,
         )
         with self._persistence.transaction() as uow:
             if uow.get_preemptive_resource_demand(demand.request_id) != demand:
@@ -207,6 +213,7 @@ class _PreemptiveGrantHandshake:
                 )
             uow.delete_preemptive_resource_demand(demand.request_id)
             uow.save_preemptive_resource_reservation(reservation)
+            record_grant(uow, demand, reservation)
 
         self._backend_leases[reservation.reservation_id] = lease
         return reservation

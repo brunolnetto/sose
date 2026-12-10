@@ -53,6 +53,16 @@ def _workload_job(domain, store):
     return job
 
 
+def _stamped_preemptive_job(store):
+    job = SimulationJob(job_id="mro-stamped", definition=CATALOG.get("mro"), persistence=store,
+                        backend_factory=lambda at: SimPyBackend(origin=at),
+                        stamp_resource_owner=True)
+    job.initialize({})
+    for index in range(6):
+        job.run_trigger(trigger_id=f"t{index}")
+    return job
+
+
 def _attested_jobs(store):
     jobs = build_attested_component_jobs(org.definition(), store, backend_factory=org._backend,
                                          worker_id="w", **org.admission())
@@ -97,7 +107,7 @@ def test_a_workload_export_is_fully_bound_and_checks(tmp_path, domain):
         "sose.state_entry.entered_at"
     # A standalone job stamps no owner on its queue: the absence is stated, not silent.
     assert [a["kind"] for a in document["absent_datasets"]] == [
-        "resource_interval", "resource_occupancy"]
+        "resource_interval", "resource_occupancy", "resource_preemption"]
     assert document["gaps"] == [gap.to_dict() for gap in GAPS]
 
 
@@ -148,6 +158,10 @@ def test_every_column_the_producers_emit_has_semantics(tmp_path):
         workload = export_job(_workload_job("itsm", MemoryPersistence()), tmp_path).manifest
         for entry in (*manifest.datasets, *workload.datasets):
             seen[entry.schema.kind] = entry.schema
+    # A stamped MRO job holds a preemptive bay, so it exports resource_preemption (#909).
+    preemptive = export_job(_stamped_preemptive_job(MemoryPersistence()), tmp_path).manifest
+    for entry in preemptive.datasets:
+        seen[entry.schema.kind] = entry.schema
     assert set(seen) == {kind for kind, _ in SEMANTICS}
     for (kind, schema_major), semantics in SEMANTICS.items():
         schema = seen[kind]

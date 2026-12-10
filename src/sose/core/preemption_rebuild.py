@@ -5,6 +5,7 @@ Split from ``sose.core.preemption``.
 
 from __future__ import annotations
 
+from sose.core.preemption_history import record_release
 from sose.core.runtime import (
     PreemptiveResourceDefinition,
     PreemptiveResourceReleaseIntent,
@@ -128,6 +129,9 @@ class _PreemptiveRebuildValidation:
                 )
             uow.delete_preemptive_resource_reservation(reservation.reservation_id)
             uow.delete_preemptive_resource_release_intent(intent.intent_id)
+            # The effective release keeps its intent's logical time, also when
+            # restart recovery finishes it (#909).
+            record_release(uow, reservation, intent.requested_at)
 
     def _finalize_interrupted_releases(self) -> None:
         for intent in self._persistence.preemptive_resource_release_intents():

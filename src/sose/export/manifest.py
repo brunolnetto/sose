@@ -14,8 +14,9 @@ from . import identity
 from .schema import Column, DatasetSchema, ExportContractError, major
 
 CONTRACT = "sose.canonical_export"
-# 1.1 (#838) adds the resource_occupancy dataset; 1.0 manifests stay valid.
-CONTRACT_VERSION = "1.1"
+# 1.1 (#838) adds the resource_occupancy dataset and 1.2 (#909) the
+# resource_preemption dataset; earlier manifests stay valid.
+CONTRACT_VERSION = "1.2"
 # Wall-clock export metadata would make equal runs hash differently.
 FORBIDDEN_FIELDS = frozenset({"exported_at", "generated_at", "created_on", "wall_time", "now"})
 _ORGANIZATION_FIELDS = frozenset(

@@ -4,6 +4,19 @@
 
 ### Added
 
+- Preemptive resource history in the canonical export (#909, #838 gap 4):
+  - Preemptive demands, reservations, release intents and preemption results take
+    an optional `owner_id`, which the codec omits when `None`. Jobs stamp it on the
+    same rule as the common queue: organization-attested jobs, or the ADR-0019
+    opt-in.
+  - Each owner-stamped grant records a `PreemptiveOccupancy` that is closed once:
+    at the effective release, or at the preemption, naming the result and the
+    preempting request. A request requested again after a preemption is a new
+    grant that names the one it resumes.
+  - The export adds the `resource_preemption` dataset kind (contract 1.2). It never
+    names another owner's request.
+  - Unstamped queues persist nothing new, so canonical bytes are unchanged.
+
 - Standalone jobs: opt-in owner stamping of the resource queue (ADR-0019 accepted; #838 gap 3).
   `SimulationJob(stamp_resource_owner=True)` fixes the flag at `initialize` and stores it in the
   job checkpoint (omitted when off); a runner configured differently from the checkpoint is

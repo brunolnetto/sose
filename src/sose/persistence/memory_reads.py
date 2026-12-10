@@ -18,6 +18,7 @@ from sose.core.runtime import (
     ContainerOperationResult,
     ContainerState,
     DurableStoreItem,
+    PreemptiveOccupancy,
     PreemptiveResourceDefinition,
     PreemptiveResourceDemand,
     PreemptiveResourceReleaseIntent,
@@ -199,6 +200,10 @@ class MemoryCommittedReadsMixin:
 
     def resource_occupancies(self) -> tuple[ResourceOccupancy, ...]:
         occupancies = self._state.resource_occupancies
+        return tuple(occupancies[key] for key in sorted(occupancies))
+
+    def preemptive_occupancies(self) -> tuple[PreemptiveOccupancy, ...]:
+        occupancies = self._state.preemptive_occupancies
         return tuple(occupancies[key] for key in sorted(occupancies))
 
     def store_definitions(self) -> tuple[StoreDefinition, ...]:
