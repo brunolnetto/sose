@@ -62,7 +62,7 @@ COLUMNS = (
     _column("capacity", "integer", source="resource.preemptive_definition.capacity"),
     _column("priority", "integer"),
     _column("preempt", "boolean"),
-    _column("requested_at", "timestamp", nullable=True),
+    _column("requested_at", "timestamp"),
     _column("acquired_at", "timestamp"),
     _column("ended_at", "timestamp", nullable=True),
     _column("end_reason", "string", nullable=True),

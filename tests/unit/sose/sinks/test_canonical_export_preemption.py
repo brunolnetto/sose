@@ -353,10 +353,16 @@ def test_a_restart_in_the_middle_of_a_preemption_records_it_once(tmp_path, facto
     _close(store)
     restarted = open_store()
     for _ in range(2):                                   # a second rebuild changes nothing
-        _manager(restarted)
-    history = sorted((o.request_id, o.grant_ordinal, o.end_reason)
-                     for o in restarted.preemptive_occupancies())
-    assert history == [("emergency", 1, None), ("routine", 1, "preempted")]
+        rebuilt_backend = SimPyBackend(origin=PREEMPTED_AT)   # the restart's logical time
+        DurablePreemptiveResourceManager(restarted, owner_id=OWNER).rebuild_backend(
+            rebuilt_backend)
+        rebuilt_backend.run_until(rebuilt_backend.now)
+    history = {(o.request_id, o.grant_ordinal): o for o in restarted.preemptive_occupancies()}
+    assert sorted((key, o.end_reason) for key, o in history.items()) == [
+        (("emergency", 1), None), (("routine", 1), "preempted")]
+    emergency, routine = history[("emergency", 1)], history[("routine", 1)]
+    assert (emergency.requested_at, emergency.acquired_at) == (PREEMPTED_AT, PREEMPTED_AT)
+    assert (routine.acquired_at, routine.ended_at) == (T0, PREEMPTED_AT)
     assert len(restarted.resource_preemption_results()) == 1
     _close(restarted)
 

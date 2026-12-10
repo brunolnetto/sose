@@ -159,7 +159,7 @@ class PreemptiveOccupancy:
     priority: int
     preempt: bool
     acquired_at: datetime
-    requested_at: datetime | None = None
+    requested_at: datetime
     ended_at: datetime | None = None
     end_reason: str | None = None
     preemption_result_id: str | None = None

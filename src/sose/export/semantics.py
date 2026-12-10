@@ -266,8 +266,8 @@ _PREEMPTION = KindSemantics(
         "preempt": _s("sose.resource.request_may_preempt", "flag",
                       "Whether the request was allowed to preempt a lower-priority holder."),
         "requested_at": _s("sose.resource.requested_at", "timestamp",
-                           "Logical time the request was made.",
-                           note="null only for a grant recorded before the history existed"),
+                           "Logical time the request was made; the wait is "
+                           "[requested_at, acquired_at)."),
         "acquired_at": _s("sose.resource.granted_at", "timestamp",
                           "Logical time the request was granted; for a resumed request, the "
                           "resume time."),

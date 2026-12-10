@@ -357,7 +357,7 @@ preemptive resource on which the run has a recorded grant, row key
 | `occupancy_id` | identity | the grant's identity (above) |
 | `reservation_id`, `grant_ordinal`, `request_id`, `owner_id`, `sequence`, `priority`, `preempt` | authoritative | copied from the record |
 | `capacity` | authoritative | `PreemptiveResourceDefinition.capacity`, store-wide |
-| `requested_at` | authoritative, nullable | from the demand at the grant |
+| `requested_at` | authoritative | from the demand at the grant |
 | `acquired_at` | authoritative | the grant; for a resumed request, the resume time |
 | `ended_at`, `end_reason`, `preemption_result_id` | authoritative, nullable | how and when the grant ended; null while held |
 | `preempted_by_request_id` | derived, nullable | the preempting request, only when the run owns it |
