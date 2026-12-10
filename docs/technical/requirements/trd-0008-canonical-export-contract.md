@@ -336,8 +336,9 @@ grant_ordinal)`. It is written by `sose.core.preemption_history`:
 - `record_release` runs in the effective release's transaction. It ends the grant
   with `end_reason="released"` at the release intent's `requested_at`, also when
   restart recovery finishes the release.
-- A grant that predates the history is recorded when it ends, with `requested_at`
-  null and `preempt` false.
+- The preemptive owner and its history arrived together, so every stamped grant has
+  an open record. Ending a stamped reservation whose record is missing or already
+  ended is refused as a disagreement between history and queue.
 - The unit of work accepts a record once and its end once; nothing rewrites it.
 
 The durable queue does not re-queue a preempted request. A domain that resumes it
@@ -367,7 +368,12 @@ preemptive resource on which the run has a recorded grant, row key
 
 Another owner is never named: the run's export carries only the run's records,
 and a grant preempted by another owner shows `preempted_by_other_owner` instead of
-that owner's request. The export checks the history against the preemptive queue at
+that owner's request. One indirect signal remains. The reservation identity is
+derived from the resource and the request id only, so if two owners use the same
+request id on one shared preemptive resource, the second owner's first grant can
+carry `grant_ordinal` 2 with no row 1 in its export. That shows the identity was
+used before, not by whom. Owners that share a preemptive resource should use
+owner-qualified request ids. The export checks the history against the preemptive queue at
 the cut. An open occupancy must name a reservation the run holds, and no reservation
 may have two open occupancies.
 
@@ -377,8 +383,11 @@ bytes. The semantic gap `sose.resource.preemption` is closed.
 
 ## 4. Data model and ownership
 
-One persisted record family is added: `resource_occupancies` (#838, section 3.6).
-It is written only for owner-stamped grants. No existing record changes. The export is derived, non-authoritative output.
+Two persisted record families are added: `resource_occupancies` (#838, section 3.6)
+and `preemptive_occupancies` (#909, section 3.7). Both are written only for
+owner-stamped grants. The four preemptive records (demand, reservation, release
+intent, preemption result) gain an optional `owner_id`, omitted by the codec when
+`None`, so unstamped records keep their bytes. The export is derived, non-authoritative output.
 `sose.`-prefixed entity types are never exported.
 
 ## 5. Determinism

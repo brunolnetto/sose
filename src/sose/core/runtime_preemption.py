@@ -189,17 +189,29 @@ class PreemptiveOccupancy:
 
 
 def _require_consistent_end(occupancy: PreemptiveOccupancy) -> None:
-    preemption = (occupancy.preemption_result_id, occupancy.preempted_by_request_id)
     if occupancy.end_reason is None:
-        if occupancy.ended_at is not None or any(preemption):
+        if occupancy.ended_at is not None or _names_any_preemption(occupancy):
             raise ValueError("an open preemptive occupancy has no end")
         return
+    _require_valid_close(occupancy)
+    preempted = occupancy.end_reason == PREEMPTED
+    named = occupancy.preemption_result_id and occupancy.preempted_by_request_id
+    if (bool(named) != preempted) or (not preempted and _names_any_preemption(occupancy)):
+        raise ValueError("only a preempted occupancy names its preemption result and request")
+
+
+def _require_valid_close(occupancy: PreemptiveOccupancy) -> None:
     if occupancy.end_reason not in (RELEASED, PREEMPTED) or occupancy.ended_at is None:
         raise ValueError("a closed preemptive occupancy needs an end time and a known reason")
     if occupancy.ended_at < occupancy.acquired_at:
         raise ValueError("a preemptive occupancy cannot end before its grant")
-    if (occupancy.end_reason == PREEMPTED) != all(preemption):
-        raise ValueError("only a preempted occupancy names its preemption result and request")
+
+
+def _names_any_preemption(occupancy: PreemptiveOccupancy) -> bool:
+    """Whether any preemption field is set. The preemptor's owner may be None (an
+    unstamped preemptor), but only a preempted occupancy can name one."""
+    return any((occupancy.preemption_result_id, occupancy.preempted_by_request_id,
+                occupancy.preempted_by_owner_id))
 
 
 # Defined in ``sose.core.runtime`` before the split and still re-exported from it.

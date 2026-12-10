@@ -315,21 +315,50 @@ def test_the_history_is_recorded_once_and_ended_once():
     ({"ended_at": RELEASED_AT, "end_reason": "preempted"}, "names its preemption"),
     ({"ended_at": RELEASED_AT, "end_reason": "released", "preemption_result_id": "r",
       "preempted_by_request_id": "x"}, "names its preemption"),
+    ({"ended_at": RELEASED_AT, "end_reason": "released", "preempted_by_owner_id": "other"},
+     "names its preemption"),
+    ({"preempted_by_owner_id": "other"}, "an open preemptive occupancy has no end"),
 ])
 def test_a_preemptive_occupancy_record_is_validated(changes, match):
     with pytest.raises(ValueError, match=match):
         replace(_occupancy("a"), **changes)
 
 
-def test_a_grant_that_predates_the_history_is_recorded_at_its_end():
+def test_ending_a_stamped_grant_without_its_open_history_is_refused():
+    """Owner and history arrived together: a missing or ended record is corruption."""
     from sose.core.preemption_history import record_release
 
     store = MemoryPersistence()
+    with pytest.raises(RuntimeError, match="disagrees with the queue"):
+        with store.transaction() as uow:
+            record_release(uow, _reservation("old"), RELEASED_AT)
     with store.transaction() as uow:
-        record_release(uow, _reservation("old"), RELEASED_AT)
-    (occupancy,) = store.preemptive_occupancies()
-    assert (occupancy.requested_at, occupancy.end_reason, occupancy.preempt) == (
-        None, "released", False)
+        uow.save_preemptive_occupancy(_occupancy("old", ended=True))
+    with pytest.raises(RuntimeError, match="disagrees with the queue"):
+        with store.transaction() as uow:
+            record_release(uow, _reservation("old"), RESUMED_AT)
+
+
+@pytest.mark.parametrize("factory", BACKENDS)
+def test_a_restart_in_the_middle_of_a_preemption_records_it_once(tmp_path, factory):
+    """#845: the urgent demand is durable, the preemption is not; a restart finishes it."""
+    open_store = _fresh(factory, tmp_path, "store")
+    store = _prepare(open_store())
+    manager, backend = _manager(store)
+    assert _request(manager, backend, "routine", priority=100, preempt=False) is not None
+    backend.run_until(PREEMPTED_AT)
+    manager.request(backend, resource_name="bay", request_id="emergency",
+                    requested_at=backend.now, priority=1, preempt=True)  # no run: no callbacks
+    assert store.resource_preemption_results() == ()
+    _close(store)
+    restarted = open_store()
+    for _ in range(2):                                   # a second rebuild changes nothing
+        _manager(restarted)
+    history = sorted((o.request_id, o.grant_ordinal, o.end_reason)
+                     for o in restarted.preemptive_occupancies())
+    assert history == [("emergency", 1, None), ("routine", 1, "preempted")]
+    assert len(restarted.resource_preemption_results()) == 1
+    _close(restarted)
 
 
 def test_the_schema_declares_every_column_and_the_preemption_gap_is_closed():

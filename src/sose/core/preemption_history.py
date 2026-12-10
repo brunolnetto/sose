@@ -42,18 +42,14 @@ def _latest(uow, reservation_id: str) -> tuple[PreemptiveOccupancy | None, int]:
 
 
 def _occupancy(reservation: PreemptiveResourceReservation, ordinal: int, *,
-               demand: PreemptiveResourceDemand | None) -> PreemptiveOccupancy:
+               demand: PreemptiveResourceDemand) -> PreemptiveOccupancy:
     return PreemptiveOccupancy(
         occupancy_id=preemptive_occupancy_id_for(reservation.reservation_id, ordinal),
         grant_ordinal=ordinal, reservation_id=reservation.reservation_id,
         request_id=reservation.request_id, resource_name=reservation.resource_name,
         owner_id=reservation.owner_id, sequence=reservation.sequence,
-        priority=reservation.priority,
-        # A grant recorded only at its end (granted before the history existed)
-        # has no demand: its request time is unknown and it is not marked preempting.
-        preempt=False if demand is None else demand.preempt,
-        requested_at=None if demand is None else demand.requested_at,
-        acquired_at=reservation.acquired_at,
+        priority=reservation.priority, preempt=demand.preempt,
+        requested_at=demand.requested_at, acquired_at=reservation.acquired_at,
     )
 
 
@@ -69,10 +65,18 @@ def record_grant(uow, demand: PreemptiveResourceDemand,
 
 
 def _open_for(uow, reservation: PreemptiveResourceReservation) -> PreemptiveOccupancy:
-    """The open grant of ``reservation``; recorded now if it predates the history."""
-    latest, ordinal = _latest(uow, reservation.reservation_id)
+    """The open grant of the stamped ``reservation``.
+
+    The preemptive owner and its history arrived together (#909): every stamped
+    grant opened a record in its grant's transaction. A stamped reservation whose
+    history is missing or already ended therefore means the history and the queue
+    disagree, and the end is refused rather than recorded with guessed values.
+    """
+    latest, _ordinal = _latest(uow, reservation.reservation_id)
     if latest is None or latest.end_reason is not None:
-        return _occupancy(reservation, ordinal, demand=None)
+        raise RuntimeError(
+            f"preemptive grant history disagrees with the queue: {reservation.reservation_id}"
+        )
     return latest
 
 
