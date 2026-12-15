@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!DOCTYPE definitions [
+  <!ENTITY xxe SYSTEM "file:///etc/passwd">
+  <!ENTITY lol "lol">
+]>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D">
+  <process id="P" name="&xxe;"/>
+</definitions>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-profile/1.0"
+  id="Definitions_1" targetNamespace="https://github.com/brunolnetto/sose/collaboration">
+  <bpmn:collaboration id="Collab_A">
+    <bpmn:extensionElements>
+      <sose:profile version="1.0" organizationId="trading_company"/>
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_O2C" name="Order to Cash" processRef="Proc_O2C">
+      <bpmn:extensionElements>
+        <sose:component ref="order_to_cash" owner="o2c" kind="process_component"/>
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_WF" name="Warehouse Fulfillment" processRef="Proc_WF"/>
+    <bpmn:messageFlow id="MF_1" name="fulfillment.request" sourceRef="P_O2C" targetRef="P_WF">
+      <bpmn:extensionElements>
+        <sose:binding contract="warehouse.fulfillment_requested.v1" classification="implemented"/>
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_O2C" isExecutable="false">
+    <bpmn:startEvent id="S1" name="Customer order"/>
+    <bpmn:task id="T1" name="Accept order"/>
+    <bpmn:sequenceFlow id="SF1" sourceRef="S1" targetRef="T1"/>
+  </bpmn:process>
+  <bpmn:process id="Proc_WF" isExecutable="false">
+    <bpmn:task id="T2" name="Pick and pack"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_A">
+      <bpmndi:BPMNShape id="Shape_P_O2C" bpmnElement="P_O2C" isHorizontal="true">
+        <dc:Bounds x="130" y="80" width="600" height="250"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T1" bpmnElement="T1">
+        <dc:Bounds x="300" y="150" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_MF_1" bpmnElement="MF_1">
+        <di:waypoint x="400" y="230"/>
+        <di:waypoint x="400" y="420"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
