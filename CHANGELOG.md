@@ -1370,6 +1370,23 @@
   otherwise in the repository. A test pins each zip to GitHub's digest and checks
   both links into main's existing evidence.
 
+### Changed
+
+- Organization reference-frameworks registry 1.1.0: primary-source verification (#785, G01–G11).
+  - Publisher pages read on 2026-12-18: MIT DSpace (the CISR URL redirects there), APQC, ASCM
+    SCOR, ISA, IEC webstore, BIAN and Microsoft Learn. Each checked field is
+    `verificado_na_fonte_primaria` with `verified_on` and `verification_note`. Only short
+    identifying metadata is recorded, never framework content.
+  - iso.org and tmforum.org showed a bot check and were not read: the ISO and TM Forum
+    entries keep their issue-declared values.
+  - APQC PCF cross-industry 8.0 gains its date (2026-02-27, G04), so its gate becomes
+    `citavel_com_ressalva`; the #786 crosswalk re-evaluates XM07/XA07 to an anchor with
+    caveat, still with no element-level mapping. G11 is closed; G05–G10 record what each
+    publisher page states.
+  - The #786 crosswalk, the #788/#789 models and the #796 catalog mirror the new registry
+    version, gates and verification states; the catalog fingerprint is refreshed. No
+    runtime change.
+
 ### Fixed
 
 - `BoundaryService.consume` could return a consumed delivery's receipt to a lease

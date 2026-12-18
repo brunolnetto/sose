@@ -129,12 +129,14 @@ def test_no_invented_urls_and_no_unrecorded_verification() -> None:
         s["primary_url"]["origin"] == ("issue_785" if s["primary_url"]["value"] else None)
         for s in _sources()
     )
-    if not registry["snapshot"]["primary_sources_accessed"]:
-        for source in _sources():
-            for key in ("edition", "date", "primary_url"):
-                assert source[key]["verification"] != VERIFIED, (source["id"], key)
-        # Nothing checked against a primary source can claim more than medium confidence.
-        assert {s["confidence"] for s in _sources()} <= {"media", "baixa"}
+    accessed = registry["snapshot"]["primary_sources_accessed"]
+    for source in _sources():
+        states = {source[key]["verification"] for key in ("edition", "date", "primary_url")}
+        if not accessed:
+            assert VERIFIED not in states, source["id"]
+        # High confidence needs every identifying field checked against the primary source.
+        if source["confidence"] == "alta":
+            assert states == {VERIFIED}, source["id"]
 
 
 def test_claim_gates_follow_status_and_completeness() -> None:

@@ -536,12 +536,12 @@
       "publisher": "MIT CISR",
       "version": "publicação de 2005 (sem número de versão)",
       "version_key": null,
-      "date": "2005",
+      "date": "2005-12-09",
       "locator": "https://cisr.mit.edu/publication/2005_12_3C_OperatingModels",
-      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "use_constraints": "CC BY-NC 4.0 (não comercial) é incompatível com redistribuição sob a licença MIT do SOSE: manter só a identificação factual curta (título, autora, série, data e nomes de conceitos de topo).",
       "registry_entry": "785:source:mit_cisr_operating_models_2005",
       "recorded_on": "2026-12-06",
-      "verification": "declarado_na_issue",
+      "verification": "verificado_na_fonte_primaria",
       "since": "1.0.0"
     },
     {
@@ -551,27 +551,27 @@
       "publisher": "APQC",
       "version": "v8.0",
       "version_key": null,
-      "date": null,
+      "date": "2026-02-27",
       "locator": "https://www.apqc.org/process-frameworks",
       "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo). Reutilização de códigos/IDs de elementos do PCF depende dos termos de uso (a verificar).",
       "registry_entry": "785:source:apqc_pcf_cross_industry_v8_0",
       "recorded_on": "2026-12-06",
-      "verification": "declarado_na_issue",
+      "verification": "verificado_na_fonte_primaria",
       "since": "1.0.0"
     },
     {
       "id": "isa_95_00_01_2025",
       "kind": "external_framework",
-      "title": "ANSI/ISA-95.00.01-2025 (série ISA-95; título oficial da parte a verificar)",
+      "title": "ANSI/ISA-95.00.01-2025 (IEC 62264-1 Mod), Enterprise-Control System Integration − Part 1: Models and Terminology",
       "publisher": "ISA (aprovação ANSI indicada pelo prefixo da designação)",
       "version": "ANSI/ISA-95.00.01-2025",
       "version_key": null,
       "date": "2025",
       "locator": "https://www.isa.org/standards-and-publications/isa-standards/isa-95-standard",
-      "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "use_constraints": "Todos os direitos reservados, inclusive para mineração de texto e treinamento de IA: só a identificação factual curta (designação, título e ano).",
       "registry_entry": "785:source:isa_95_00_01_2025",
       "recorded_on": "2026-12-06",
-      "verification": "declarado_na_issue",
+      "verification": "verificado_na_fonte_primaria",
       "since": "1.0.0"
     },
     {
@@ -601,7 +601,7 @@
       "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
       "registry_entry": "785:source:bian_service_landscape_v14_0",
       "recorded_on": "2026-12-06",
-      "verification": "declarado_na_issue",
+      "verification": "verificado_na_fonte_primaria",
       "since": "1.0.0"
     },
     {
@@ -652,16 +652,16 @@
     {
       "id": "ms_d365_org_hierarchies",
       "kind": "external_framework",
-      "title": "Microsoft Dynamics 365, organizational hierarchies (página plan-organizational-hierarchy; título exato a verificar)",
+      "title": "Plan your organizational hierarchy (Dynamics 365 Finance & Operations, Microsoft Learn)",
       "publisher": "Microsoft",
       "version": "documentação online contínua, sem número de versão",
       "version_key": null,
-      "date": null,
+      "date": "2026-09-01",
       "locator": "https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/plan-organizational-hierarchy",
       "use_constraints": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
       "registry_entry": "785:source:ms_d365_org_hierarchies",
       "recorded_on": "2026-12-06",
-      "verification": "declarado_na_issue",
+      "verification": "verificado_na_fonte_primaria",
       "since": "1.0.0"
     },
     {
@@ -669,7 +669,7 @@
       "kind": "sose_document",
       "title": "Registro de frameworks externos de referência (#785)",
       "publisher": "SOSE",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "version_key": "registry_version",
       "date": null,
       "locator": "docs/architecture/organization-reference-frameworks.v1.json",
@@ -3252,6 +3252,6 @@
   ],
   "fingerprint": {
     "algorithm": "sha256",
-    "value": "400b04bfdfdad6853133e2f526f6baaf9b21d18d79654fb713c6892e9e71ca4c"
+    "value": "525ba0d6cdc616a4df4bd3132b21b2bd22ea90507b21e76f9142d3163adb8ba2"
   }
 }

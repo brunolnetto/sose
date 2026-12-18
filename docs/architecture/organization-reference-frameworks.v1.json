@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "registry_version": "1.0.0",
+  "registry_version": "1.1.0",
   "purpose": "Registro rastreável de frameworks externos de referência para a modelagem organizacional SOSE: autoridade, edição, escopo, limites de uso e restrições de reprodução.",
   "traceability": {
     "issue": 785,
@@ -15,7 +15,9 @@
     "recorded_on": "2026-12-06",
     "base_commit": "db35c5e5",
     "metadata_origin": "Corpo da issue #785 (seções Fontes iniciais e Referências iniciais).",
-    "primary_sources_accessed": false
+    "primary_sources_accessed": true,
+    "verification_recorded_on": "2026-12-18",
+    "verification_scope": "Páginas dos publicadores lidas em 2026-12-18 (cisr.mit.edu → dspace.mit.edu, apqc.org, scor.ascm.org, isa.org, webstore.iec.ch, bian.org, learn.microsoft.com). iso.org e tmforum.org exibiram verificação anti-bot e não foram lidos: as entradas ISO e TM Forum mantêm os valores declarados na issue."
   },
   "governance": {
     "normative_for_sose": false,
@@ -86,16 +88,22 @@
       "authority_kind": "centro de pesquisa acadêmica (não é organismo de normalização)",
       "edition": {
         "value": "publicação de 2005 (sem número de versão)",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Sem número de versão: o registro do DSpace do MIT (dspace.mit.edu/handle/1721.1/174728), para onde a URL da issue redireciona, identifica a publicação como MIT CISR Research Briefing, Vol. V, No. 3C."
       },
       "date": {
-        "value": "2005",
-        "verification": "declarado_na_issue"
+        "value": "2005-12-09",
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Date Issued no registro do DSpace do MIT; autora Jeanne W. Ross."
       },
       "primary_url": {
         "value": "https://cisr.mit.edu/publication/2005_12_3C_OperatingModels",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Redireciona (via web.mit.edu/cisr) para o registro dspace.mit.edu/handle/1721.1/174728, com o título registrado."
       },
       "status": "pesquisa",
       "category": "operating_model",
@@ -110,12 +118,12 @@
         "evidência empírica de eficácia de arquétipos SOSE",
         "modelo executável, ontologia de runtime ou OrganizationDefinition"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
-      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "access": "Acesso aberto (open access) no repositório DSpace do MIT; licença CC BY-NC 4.0 declarada no registro.",
+      "reproduction": "CC BY-NC 4.0 (não comercial) é incompatível com redistribuição sob a licença MIT do SOSE: manter só a identificação factual curta (título, autora, série, data e nomes de conceitos de topo).",
       "sose_citation": "Citar como `mit_cisr_operating_models_2005`; usar só os nomes dos eixos e dos quatro modelos; definições operacionais SOSE são autorais e marcadas como hipótese.",
       "semantic_limits": "Classifica operating models pela relação integração × padronização; não define unidade organizacional, entidade legal, ownership nem direitos de decisão. Em SOSE é eixo de hipótese, não fato.",
-      "confidence": "media",
-      "confidence_rationale": "Título, publicador, ano e URL declarados na issue; autoria, identificação da série e termos de acesso não conferidos na fonte primária.",
+      "confidence": "alta",
+      "confidence_rationale": "Título, autora, série, data, acesso e licença conferidos no registro do DSpace do MIT em 2026-12-18.",
       "superseded_by": null,
       "claim_gate": "citavel_com_ressalva"
     },
@@ -126,16 +134,22 @@
       "authority_kind": "organização publicadora de framework (não é organismo de normalização)",
       "edition": {
         "value": "v8.0",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "A página de frameworks da APQC oferece a Cross-Industry PCF Excel 8.0 como versão mais recente."
       },
       "date": {
-        "value": null,
-        "verification": "ausente"
+        "value": "2026-02-27",
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Data 'Published on' da ficha 'APQC Process Classification Framework (PCF) - Cross-Industry - Excel Version 8.0' (apqc.org/pcf-excel)."
       },
       "primary_url": {
         "value": "https://www.apqc.org/process-frameworks",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Página Process Frameworks da APQC, com links para a versão 8.0."
       },
       "status": "framework",
       "category": "process_taxonomy",
@@ -148,14 +162,14 @@
         "estrutura organizacional, unidade operacional ou entidade jurídica",
         "especificação de StateChart, contrato de fronteira ou maturidade PC0–PC6"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "access": "A ficha da versão 8.0 marca o arquivo como conteúdo público (Public content) da APQC. Termos de uso do PCF não foram lidos.",
       "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo). Reutilização de códigos/IDs de elementos do PCF depende dos termos de uso (a verificar).",
       "sose_citation": "Citar como `apqc_pcf_cross_industry_v8_0` com a edição; crosswalk referencia elementos sem reproduzir descrições.",
       "semantic_limits": "Classifica processos, não organizações; a mesma taxonomia serve a qualquer operating model. Não implica que um domínio SOSE implemente o processo classificado.",
-      "confidence": "media",
-      "confidence_rationale": "Publicador e versão declarados na issue; data de publicação, termos de uso e URL específica da edição não conferidos.",
+      "confidence": "alta",
+      "confidence_rationale": "Versão, data de publicação e URL conferidas no site da APQC em 2026-12-18; termos de uso não lidos.",
       "superseded_by": null,
-      "claim_gate": "bloqueado_ate_verificacao"
+      "claim_gate": "citavel_com_ressalva"
     },
     {
       "id": "apqc_pcf_industry_specific",
@@ -173,7 +187,9 @@
       "primary_url": {
         "value": "https://www.apqc.org/process-frameworks",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "A página aponta para apqc.org/process-frameworks/industry-specific-process-frameworks, que lista 19 setores."
       },
       "status": "framework",
       "category": "process_taxonomy",
@@ -189,9 +205,9 @@
       "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
       "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
       "sose_citation": "Não citar genericamente. Cada versão setorial usada deve virar entrada própria (`apqc_pcf_<setor>_v<versão>`) com edição e data.",
-      "semantic_limits": "Entrada guarda-chuva: a issue menciona versões setoriais sem listar setores nem edições.",
+      "semantic_limits": "Entrada guarda-chuva: a APQC lista 19 versões setoriais, cada uma com edição e data próprias (por exemplo, Consumer Electronics 8.0 em 2026-09-22); nenhuma foi registrada.",
       "confidence": "baixa",
-      "confidence_rationale": "Setores, edições e datas não identificados.",
+      "confidence_rationale": "Lista de setores conferida em 2026-12-18; edições e datas variam por setor e não foram registradas.",
       "superseded_by": null,
       "claim_gate": "bloqueado_ate_verificacao"
     },
@@ -211,7 +227,9 @@
       "primary_url": {
         "value": "https://scor.ascm.org/",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Site público 'SCOR Digital Standard' da ASCM; os nomes de topo (Orchestrate, Plan, Order, Source, Transform, Fulfill, Return) aparecem na introdução."
       },
       "status": "framework",
       "category": "industry_reference_architecture",
@@ -224,23 +242,25 @@
         "governança organizacional ou entidade jurídica",
         "processos fora de supply chain"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
-      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "access": "Site público, sem login. Licença Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 declarada no rodapé.",
+      "reproduction": "CC BY-NC-ND 4.0: sem obras derivadas nem uso comercial; crosswalks citam só os nomes de topo, sem reproduzir descrições.",
       "sose_citation": "Citar como `ascm_scor_ds`; só os nomes de topo; nenhuma métrica ou prática SCOR é reproduzida.",
       "semantic_limits": "Referencial funcional (cadeia de suprimentos), não de indústria inteira; a edição é identificada só como \"Digital Standard\" sem número de versão.",
       "confidence": "media",
-      "confidence_rationale": "Publicador, nome e elementos de topo declarados na issue; versão e data ausentes.",
+      "confidence_rationale": "Nome, nomes de topo e licença conferidos no site da ASCM em 2026-12-18; o site não informa número de versão nem data.",
       "superseded_by": null,
       "claim_gate": "bloqueado_ate_verificacao"
     },
     {
       "id": "isa_95_00_01_2025",
-      "title": "ANSI/ISA-95.00.01-2025 (série ISA-95; título oficial da parte a verificar)",
+      "title": "ANSI/ISA-95.00.01-2025 (IEC 62264-1 Mod), Enterprise-Control System Integration − Part 1: Models and Terminology",
       "publisher": "ISA (aprovação ANSI indicada pelo prefixo da designação)",
       "authority_kind": "organismo de normalização setorial",
       "edition": {
         "value": "ANSI/ISA-95.00.01-2025",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Designação listada na página da série ISA-95 da ISA, marcada como 'IEC 62264-1 Mod'."
       },
       "date": {
         "value": "2025",
@@ -249,7 +269,9 @@
       "primary_url": {
         "value": "https://www.isa.org/standards-and-publications/isa-standards/isa-95-standard",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Página da série ISA-95 da ISA, que lista as partes e seus preços."
       },
       "status": "norma",
       "category": "industry_reference_architecture",
@@ -264,12 +286,12 @@
         "hierarquia de entidade jurídica",
         "outras partes da série ISA-95 (não registradas)"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
-      "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
+      "access": "Venda pela ISA (preço de lista 470 USD). A ISA declara proibir o uso de suas normas em ferramentas de IA e reserva todos os direitos, inclusive mineração de texto e dados.",
+      "reproduction": "Todos os direitos reservados, inclusive para mineração de texto e treinamento de IA: só a identificação factual curta (designação, título e ano).",
       "sose_citation": "Citar como `isa_95_00_01_2025` com a designação completa; outras partes exigem entradas próprias.",
-      "semantic_limits": "Registra só a designação declarada na issue; a correspondência com a série IEC 62264 está em `iec_62264` e não é assumida como equivalência de edição.",
+      "semantic_limits": "Registra só a designação declarada na issue; a correspondência com a série IEC 62264 está em `iec_62264` e não é assumida como equivalência de edição. A própria ISA marca esta parte como adoção modificada ('Mod') da IEC 62264-1: equivalência de conteúdo com a IEC 62264-1:2013 não é assumida.",
       "confidence": "media",
-      "confidence_rationale": "Designação e ano declarados na issue; título da parte, escopo exato e termos de acesso não conferidos.",
+      "confidence_rationale": "Designação, título e acesso conferidos na página da ISA em 2026-12-18; a página não informa a data de aprovação, então o ano segue o declarado na issue.",
       "superseded_by": null,
       "claim_gate": "citavel_com_ressalva"
     },
@@ -306,7 +328,7 @@
       "sose_citation": "Não citar até que parte, edição e data sejam registradas em entrada própria (`iec_62264_<parte>_<ano>`).",
       "semantic_limits": "A issue só nomeia a série; equivalência de conteúdo com ANSI/ISA-95.00.01-2025 não é assumida.",
       "confidence": "baixa",
-      "confidence_rationale": "Somente a designação da série foi declarada; sem edição, data nem URL.",
+      "confidence_rationale": "Somente a designação da série foi declarada; sem edição, data nem URL. O webstore da IEC (2026-12-18) lista as partes 1 a 6 com edições e datas próprias; a parte 1 está descrita na lacuna G07.",
       "superseded_by": null,
       "claim_gate": "bloqueado_ate_verificacao"
     },
@@ -344,7 +366,7 @@
       "sose_citation": "Citar como `tmf_etom_gb921_v26_0` com a versão; crosswalk autoral sem reproduzir decomposição.",
       "semantic_limits": "Referencial de um setor; não generaliza para organizações fora de service providers.",
       "confidence": "media",
-      "confidence_rationale": "Publicador, versão e URL declarados na issue (GB921 consta da URL); data e termos de acesso ausentes.",
+      "confidence_rationale": "Publicador, versão e URL declarados na issue (GB921 consta da URL); data e termos de acesso ausentes. A verificação de 2026-12-18 não leu a página: o site exibiu verificação anti-bot.",
       "superseded_by": null,
       "claim_gate": "bloqueado_ate_verificacao"
     },
@@ -355,16 +377,22 @@
       "authority_kind": "consórcio setorial publicador de framework (não é organismo de normalização)",
       "edition": {
         "value": "v14.0",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "BIAN Service Landscape 14.0 é a primeira e mais recente entrada da página de entregáveis."
       },
       "date": {
         "value": "2026-02",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "A página data a versão 14.0 como February 2026, sem dia."
       },
       "primary_url": {
         "value": "https://bian.org/deliverables/service-landscape/",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Página Service Landscape da BIAN."
       },
       "status": "framework",
       "category": "industry_reference_architecture",
@@ -377,12 +405,12 @@
         "taxonomia de processos cross-industry",
         "hierarquia de entidade jurídica ou regulação"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "access": "Formulário de registro (nome, e-mail, empresa, país) antes do portal da versão 14; a página não informa preço. Rodapé: © 2026 BIAN, todos os direitos reservados; sem licença de reuso declarada.",
       "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
       "sose_citation": "Citar como `bian_service_landscape_v14_0` com versão e data.",
       "semantic_limits": "Service domain BIAN não é sinônimo de domínio SOSE, componente, processo nem unidade organizacional.",
-      "confidence": "media",
-      "confidence_rationale": "Versão e mês/ano declarados na issue; termos de acesso não conferidos.",
+      "confidence": "alta",
+      "confidence_rationale": "Versão, mês/ano e acesso conferidos no site da BIAN em 2026-12-18; licença de reuso não declarada.",
       "superseded_by": null,
       "claim_gate": "citavel_com_ressalva"
     },
@@ -420,7 +448,7 @@
       "sose_citation": "Citar como `iso_37000_2021`; termos SOSE são definidos de forma autoral, sem copiar definições da norma.",
       "semantic_limits": "Orientação; não prescreve topologia organizacional nem arquétipo.",
       "confidence": "media",
-      "confidence_rationale": "Designação, ano e URL declarados na issue; título oficial e termos de acesso não conferidos.",
+      "confidence_rationale": "Designação, ano e URL declarados na issue; título oficial e termos de acesso não conferidos. A verificação de 2026-12-18 não leu a página: o site exibiu verificação anti-bot.",
       "superseded_by": null,
       "claim_gate": "citavel_com_ressalva"
     },
@@ -457,7 +485,7 @@
       "sose_citation": "Citar como `iso_37004_2023`; nenhum nível de maturidade é reproduzido.",
       "semantic_limits": "Maturidade de governança não equivale a maturidade de processo PC0–PC6 nem a status de admissão.",
       "confidence": "media",
-      "confidence_rationale": "Designação e ano declarados na issue; URL, título oficial e termos de acesso ausentes.",
+      "confidence_rationale": "Designação e ano declarados na issue; URL, título oficial e termos de acesso ausentes. A verificação de 2026-12-18 não leu a página: o site exibiu verificação anti-bot.",
       "superseded_by": null,
       "claim_gate": "citavel_com_ressalva"
     },
@@ -495,27 +523,33 @@
       "sose_citation": "Só como \"ISO/DIS 37014 (draft em desenvolvimento)\"; nunca como norma. Ao ser publicada, registrar nova entrada e marcar esta como substituída.",
       "semantic_limits": "Conteúdo pode mudar até a publicação; nada derivado dele é estável.",
       "confidence": "baixa",
-      "confidence_rationale": "Status de draft declarado na issue; data, estágio exato e URL ausentes.",
+      "confidence_rationale": "Status de draft declarado na issue; data, estágio exato e URL ausentes. A verificação de 2026-12-18 não leu a página: o site exibiu verificação anti-bot.",
       "superseded_by": null,
       "claim_gate": "somente_como_draft"
     },
     {
       "id": "ms_d365_org_hierarchies",
-      "title": "Microsoft Dynamics 365, organizational hierarchies (página plan-organizational-hierarchy; título exato a verificar)",
+      "title": "Plan your organizational hierarchy (Dynamics 365 Finance & Operations, Microsoft Learn)",
       "publisher": "Microsoft",
       "authority_kind": "fornecedor de software (documentação de produto)",
       "edition": {
         "value": "documentação online contínua, sem número de versão",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "A página não tem número de versão: é documentação online contínua."
       },
       "date": {
-        "value": null,
-        "verification": "ausente"
+        "value": "2026-09-01",
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Metadado updated_at da página (2026-09-01T01:05:00Z): última atualização, não data de edição."
       },
       "primary_url": {
         "value": "https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/fin-ops/organization-administration/plan-organizational-hierarchy",
         "origin": "issue_785",
-        "verification": "declarado_na_issue"
+        "verification": "verificado_na_fonte_primaria",
+        "verified_on": "2026-12-18",
+        "verification_note": "Página pública do Microsoft Learn, sem login."
       },
       "status": "documentacao_de_implementacao",
       "category": "legal_entity_hierarchy",
@@ -529,12 +563,12 @@
         "requisito de produto SOSE ou modelo de ERP a reproduzir",
         "evidência de prática setorial"
       ],
-      "access": "A verificar: condições de acesso e licença não foram conferidas na fonte primária (nenhuma URL foi acessada nesta entrega).",
+      "access": "Página pública, sem login. A licença da documentação não aparece no conteúdo da página.",
       "reproduction": "Default conservador até verificação: tratar como conteúdo protegido; não reproduzir texto, tabelas, figuras, hierarquias nem identificadores além da identificação factual curta (título, edição, nomes de conceitos de topo).",
       "sose_citation": "Citar como `ms_d365_org_hierarchies` com data de acesso; uso apenas ilustrativo.",
       "semantic_limits": "Documentação viva sem versão: o conteúdo pode mudar sem aviso; registrar data de acesso a cada uso.",
-      "confidence": "media",
-      "confidence_rationale": "URL e papel ilustrativo declarados na issue; página não acessada, sem data de acesso.",
+      "confidence": "alta",
+      "confidence_rationale": "Título, data de atualização e URL conferidos em 2026-12-18; a página muda sem aviso, então a data vale como data de acesso.",
       "superseded_by": null,
       "claim_gate": "somente_ilustrativo"
     }
@@ -543,12 +577,12 @@
     {
       "id": "G01",
       "source": null,
-      "gap": "Nenhuma URL foi acessada nesta entrega (sem acesso de rede); todos os metadados são os declarados na issue #785."
+      "gap": "Verificação na fonte primária feita em 2026-12-18, exceto em iso.org e tmforum.org, que exibiram verificação anti-bot: as entradas ISO e TM Forum mantêm os valores declarados na issue."
     },
     {
       "id": "G02",
       "source": null,
-      "gap": "Termos de acesso, licença e reprodução de todas as fontes estão a verificar."
+      "gap": "Termos de reuso conferidos onde a página os declara (MIT, ASCM, ISA, BIAN); termos de uso da APQC, da IEC, da ISO, da TM Forum e do Microsoft Learn não foram lidos."
     },
     {
       "id": "G03",
@@ -558,42 +592,42 @@
     {
       "id": "G04",
       "source": "apqc_pcf_cross_industry_v8_0",
-      "gap": "Ausente: data."
+      "gap": "Fechada em 2026-12-18: data 2026-02-27 conferida no site da APQC."
     },
     {
       "id": "G05",
       "source": "apqc_pcf_industry_specific",
-      "gap": "Ausente: edição/versão, data."
+      "gap": "Ausente: edição/versão, data. A APQC lista 19 versões setoriais, cada uma com edição e data próprias; cada setor usado vira entrada própria."
     },
     {
       "id": "G06",
       "source": "ascm_scor_ds",
-      "gap": "Ausente: edição/versão, data."
+      "gap": "Ausente: edição/versão, data. O site da ASCM (conferido em 2026-12-18) não informa número de versão nem data."
     },
     {
       "id": "G07",
       "source": "iec_62264",
-      "gap": "Ausente: edição/versão, data, URL primária."
+      "gap": "Ausente: edição/versão, data, URL primária (entrada de série). O webstore da IEC (2026-12-18) lista IEC 62264-1:2013, edição 2.0, publicada em 2013-05-22 (https://webstore.iec.ch/en/publication/6675), e as partes 2 a 6; cada parte usada vira entrada própria."
     },
     {
       "id": "G08",
       "source": "tmf_etom_gb921_v26_0",
-      "gap": "Ausente: data."
+      "gap": "Ausente: data. tmforum.org exibiu verificação anti-bot em 2026-12-18."
     },
     {
       "id": "G09",
       "source": "iso_37004_2023",
-      "gap": "Ausente: URL primária."
+      "gap": "Ausente: URL primária. iso.org exibiu verificação anti-bot em 2026-12-18."
     },
     {
       "id": "G10",
       "source": "iso_dis_37014",
-      "gap": "Ausente: data, URL primária."
+      "gap": "Ausente: data, URL primária. iso.org exibiu verificação anti-bot em 2026-12-18; estágio atual não conferido."
     },
     {
       "id": "G11",
       "source": "ms_d365_org_hierarchies",
-      "gap": "Ausente: data."
+      "gap": "Fechada em 2026-12-18: data de atualização 2026-09-01 conferida no Microsoft Learn."
     }
   ],
   "update_policy": {

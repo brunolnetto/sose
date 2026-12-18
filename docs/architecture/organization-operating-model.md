@@ -11,7 +11,7 @@
 
 O modelo trata integração, padronização e autonomia como **propriedades** de conjuntos de unidades do modelo #787, avaliadas por faceta, escopo de processo, visão e intervalo de tempo, e não como classe da organização inteira. Os quatro arquétipos são pontos de referência para ler essas propriedades, não classes exaustivas nem obrigatórias.
 
-- **Fonte externa.** A única fonte citada é `mit_cisr_operating_models_2005` do registro #785 (versão `1.0.0`), com `claim_gate` `citavel_com_ressalva` e edição, data e URL em estado `declarado_na_issue`: **metadados não verificados na fonte primária**. Dela se usam só nomes dos eixos integração e padronização e nomes dos quatro operating models como arquétipos de referência, como o registro permite. Não se usa para: facetas, escalas, polos, observáveis ou limiares; autonomia; direitos de decisão.
+- **Fonte externa.** A única fonte citada é `mit_cisr_operating_models_2005` do registro #785 (versão `1.1.0`), com `claim_gate` `citavel_com_ressalva` e edição, data e URL em estado `verificado_na_fonte_primaria` (conferidos em 2026-12-18 no registro do DSpace do MIT). Dela se usam só nomes dos eixos integração e padronização e nomes dos quatro operating models como arquétipos de referência, como o registro permite. Não se usa para: facetas, escalas, polos, observáveis ou limiares; autonomia; direitos de decisão.
 - **Definições autorais.** Dimensões, facetas, escalas, polos, observáveis e regras têm `provenance: sose_hipotese` (§7.1): são hipóteses de modelagem SOSE, não citações, e não há limiar empírico calibrado (lacuna D03).
 - **Sem score.** Escalas são ordinais e categóricas com interpretação por nível; não há soma, peso, média nem nível agregado por dimensão.
 - **Fora de escopo:** direitos de decisão, accountability e autoridade de política (#789); vínculo a `OrganizationDefinition` reais e catálogo de arquétipos (#783, #782); integração com partes externas (lacuna D06).
@@ -265,7 +265,7 @@ Todos sintéticos. As estruturas #787, avaliações e autonomias completas estã
 
 | ID | Depende de | Lacuna |
 | --- | --- | --- |
-| D01 | — | Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo é o nome dos eixos e dos quatro modelos de `mit_cisr_operating_models_2005`, `citavel_com_ressalva` com metadados `declarado_na_issue`. |
+| D01 | — | O único uso externo é o nome dos eixos e dos quatro modelos de `mit_cisr_operating_models_2005`, `citavel_com_ressalva` com metadados `verificado_na_fonte_primaria` desde o registro #785 `1.1.0`; o conteúdo da fonte (CC BY-NC 4.0) não é reproduzido. |
 | D02 | #786 | O crosswalk entre frameworks e a recomendação de quais fontes ancoram cada dimensão são do #786 (aberto); facetas, escalas, polos e observáveis permanecem hipóteses SOSE até lá. |
 | D03 | — | Polos, níveis máximos de observáveis e a regra de concordância (H03–H05) não foram calibrados com dados de nenhuma organização; não há limiar empírico. |
 | D04 | #789 | Direitos de decisão, accountability, delegação detalhada e autoridade de política ficam para o #789; aqui autonomia de decisão só registra o grau observado. |
