@@ -30,13 +30,13 @@
   "sources": [
     {
       "registry": "docs/architecture/organization-reference-frameworks.v1.json",
-      "registry_version": "1.0.0",
+      "registry_version": "1.1.0",
       "id": "mit_cisr_operating_models_2005",
       "claim_gate": "citavel_com_ressalva",
       "verification": {
-        "edition": "declarado_na_issue",
-        "date": "declarado_na_issue",
-        "primary_url": "declarado_na_issue"
+        "edition": "verificado_na_fonte_primaria",
+        "date": "verificado_na_fonte_primaria",
+        "primary_url": "verificado_na_fonte_primaria"
       },
       "used_for": [
         "nomes dos eixos integração e padronização",
@@ -47,7 +47,7 @@
         "autonomia",
         "direitos de decisão"
       ],
-      "caveat": "metadados não verificados na fonte primária"
+      "caveat": "metadados verificados na fonte primária em 2026-12-18 (registro #785 1.1.0)"
     }
   ],
   "assessable_kinds": [
@@ -3367,7 +3367,7 @@
     {
       "id": "D01",
       "depends_on": null,
-      "gap": "Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo é o nome dos eixos e dos quatro modelos de `mit_cisr_operating_models_2005`, `citavel_com_ressalva` com metadados `declarado_na_issue`."
+      "gap": "O único uso externo é o nome dos eixos e dos quatro modelos de `mit_cisr_operating_models_2005`, `citavel_com_ressalva` com metadados `verificado_na_fonte_primaria` desde o registro #785 `1.1.0`; o conteúdo da fonte (CC BY-NC 4.0) não é reproduzido."
     },
     {
       "id": "D02",

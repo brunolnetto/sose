@@ -36,7 +36,7 @@
   "sources": [
     {
       "registry": "docs/architecture/organization-reference-frameworks.v1.json",
-      "registry_version": "1.0.0",
+      "registry_version": "1.1.0",
       "id": "iso_37000_2021",
       "claim_gate": "citavel_com_ressalva",
       "verification": {
@@ -2601,7 +2601,7 @@
     {
       "id": "DRG01",
       "depends_on": null,
-      "gap": "Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo são os nomes autoridade e accountability de `iso_37000_2021`, `citavel_com_ressalva` com metadados `declarado_na_issue`."
+      "gap": "A página da ISO não foi lida (iso.org exibiu verificação anti-bot em 2026-12-18; registro #785, lacunas G01/G02): o único uso externo são os nomes autoridade e accountability de `iso_37000_2021`, `citavel_com_ressalva` com metadados `declarado_na_issue`."
     },
     {
       "id": "DRG02",

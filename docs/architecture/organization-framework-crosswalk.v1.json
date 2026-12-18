@@ -26,7 +26,7 @@
   },
   "registry": {
     "path": "docs/architecture/organization-reference-frameworks.v1.json",
-    "registry_version": "1.0.0"
+    "registry_version": "1.1.0"
   },
   "structure_model": {
     "path": "docs/architecture/organization-structure-model.v1.json",
@@ -92,24 +92,24 @@
       "category": "operating_model",
       "claim_gate": "citavel_com_ressalva",
       "verification": {
-        "edition": "declarado_na_issue",
-        "date": "declarado_na_issue",
-        "primary_url": "declarado_na_issue"
+        "edition": "verificado_na_fonte_primaria",
+        "date": "verificado_na_fonte_primaria",
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "metadados verificados na fonte primária em 2026-12-18",
       "role": "Classifica operating models pelos eixos integração × padronização; no crosswalk só ancora nomes de eixos e arquétipos."
     },
     {
       "id": "apqc_pcf_cross_industry_v8_0",
       "category": "process_taxonomy",
-      "claim_gate": "bloqueado_ate_verificacao",
+      "claim_gate": "citavel_com_ressalva",
       "verification": {
-        "edition": "declarado_na_issue",
-        "date": "ausente",
-        "primary_url": "declarado_na_issue"
+        "edition": "verificado_na_fonte_primaria",
+        "date": "verificado_na_fonte_primaria",
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
-      "role": "Taxonomia de processos transversal a indústrias; candidata a âncora de processos dos domínios, bloqueada até verificação."
+      "caveat": "metadados verificados na fonte primária em 2026-12-18; termos de uso não lidos",
+      "role": "Taxonomia de processos transversal a indústrias; âncora com ressalva da relação fraca com o contrato de domínio, sem mapeamento elemento a elemento."
     },
     {
       "id": "apqc_pcf_industry_specific",
@@ -118,9 +118,9 @@
       "verification": {
         "edition": "ausente",
         "date": "ausente",
-        "primary_url": "declarado_na_issue"
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "só a URL foi verificada na fonte primária (2026-12-18); edição e data ausentes",
       "role": "Guarda-chuva de taxonomias setoriais sem setor nem edição: registrada só como não correspondência."
     },
     {
@@ -130,9 +130,9 @@
       "verification": {
         "edition": "ausente",
         "date": "ausente",
-        "primary_url": "declarado_na_issue"
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "só a URL foi verificada na fonte primária (2026-12-18); edição e data ausentes",
       "role": "Referencial funcional de supply chain; nomes de topo associados a domínios como candidatos bloqueados."
     },
     {
@@ -140,11 +140,11 @@
       "category": "industry_reference_architecture",
       "claim_gate": "citavel_com_ressalva",
       "verification": {
-        "edition": "declarado_na_issue",
+        "edition": "verificado_na_fonte_primaria",
         "date": "declarado_na_issue",
-        "primary_url": "declarado_na_issue"
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "edição e URL verificadas na fonte primária em 2026-12-18; data não verificada",
       "role": "Referencial setorial de manufatura (fronteira negócio × controle); âncora citável com ressalva do domínio `manufacturing`."
     },
     {
@@ -176,11 +176,11 @@
       "category": "industry_reference_architecture",
       "claim_gate": "citavel_com_ressalva",
       "verification": {
-        "edition": "declarado_na_issue",
-        "date": "declarado_na_issue",
-        "primary_url": "declarado_na_issue"
+        "edition": "verificado_na_fonte_primaria",
+        "date": "verificado_na_fonte_primaria",
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "metadados verificados na fonte primária em 2026-12-18",
       "role": "Referencial de service domains/capabilities de serviços financeiros; âncora citável com ressalva de `cards_payments` e `credit_loans`."
     },
     {
@@ -224,11 +224,11 @@
       "category": "legal_entity_hierarchy",
       "claim_gate": "somente_ilustrativo",
       "verification": {
-        "edition": "declarado_na_issue",
-        "date": "ausente",
-        "primary_url": "declarado_na_issue"
+        "edition": "verificado_na_fonte_primaria",
+        "date": "verificado_na_fonte_primaria",
+        "primary_url": "verificado_na_fonte_primaria"
       },
-      "caveat": "metadados não verificados na fonte primária",
+      "caveat": "metadados verificados na fonte primária em 2026-12-18",
       "role": "Documentação de produto; só ilustra entidade legal × unidade operacional e hierarquias simultâneas."
     }
   ],
@@ -1026,9 +1026,9 @@
       "concept": "pcf_cross_industry_taxonomy",
       "relation": "related",
       "target": "sose:contract:domain_definition",
-      "claim_gate": "bloqueado_ate_verificacao",
-      "standing": "candidata_bloqueada",
-      "rationale": "O registro indica a PCF para ancorar processos/capacidades dos domínios SOSE e avisa que classificar um processo não implica que um domínio o implemente. O mapeamento elemento a elemento fica bloqueado: data ausente (registro G04) e uso de códigos a verificar (G02)."
+      "claim_gate": "citavel_com_ressalva",
+      "standing": "sustenta_claim_com_ressalva",
+      "rationale": "O registro indica a PCF para ancorar processos/capacidades dos domínios SOSE e avisa que classificar um processo não implica que um domínio o implemente. Reavaliada após o registro 1.1.0 (versão e data verificadas, G04 fechada): sustenta só a relação fraca com o contrato de domínio; o mapeamento elemento a elemento segue fora do crosswalk, porque os termos de uso dos códigos não foram lidos (G02)."
     },
     {
       "id": "XM08",
@@ -1559,15 +1559,15 @@
       "anchors": [
         {
           "source": "apqc_pcf_cross_industry_v8_0",
-          "role": "candidate_after_verification"
+          "role": "primary"
         }
       ],
       "supporting_mappings": [
         "XM07"
       ],
-      "status": "bloqueado_ate_verificacao",
-      "justification": "Única taxonomia transversal registrada, mas data ausente (G04) e uso de códigos a verificar (G02).",
-      "not_anchored": "Nenhum domínio recebe categoria PCF até a verificação; versões setoriais (XM08) não ancoram."
+      "status": "ancorar_com_ressalva",
+      "justification": "Única taxonomia transversal registrada; versão e data verificadas no registro 1.1.0 (G04 fechada), reavaliada sem promoção automática.",
+      "not_anchored": "Nenhum domínio recebe categoria nem código PCF: termos de uso não lidos (G02); versões setoriais (XM08) não ancoram."
     },
     {
       "id": "XA08",
@@ -1837,8 +1837,8 @@
           "concept": "pcf_cross_industry_taxonomy",
           "relation": "narrower",
           "target": "788:dimension:standardization",
-          "claim_gate": "bloqueado_ate_verificacao",
-          "standing": "candidata_bloqueada",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
           "rationale": "Processo classificado seria processo padronizado."
         }
       ],
@@ -2011,8 +2011,8 @@
           "concept": "pcf_cross_industry_taxonomy",
           "relation": "related",
           "target": "sose:contract:domain_definition",
-          "claim_gate": "bloqueado_ate_verificacao",
-          "standing": "candidata_bloqueada",
+          "claim_gate": "citavel_com_ressalva",
+          "standing": "sustenta_claim_com_ressalva",
           "rationale": "Categoria copiada.",
           "external_code": "<código de elemento>"
         }
@@ -2188,12 +2188,12 @@
     {
       "id": "XG01",
       "depends_on": null,
-      "gap": "Nenhuma fonte primária foi acessada (registro G01, G02): toda relação se apoia em nome, escopo ou nível de abstração declarados no registro, nunca no conteúdo da fonte."
+      "gap": "Verificação na fonte primária só de metadados (registro 1.1.0, G01, G02): toda relação se apoia em nome, escopo ou nível de abstração declarados no registro, nunca no conteúdo da fonte."
     },
     {
       "id": "XG02",
       "depends_on": 785,
-      "gap": "Não há mapeamento elemento a elemento (códigos, hierarquias, definições): reprodução a verificar (G02) e gates bloqueados de APQC, SCOR, eTOM e IEC 62264."
+      "gap": "Não há mapeamento elemento a elemento (códigos, hierarquias, definições): reprodução a verificar (G02) e gates bloqueados de SCOR, eTOM e IEC 62264."
     },
     {
       "id": "XG03",
@@ -2213,7 +2213,7 @@
     {
       "id": "XG06",
       "depends_on": null,
-      "gap": "Mesmo as âncoras primárias (MIT CISR, ISO 37000, ISA-95, BIAN) têm metadados `declarado_na_issue` e carregam a ressalva."
+      "gap": "As âncoras primárias carregam a ressalva; ISO 37000 tem metadados `declarado_na_issue` (iso.org não foi lido) e a data da ISA-95 não foi verificada."
     }
   ],
   "follow_ups": [
@@ -2230,7 +2230,7 @@
     {
       "id": "XF03",
       "issue": 785,
-      "action": "Verificar fontes primárias para tirar APQC, SCOR, eTOM e IEC 62264 de `bloqueado_ate_verificacao` e registrar referenciais para os setores de XA12; depois reavaliar as relações candidatas, sem promoção automática."
+      "action": "Verificar fontes primárias para tirar SCOR, eTOM e IEC 62264 de `bloqueado_ate_verificacao` e registrar referenciais para os setores de XA12; depois reavaliar as relações candidatas, sem promoção automática."
     },
     {
       "id": "XF04",

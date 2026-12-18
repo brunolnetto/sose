@@ -11,7 +11,7 @@
 
 O modelo registra **quem decide, quem responde, quem executa, quem é consultado e quem é informado** sobre uma classe de decisão, para um escopo, um conjunto de unidades afetadas e um intervalo de tempo. A unidade de registro é a **alocação** (linha da matriz da §11); regras de override, veto e escalonamento, políticas e provedores são registros próprios ligados a ela.
 
-- **Fonte externa.** A única fonte citada é `iso_37000_2021` do registro #785 (versão `1.0.0`), com `claim_gate` `citavel_com_ressalva` e edição, data e URL em estado `declarado_na_issue`: **metadados não verificados na fonte primária**. Dela se usam só nomes dos conceitos de topo autoridade (direito de decisão) e accountability. Não se usa para: definições dos papéis, modos, classes de decisão, regras ou camadas de política; estrutura de grupo ou controle societário; qualquer requisito normativo.
+- **Fonte externa.** A única fonte citada é `iso_37000_2021` do registro #785 (versão `1.1.0`), com `claim_gate` `citavel_com_ressalva` e edição, data e URL em estado `declarado_na_issue`: **metadados não verificados na fonte primária**. Dela se usam só nomes dos conceitos de topo autoridade (direito de decisão) e accountability. Não se usa para: definições dos papéis, modos, classes de decisão, regras ou camadas de política; estrutura de grupo ou controle societário; qualquer requisito normativo.
 - **Definições autorais.** Papéis, modos, classes, regras, camadas de política, alcance e provedores têm `provenance: sose_hipotese` (§9.1): são hipóteses de modelagem SOSE, não citações.
 - **Sem autoridade implícita.** Nenhum direito é derivado de controle, ownership, pertencimento, provisão de serviço, troca de informação, arquétipo ou autonomia observada: todo direito é um registro com fonte de autoridade (`authority_source`, com os kinds do #787). Alcance é condição necessária, nunca suficiente (DRH02).
 - **Fora de escopo:** indivíduos, cargos e comitês (DRG06); partes externas como titulares (DRG03); limites quantitativos calculáveis (DRG04); qualquer imposição em runtime (§13).
@@ -309,7 +309,7 @@ Os contratos citados existem no código e são resolvidos pelo teste de document
 
 | ID | Depende de | Lacuna |
 | --- | --- | --- |
-| DRG01 | — | Nenhuma fonte primária foi acessada (registro #785, lacunas G01/G02): o único uso externo são os nomes autoridade e accountability de `iso_37000_2021`, `citavel_com_ressalva` com metadados `declarado_na_issue`. |
+| DRG01 | — | A página da ISO não foi lida (iso.org exibiu verificação anti-bot em 2026-12-18; registro #785, lacunas G01/G02): o único uso externo são os nomes autoridade e accountability de `iso_37000_2021`, `citavel_com_ressalva` com metadados `declarado_na_issue`. |
 | DRG02 | #786 | O crosswalk entre frameworks é do #786 (aberto): papéis, modos, classes, regras e camadas permanecem hipóteses SOSE até lá; `iso_dis_37014` (draft) sobre grupos controlados é só acompanhado, nunca citado como norma. |
 | DRG03 | — | Só nós internos do #787 são titulares, consultados ou informados: reguladores, auditores, conselhos externos e arbitragem entre sócios de joint venture (escalonamento sem nó interno que alcance os sócios) não são modelados. |
 | DRG04 | — | Alçadas e limites (valores, moedas, faixas) ficam em texto no escopo da decisão: não há limite calculável nem comparação de limites entre delegante e delegado. |
