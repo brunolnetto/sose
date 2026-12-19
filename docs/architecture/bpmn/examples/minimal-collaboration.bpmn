@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1" id="Definitions_minimal_example" targetNamespace="https://github.com/brunolnetto/sose/collaborations/example_organization">
+  <bpmn:collaboration id="Collab_minimal">
+    <bpmn:extensionElements>
+      <sose:profile extensionVersion="1.0" organizationId="example_organization" modelVersion="1" />
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_Customer" name="Customer" sose:external="true" />
+    <bpmn:participant id="P_O2C" name="Order to Cash" processRef="Proc_O2C">
+      <bpmn:extensionElements>
+        <sose:component componentId="example_o2c" domain="order_to_cash" ownerId="owner:example_o2c" processVersion="1">
+          <sose:statechart statechartType="SalesOrderChart" />
+        </sose:component>
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_WF" name="Warehouse Fulfillment" processRef="Proc_WF">
+      <bpmn:extensionElements>
+        <sose:component componentId="example_wf" domain="warehouse_fulfillment" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:messageFlow id="MF_order" name="Customer order" sourceRef="P_Customer" targetRef="P_O2C" />
+    <bpmn:messageFlow id="MF_fulfillment" name="Fulfillment requested" sourceRef="P_O2C" targetRef="P_WF">
+      <bpmn:extensionElements>
+        <sose:binding contractName="o2c.fulfillment_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_O2C" isExecutable="false">
+    <bpmn:startEvent id="S_order" name="Order received" />
+    <bpmn:task id="T_accept" name="Accept order" />
+    <bpmn:dataObjectReference id="DOR_order" name="Sales order" dataObjectRef="DO_order">
+      <bpmn:extensionElements>
+        <sose:entity entityType="sales_order" />
+      </bpmn:extensionElements>
+    </bpmn:dataObjectReference>
+    <bpmn:dataObject id="DO_order" />
+    <bpmn:intermediateCatchEvent id="E_wait" name="Payment window elapsed">
+      <bpmn:timerEventDefinition id="TED_wait">
+        <bpmn:extensionElements>
+          <sose:timer clock="logical" />
+        </bpmn:extensionElements>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="E_requested" name="Fulfillment requested">
+      <bpmn:extensionElements>
+        <sose:contract contractName="o2c.fulfillment_requested" contractVersion="1" />
+      </bpmn:extensionElements>
+      <bpmn:messageEventDefinition id="MED_requested" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="SF_1" sourceRef="S_order" targetRef="T_accept" />
+    <bpmn:sequenceFlow id="SF_2" sourceRef="T_accept" targetRef="E_wait" />
+    <bpmn:sequenceFlow id="SF_3" sourceRef="E_wait" targetRef="E_requested" />
+  </bpmn:process>
+  <bpmn:process id="Proc_WF" isExecutable="false">
+    <bpmn:task id="T_pick" name="Pick and pack" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_minimal">
+    <bpmndi:BPMNPlane id="Plane_minimal" bpmnElement="Collab_minimal">
+      <bpmndi:BPMNShape id="Shape_P_Customer" bpmnElement="P_Customer" isHorizontal="true">
+        <dc:Bounds x="130" y="20" width="700" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_O2C" bpmnElement="P_O2C" isHorizontal="true">
+        <dc:Bounds x="130" y="110" width="700" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_S_order" bpmnElement="S_order">
+        <dc:Bounds x="190" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_accept" bpmnElement="T_accept">
+        <dc:Bounds x="270" y="170" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_E_wait" bpmnElement="E_wait">
+        <dc:Bounds x="420" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_E_requested" bpmnElement="E_requested">
+        <dc:Bounds x="520" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DOR_order" bpmnElement="DOR_order">
+        <dc:Bounds x="302" y="255" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_WF" bpmnElement="P_WF" isHorizontal="true">
+        <dc:Bounds x="130" y="340" width="700" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_T_pick" bpmnElement="T_pick">
+        <dc:Bounds x="490" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_SF_1" bpmnElement="SF_1">
+        <di:waypoint x="226" y="210" />
+        <di:waypoint x="270" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_2" bpmnElement="SF_2">
+        <di:waypoint x="370" y="210" />
+        <di:waypoint x="420" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_3" bpmnElement="SF_3">
+        <di:waypoint x="456" y="210" />
+        <di:waypoint x="520" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MF_order" bpmnElement="MF_order">
+        <di:waypoint x="320" y="80" />
+        <di:waypoint x="320" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MF_fulfillment" bpmnElement="MF_fulfillment">
+        <di:waypoint x="538" y="228" />
+        <di:waypoint x="538" y="370" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
