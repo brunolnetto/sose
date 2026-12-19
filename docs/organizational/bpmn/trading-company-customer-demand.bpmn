@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1" id="Definitions_trading_company_customer_demand" targetNamespace="https://github.com/brunolnetto/sose/collaborations/trading_company">
+  <bpmn:collaboration id="Collab_customer_demand">
+    <bpmn:documentation>Scenario A (#919): run_customer_demand_path in src/sose/composition/trading_company_customer.py. Modelling only: nothing here is executed, admitted or promoted. Each message flow carries its evidence class; the classification table is trading-company-customer-demand.md next to this file.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <sose:profile extensionVersion="1.0" organizationId="trading_company" modelVersion="1" />
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_customer" name="Customer" sose:external="true">
+      <bpmn:documentation>External black-box party. No Customer participant exists in the code.</bpmn:documentation>
+    </bpmn:participant>
+    <bpmn:participant id="P_order_to_cash" name="Order to Cash" processRef="Proc_P_order_to_cash">
+      <bpmn:extensionElements>
+        <sose:component componentId="order_to_cash" domain="order_to_cash" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_warehouse_fulfillment" name="Warehouse Fulfillment" processRef="Proc_P_warehouse_fulfillment">
+      <bpmn:extensionElements>
+        <sose:component componentId="warehouse_fulfillment" domain="warehouse_fulfillment" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_warehouse_management" name="Warehouse Management" processRef="Proc_P_warehouse_management">
+      <bpmn:extensionElements>
+        <sose:component componentId="warehouse_management" domain="warehouse_management" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_logistics" name="Logistics" processRef="Proc_P_logistics">
+      <bpmn:extensionElements>
+        <sose:component componentId="logistics" domain="logistics" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_cards_payments" name="Cards and Payments" processRef="Proc_P_cards_payments">
+      <bpmn:extensionElements>
+        <sose:component componentId="cards_payments" domain="cards_payments" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_record_to_report" name="Record to Report" processRef="Proc_P_record_to_report">
+      <bpmn:extensionElements>
+        <sose:component componentId="record_to_report" domain="record_to_report" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:messageFlow id="A1" name="Customer order" sourceRef="P_customer" targetRef="P_order_to_cash">
+      <bpmn:documentation>A1. Classification: documented, not implemented. The demand is a seeded fixture; there is no contract.</bpmn:documentation>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A2" name="Fulfillment requested (v1)" sourceRef="P_order_to_cash" targetRef="P_warehouse_fulfillment">
+      <bpmn:documentation>A2. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted: O2C egress is not attested.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="o2c.fulfillment_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A3" name="Fulfillment requested (v2)" sourceRef="P_order_to_cash" targetRef="P_warehouse_fulfillment">
+      <bpmn:documentation>A3. Evidence: tests/integration/sose/composition/test_pc6_two_real_customer_paths.py. Not admitted: neither egress nor ingress attests v2.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="o2c.fulfillment_requested" contractVersion="2" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A4" name="Inventory reservation requested" sourceRef="P_warehouse_fulfillment" targetRef="P_warehouse_management">
+      <bpmn:documentation>A4. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py; tests/unit/sose/composition/test_organization_boundary_runtime.py (admitted only with a test-fixture manifest). Not admitted: WM ingress is not attested.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.inventory_reservation_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A5" name="Inventory reserved" sourceRef="P_warehouse_management" targetRef="P_warehouse_fulfillment">
+      <bpmn:documentation>A5. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted: WM egress is not attested, and A4/A5 form a boundary cycle.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.inventory_reserved" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A6" name="Inventory consumption requested" sourceRef="P_warehouse_fulfillment" targetRef="P_warehouse_management">
+      <bpmn:documentation>A6. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted: WM ingress is not attested.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.inventory_consumption_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A7" name="Dispatch ready" sourceRef="P_warehouse_fulfillment" targetRef="P_logistics">
+      <bpmn:documentation>A7. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted: Logistics ingress is not attested.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.dispatch_ready" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A8" name="Delivery completed" sourceRef="P_logistics" targetRef="P_order_to_cash">
+      <bpmn:documentation>A8. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted; closes the O2C -&gt; WF -&gt; Logistics -&gt; O2C cycle.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="logistics.delivery_completed" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A9" name="Payment requested" sourceRef="P_order_to_cash" targetRef="P_cards_payments">
+      <bpmn:documentation>A9. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py. Not admitted.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="o2c.payment_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A10" name="Accounting entry requested" sourceRef="P_cards_payments" targetRef="P_record_to_report">
+      <bpmn:documentation>A10. Evidence: tests/integration/sose/composition/test_trading_company_customer_path.py; tests/integration/sose/composition/test_trading_company_postings.py. Not admitted.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="accounting.entry_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A12" name="Settlement completed" sourceRef="P_cards_payments" targetRef="P_order_to_cash">
+      <bpmn:documentation>A12. Named in TRD-0003 §3.4; absent from src/ and tests/. Settlement is implemented as an intent instead (A11, on task O2C_settle).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="payments.settlement_completed" contractVersion="1" evidence="documented_not_implemented" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A13a" name="Delivery and invoice" sourceRef="P_order_to_cash" targetRef="P_customer">
+      <bpmn:documentation>A13. Classification: hypothetical. No Customer participant in the code.</bpmn:documentation>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="A13b" name="Customer payment" sourceRef="P_customer" targetRef="P_cards_payments">
+      <bpmn:documentation>A13. Classification: hypothetical. No Customer participant in the code.</bpmn:documentation>
+    </bpmn:messageFlow>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P_order_to_cash" name="Order to Cash" isExecutable="false">
+    <bpmn:startEvent id="O2C_start" name="Customer demand seeded">
+      <bpmn:documentation>The demand is a seeded fixture (trading_company_customer_stages.py::_seed_customer_fixtures).</bpmn:documentation>
+    </bpmn:startEvent>
+    <bpmn:task id="O2C_accept" name="Accept sales order" />
+    <bpmn:task id="O2C_request_fulfillment" name="Request fulfillment" />
+    <bpmn:task id="O2C_record_delivery" name="Record delivery" />
+    <bpmn:task id="O2C_request_payment" name="Request payment" />
+    <bpmn:task id="O2C_settle" name="Settle customer payment">
+      <bpmn:documentation>A11: implemented as the composition intent composition.settle_customer_payment with CustomerSettlementBinding (src/sose/composition/bindings.py; tests/integration/sose/composition/test_durable_settlement_binding.py). It is not a boundary message, so no message flow is drawn for it.</bpmn:documentation>
+    </bpmn:task>
+    <bpmn:endEvent id="O2C_end" name="Order settled" />
+    <bpmn:sequenceFlow id="SF_O2C_start_O2C_accept" sourceRef="O2C_start" targetRef="O2C_accept" />
+    <bpmn:sequenceFlow id="SF_O2C_accept_O2C_request_fulfillment" sourceRef="O2C_accept" targetRef="O2C_request_fulfillment" />
+    <bpmn:sequenceFlow id="SF_O2C_request_fulfillment_O2C_record_delivery" sourceRef="O2C_request_fulfillment" targetRef="O2C_record_delivery" />
+    <bpmn:sequenceFlow id="SF_O2C_record_delivery_O2C_request_payment" sourceRef="O2C_record_delivery" targetRef="O2C_request_payment" />
+    <bpmn:sequenceFlow id="SF_O2C_request_payment_O2C_settle" sourceRef="O2C_request_payment" targetRef="O2C_settle" />
+    <bpmn:sequenceFlow id="SF_O2C_settle_O2C_end" sourceRef="O2C_settle" targetRef="O2C_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_warehouse_fulfillment" name="Warehouse Fulfillment" isExecutable="false">
+    <bpmn:startEvent id="WF_start" name="Fulfillment requested" />
+    <bpmn:task id="WF_request_reservation" name="Request reservation" />
+    <bpmn:task id="WF_allocate_pick" name="Allocate and pick" />
+    <bpmn:task id="WF_request_consumption" name="Request consumption" />
+    <bpmn:task id="WF_dispatch_ready" name="Mark dispatch ready" />
+    <bpmn:endEvent id="WF_end" name="Order dispatched" />
+    <bpmn:sequenceFlow id="SF_WF_start_WF_request_reservation" sourceRef="WF_start" targetRef="WF_request_reservation" />
+    <bpmn:sequenceFlow id="SF_WF_request_reservation_WF_allocate_pick" sourceRef="WF_request_reservation" targetRef="WF_allocate_pick" />
+    <bpmn:sequenceFlow id="SF_WF_allocate_pick_WF_request_consumption" sourceRef="WF_allocate_pick" targetRef="WF_request_consumption" />
+    <bpmn:sequenceFlow id="SF_WF_request_consumption_WF_dispatch_ready" sourceRef="WF_request_consumption" targetRef="WF_dispatch_ready" />
+    <bpmn:sequenceFlow id="SF_WF_dispatch_ready_WF_end" sourceRef="WF_dispatch_ready" targetRef="WF_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_warehouse_management" name="Warehouse Management" isExecutable="false">
+    <bpmn:startEvent id="WM_start" name="Reservation requested" />
+    <bpmn:task id="WM_reserve" name="Reserve stock">
+      <bpmn:documentation>Warehouse Management remains the only stock owner (TRD-0003 §3.5).</bpmn:documentation>
+    </bpmn:task>
+    <bpmn:task id="WM_consume" name="Consume reserved stock" />
+    <bpmn:endEvent id="WM_end" name="Stock consumed" />
+    <bpmn:sequenceFlow id="SF_WM_start_WM_reserve" sourceRef="WM_start" targetRef="WM_reserve" />
+    <bpmn:sequenceFlow id="SF_WM_reserve_WM_consume" sourceRef="WM_reserve" targetRef="WM_consume" />
+    <bpmn:sequenceFlow id="SF_WM_consume_WM_end" sourceRef="WM_consume" targetRef="WM_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_logistics" name="Logistics" isExecutable="false">
+    <bpmn:startEvent id="LOG_start" name="Dispatch ready" />
+    <bpmn:task id="LOG_deliver" name="Deliver shipment" />
+    <bpmn:endEvent id="LOG_end" name="Delivery completed" />
+    <bpmn:sequenceFlow id="SF_LOG_start_LOG_deliver" sourceRef="LOG_start" targetRef="LOG_deliver" />
+    <bpmn:sequenceFlow id="SF_LOG_deliver_LOG_end" sourceRef="LOG_deliver" targetRef="LOG_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_cards_payments" name="Cards and Payments" isExecutable="false">
+    <bpmn:startEvent id="PAY_start" name="Payment requested" />
+    <bpmn:task id="PAY_capture" name="Capture payment" />
+    <bpmn:task id="PAY_request_entry" name="Request accounting entry" />
+    <bpmn:endEvent id="PAY_end" name="Payment captured" />
+    <bpmn:sequenceFlow id="SF_PAY_start_PAY_capture" sourceRef="PAY_start" targetRef="PAY_capture" />
+    <bpmn:sequenceFlow id="SF_PAY_capture_PAY_request_entry" sourceRef="PAY_capture" targetRef="PAY_request_entry" />
+    <bpmn:sequenceFlow id="SF_PAY_request_entry_PAY_end" sourceRef="PAY_request_entry" targetRef="PAY_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_record_to_report" name="Record to Report" isExecutable="false">
+    <bpmn:startEvent id="R2R_start" name="Entry requested" />
+    <bpmn:task id="R2R_post" name="Post journal entry" />
+    <bpmn:endEvent id="R2R_end" name="Entry posted" />
+    <bpmn:sequenceFlow id="SF_R2R_start_R2R_post" sourceRef="R2R_start" targetRef="R2R_post" />
+    <bpmn:sequenceFlow id="SF_R2R_post_R2R_end" sourceRef="R2R_post" targetRef="R2R_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Collab_customer_demand">
+    <bpmndi:BPMNPlane id="Plane_Collab_customer_demand" bpmnElement="Collab_customer_demand">
+      <bpmndi:BPMNShape id="Shape_P_customer" bpmnElement="P_customer" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="1700" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_order_to_cash" bpmnElement="P_order_to_cash" isHorizontal="true">
+        <dc:Bounds x="160" y="140" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_start" bpmnElement="O2C_start">
+        <dc:Bounds x="230" y="207" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_accept" bpmnElement="O2C_accept">
+        <dc:Bounds x="336" y="185" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_request_fulfillment" bpmnElement="O2C_request_fulfillment">
+        <dc:Bounds x="526" y="185" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_record_delivery" bpmnElement="O2C_record_delivery">
+        <dc:Bounds x="716" y="185" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_request_payment" bpmnElement="O2C_request_payment">
+        <dc:Bounds x="906" y="185" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_settle" bpmnElement="O2C_settle">
+        <dc:Bounds x="1096" y="185" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_O2C_end" bpmnElement="O2C_end">
+        <dc:Bounds x="1286" y="207" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_warehouse_fulfillment" bpmnElement="P_warehouse_fulfillment" isHorizontal="true">
+        <dc:Bounds x="160" y="350" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_start" bpmnElement="WF_start">
+        <dc:Bounds x="230" y="417" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_request_reservation" bpmnElement="WF_request_reservation">
+        <dc:Bounds x="336" y="395" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_allocate_pick" bpmnElement="WF_allocate_pick">
+        <dc:Bounds x="526" y="395" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_request_consumption" bpmnElement="WF_request_consumption">
+        <dc:Bounds x="716" y="395" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_dispatch_ready" bpmnElement="WF_dispatch_ready">
+        <dc:Bounds x="906" y="395" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_end" bpmnElement="WF_end">
+        <dc:Bounds x="1096" y="417" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_warehouse_management" bpmnElement="P_warehouse_management" isHorizontal="true">
+        <dc:Bounds x="160" y="560" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_start" bpmnElement="WM_start">
+        <dc:Bounds x="230" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_reserve" bpmnElement="WM_reserve">
+        <dc:Bounds x="336" y="605" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_consume" bpmnElement="WM_consume">
+        <dc:Bounds x="526" y="605" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_end" bpmnElement="WM_end">
+        <dc:Bounds x="716" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_logistics" bpmnElement="P_logistics" isHorizontal="true">
+        <dc:Bounds x="160" y="770" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LOG_start" bpmnElement="LOG_start">
+        <dc:Bounds x="230" y="837" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LOG_deliver" bpmnElement="LOG_deliver">
+        <dc:Bounds x="336" y="815" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_LOG_end" bpmnElement="LOG_end">
+        <dc:Bounds x="526" y="837" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_cards_payments" bpmnElement="P_cards_payments" isHorizontal="true">
+        <dc:Bounds x="160" y="980" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PAY_start" bpmnElement="PAY_start">
+        <dc:Bounds x="230" y="1047" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PAY_capture" bpmnElement="PAY_capture">
+        <dc:Bounds x="336" y="1025" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PAY_request_entry" bpmnElement="PAY_request_entry">
+        <dc:Bounds x="526" y="1025" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PAY_end" bpmnElement="PAY_end">
+        <dc:Bounds x="716" y="1047" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_record_to_report" bpmnElement="P_record_to_report" isHorizontal="true">
+        <dc:Bounds x="160" y="1190" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_start" bpmnElement="R2R_start">
+        <dc:Bounds x="230" y="1257" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_post" bpmnElement="R2R_post">
+        <dc:Bounds x="336" y="1235" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_end" bpmnElement="R2R_end">
+        <dc:Bounds x="526" y="1257" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_start_O2C_accept" bpmnElement="SF_O2C_start_O2C_accept">
+        <di:waypoint x="266" y="225" />
+        <di:waypoint x="336" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_accept_O2C_request_fulfillment" bpmnElement="SF_O2C_accept_O2C_request_fulfillment">
+        <di:waypoint x="456" y="225" />
+        <di:waypoint x="526" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_request_fulfillment_O2C_record_delivery" bpmnElement="SF_O2C_request_fulfillment_O2C_record_delivery">
+        <di:waypoint x="646" y="225" />
+        <di:waypoint x="716" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_record_delivery_O2C_request_payment" bpmnElement="SF_O2C_record_delivery_O2C_request_payment">
+        <di:waypoint x="836" y="225" />
+        <di:waypoint x="906" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_request_payment_O2C_settle" bpmnElement="SF_O2C_request_payment_O2C_settle">
+        <di:waypoint x="1026" y="225" />
+        <di:waypoint x="1096" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_settle_O2C_end" bpmnElement="SF_O2C_settle_O2C_end">
+        <di:waypoint x="1216" y="225" />
+        <di:waypoint x="1286" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_start_WF_request_reservation" bpmnElement="SF_WF_start_WF_request_reservation">
+        <di:waypoint x="266" y="435" />
+        <di:waypoint x="336" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_request_reservation_WF_allocate_pick" bpmnElement="SF_WF_request_reservation_WF_allocate_pick">
+        <di:waypoint x="456" y="435" />
+        <di:waypoint x="526" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_allocate_pick_WF_request_consumption" bpmnElement="SF_WF_allocate_pick_WF_request_consumption">
+        <di:waypoint x="646" y="435" />
+        <di:waypoint x="716" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_request_consumption_WF_dispatch_ready" bpmnElement="SF_WF_request_consumption_WF_dispatch_ready">
+        <di:waypoint x="836" y="435" />
+        <di:waypoint x="906" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_dispatch_ready_WF_end" bpmnElement="SF_WF_dispatch_ready_WF_end">
+        <di:waypoint x="1026" y="435" />
+        <di:waypoint x="1096" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_start_WM_reserve" bpmnElement="SF_WM_start_WM_reserve">
+        <di:waypoint x="266" y="645" />
+        <di:waypoint x="336" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_reserve_WM_consume" bpmnElement="SF_WM_reserve_WM_consume">
+        <di:waypoint x="456" y="645" />
+        <di:waypoint x="526" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_consume_WM_end" bpmnElement="SF_WM_consume_WM_end">
+        <di:waypoint x="646" y="645" />
+        <di:waypoint x="716" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_LOG_start_LOG_deliver" bpmnElement="SF_LOG_start_LOG_deliver">
+        <di:waypoint x="266" y="855" />
+        <di:waypoint x="336" y="855" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_LOG_deliver_LOG_end" bpmnElement="SF_LOG_deliver_LOG_end">
+        <di:waypoint x="456" y="855" />
+        <di:waypoint x="526" y="855" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_start_PAY_capture" bpmnElement="SF_PAY_start_PAY_capture">
+        <di:waypoint x="266" y="1065" />
+        <di:waypoint x="336" y="1065" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_capture_PAY_request_entry" bpmnElement="SF_PAY_capture_PAY_request_entry">
+        <di:waypoint x="456" y="1065" />
+        <di:waypoint x="526" y="1065" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_request_entry_PAY_end" bpmnElement="SF_PAY_request_entry_PAY_end">
+        <di:waypoint x="646" y="1065" />
+        <di:waypoint x="716" y="1065" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_R2R_start_R2R_post" bpmnElement="SF_R2R_start_R2R_post">
+        <di:waypoint x="266" y="1275" />
+        <di:waypoint x="336" y="1275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_R2R_post_R2R_end" bpmnElement="SF_R2R_post_R2R_end">
+        <di:waypoint x="456" y="1275" />
+        <di:waypoint x="526" y="1275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A1" bpmnElement="A1">
+        <di:waypoint x="310" y="100" />
+        <di:waypoint x="310" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A2" bpmnElement="A2">
+        <di:waypoint x="420" y="310" />
+        <di:waypoint x="420" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A3" bpmnElement="A3">
+        <di:waypoint x="530" y="310" />
+        <di:waypoint x="530" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A4" bpmnElement="A4">
+        <di:waypoint x="640" y="520" />
+        <di:waypoint x="640" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A5" bpmnElement="A5">
+        <di:waypoint x="750" y="560" />
+        <di:waypoint x="750" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A6" bpmnElement="A6">
+        <di:waypoint x="860" y="520" />
+        <di:waypoint x="860" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A7" bpmnElement="A7">
+        <di:waypoint x="970" y="520" />
+        <di:waypoint x="970" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A8" bpmnElement="A8">
+        <di:waypoint x="1080" y="770" />
+        <di:waypoint x="1080" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A9" bpmnElement="A9">
+        <di:waypoint x="1190" y="310" />
+        <di:waypoint x="1190" y="980" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A10" bpmnElement="A10">
+        <di:waypoint x="1300" y="1150" />
+        <di:waypoint x="1300" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A12" bpmnElement="A12">
+        <di:waypoint x="1410" y="980" />
+        <di:waypoint x="1410" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A13a" bpmnElement="A13a">
+        <di:waypoint x="1520" y="140" />
+        <di:waypoint x="1520" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_A13b" bpmnElement="A13b">
+        <di:waypoint x="1630" y="100" />
+        <di:waypoint x="1630" y="980" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
