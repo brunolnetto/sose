@@ -48,6 +48,9 @@ EXTENSION_RULES = "docs/architecture/bpmn-sose-extension-v1.md §2"
 IDENTITY_RULES = "docs/architecture/bpmn-sose-extension-v1.md §3"
 VERSION_RULES = "docs/architecture/bpmn-sose-extension-v1.md §5"
 PARSING_RULES = "docs/architecture/bpmn-tooling-and-parsing-audit.md §5"
+PARTICIPANT_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §1"
+FLOW_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §2"
+EVIDENCE_RULES = "docs/architecture/bpmn-sose-extension-v1.md §2.1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,3 +93,9 @@ def unsupported(
     element_id: str, message: str, evidence_ref: str, severity: str = ERROR
 ) -> Diagnostic:
     return Diagnostic(UNSUPPORTED_CONSTRUCT, severity, element_id, message, evidence_ref)
+
+
+def finding(
+    code: str, element_id: str, message: str, evidence_ref: str, severity: str = ERROR
+) -> Diagnostic:
+    return Diagnostic(code, severity, element_id, message, evidence_ref)
