@@ -92,13 +92,15 @@ The fingerprint tells a semantic change from a layout-only one.
    there and nowhere else.
 3. Drop the tool-metadata attributes `exporter` and `exporterVersion` of `definitions`.
 4. Represent each remaining element as `[expanded tag, sorted (expanded name, value)
-   attributes, stripped text, children in document order]`. Expanded names make prefixes
+   attributes, stripped text, children sorted by their own canonical JSON]`. Expanded names make prefixes
    irrelevant; dropping whitespace-only text makes formatting irrelevant. XML comments are
    not part of the model.
 5. Serialise as compact JSON in UTF-8 and take its SHA-256, written `sha256:<hex>`.
 
-Child order is kept because BPMN sequences are ordered and the #915 round-trip showed
-modellers do not reorder elements. Names and labels count: renaming a task is a change to
+Sibling order does not count. Once layout is removed, no BPMN collection the profile admits
+carries meaning in its order: control order is in `sequenceFlow` references, and waypoint
+order lives in DI. The parser's acceptance criteria (#922 §6) also require that reordering
+elements leave the fingerprint unchanged. Names and labels do count: renaming a task changes
 the model, even though no SOSE object changes.
 
 | Example | Fingerprint |
@@ -107,13 +109,14 @@ the model, even though no SOSE object changes.
 | waypoint added | unchanged |
 | exporter stamped | unchanged |
 | re-indented, or the `sose` prefix renamed | unchanged |
+| elements reordered | unchanged |
 | task renamed | changed |
 | contract version bumped | changed |
 | evidence reclassified | changed |
 | component reference changed | changed |
 
 Each example is a test. The fingerprint of the committed example is
-`sha256:9f0b213426715a8356a7815393b5fbe4216bfd510da549fae572c3da66b1d316`. That is also the
+`sha256:85f186df64c1c56fbdaffabbd974eefd5885138959c8efa66e83727e93b1b17c`. That is also the
 fingerprint of the file as authored, before a modeller rewrote it (§6).
 
 ## 5. Versioning, migration and deprecation

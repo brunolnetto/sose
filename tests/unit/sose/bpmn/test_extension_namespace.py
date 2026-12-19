@@ -53,8 +53,11 @@ def _canonical(element: ElementTree.Element, root: bool) -> list | None:
         if not (root and name in TOOL_ATTRIBUTES)
     )
     children = [_canonical(child, False) for child in element]
-    return [element.tag, attributes, (element.text or "").strip(),
-            [c for c in children if c is not None]]
+    kept = sorted(
+        (c for c in children if c is not None),
+        key=lambda c: json.dumps(c, ensure_ascii=False, separators=(",", ":")),
+    )
+    return [element.tag, attributes, (element.text or "").strip(), kept]
 
 
 def semantic_fingerprint(document: bytes) -> str:
@@ -201,12 +204,20 @@ def _first(root, namespace: str, name: str):
     return next(root.iter(f"{{{namespace}}}{name}"))
 
 
+def _reverse_children(element) -> None:
+    children = list(element)
+    for child in children:
+        element.remove(child)
+    element.extend(reversed(children))
+
+
 LAYOUT_ONLY = {
     "shape moved": lambda r: _first(r, LAYOUT_NAMESPACES[1], "Bounds").set("x", "999"),
     "waypoint added": lambda r: ElementTree.SubElement(
         _first(r, LAYOUT_NAMESPACES[0], "BPMNEdge"), f"{{{LAYOUT_NAMESPACES[2]}}}waypoint",
         {"x": "1", "y": "2"}),
     "exporter stamped": lambda r: r.set("exporter", "Some Modeler"),
+    "elements reordered": lambda r: _reverse_children(_first(r, BPMN, "process")),
 }
 SEMANTIC = {
     "task renamed": lambda r: _first(r, BPMN, "task").set("name", "Accept order quickly"),
