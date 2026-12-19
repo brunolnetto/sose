@@ -5,6 +5,9 @@ snapshot at its baseline commit. This script recomputes them from the code so th
 snapshot can be compared with the present state; it asserts nothing. It also
 reports whether the concepts the audit found absent are still absent.
 
+It also prints the expected #917 BPMN mapping result of each pilot registration
+(docs/architecture/bpmn-sose-mapping-contract-v1.md §5).
+
 Usage: python scripts/organization_assets_audit_tables.py
 """
 from __future__ import annotations
@@ -20,7 +23,7 @@ from sose.composition.organization import (
     validate_organization_admission,
 )
 from sose.examples.catalog import builtin_catalog
-from sose.examples.process_manifest import builtin_process_manifests
+from sose.examples.process_manifest import ProcessEvidence, builtin_process_manifests
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX_JSON = ROOT / "docs/architecture/canonical-domain-organization-matrix.v1.json"
@@ -78,6 +81,88 @@ def contract_rows() -> list[str]:
     return rows
 
 
+class _FixtureStub:
+    """Stands in for pilot fixtures: a registry is built, never dispatched."""
+
+    def __getattr__(self, name: str) -> _FixtureStub:
+        return self
+
+
+def _pilot_registries() -> dict[str, BoundaryConsumerRegistry]:
+    from sose.composition import trading_company_customer, trading_company_replenishment
+
+    return {
+        "trading_customer": trading_company_customer._registry(
+            _FixtureStub(), owner_id="owner:audit"),
+        "trading_replenishment": trading_company_replenishment._registry(
+            _FixtureStub(), owner_id="owner:audit"),
+    }
+
+
+def _attested(manifest, direction: str, contract: str) -> bool:
+    # Same three conditions as organization_admission._require_boundary_attested.
+    evidence = {"egress": ProcessEvidence.EGRESS_CONTRACTS,
+                "ingress": ProcessEvidence.INGRESS_CONTRACTS}[direction]
+    declared = getattr(manifest, f"{direction}_contracts")
+    return (evidence in manifest.evidence and contract in declared
+            and bool(manifest.contract_sources(direction, contract)))
+
+
+def _cycle_edges(edges: list[dict]) -> set[tuple[str, str]]:
+    graph: dict[str, set[str]] = {}
+    for edge in edges:
+        graph.setdefault(edge["producer"], set()).add(edge["consumer"])
+
+    def reaches(start: str, goal: str) -> bool:
+        seen, frontier = set(), [start]
+        while frontier:
+            node = frontier.pop()
+            if node == goal:
+                return True
+            if node not in seen:
+                seen.add(node)
+                frontier.extend(graph.get(node, ()))
+        return False
+
+    return {(e["producer"], e["consumer"]) for e in edges if reaches(e["consumer"], e["producer"])}
+
+
+def mapping_diagnostics(flow: dict, edge: dict, manifests, registry) -> list[str]:
+    """Expected #917 mapping diagnostics of one pilot registration, in rule order."""
+    contract = f"{edge['contract_name']}.v{edge['contract_version']}"
+    codes = []
+    if {edge["producer"], edge["consumer"]} & set(flow["boundary_domain_aliases"].values()):
+        codes.append("WIRE_DOMAIN_ALIAS")
+    if not _attested(manifests[edge["producer"]], "egress", contract):
+        codes.append("EGRESS_NOT_ATTESTED")
+    if not _attested(manifests[edge["consumer"]], "ingress", contract):
+        codes.append("INGRESS_NOT_ATTESTED")
+    registered = registry.contracts_for_source(
+        source_domain=edge["producer"], destination_domain=edge["consumer"])
+    if (edge["contract_name"], edge["contract_version"]) not in registered:
+        codes.append("CONSUMER_NOT_REGISTERED")
+    if (edge["producer"], edge["consumer"]) in _cycle_edges(flow["boundary_registrations"]):
+        codes.append("NOT_ADMITTED")
+    return codes
+
+
+def mapping_rows() -> list[str]:
+    manifests = builtin_process_manifests()
+    matrix = json.loads(MATRIX_JSON.read_text(encoding="utf-8"))
+    registries = _pilot_registries()
+    rows = []
+    for flow in matrix["composed_flows"]:
+        for edge in flow["boundary_registrations"]:
+            contract = f"{edge['contract_name']}.v{edge['contract_version']}"
+            codes = mapping_diagnostics(flow, edge, manifests, registries[flow["id"]])
+            result = "mapped" if not codes else "unmapped"
+            rows.append(
+                f"| `{flow['id']}` | `{edge['producer']}` | `{edge['consumer']}` | `{contract}` "
+                f"| {result} | {', '.join(f'`{c}`' for c in codes) or '—'} |"
+            )
+    return rows
+
+
 def defined_absent_classes() -> set[str]:
     found = set()
     for path in sorted((ROOT / "src").rglob("*.py")):
@@ -93,6 +178,9 @@ def main() -> None:
     print()
     print("§4.3 — contratos executados × atestados (estado atual)")
     print("\n".join(contract_rows()))
+    print()
+    print("#917 — mapeamento esperado dos registros dos pilotos (estado atual)")
+    print("\n".join(mapping_rows()))
     print()
     present = defined_absent_classes()
     print("Classes reportadas como ausentes e agora definidas:", sorted(present) or "nenhuma")
