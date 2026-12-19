@@ -5,20 +5,21 @@ attributes. docs/architecture/bpmn/sose-bpmn-ext-v1.xsd declares the same list, 
 docs/architecture/bpmn/examples/minimal-collaboration.bpmn uses it. Everything here is
 standard library only (#915 D1): the XSD is read as XML, not used as a validator.
 
-The semantic fingerprint is the reference implementation of the rule in section 4 of the
-specification; #922 moves it into the profile parser. Its examples are the tests below.
+The semantic fingerprint of section 4 is ``sose.modeling.bpmn.fingerprint`` (#922); its
+documented examples are the tests below.
 """
 from __future__ import annotations
 
 import copy
-import hashlib
-import json
 import re
 from functools import cache
 from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
+
+from sose.modeling.bpmn.fingerprint import semantic_fingerprint as fingerprint_of
+from sose.modeling.bpmn.namespaces import split as _local
 
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / "docs/architecture/bpmn-sose-extension-v1.md"
@@ -37,33 +38,8 @@ TOOL_ATTRIBUTES = frozenset({"exporter", "exporterVersion"})
 ROW = re.compile(r"^\| `(\w+)` \| (.+?) \| (`\w+`|—) \| (.+?) \| (yes|no|—) \| (.+) \|$")
 
 
-# ------------------------------------------------------------ semantic fingerprint
-
-
-def _local(tag: str) -> tuple[str, str]:
-    namespace, _, name = tag[1:].partition("}") if tag.startswith("{") else ("", "", tag)
-    return namespace, name
-
-
-def _canonical(element: ElementTree.Element, root: bool) -> list | None:
-    if _local(element.tag)[0] in LAYOUT_NAMESPACES:
-        return None
-    attributes = sorted(
-        (name, value) for name, value in element.attrib.items()
-        if not (root and name in TOOL_ATTRIBUTES)
-    )
-    children = [_canonical(child, False) for child in element]
-    kept = sorted(
-        (c for c in children if c is not None),
-        key=lambda c: json.dumps(c, ensure_ascii=False, separators=(",", ":")),
-    )
-    return [element.tag, attributes, (element.text or "").strip(), kept]
-
-
 def semantic_fingerprint(document: bytes) -> str:
-    root = ElementTree.fromstring(document)
-    encoded = json.dumps(_canonical(root, True), ensure_ascii=False, separators=(",", ":"))
-    return "sha256:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+    return fingerprint_of(ElementTree.fromstring(document))
 
 
 # ------------------------------------------------------------------ the three sources

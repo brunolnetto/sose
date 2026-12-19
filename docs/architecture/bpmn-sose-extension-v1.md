@@ -159,5 +159,6 @@ by hand and no other vendor's tool was tested.
   XSDs carry no separate licence, so they are not vendored and CI does not schema-validate
   against them. This is not a legal opinion. The question goes back to the maintainer (see
   the #915 audit §6).
-- **Parsing and diagnostics** are #922's; this specification names no diagnostic codes
-  beyond the version rule in §5.
+- **Parsing and diagnostics** live in `sose.modeling.bpmn` (#922), which implements §2–§5
+  and emits `INVALID_BPMN` and `UNSUPPORTED_CONSTRUCT`. This specification names no
+  diagnostic codes beyond the version rule in §5.
