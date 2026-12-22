@@ -42,6 +42,9 @@ MAPPED = frozenset({
     "intermediateCatchEvent", "intermediateThrowEvent", "endEvent", "dataObjectReference",
 })
 REQUIRED_ATTRIBUTES = {"messageFlow": ("sourceRef", "targetRef")}
+# The only elements a bpmn:timerEventDefinition may sit in; both are MAPPED, so they
+# carry the id the timer falls back to (``builder``).
+TIMER_HOSTS = frozenset({"startEvent", "intermediateCatchEvent"})
 CHECKED_REFERENCES = REFERENCE_ATTRIBUTES | DI_REFERENCE_ATTRIBUTES
 
 
@@ -140,4 +143,17 @@ def document_diagnostics(root: ElementTree.Element) -> list[Diagnostic]:
     if not root.get("id"):
         found.append(invalid("", "bpmn:definitions needs a stable id", IDENTITY_RULES))
     return [*found, *_duplicate_ids(root), *_dangling(root), *_missing_attributes(root),
-            *_collaboration(root)]
+            *_misplaced_timers(root), *_collaboration(root)]
+
+
+def _misplaced_timers(root: ElementTree.Element) -> list[Diagnostic]:
+    """A timer definition belongs in a start or intermediate catch event, nowhere else."""
+    timer = qualified(BPMN, "timerEventDefinition")
+    return [
+        unsupported(owner, f"bpmn:timerEventDefinition{where(child, path)} is mapped only "
+                    "inside a bpmn:startEvent or bpmn:intermediateCatchEvent", PROFILE_RULES)
+        for element, owner, path in model_elements(root)
+        # Content of bpmn:extensionElements is not the model; a timer there is ignored.
+        if split(element.tag)[1] not in TIMER_HOSTS | {"extensionElements"}
+        for child in element if child.tag == timer
+    ]

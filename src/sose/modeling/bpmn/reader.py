@@ -11,6 +11,7 @@ resolved against the namespaces in scope (``qnames``).
 
 from __future__ import annotations
 
+import re
 from xml.etree import ElementTree
 from xml.parsers import expat
 
@@ -20,6 +21,11 @@ from sose.modeling.bpmn.qnames import QNameResolver
 
 MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
 MAX_DEPTH = 64
+# Encodings expat decodes itself. Any other declared encoding would be handed to a
+# Python codec (``rot13``, ``hex``, an unknown name), so it is refused before parsing.
+SUPPORTED_ENCODINGS = frozenset({"utf-8", "utf-16", "us-ascii", "iso-8859-1"})
+_DECLARED_ENCODING = re.compile(
+    rb"""\A(?:\xef\xbb\xbf)?\s*<\?xml\s[^>]*?\bencoding\s*=\s*["']([^"']{0,64})["']""")
 
 
 class _Refused(Exception):
@@ -89,12 +95,20 @@ def read(document: bytes) -> tuple[ElementTree.Element | None, tuple[Diagnostic,
     if len(document) > MAX_DOCUMENT_BYTES:
         return None, (invalid("", f"the document is larger than {MAX_DOCUMENT_BYTES} bytes",
                               PROFILE_LIMITS),)
+    refused = _unsupported_encoding(document)
+    if refused is not None:
+        return None, (refused,)
     try:
         root, problems = _parse(document)
     except _Refused as refusal:
         return None, (invalid("", refusal.message, refusal.evidence_ref),)
     except expat.ExpatError as error:
         return None, (invalid("", f"not well-formed XML: {error}", PARSING_RULES),)
+    except (LookupError, UnicodeError, ValueError) as error:
+        # A declaration the pre-check could not see (for example inside UTF-16 text)
+        # still reaches a Python codec; its failure is the file's, never ours.
+        return None, (invalid("", f"the declared encoding cannot be read: {error}",
+                              PARSING_RULES),)
     if root.tag != qualified(BPMN, "definitions"):
         namespace, local = split(root.tag)
         message = (
@@ -103,3 +117,14 @@ def read(document: bytes) -> tuple[ElementTree.Element | None, tuple[Diagnostic,
         )
         return None, (invalid("", message, PARSING_RULES),)
     return root, tuple(problems)
+
+
+def _unsupported_encoding(document: bytes) -> Diagnostic | None:
+    match = _DECLARED_ENCODING.match(document[:512])
+    if match is None:
+        return None
+    declared = match.group(1).decode("ascii", "replace")
+    if declared.lower() in SUPPORTED_ENCODINGS:
+        return None
+    return invalid("", f"declared encoding {declared!r} is not one of "
+                       f"{sorted(SUPPORTED_ENCODINGS)}", PARSING_RULES)

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from xml.etree import ElementTree
 
-from sose.modeling.bpmn.document import model_elements
+from sose.modeling.bpmn.document import TIMER_HOSTS, model_elements
 from sose.modeling.bpmn.extension import MESSAGE_EVENTS
 from sose.modeling.bpmn.model import (
     Binding,
@@ -96,9 +96,11 @@ def _message_events(process: ElementTree.Element) -> Iterator[MessageEvent]:
 
 def _timers(process: ElementTree.Element) -> Iterator[Timer]:
     for event in _within(process):
+        if split(event.tag)[1] not in TIMER_HOSTS:
+            continue        # refused by ``document``; never read an id it does not require
         for definition in event.findall(qualified(BPMN, "timerEventDefinition")):
             timer = _extension(definition, "timer")
-            yield Timer(definition.get("id", event.attrib["id"]), event.attrib["id"],
+            yield Timer(definition.get("id") or event.attrib["id"], event.attrib["id"],
                         process.attrib["id"], timer.attrib["clock"], timer.get("jobId"))
 
 
