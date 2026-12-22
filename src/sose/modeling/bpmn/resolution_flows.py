@@ -3,21 +3,27 @@
 A flow whose contract exists nowhere is ``UNRESOLVED_CONTRACT``. A contract that exists
 but at another version, in the other direction or for another source domain is
 ``CONTRACT_MISMATCH``. A side that simply does not attest the contract is admission's
-refusal and is left to the admission bridge (``NOT_ADMITTED``, #923 PR 2), except where
-the flow's evidence class claims it: then it is ``INCOMPLETE_EVIDENCE``.
+refusal and is left to the admission bridge (``NOT_ADMITTED``, #923 PR 2) with admission's
+own message: nothing here re-states ``_require_boundary_attested``.
 
-The three attestation conditions are the ones ``_require_boundary_attested`` applies; PR 2
-adds the equivalence test that keeps them from drifting.
+A handler registered under a *wire* domain that differs from the participant's catalog
+domain (mapping contract E1, ``procure_to_pay`` x ``p2p``, #784 D12) is reported as
+``CONTRACT_MISMATCH`` naming both domains, the fold of the contract's
+``WIRE_DOMAIN_ALIAS``. ``BoundaryConsumerRegistry`` is looked up by domain only, so a wire
+domain is visible only when the caller declares it in ``wire_aliases`` (wire -> catalog
+domain, as the matrix's ``boundary_domain_aliases``). The alias is never accepted: the
+mapping renames neither side, and admission still looks the handler up under the catalog
+domains.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any
 
-from sose.examples.process_manifest import ProcessEvidence
 from sose.modeling.bpmn.diagnostics import (
+    ALIAS_RULES,
     CONTRACT_MISMATCH,
     EVIDENCE_RULES,
     FLOW_RULES,
@@ -32,15 +38,6 @@ from sose.modeling.bpmn.model import Collaboration, MessageFlow, Participant
 UNCHECKED_EVIDENCE = frozenset({"hypothetical", "documented_not_implemented"})
 EXECUTED_EVIDENCE = frozenset({"implemented_tested", "implemented_not_admitted"})
 _SENDING_EVENTS = frozenset({"endEvent", "intermediateThrowEvent"})
-_EVIDENCE_FLAG = {"egress": ProcessEvidence.EGRESS_CONTRACTS,
-                  "ingress": ProcessEvidence.INGRESS_CONTRACTS}
-
-
-def _attests(manifest: Any, direction: str, contract: str) -> bool:
-    return (manifest is not None
-            and _EVIDENCE_FLAG[direction] in manifest.evidence
-            and contract in getattr(manifest, f"{direction}_contracts")
-            and bool(manifest.contract_sources(direction, contract)))
 
 
 def _versions(contracts: Iterator[str] | frozenset[str], name: str) -> set[int]:
@@ -49,14 +46,48 @@ def _versions(contracts: Iterator[str] | frozenset[str], name: str) -> set[int]:
             if c.startswith(prefix) and c[len(prefix):].isdigit()}
 
 
+def _wire_domains(domain: str, aliases: Mapping[str, str]) -> list[str]:
+    """``domain`` first, then the declared wire domains that alias it."""
+    return [domain, *sorted(w for w, catalog in aliases.items() if catalog == domain)]
+
+
 def _known(name: str, registries: Any, source: str, destination: str) -> bool:
     for manifest in registries.manifests.values():
         if _versions(manifest.egress_contracts | manifest.ingress_contracts, name):
             return True
-    handlers = (registries.consumers.contracts_for(destination)
-                | registries.consumers.contracts_for_source(
-                    source_domain=source, destination_domain=destination))
+    consumers, aliases = registries.consumers, registries.wire_aliases
+    handlers = {h for d in _wire_domains(destination, aliases)
+                for h in consumers.contracts_for(d)}
+    handlers.update(h for s in _wire_domains(source, aliases)
+                    for d in _wire_domains(destination, aliases)
+                    for h in consumers.contracts_for_source(source_domain=s,
+                                                            destination_domain=d))
     return any(n == name for n, _ in handlers)
+
+
+def _aliased(flow: MessageFlow, producer: Any, consumer: Any, registries: Any
+             ) -> list[tuple[str, str]]:
+    """The (source, destination) wire registrations of the exact contract that use an alias."""
+    key = (flow.binding.contract_name, flow.binding.contract_version)
+    aliases = registries.wire_aliases
+    return [(s, d) for s in _wire_domains(producer.domain, aliases)
+            for d in _wire_domains(consumer.domain, aliases)
+            if (s, d) != (producer.domain, consumer.domain)
+            and key in registries.consumers.contracts_for_source(source_domain=s,
+                                                                 destination_domain=d)]
+
+
+def _alias_diagnostics(flow: MessageFlow, producer: Any, consumer: Any,
+                       hits: list[tuple[str, str]]) -> list[Diagnostic]:
+    binding = flow.binding
+    return [finding(CONTRACT_MISMATCH, flow.element_id,
+                    f"wire domain alias (E1, WIRE_DOMAIN_ALIAS): the handler for "
+                    f"{binding.contract_name}.v{binding.contract_version} is registered for "
+                    f"{source} -> {destination}, but the participants' catalog domains are "
+                    f"{producer.domain} -> {consumer.domain}; the mapping renames neither "
+                    f"side, and admission looks the handler up under the catalog domains",
+                    ALIAS_RULES)
+            for source, destination in hits]
 
 
 def _side_mismatch(flow: MessageFlow, manifest: Any, direction: str, domain: str
@@ -80,8 +111,8 @@ def _side_mismatch(flow: MessageFlow, manifest: Any, direction: str, domain: str
     return found
 
 
-def _handler_mismatch(flow: MessageFlow, producer: Any, consumer: Any, consumers: Any
-                      ) -> list[Diagnostic]:
+def _handler_mismatch(flow: MessageFlow, producer: Any, consumer: Any, consumers: Any,
+                      aliased: bool) -> list[Diagnostic]:
     binding = flow.binding
     key = (binding.contract_name, binding.contract_version)
     exact = consumers.contracts_for_source(source_domain=producer.domain,
@@ -89,7 +120,7 @@ def _handler_mismatch(flow: MessageFlow, producer: Any, consumer: Any, consumers
     if key in exact:
         return []
     found = []
-    if key in consumers.contracts_for(consumer.domain):
+    if key in consumers.contracts_for(consumer.domain) and not aliased:
         found.append(finding(CONTRACT_MISMATCH, flow.element_id,
                              f"{consumer.domain} handles {binding.contract_name}"
                              f".v{binding.contract_version} only for another or no source "
@@ -103,40 +134,44 @@ def _handler_mismatch(flow: MessageFlow, producer: Any, consumer: Any, consumers
     return found
 
 
-def _evidence(flow: MessageFlow, producer: Any, consumer: Any, registries: Any
-              ) -> list[Diagnostic]:
+def _evidence(flow: MessageFlow, producer: Any, consumer: Any, registries: Any,
+              aliased: bool) -> list[Diagnostic]:
+    """An executed claim needs an executable path: a source-qualified handler.
+
+    Under a declared wire alias the aliased handler is that path (the pilot executes it).
+    Whether the binding is *admissible*, which ``implemented_tested`` also claims, is
+    admission's answer, so the bridge (#923 PR 2) reports it, not this module.
+    """
     binding = flow.binding
-    contract = f"{binding.contract_name}.v{binding.contract_version}"
-    executable = (binding.contract_name, binding.contract_version) in (
+    executable = aliased or (binding.contract_name, binding.contract_version) in (
         registries.consumers.contracts_for_source(source_domain=producer.domain,
                                                   destination_domain=consumer.domain))
-    missing = [] if executable else ["a handler for the exact source and destination"]
-    if binding.evidence == "implemented_tested":
-        missing += [f"{direction} attestation by {component.domain}"
-                    for direction, component in (("egress", producer), ("ingress", consumer))
-                    if not _attests(registries.manifests.get(component.domain), direction,
-                                    contract)]
-    if not missing:
+    if executable:
         return []
     return [finding(INCOMPLETE_EVIDENCE, flow.element_id,
-                    f"evidence {binding.evidence!r} for {contract} lacks "
-                    f"{'; '.join(missing)}", EVIDENCE_RULES)]
+                    f"evidence {binding.evidence!r} for {binding.contract_name}"
+                    f".v{binding.contract_version} lacks a handler for the exact source "
+                    f"and destination", EVIDENCE_RULES)]
 
 
 def _contract(flow: MessageFlow, producer: Any, consumer: Any, registries: Any
               ) -> list[Diagnostic]:
     binding = flow.binding
     if not _known(binding.contract_name, registries, producer.domain, consumer.domain):
+        wire = _wire_domains(consumer.domain, registries.wire_aliases)
         return [finding(UNRESOLVED_CONTRACT, flow.element_id,
-                        f"no manifest or {consumer.domain} handler knows "
-                        f"{binding.contract_name} at any version", FLOW_RULES)]
+                        f"no manifest, and no handler registered under {' or '.join(wire)} "
+                        f"(the declared wire domains), knows {binding.contract_name} at any "
+                        f"version", FLOW_RULES)]
+    hits = _aliased(flow, producer, consumer, registries)
     return [
+        *_alias_diagnostics(flow, producer, consumer, hits),
         *_side_mismatch(flow, registries.manifests.get(producer.domain), "egress",
                         producer.domain),
         *_side_mismatch(flow, registries.manifests.get(consumer.domain), "ingress",
                         consumer.domain),
-        *_handler_mismatch(flow, producer, consumer, registries.consumers),
-        *_evidence(flow, producer, consumer, registries),
+        *_handler_mismatch(flow, producer, consumer, registries.consumers, bool(hits)),
+        *_evidence(flow, producer, consumer, registries, bool(hits)),
     ]
 
 

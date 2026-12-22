@@ -14,15 +14,20 @@ admission bridge (#923 PR 2), so a clean result here is not admission.
 The finer rules of the mapping contract (#917 §4) fold into the #914 codes:
 
 - ``UNRESOLVED_COMPONENT``: P1 (no or unknown reference), a domain outside the catalog,
-  a cited StateChart that is not the component's or not registered (P6), a
-  ``processVersion`` claim that disagrees.
+  a cited StateChart that is not the component's, a ``processVersion`` claim that
+  disagrees.
 - ``OWNERSHIP_VIOLATION``: P3, P4, P5, and ``domain`` or ``ownerId`` claims that disagree.
 - ``UNRESOLVED_CONTRACT``: M2, and a contract no manifest or handler knows at any version.
-- ``CONTRACT_MISMATCH``: M1, M4, M5, M9, and a version, direction or source domain that
-  diverges from what the manifests and handlers declare (M3, M6).
-- ``INCOMPLETE_EVIDENCE``: a ``sose:binding/@evidence`` claim the registries do not back
-  (extension §2.1); a warning for flows classified hypothetical or documented only.
-- Left to admission (PR 2, ``NOT_ADMITTED``): an unattested side, M7 and M8.
+- ``CONTRACT_MISMATCH``: M1, M4, M5, M9, a version, direction or source domain that
+  diverges from what the manifests and handlers declare (M3, M6), and a handler registered
+  under a declared wire alias of a catalog domain (E1, the contract's ``WIRE_DOMAIN_ALIAS``).
+- ``INCOMPLETE_EVIDENCE``: an executed ``sose:binding/@evidence`` claim with no
+  source-qualified handler (extension §2.1); a warning for flows classified hypothetical
+  or documented only.
+- Left to admission (PR 2, ``NOT_ADMITTED`` with admission's own message): P6 (a missing or
+  unaudited manifest, an unsupported process version, an unregistered StateChart), an
+  unattested side (M3, M6), M7 and M8. Nothing here re-states those checks, so this module
+  can never be stricter than admission about them.
 """
 
 from __future__ import annotations
@@ -52,12 +57,7 @@ class Registries:
     catalog: Any
     manifests: Mapping[str, Any]
     consumers: Any
-
-
-def _registered_charts(domain: Any) -> frozenset[str]:
-    return frozenset(
-        getattr(entry.chart_factory, "__name__", "") for entry in domain.registered_entity_types
-    )
+    wire_aliases: Mapping[str, str]
 
 
 def _domain(catalog: Any, name: str) -> Any | None:
@@ -85,15 +85,15 @@ def _claims(participant_id: str, ref: ComponentRef, component: Any) -> list[Diag
     return found
 
 
-def _charts(participant_id: str, ref: ComponentRef, component: Any, domain: Any
-            ) -> list[Diagnostic]:
-    registered = _registered_charts(domain)
+def _charts(participant_id: str, ref: ComponentRef, component: Any) -> list[Diagnostic]:
+    # Only the diagram's claim is checked here (P2). Whether the component's charts are
+    # registered is P6, admission's ``_validated_manifest``: the bridge reports its message.
     return [
         finding(UNRESOLVED_COMPONENT, participant_id,
-                f"statechartType {chart!r} is not a registered StateChart of component "
+                f"statechartType {chart!r} is not a StateChart of component "
                 f"{component.component_id!r}", PARTICIPANT_RULES)
         for chart in ref.statechart_types
-        if chart not in component.statechart_types or chart not in registered
+        if chart not in component.statechart_types
     ]
 
 
@@ -108,13 +108,12 @@ def _internal(participant: Participant, registries: Registries) -> list[Diagnost
         return [finding(UNRESOLVED_COMPONENT, participant.element_id,
                         f"component {ref.component_id!r} is not declared by the "
                         f"organization", PARTICIPANT_RULES)]
-    domain = _domain(registries.catalog, component.domain)
-    if domain is None:
+    if _domain(registries.catalog, component.domain) is None:
         return [finding(UNRESOLVED_COMPONENT, participant.element_id,
                         f"domain {component.domain!r} is not in the catalog",
                         PARTICIPANT_RULES)]
     return [*_claims(participant.element_id, ref, component),
-            *_charts(participant.element_id, ref, component, domain)]
+            *_charts(participant.element_id, ref, component)]
 
 
 def _participant(participant: Participant, registries: Registries) -> list[Diagnostic]:
@@ -166,10 +165,16 @@ def resolve_collaboration(
     catalog: Any,
     manifests: Mapping[str, Any],
     consumers: Any,
+    wire_aliases: Mapping[str, str] | None = None,
 ) -> tuple[Diagnostic, ...]:
-    """Every registry finding about ``model``; an empty tuple is not admission."""
+    """Every registry finding about ``model``; an empty tuple is not admission.
+
+    ``wire_aliases`` maps a wire domain used in consumer registrations to its catalog
+    domain, as the matrix's ``boundary_domain_aliases`` (#784 D12). It only lets the
+    divergence be seen and named; it never makes an aliased handler count.
+    """
     registries = Registries({c.component_id: c for c in components}, catalog, manifests,
-                            consumers)
+                            consumers, dict(wire_aliases or {}))
     found = [d for p in model.participants for d in _participant(p, registries)]
     found.extend(_duplicates(model, registries))
     found.extend(flow_diagnostics(model, registries))
