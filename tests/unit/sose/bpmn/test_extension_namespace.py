@@ -5,21 +5,21 @@ attributes. docs/architecture/bpmn/sose-bpmn-ext-v1.xsd declares the same list, 
 docs/architecture/bpmn/examples/minimal-collaboration.bpmn uses it. Everything here is
 standard library only (#915 D1): the XSD is read as XML, not used as a validator.
 
-The semantic fingerprint is the reference implementation of the rule in section 4 of the
-specification; #922 moves it into the profile parser. Its examples are the tests below.
+The semantic fingerprint of section 4 is ``sose.modeling.bpmn.fingerprint`` (#922); its
+documented examples are the tests below.
 """
 from __future__ import annotations
 
 import copy
-import hashlib
-import io
-import json
 import re
 from functools import cache
 from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
+
+from sose.modeling.bpmn import parse_collaboration
+from sose.modeling.bpmn.namespaces import split as _local
 
 ROOT = Path(__file__).resolve().parents[4]
 SPEC = ROOT / "docs/architecture/bpmn-sose-extension-v1.md"
@@ -34,97 +34,15 @@ LAYOUT_NAMESPACES = (
     "http://www.omg.org/spec/DD/20100524/DC",
     "http://www.omg.org/spec/DD/20100524/DI",
 )
-TOOL_ATTRIBUTES = frozenset({"exporter", "exporterVersion"})
-MODEL_NAMESPACES = frozenset({BPMN, SOSE})
-XSI_TYPE = "{http://www.w3.org/2001/XMLSchema-instance}type"
-REFERENCE_ATTRIBUTES = frozenset({
-    "sourceRef", "targetRef", "processRef", "dataObjectRef", "dataStoreRef", "messageRef",
-    "attachedToRef", "default", "calledElement",
-})
-REFERENCE_ELEMENTS = frozenset({"incoming", "outgoing", "flowNodeRef", "sourceRef", "targetRef"})
 ROW = re.compile(r"^\| `(\w+)` \| (.+?) \| (`\w+`|—) \| (.+?) \| (yes|no|—) \| (.+) \|$")
 
 
 # ------------------------------------------------------------ semantic fingerprint
 
 
-def _local(tag: str) -> tuple[str, str]:
-    namespace, _, name = tag[1:].partition("}") if tag.startswith("{") else ("", "", tag)
-    return namespace, name
-
-
-def _parse(document: bytes) -> tuple[ElementTree.Element, dict]:
-    """The tree and, per element, the namespace declarations in scope on it."""
-    scopes: dict = {}
-    stack: list[dict[str, str]] = [{}]
-    pending: dict[str, str] = {}
-    root = None
-    events = ("start-ns", "start", "end")
-    for event, item in ElementTree.iterparse(io.BytesIO(document), events=events):
-        if event == "start-ns":
-            pending[item[0]] = item[1]
-        elif event == "start":
-            stack.append({**stack[-1], **pending})
-            pending = {}
-            scopes[item] = stack[-1]
-        else:
-            stack.pop()
-            root = item
-    return root, scopes
-
-
-def _resolve(value: str, scope: dict, target: str, *, schema_qname: bool) -> str:
-    prefix, colon, local = value.partition(":")
-    if not colon:
-        default = scope.get("") if schema_qname else None
-        return f"{{{default}}}{value}" if default else value
-    uri = scope.get(prefix)
-    if uri is None:
-        return value
-    own = uri in (target, BPMN) and not schema_qname
-    return local if own else f"{{{uri}}}{local}"
-
-
-def _is_reference(name: str) -> bool:
-    return name in REFERENCE_ATTRIBUTES or name.endswith("Ref")
-
-
-def _attributes(element, scope, target, root) -> list:
-    kept = []
-    for name, value in element.attrib.items():
-        namespace = _local(name)[0]
-        if name == XSI_TYPE:
-            value = _resolve(value, scope, target, schema_qname=True)
-        elif namespace == SOSE or (not namespace and not (root and name in TOOL_ATTRIBUTES)):
-            if not namespace and _is_reference(name):
-                value = _resolve(value, scope, target, schema_qname=False)
-        else:
-            continue
-        kept.append((name, value))
-    return sorted(kept)
-
-
-def _canonical(element, scopes, target, root: bool) -> list:
-    namespace, local = _local(element.tag)
-    text = ((element.text or "") + "".join(c.tail or "" for c in element)).strip()
-    if namespace == BPMN and local in REFERENCE_ELEMENTS:
-        text = _resolve(text, scopes[element], target, schema_qname=False)
-    children = sorted(
-        (_canonical(c, scopes, target, False) for c in element
-         if _local(c.tag)[0] in MODEL_NAMESPACES),
-        key=_encode,
-    )
-    return [element.tag, _attributes(element, scopes[element], target, root), text, children]
-
-
-def _encode(form: list) -> str:
-    return json.dumps(form, ensure_ascii=False, separators=(",", ":"))
-
-
 def semantic_fingerprint(document: bytes) -> str:
-    root, scopes = _parse(document)
-    form = _canonical(root, scopes, root.get("targetNamespace", ""), True)
-    return "sha256:" + hashlib.sha256(_encode(form).encode("utf-8")).hexdigest()
+    """The fingerprint the parser reports, computed even when the file has diagnostics."""
+    return parse_collaboration(document).fingerprint
 
 
 # ------------------------------------------------------------------ the three sources
