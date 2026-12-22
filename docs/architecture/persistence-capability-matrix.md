@@ -11,6 +11,8 @@ drift apart.
 
 - **T**, guaranteed and tested: the cell cites tests that fail when the guarantee is
   broken. Each such cell names the mutation that showed it (see *Mutation evidence*).
+  That evidence is a hand-run audit recorded with its date and commit; CI checks the
+  record's consistency, not the mutations themselves.
 - **G**, guaranteed but untested: the adapter declares the capability (registry flag
   or durable-candidate status) and no test runs it. Each G cell is a follow-up issue.
 - **N**, not provided: the adapter does not offer the guarantee; the reason says why.
@@ -180,7 +182,7 @@ Registry flags: none.
 
 ## Mutation evidence
 
-Each mutation was applied to the working tree as a scratch patch, never committed; the cited tests were run, and the file was restored.
+A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`. Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored. CI does not re-run it: the matrix tests check only that this record is consistent (ids, guarantees, results), not that each mutation still makes its cited test fail. Re-run it by hand when a cited test or adapter changes.
 
 | Mutation | Guarantee | File | Change | Tests run | Result |
 |---|---|---|---|---|---|

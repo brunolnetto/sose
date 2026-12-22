@@ -570,6 +570,12 @@
       }
     }
   },
+  "mutation_audit": {
+    "run_on": "2026-12-22",
+    "commit": "d67d353ee74a9ff1e8361e9d38cfa78e374931ea",
+    "method": "Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored.",
+    "rerun_in_ci": false
+  },
   "mutations": [
     {
       "id": "A-memory",

@@ -9,7 +9,11 @@ it cites:
 - a capability the registry declares is never "not provided", and a guaranteed cell
   never contradicts a flag the registry sets to False;
 - every "tested" cell cites existing tests, parametrized for that adapter, and
-  mutations that killed them.
+  mutation ids that the recorded audit lists as killed for that guarantee.
+
+The mutation table is a recorded audit, run by hand on the date and commit the
+matrix states. CI does not re-run it: these tests check the record's consistency
+(ids, guarantees, results), not that a mutation really makes its cited test fail.
 """
 from __future__ import annotations
 
@@ -44,6 +48,7 @@ def test_the_markdown_is_the_rendering_of_the_json(matrix):
 
 def test_every_adapter_and_guarantee_has_exactly_one_cell(matrix):
     assert matrix["schema_version"] == 1
+    assert matrix["mutation_audit"]["rerun_in_ci"] is False
     assert set(matrix["adapters"]) == set(builtin_persistence_registry().names())
     ids = [guarantee["id"] for guarantee in matrix["guarantees"]]
     assert ids == list(matrix["cells"]) and len(set(ids)) == len(ids) == 8
@@ -99,7 +104,8 @@ def test_every_tested_cell_cites_existing_tests_for_its_adapter(matrix):
             assert param in _param_ids(test) | _param_ids(owner), node_id
 
 
-def test_every_cited_mutation_was_killed_for_its_guarantee(matrix):
+def test_every_cited_mutation_is_recorded_as_killed_for_its_guarantee(matrix):
+    """Consistency of the recorded audit only; the mutations are not re-run here."""
     mutations = {mutation["id"]: mutation for mutation in matrix["mutations"]}
     assert len(mutations) == len(matrix["mutations"])
     assert {mutation["result"] for mutation in mutations.values()} == {"killed"}

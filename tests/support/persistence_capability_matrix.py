@@ -57,9 +57,13 @@ def _evidence(matrix: dict) -> list[str]:
 
 
 def _mutations(matrix: dict) -> list[str]:
+    audit = matrix["mutation_audit"]
     lines = ["", "## Mutation evidence", "",
-             ("Each mutation was applied to the working tree as a scratch patch, never "
-             "committed; the cited tests were run, and the file was restored."), "",
+             (f"A recorded audit, run by hand on {audit['run_on']} at commit "
+              f"`{audit['commit'][:12]}`. {audit['method']} CI does not re-run it: "
+              "the matrix tests check only that this record is consistent (ids, "
+              "guarantees, results), not that each mutation still makes its cited "
+              "test fail. Re-run it by hand when a cited test or adapter changes."), "",
              "| Mutation | Guarantee | File | Change | Tests run | Result |",
              "|---|---|---|---|---|---|"]
     for mutation in matrix["mutations"]:
