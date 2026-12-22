@@ -2,6 +2,9 @@
 
 - **File:** [`trading-company-replenishment.bpmn`](trading-company-replenishment.bpmn), BPMN
   2.0.2 Collaboration under profile v1 (ADR-0020) and the SOSE extension v1 (#918).
+- **Semantic fingerprint:** `sha256:88f6417f426590f9ce23915d47c89f952bdd04f184e4107d972af668cc749e17` (extension §4). `tests/unit/sose/bpmn/test_conformance_fixtures.py` recomputes it: a
+  layout-only edit keeps it, and a semantic edit must update it here together with the
+  tables below.
 - **Path modelled:** `run_replenishment_path`
   (`src/sose/composition/trading_company_replenishment.py`): WM → P2P → WM, and P2P → R2R,
   with an external Supplier.
@@ -48,21 +51,21 @@ extension has no evidence attribute on timers. Inventory ownership stays in WM.
 ## Expected validation result
 
 Run the #923 validator with the builtin catalog and manifests and the real
-`trading_company_replenishment._registry`. Components come from the matrix, with the same
-assumptions as scenario A. The result is **`INVALID`**:
+`trading_company_replenishment._registry`, passing the matrix's `boundary_domain_aliases` as
+`wire_aliases`. Components come from the matrix, with the same assumptions as scenario A. The result is **`INVALID`**:
 
 | Element | Code | Cause |
 |---|---|---|
-| B1 | `UNRESOLVED_CONTRACT` | no manifest or `p2p` handler knows `warehouse.replenishment_requested`: the handler sits under `procure_to_pay` |
-| B5 | `CONTRACT_MISMATCH` + `INCOMPLETE_EVIDENCE` | warehouse_management handles `p2p.inventory_receipt_ready.v1` only for another source domain (`procure_to_pay`), not `p2p` |
-| B6 | `CONTRACT_MISMATCH` + `INCOMPLETE_EVIDENCE` | record_to_report handles `accounting.entry_requested.v1` only for another source domain, not `p2p` |
-| P2P, R2R | `NOT_ADMITTED` | unregistered StateChart for the domain |
-| B7 | `INCOMPLETE_EVIDENCE` (warning) | documented only: reported, not checked |
+| `B1`, `B5`, `B6` | `CONTRACT_MISMATCH` | wire domain alias (E1, `WIRE_DOMAIN_ALIAS`): the handler is registered under `procure_to_pay`, and the participants' catalog domain is `p2p` |
+| `B1`, `B5` | `NOT_ADMITTED` | cyclic organizational boundary requires liveness admission: the cycle WM ⇄ P2P, reported on both of its flows |
+| `B1`, `B5`, `B6` | `NOT_ADMITTED` | an endpoint's component is refused: p2p registers no StateChart |
+| `P_p2p`, `P_record_to_report` | `NOT_ADMITTED` | unregistered StateChart for the domain |
+| `B7` | `INCOMPLETE_EVIDENCE` (warning) | documented only: reported, not checked |
 
 The alias therefore surfaces as a divergence on every implemented flow, rather than being
-hidden. The B1/B5 cycle is **not** reported here: flows that already fail resolution stay
-out of the admission candidate (#923). It would surface as `NOT_ADMITTED` once the alias is
-resolved, as the #917 table records. #924 pins this result in CI.
+hidden, and declaring it never makes the handler count: admission still refuses each flow.
+The pinned result is `tests/fixtures/bpmn/conformance/expected.json` (#924); a test checks
+that this table names the same elements and codes.
 
 ## Review checklist
 
