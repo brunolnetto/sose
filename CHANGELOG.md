@@ -4,6 +4,13 @@
 
 ### Added
 
+- Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
+  holds six hard contracts that hold today, a baseline of every current direct edge
+  between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
+  order. A stdlib AST test in `tests/unit/sose/architecture` fails on a broken contract,
+  on a new edge and on a stale baseline entry, so the baseline only shrinks. It also
+  reports the 18 baseline edges that go against the target order. No runtime change.
+
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
     an optional `owner_id`, which the codec omits when `None`. Jobs stamp it on the
