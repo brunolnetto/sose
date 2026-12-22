@@ -91,7 +91,7 @@ def service_distribution(spec: WorkloadSpec, model: ServiceModel) -> ServiceDist
     if isinstance(attribute, ConstantAttribute):
         value = float(attribute.value)
         return ServiceDistribution("constant", value, value)
-    return None  # pragma: no cover - the model factory refuses other kinds first
+    return None
 
 
 def service_values(observation: WorkloadObservation, model: ServiceModel) -> list[float]:

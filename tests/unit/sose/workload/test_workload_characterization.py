@@ -273,3 +273,28 @@ def test_samples_skip_missing_cases_and_use_the_window_without_an_until():
     assert len(samples.service_values(untimed, model)) == observation.created - 1
     uniform = samples.ServiceDistribution("uniform", 10.0, 40.0)
     assert (uniform.cdf(5.0), uniform.cdf(25.0), uniform.cdf(45.0)) == (0.0, 0.5, 1.0)
+
+
+def test_module_entry_point_runs_the_command(monkeypatch, capsys):
+    import runpy
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["workload_characterization", "--help"])
+    monkeypatch.delitem(sys.modules, "sose.examples.workload_characterization", raising=False)
+    with pytest.raises(SystemExit) as exit_info:
+        runpy.run_module("sose.examples.workload_characterization", run_name="__main__")
+    assert exit_info.value.code == 0
+    assert "out_dir" in capsys.readouterr().out
+
+
+def test_service_distribution_is_not_derivable_for_a_categorical_attribute():
+    from types import SimpleNamespace
+
+    from sose.workload.service import ServiceModel
+    from sose.workload.spec import CategoricalAttribute
+
+    spec = SimpleNamespace(
+        attributes={"tier": CategoricalAttribute(kind="categorical", weights={"a": 1.0})}
+    )
+    model = ServiceModel(attribute="tier", unit=timedelta(minutes=1), mean=1.0, second_moment=1.0)
+    assert samples.service_distribution(spec, model) is None
