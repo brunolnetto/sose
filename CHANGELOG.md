@@ -17,6 +17,20 @@
   only) are declared in `sose.examples.workload_characterization`, whose command
   writes the report as JSON and Markdown, byte-identical for the same seed list
   (TRD-0007 §14.4). Generator semantics and canonical bytes are unchanged.
+- Persistence capability and conformance matrix (#907):
+  `docs/architecture/persistence-capability-matrix.md` and its machine-readable
+  `.v1.json` state, for each of the eight registered adapters, whether atomic commit,
+  idempotent retry, crash recovery, namespace and organization isolation, ordering,
+  concurrent writers, migration and legacy read, and export byte identity are
+  guaranteed and tested, guaranteed but untested, not provided or not applicable.
+  Every tested cell cites a test that a recorded mutation made fail; a test keeps the
+  Markdown in sync with the JSON and the JSON consistent with the adapter registry.
+  - The shared `PersistenceConformanceSuite` now runs from one parametrized module over
+    memory, SQLite, incremental SQLite, JSONL, DuckDB and PostgreSQL, and a new
+    `DurablePersistenceConformanceSuite` checks the same stores through a reopened
+    handle, including a crash after the durable write and the canonical export bytes.
+  - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
+    listed as guaranteed but untested.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
@@ -1445,6 +1459,11 @@
     runtime change.
 
 ### Fixed
+
+- JSONL journal: a commit made after a torn (unterminated) last line was appended to
+  that line, so it was silently lost and the next commit made the journal unreadable
+  (#907). The writer now truncates a torn tail before appending; a tail that parses
+  only gets its newline.
 
 - `BoundaryService.consume` could return a consumed delivery's receipt to a lease
   naming a different message, letting a caller ACK a message that was never consumed

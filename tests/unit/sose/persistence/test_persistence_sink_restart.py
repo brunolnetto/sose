@@ -86,3 +86,29 @@ def test_jsonl_journal_replays_only_complete_transaction_lines(tmp_path):
 
     reopened = JSONLJournalPersistence(path)
     assert reopened.entity("tutorial_job", job.id) == job
+
+
+@pytest.mark.parametrize(("tail", "kept"), [
+    pytest.param('{"schema_version":1,"transaction":2,"changes":[', 1, id="torn"),
+    pytest.param('{"schema_version":1,"transaction":2,"changes":[]}', 2, id="unterminated"),
+    pytest.param("{garbage\n", 1, id="malformed-then-newline"),
+    pytest.param("{garbage\n  \n", 1, id="malformed-then-blank-line"),
+    pytest.param('{"schema_version":1,"transaction":2,"changes":[]}\n  \n', 2,
+                 id="valid-then-blank-line"),
+])
+def test_a_commit_after_an_unterminated_last_line_stays_durable(tmp_path, tail, kept):
+    """#907: appending after a torn tail must not merge the commit into it."""
+    path = tmp_path / "journal.jsonl"
+    with JSONLJournalPersistence(path).transaction() as uow:
+        uow.set_committed_tick(1, owner_id=OWNER_ID)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(tail)                       # the writer died mid-line
+    reopened = JSONLJournalPersistence(path)
+    with reopened.transaction() as uow:
+        uow.set_committed_tick(5, owner_id=OWNER_ID)
+    with reopened.transaction() as uow:
+        uow.set_committed_tick(6, owner_id=OWNER_ID)
+    again = JSONLJournalPersistence(path)
+    assert again.committed_tick(owner_id=OWNER_ID) == 6
+    assert again.journal_transaction_count() == kept + 2
+    assert path.read_text("utf-8").endswith("}\n")

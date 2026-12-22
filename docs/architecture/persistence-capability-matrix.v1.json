@@ -1,0 +1,880 @@
+{
+  "schema_version": 1,
+  "issue": 907,
+  "title": "Persistence adapter capability and conformance matrix",
+  "statuses": {
+    "tested": "Guaranteed and tested: the cited tests fail when the guarantee is broken (see the mutations).",
+    "untested": "Guaranteed (declared) but untested.",
+    "not_provided": "Not provided by the adapter.",
+    "not_applicable": "Not applicable, with the reason."
+  },
+  "adapters": [
+    "memory",
+    "sqlite",
+    "sqlite_incremental",
+    "jsonl",
+    "postgres",
+    "duckdb",
+    "ducklake",
+    "clickhouse"
+  ],
+  "guarantees": [
+    {
+      "id": "atomic_commit",
+      "title": "Atomic commit",
+      "registry_flags": [
+        "transactional_commits"
+      ],
+      "definition": "The writes of one transaction become durable together or not at all, including when the process dies after the adapter's durable write and before the commit is acknowledged."
+    },
+    {
+      "id": "idempotent_retry",
+      "title": "Idempotent retry",
+      "registry_flags": [],
+      "definition": "Retrying an identical write is accepted and changes nothing; a conflicting write under the same identity and a completed request are refused, also after a reopen."
+    },
+    {
+      "id": "crash_recovery",
+      "title": "Crash recovery (durable replay)",
+      "registry_flags": [
+        "process_durable"
+      ],
+      "definition": "Every committed record is read back unchanged by a new handle on the same store after the previous one is closed."
+    },
+    {
+      "id": "isolation",
+      "title": "Namespace / organization isolation",
+      "registry_flags": [],
+      "definition": "Owner-scoped records (positions, committed ticks, scenario state) of distinct owners are independent, across a reopen; where the adapter hosts several namespaces in one database, they do not see each other's records."
+    },
+    {
+      "id": "ordering",
+      "title": "Ordering of events and schedules",
+      "registry_flags": [],
+      "definition": "The event log keeps append order and sequence-bearing records read back in semantic order, not storage order, also after a reopen."
+    },
+    {
+      "id": "concurrent_writers",
+      "title": "Concurrent writers / workers",
+      "registry_flags": [
+        "concurrent_writers"
+      ],
+      "definition": "Independent connections commit disjoint records at the same time without losing either update."
+    },
+    {
+      "id": "migration",
+      "title": "Migration and legacy read",
+      "registry_flags": [
+        "schema_migrations"
+      ],
+      "definition": "A store written by an older supported schema opens, migrates once and reads its records."
+    },
+    {
+      "id": "export_byte_identity",
+      "title": "Export byte identity",
+      "registry_flags": [],
+      "definition": "A run persisted in the adapter and reopened exports the same canonical bytes as the same run on the canonical backend (MemoryPersistence)."
+    }
+  ],
+  "cells": {
+    "atomic_commit": {
+      "memory": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_transaction_exception_rolls_back_every_write[memory]"
+        ],
+        "mutations": [
+          "A-memory"
+        ]
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[sqlite]"
+        ],
+        "mutations": [
+          "A-sqlite"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[sqlite_incremental]"
+        ],
+        "mutations": [
+          "A-sqlite_incremental"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[jsonl]"
+        ],
+        "mutations": [
+          "A-jsonl"
+        ],
+        "note": "A crash leaves a torn last line, which replay ignores; the next commit settles it first (fixed in this change)."
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[postgres]"
+        ],
+        "mutations": [
+          "A-postgres"
+        ]
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[duckdb]"
+        ],
+        "mutations": [
+          "A-duckdb"
+        ]
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_provided",
+        "reason": "transactional_commits is False: the snapshot is appended after the in-memory commit, so a crash between the two loses it in ClickHouse."
+      }
+    },
+    "idempotent_retry": {
+      "memory": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_identical_definition_save_is_idempotent[memory]",
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_conflicting_definition_is_rejected_without_partial_commit[memory]",
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_completed_request_identity_cannot_be_reopened[memory]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ]
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[sqlite]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[sqlite_incremental]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[jsonl]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ]
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[postgres]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ],
+        "note": "Uncertain-commit retries are also exercised by tests/e2e/sose/persistence/test_postgres_pc6_uncertain_ack_commit.py (not mutation-checked here)."
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[duckdb]"
+        ],
+        "mutations": [
+          "I-identical",
+          "I-conflict",
+          "I-terminal"
+        ]
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_provided",
+        "reason": "Every commit appends a new snapshot_id, so a retried commit appends a second snapshot. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False)."
+      }
+    },
+    "crash_recovery": {
+      "memory": {
+        "status": "not_applicable",
+        "reason": "In-process by design (process_durable is False): nothing outlives the process."
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[sqlite]"
+        ],
+        "mutations": [
+          "R-sqlite"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[sqlite_incremental]"
+        ],
+        "mutations": [
+          "R-sqlite_incremental"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[jsonl]"
+        ],
+        "mutations": [
+          "R-jsonl"
+        ]
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[postgres]"
+        ],
+        "mutations": [
+          "R-postgres"
+        ]
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[duckdb]"
+        ],
+        "mutations": [
+          "R-duckdb"
+        ]
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_provided",
+        "reason": "ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False)."
+      }
+    },
+    "isolation": {
+      "memory": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_owner_scoped_records_are_isolated_between_owners[memory]"
+        ],
+        "mutations": [
+          "S-owner"
+        ],
+        "note": "One store per instance: namespaces do not apply."
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[sqlite]"
+        ],
+        "mutations": [
+          "S-owner"
+        ],
+        "note": "One store per file: namespaces do not apply."
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[sqlite_incremental]",
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_namespaces_of_one_database_are_isolated[sqlite_incremental]"
+        ],
+        "mutations": [
+          "S-owner",
+          "S-namespace-sqlite_incremental"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[jsonl]"
+        ],
+        "mutations": [
+          "S-owner"
+        ],
+        "note": "One store per file: namespaces do not apply."
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[postgres]",
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_namespaces_of_one_database_are_isolated[postgres]"
+        ],
+        "mutations": [
+          "S-owner",
+          "S-namespace-postgres"
+        ]
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[duckdb]"
+        ],
+        "mutations": [
+          "S-owner"
+        ],
+        "note": "One store per file: namespaces do not apply."
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_applicable",
+        "reason": "ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False)."
+      }
+    },
+    "ordering": {
+      "memory": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestSharedContract::test_sequence_order_is_backend_independent[memory]"
+        ],
+        "mutations": [
+          "O-memory"
+        ]
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[sqlite]"
+        ],
+        "mutations": [
+          "O-sqlite"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[sqlite_incremental]"
+        ],
+        "mutations": [
+          "O-sqlite_incremental"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[jsonl]"
+        ],
+        "mutations": [
+          "O-jsonl"
+        ]
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[postgres]"
+        ],
+        "mutations": [
+          "O-postgres"
+        ]
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[duckdb]"
+        ],
+        "mutations": [
+          "O-duckdb"
+        ]
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_applicable",
+        "reason": "ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False)."
+      }
+    },
+    "concurrent_writers": {
+      "memory": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False: a transaction publishes a whole-state fork and the last commit wins."
+      },
+      "sqlite": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False: one writer at a time (BEGIN IMMEDIATE), whole snapshot per commit."
+      },
+      "sqlite_incremental": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False: a second writer gets an explicit lock failure (tests/unit/sose/persistence/test_sqlite_incremental_concurrency.py::test_second_writer_gets_explicit_lock_failure_while_first_holds_write_lock)."
+      },
+      "jsonl": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False: single-writer append-only journal."
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/e2e/sose/persistence/test_postgres_persistence.py::test_postgres_independent_connections_commit_disjoint_records_concurrently"
+        ],
+        "mutations": [
+          "C-postgres"
+        ],
+        "note": "Disjoint records only: stale same-record writes are last-writer-wins (persistence-adapter-roadmap.md)."
+      },
+      "duckdb": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False: one local DuckDB file and connection."
+      },
+      "ducklake": {
+        "status": "not_provided",
+        "reason": "concurrent_writers is False."
+      },
+      "clickhouse": {
+        "status": "untested",
+        "reason": "Declared (concurrent_writers is True) but untested. It means concurrent append-only snapshot inserts, not transactional writers: each process keeps its own in-memory state."
+      }
+    },
+    "migration": {
+      "memory": {
+        "status": "not_applicable",
+        "reason": "Nothing is persisted, so there is no schema to migrate."
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_sqlite_migrations.py::test_populated_v1_database_migrates_and_preserves_durable_state"
+        ],
+        "mutations": [
+          "M-sqlite"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_a_populated_v1_schema_migrates_and_its_records_stay_readable[sqlite_incremental]"
+        ],
+        "mutations": [
+          "M-sqlite_incremental"
+        ]
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_a_populated_v1_schema_migrates_and_its_records_stay_readable[postgres]"
+        ],
+        "mutations": [
+          "M-postgres"
+        ]
+      },
+      "jsonl": {
+        "status": "not_provided",
+        "reason": "schema_migrations is False: one journal schema version; any other is refused."
+      },
+      "duckdb": {
+        "status": "not_provided",
+        "reason": "schema_migrations is False."
+      },
+      "ducklake": {
+        "status": "not_provided",
+        "reason": "schema_migrations is False: schema version 1 only; any other is refused."
+      },
+      "clickhouse": {
+        "status": "not_provided",
+        "reason": "schema_migrations is False: CREATE TABLE IF NOT EXISTS only."
+      }
+    },
+    "export_byte_identity": {
+      "memory": {
+        "status": "not_applicable",
+        "reason": "The canonical backend: the reference every other adapter is compared with."
+      },
+      "sqlite": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[sqlite]"
+        ],
+        "mutations": [
+          "E-sqlite",
+          "E-order-sqlite"
+        ]
+      },
+      "sqlite_incremental": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[sqlite_incremental]"
+        ],
+        "mutations": [
+          "E-sqlite_incremental",
+          "E-order-sqlite_incremental"
+        ]
+      },
+      "jsonl": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[jsonl]"
+        ],
+        "mutations": [
+          "E-jsonl",
+          "E-order-jsonl"
+        ]
+      },
+      "postgres": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[postgres]"
+        ],
+        "mutations": [
+          "E-postgres",
+          "E-order-postgres"
+        ]
+      },
+      "duckdb": {
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[duckdb]"
+        ],
+        "mutations": [
+          "E-duckdb",
+          "E-order-duckdb"
+        ]
+      },
+      "ducklake": {
+        "status": "untested",
+        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+      },
+      "clickhouse": {
+        "status": "not_applicable",
+        "reason": "Cannot be reopened as a source. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False)."
+      }
+    }
+  },
+  "mutation_audit": {
+    "run_on": "2026-12-22",
+    "commit": "d67d353ee74a9ff1e8361e9d38cfa78e374931ea",
+    "method": "Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored.",
+    "rerun_in_ci": false
+  },
+  "mutations": [
+    {
+      "id": "A-memory",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/memory.py",
+      "change": "the transaction writes the live state instead of a fork",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "A-sqlite",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/sqlite.py",
+      "change": "a failed transaction commits instead of rolling back",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "A-sqlite_incremental",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "a failed transaction commits instead of rolling back",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "A-jsonl",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/jsonl_journal.py",
+      "change": "a transaction is journaled one line per record",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "A-duckdb",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/duckdb.py",
+      "change": "a failed transaction commits instead of rolling back",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "A-postgres",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/postgres.py",
+      "change": "no database transaction: each autocommit statement is durable alone",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "R-sqlite",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/sqlite.py",
+      "change": "the commit is never made durable",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "R-sqlite_incremental",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "the commit is never made durable",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "R-jsonl",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/jsonl_journal.py",
+      "change": "the journal is lost after each commit",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "R-duckdb",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/duckdb.py",
+      "change": "the commit is never made durable",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "R-postgres",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/postgres_writes.py",
+      "change": "record changes are never written",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "I-conflict",
+      "guarantee": "idempotent_retry",
+      "file": "src/sose/persistence/memory_uow_stores.py",
+      "change": "a conflicting definition overwrites the stored one",
+      "tests_run": 6,
+      "result": "killed"
+    },
+    {
+      "id": "I-identical",
+      "guarantee": "idempotent_retry",
+      "file": "src/sose/persistence/memory_uow_stores.py",
+      "change": "an identical retried definition is refused",
+      "tests_run": 6,
+      "result": "killed"
+    },
+    {
+      "id": "I-terminal",
+      "guarantee": "idempotent_retry",
+      "file": "src/sose/persistence/memory_uow_stores.py",
+      "change": "a completed request can be reopened",
+      "tests_run": 6,
+      "result": "killed"
+    },
+    {
+      "id": "O-memory",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/memory_reads.py",
+      "change": "demands are read in storage order, not sequence order",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "O-sqlite",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/sqlite.py",
+      "change": "the snapshot stores the event log reversed",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "O-sqlite_incremental",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "record positions are written negated (reversed order)",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "O-jsonl",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/jsonl_journal.py",
+      "change": "record positions are journaled negated (reversed order)",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "O-duckdb",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/duckdb.py",
+      "change": "record positions are written negated (reversed order)",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "O-postgres",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/postgres_writes.py",
+      "change": "event-log positions are written negated (reversed order)",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "S-owner",
+      "guarantee": "isolation",
+      "file": "src/sose/persistence/memory_uow_core.py",
+      "change": "a committed tick is written for every owner",
+      "tests_run": 6,
+      "result": "killed"
+    },
+    {
+      "id": "S-namespace-sqlite_incremental",
+      "guarantee": "isolation",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "every namespace shares one record table",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "S-namespace-postgres",
+      "guarantee": "isolation",
+      "file": "src/sose/persistence/postgres.py",
+      "change": "every namespace shares one record table",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "C-postgres",
+      "guarantee": "concurrent_writers",
+      "file": "src/sose/persistence/postgres_writes.py",
+      "change": "each commit rewrites every record of its snapshot, not only its own",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "M-sqlite",
+      "guarantee": "migration",
+      "file": "src/sose/persistence/sqlite_migrations.py",
+      "change": "the v1 to v2 migration does nothing",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "M-sqlite_incremental",
+      "guarantee": "migration",
+      "file": "src/sose/persistence/sqlite_incremental_schema.py",
+      "change": "the v1 migration step is skipped",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "M-postgres",
+      "guarantee": "migration",
+      "file": "src/sose/persistence/postgres_schema.py",
+      "change": "the v1 migration step is skipped",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-sqlite",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/sqlite.py",
+      "change": "reopening drops the preemptive grant history",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-sqlite_incremental",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "reopening drops the preemptive grant history",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-jsonl",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/jsonl_journal.py",
+      "change": "replay drops the preemptive grant history",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-duckdb",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/duckdb.py",
+      "change": "reopening drops the preemptive grant history",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-postgres",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/postgres.py",
+      "change": "reopening drops the preemptive grant history",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-order-sqlite",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/sqlite.py",
+      "change": "the snapshot stores the event log reversed; the export's state-entry ordinals change",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-order-sqlite_incremental",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/sqlite_incremental.py",
+      "change": "record positions are written negated (reversed order); the export's state-entry ordinals change",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-order-jsonl",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/jsonl_journal.py",
+      "change": "record positions are journaled negated (reversed order); the export's state-entry ordinals change",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-order-duckdb",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/duckdb.py",
+      "change": "record positions are written negated (reversed order); the export's state-entry ordinals change",
+      "tests_run": 1,
+      "result": "killed"
+    },
+    {
+      "id": "E-order-postgres",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/postgres_writes.py",
+      "change": "event-log positions are written negated (reversed order); the export's state-entry ordinals change",
+      "tests_run": 1,
+      "result": "killed"
+    }
+  ],
+  "limitations": [
+    "DuckDB and DuckLake cannot run the Engine tick: Engine.advance_tick reads the schedule (DurableScheduler.pending) in a nested transaction inside its write transaction, and DuckDB refuses a nested BEGIN. Their cells cover the Persistence contract, not a SimulationJob run."
+  ]
+}
