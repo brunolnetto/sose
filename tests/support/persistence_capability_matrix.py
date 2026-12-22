@@ -60,15 +60,19 @@ def _mutations(matrix: dict) -> list[str]:
     audit = matrix["mutation_audit"]
     lines = ["", "## Mutation evidence", "",
              (f"A recorded audit, run by hand on {audit['run_on']} at commit "
-              f"`{audit['commit'][:12]}`. {audit['method']} CI does not re-run it: "
+              f"`{audit['commit'][:12]}`, unless the *Run* column names a later run. "
+              f"{audit['method']} CI does not re-run it: "
               "the matrix tests check only that this record is consistent (ids, "
               "guarantees, results), not that each mutation still makes its cited "
               "test fail. Re-run it by hand when a cited test or adapter changes."), "",
-             "| Mutation | Guarantee | File | Change | Tests run | Result |",
-             "|---|---|---|---|---|---|"]
+             "| Mutation | Guarantee | File | Change | Tests run | Result | Run |",
+             "|---|---|---|---|---|---|---|"]
     for mutation in matrix["mutations"]:
+        run_on = mutation.get("run_on", audit["run_on"])
+        commit = mutation.get("commit", audit["commit"])
         lines.append(f"| {mutation['id']} | {mutation['guarantee']} | `{mutation['file']}` | "
-                     f"{mutation['change']} | {mutation['tests_run']} | {mutation['result']} |")
+                     f"{mutation['change']} | {mutation['tests_run']} | {mutation['result']} | "
+                     f"{run_on} `{commit[:12]}` |")
     return lines
 
 

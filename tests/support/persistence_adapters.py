@@ -9,9 +9,12 @@ One ``AdapterSpec`` per registered adapter that can run offline:
 - ``torn_tail`` marks an append-only journal, whose crash leaves a torn last line
   rather than an open database transaction.
 
-``ducklake`` (its extension is downloaded at first use) and ``clickhouse`` (a remote
-server) cannot run here; ``docs/architecture/persistence-capability-matrix.v1.json``
-records their cells as declared but untested.
+``ducklake`` runs only where its DuckDB extension is already installed: DuckDB
+downloads it at first use, and these tests never touch the network. The ``ducklake
+conformance`` CI job installs a pinned, checksummed copy first and sets
+``SOSE_TEST_DUCKLAKE_REQUIRED=1``, so there a missing extension fails instead of
+skipping. ``clickhouse`` (a remote server) cannot run here;
+``docs/architecture/persistence-capability-matrix.v1.json`` records its cells.
 """
 from __future__ import annotations
 
@@ -27,6 +30,20 @@ import pytest
 from sose.persistence.memory import MemoryPersistence
 
 POSTGRES_DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
+DUCKLAKE_REQUIRED = os.environ.get("SOSE_TEST_DUCKLAKE_REQUIRED") == "1"
+
+
+def ducklake_extension_installed() -> bool:
+    """Whether DuckDB can load ``ducklake`` without a download (no network access)."""
+    try:
+        import duckdb
+    except ImportError:         # pragma: no cover - duckdb is a dev dependency
+        return False
+    with duckdb.connect(":memory:") as connection:
+        row = connection.execute(
+            "SELECT installed FROM duckdb_extensions() WHERE extension_name = 'ducklake'"
+        ).fetchone()
+    return bool(row and row[0])
 
 
 class SimulatedCrash(RuntimeError):
@@ -45,12 +62,17 @@ class AdapterSpec:
     torn_tail: bool = False
     namespaced: bool = False
     needs_postgres: bool = False
+    needs_ducklake: bool = False
 
     def param(self):
         marks = ()
         if self.needs_postgres:
             marks = (pytest.mark.skipif(not POSTGRES_DSN,
                                         reason="SOSE_TEST_POSTGRES_DSN required"),)
+        if self.needs_ducklake and not DUCKLAKE_REQUIRED:
+            marks = (pytest.mark.skipif(
+                not ducklake_extension_installed(),
+                reason="DuckLake extension not installed (SOSE_TEST_DUCKLAKE_REQUIRED unset)"),)
         return pytest.param(self, id=self.name, marks=marks)
 
 
@@ -83,6 +105,13 @@ def _duckdb(location: Path) -> Opener:
     return lambda: DuckDBPersistence(location / "sose.duckdb")
 
 
+def _ducklake(location: Path) -> Opener:
+    from sose.persistence.ducklake import DuckLakePersistence
+
+    return lambda: DuckLakePersistence(location / "sose.ducklake",
+                                       data_path=location / "sose-ducklake-data")
+
+
 def _postgres(location: Path, namespace: str | None = None) -> Opener:
     from sose.persistence.postgres import PostgresPersistence
 
@@ -97,14 +126,15 @@ SQLITE_INCREMENTAL = AdapterSpec("sqlite_incremental", _sqlite_incremental, dura
 JSONL = AdapterSpec("jsonl", _jsonl, durable=True, commit_write="_append_transaction",
                     torn_tail=True)
 DUCKDB = AdapterSpec("duckdb", _duckdb, durable=True, commit_write="_apply_changes")
+DUCKLAKE = AdapterSpec("ducklake", _ducklake, durable=True, commit_write="_apply_changes",
+                       needs_ducklake=True)
 POSTGRES = AdapterSpec("postgres", _postgres, durable=True, commit_write="_apply_changes",
                        namespaced=True, needs_postgres=True)
 
-ALL = (MEMORY, SQLITE, SQLITE_INCREMENTAL, JSONL, DUCKDB, POSTGRES)
+ALL = (MEMORY, SQLITE, SQLITE_INCREMENTAL, JSONL, DUCKDB, DUCKLAKE, POSTGRES)
 DURABLE = tuple(spec for spec in ALL if spec.durable)
 NAMESPACED = tuple(spec for spec in ALL if spec.namespaced)
 NOT_RUNNABLE_OFFLINE = {
-    "ducklake": "its DuckDB extension is downloaded at first use; CI runs offline",
     "clickhouse": "needs a ClickHouse server; CI provides only PostgreSQL",
 }
 

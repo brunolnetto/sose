@@ -36,10 +36,16 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
   plus namespace isolation and legacy-schema migration for the namespaced adapters.
   The PostgreSQL parameters need `SOSE_TEST_POSTGRES_DSN`; in CI the coverage job
   provides it.
+- The `ducklake` parameters run where the DuckLake extension is already installed and
+  skip elsewhere: DuckDB downloads it at first use, and the tests never do. The
+  `ducklake conformance` CI job (not yet a required check) installs one pinned build:
+  it caches the artifact by DuckDB version, extension version and SHA-256, downloads
+  it only on a cache miss, checks the SHA-256 on every run, and sets
+  `SOSE_TEST_DUCKLAKE_REQUIRED=1` so that a missing extension fails instead of
+  skipping (#951).
 
-`ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix. Neither
-runs offline: DuckLake downloads its DuckDB extension at first use, and ClickHouse
-needs a server. Their declared capabilities are G cells.
+`ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix.
+ClickHouse needs a server, so its declared capabilities are G cells.
 
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
 
@@ -49,14 +55,14 @@ T: guaranteed and tested. G: guaranteed but untested. N: not provided. —: not 
 
 | Guarantee | `memory` | `sqlite` | `sqlite_incremental` | `jsonl` | `postgres` | `duckdb` | `ducklake` | `clickhouse` |
 |---|---|---|---|---|---|---|---|---|
-| Atomic commit | **T** | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Idempotent retry | **T** | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
-| Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
+| Atomic commit | **T** | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Idempotent retry | **T** | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
+| Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
 | Concurrent writers / workers | N | N | N | N | **T** | N | N | **G** |
 | Migration and legacy read | — | **T** | **T** | N | **T** | N | N | N |
-| Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **G** | — |
+| Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **T** | — |
 
 ## Evidence by guarantee
 
@@ -72,7 +78,7 @@ Registry flags: `transactional_commits`.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[jsonl]` (mutations: A-jsonl). A crash leaves a torn last line, which replay ignores; the next commit settles it first (fixed in this change).
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[postgres]` (mutations: A-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[duckdb]` (mutations: A-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[ducklake]` (mutations: A-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): transactional_commits is False: the snapshot is appended after the in-memory commit, so a crash between the two loses it in ClickHouse.
 
 ### Idempotent retry
@@ -87,7 +93,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[jsonl]` (mutations: I-identical, I-conflict, I-terminal)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[postgres]` (mutations: I-identical, I-conflict, I-terminal). Uncertain-commit retries are also exercised by tests/e2e/sose/persistence/test_postgres_pc6_uncertain_ack_commit.py (not mutation-checked here).
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[duckdb]` (mutations: I-identical, I-conflict, I-terminal)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[ducklake]` (mutations: I-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): Every commit appends a new snapshot_id, so a retried commit appends a second snapshot. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Crash recovery (durable replay)
@@ -102,7 +108,7 @@ Registry flags: `process_durable`.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[jsonl]` (mutations: R-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[postgres]` (mutations: R-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[duckdb]` (mutations: R-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[ducklake]` (mutations: R-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Namespace / organization isolation
@@ -117,7 +123,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[jsonl]` (mutations: S-owner). One store per file: namespaces do not apply.
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[postgres]`; `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_namespaces_of_one_database_are_isolated[postgres]` (mutations: S-owner, S-namespace-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[duckdb]` (mutations: S-owner). One store per file: namespaces do not apply.
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[ducklake]` (mutations: S-ducklake). One store per catalog: namespaces do not apply. Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Ordering of events and schedules
@@ -132,7 +138,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[jsonl]` (mutations: O-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[postgres]` (mutations: O-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[duckdb]` (mutations: O-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[ducklake]` (mutations: O-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Concurrent writers / workers
@@ -177,52 +183,58 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[jsonl]` (mutations: E-jsonl, E-order-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[postgres]` (mutations: E-postgres, E-order-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[duckdb]` (mutations: E-duckdb, E-order-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[ducklake]` (mutations: E-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): Cannot be reopened as a source. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ## Mutation evidence
 
-A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`. Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored. CI does not re-run it: the matrix tests check only that this record is consistent (ids, guarantees, results), not that each mutation still makes its cited test fail. Re-run it by hand when a cited test or adapter changes.
+A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`, unless the *Run* column names a later run. Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored. CI does not re-run it: the matrix tests check only that this record is consistent (ids, guarantees, results), not that each mutation still makes its cited test fail. Re-run it by hand when a cited test or adapter changes.
 
-| Mutation | Guarantee | File | Change | Tests run | Result |
-|---|---|---|---|---|---|
-| A-memory | atomic_commit | `src/sose/persistence/memory.py` | the transaction writes the live state instead of a fork | 1 | killed |
-| A-sqlite | atomic_commit | `src/sose/persistence/sqlite.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-sqlite_incremental | atomic_commit | `src/sose/persistence/sqlite_incremental.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-jsonl | atomic_commit | `src/sose/persistence/jsonl_journal.py` | a transaction is journaled one line per record | 1 | killed |
-| A-duckdb | atomic_commit | `src/sose/persistence/duckdb.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-postgres | atomic_commit | `src/sose/persistence/postgres.py` | no database transaction: each autocommit statement is durable alone | 1 | killed |
-| R-sqlite | crash_recovery | `src/sose/persistence/sqlite.py` | the commit is never made durable | 1 | killed |
-| R-sqlite_incremental | crash_recovery | `src/sose/persistence/sqlite_incremental.py` | the commit is never made durable | 1 | killed |
-| R-jsonl | crash_recovery | `src/sose/persistence/jsonl_journal.py` | the journal is lost after each commit | 1 | killed |
-| R-duckdb | crash_recovery | `src/sose/persistence/duckdb.py` | the commit is never made durable | 1 | killed |
-| R-postgres | crash_recovery | `src/sose/persistence/postgres_writes.py` | record changes are never written | 1 | killed |
-| I-conflict | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a conflicting definition overwrites the stored one | 6 | killed |
-| I-identical | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | an identical retried definition is refused | 6 | killed |
-| I-terminal | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a completed request can be reopened | 6 | killed |
-| O-memory | ordering | `src/sose/persistence/memory_reads.py` | demands are read in storage order, not sequence order | 1 | killed |
-| O-sqlite | ordering | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed | 1 | killed |
-| O-sqlite_incremental | ordering | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order) | 1 | killed |
-| O-jsonl | ordering | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order) | 1 | killed |
-| O-duckdb | ordering | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order) | 1 | killed |
-| O-postgres | ordering | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order) | 1 | killed |
-| S-owner | isolation | `src/sose/persistence/memory_uow_core.py` | a committed tick is written for every owner | 6 | killed |
-| S-namespace-sqlite_incremental | isolation | `src/sose/persistence/sqlite_incremental.py` | every namespace shares one record table | 1 | killed |
-| S-namespace-postgres | isolation | `src/sose/persistence/postgres.py` | every namespace shares one record table | 1 | killed |
-| C-postgres | concurrent_writers | `src/sose/persistence/postgres_writes.py` | each commit rewrites every record of its snapshot, not only its own | 1 | killed |
-| M-sqlite | migration | `src/sose/persistence/sqlite_migrations.py` | the v1 to v2 migration does nothing | 1 | killed |
-| M-sqlite_incremental | migration | `src/sose/persistence/sqlite_incremental_schema.py` | the v1 migration step is skipped | 1 | killed |
-| M-postgres | migration | `src/sose/persistence/postgres_schema.py` | the v1 migration step is skipped | 1 | killed |
-| E-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | replay drops the preemptive grant history | 1 | killed |
-| E-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-postgres | export_byte_identity | `src/sose/persistence/postgres.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-order-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed; the export's state-entry ordinals change | 1 | killed |
-| E-order-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-postgres | export_byte_identity | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
+| Mutation | Guarantee | File | Change | Tests run | Result | Run |
+|---|---|---|---|---|---|---|
+| A-memory | atomic_commit | `src/sose/persistence/memory.py` | the transaction writes the live state instead of a fork | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-sqlite | atomic_commit | `src/sose/persistence/sqlite.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-sqlite_incremental | atomic_commit | `src/sose/persistence/sqlite_incremental.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-jsonl | atomic_commit | `src/sose/persistence/jsonl_journal.py` | a transaction is journaled one line per record | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-duckdb | atomic_commit | `src/sose/persistence/duckdb.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-postgres | atomic_commit | `src/sose/persistence/postgres.py` | no database transaction: each autocommit statement is durable alone | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-sqlite | crash_recovery | `src/sose/persistence/sqlite.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-sqlite_incremental | crash_recovery | `src/sose/persistence/sqlite_incremental.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-jsonl | crash_recovery | `src/sose/persistence/jsonl_journal.py` | the journal is lost after each commit | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-duckdb | crash_recovery | `src/sose/persistence/duckdb.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-postgres | crash_recovery | `src/sose/persistence/postgres_writes.py` | record changes are never written | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| I-conflict | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a conflicting definition overwrites the stored one | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| I-identical | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | an identical retried definition is refused | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| I-terminal | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a completed request can be reopened | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| O-memory | ordering | `src/sose/persistence/memory_reads.py` | demands are read in storage order, not sequence order | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-sqlite | ordering | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-sqlite_incremental | ordering | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-jsonl | ordering | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-duckdb | ordering | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-postgres | ordering | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| S-owner | isolation | `src/sose/persistence/memory_uow_core.py` | a committed tick is written for every owner | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| S-namespace-sqlite_incremental | isolation | `src/sose/persistence/sqlite_incremental.py` | every namespace shares one record table | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| S-namespace-postgres | isolation | `src/sose/persistence/postgres.py` | every namespace shares one record table | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| C-postgres | concurrent_writers | `src/sose/persistence/postgres_writes.py` | each commit rewrites every record of its snapshot, not only its own | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-sqlite | migration | `src/sose/persistence/sqlite_migrations.py` | the v1 to v2 migration does nothing | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-sqlite_incremental | migration | `src/sose/persistence/sqlite_incremental_schema.py` | the v1 migration step is skipped | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-postgres | migration | `src/sose/persistence/postgres_schema.py` | the v1 migration step is skipped | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | replay drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-postgres | export_byte_identity | `src/sose/persistence/postgres.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed; the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-postgres | export_byte_identity | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-ducklake | atomic_commit | `src/sose/persistence/ducklake.py` | each record change is committed on its own | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| R-ducklake | crash_recovery | `src/sose/persistence/ducklake.py` | record changes are never written | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| I-ducklake | idempotent_retry | `src/sose/persistence/ducklake.py` | store definitions are never written, so a reopened handle accepts a conflicting definition | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| O-ducklake | ordering | `src/sose/persistence/ducklake.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| S-ducklake | isolation | `src/sose/persistence/ducklake.py` | owner-scoped positions and committed ticks are written under one shared key | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| E-ducklake | export_byte_identity | `src/sose/persistence/ducklake.py` | the preemptive grant history is never written; the reopened export refuses the run | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 
 ## Known limitations
 

@@ -31,6 +31,15 @@
     handle, including a crash after the durable write and the canonical export bytes.
   - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
     listed as guaranteed but untested.
+- DuckLake conformance in CI (#951). The shared and durable persistence conformance
+  suites now run on `ducklake` wherever its DuckDB extension is installed, and a new
+  `ducklake conformance` CI job (not yet a required check) installs one pinned build:
+  cached by DuckDB version, extension version and SHA-256, downloaded only on a cache
+  miss, its checksum verified on every run. The six DuckLake cells of the capability
+  matrix (atomic commit, idempotent retry, crash recovery, isolation, ordering, export
+  byte identity) move from guaranteed-but-untested to tested, each with a hand-run
+  mutation recorded in the audit; mutation rows now carry the date and commit of their
+  run. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
