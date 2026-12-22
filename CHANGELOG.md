@@ -4,8 +4,9 @@
 
 ### Added
 
-- Workload statistical validation (#906): `sose.workload.characterization` runs one
-  workload configuration under a fixed seed list and tests each pooled quantity
+- Workload statistical validation (#906): one workload configuration runs under a
+  fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
+  `sose.workload.characterization` tests each pooled quantity
   against its mechanistic source (#699): an exact Poisson test of the arrival count,
   an index-of-dispersion test of arrivals per interval, chi-square goodness of fit
   of decision shares, and a KS test (with a conservative DKW bound) of the declared

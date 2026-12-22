@@ -1,5 +1,10 @@
 """Multi-seed statistical characterization of a workload configuration (#906).
 
+This module is pure: it takes stored observations and returns report data. The
+runner that builds a job per seed lives in the examples layer
+(``sose.examples.workload_characterization_runner``): the workload package sits
+below the job runner, its backends and its stores, and imports none of them.
+
 The mechanistic ground truth of #699 states, per run, what the configuration
 implies. This harness runs one configuration under a fixed list of seeds, pools
 what the runs stored, and tests each quantity against that expectation with a
@@ -25,13 +30,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from sose.backends.simpy import SimPyBackend
-from sose.jobs.runner import SimulationJob
-from sose.persistence.memory import MemoryPersistence
 from sose.workload import characterization_tests as tests
 from sose.workload.characterization_samples import ServiceProbe
-from sose.workload.observation import WorkloadObservation, observe_job
-from sose.workload.spec import WorkloadSpec
+from sose.workload.observation import WorkloadObservation
 
 SCHEMA = "sose.workload.characterization.v1"
 POWER = 0.9
@@ -67,36 +68,6 @@ class Characterization:
             raise ValueError("triggers and arrival_bins must be >= 1")
         if "seed" in self.workload:
             raise ValueError("the workload must not fix a seed; seeds come from the seed list")
-
-
-def observe_seed(profile: Characterization, seed: int,
-                 workload: Mapping[str, object] | None = None) -> WorkloadObservation:
-    """Run one seed of ``workload`` (default: the profile's) and read back what it stored."""
-    job = SimulationJob(job_id=f"characterization-{profile.name}-{seed}", definition=profile.definition,
-                        persistence=MemoryPersistence(),
-                        backend_factory=lambda at: SimPyBackend(origin=at))
-    job.initialize(dict(profile.config), workload={**(workload or profile.workload), "seed": seed})
-    for index in range(profile.triggers):
-        job.run_trigger(trigger_id=f"t{index}")
-    return observe_job(job)
-
-
-def characterize(profile: Characterization, seeds: Sequence[int], *,
-                 generated: Mapping[str, object] | None = None) -> dict[str, object]:
-    """Run every seed and test the pooled runs against the profile's own workload.
-
-    ``generated`` replaces the workload the runs are generated with, while the
-    expectations still come from ``profile.workload``: a planted bias that the
-    report must detect (the power check).
-    """
-    if not seeds or len(set(seeds)) != len(seeds):
-        raise ValueError("seeds must be a non-empty list of distinct integers")
-    reference = WorkloadSpec.model_validate(dict(profile.workload))
-    observations = []
-    for seed in seeds:
-        observation = observe_seed(profile, seed, generated)
-        observations.append(replace(observation, spec=reference.with_seed(seed)))
-    return report(profile, observations, generated=generated)
 
 
 def quantities(profile: Characterization,

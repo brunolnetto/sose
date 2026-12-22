@@ -15,14 +15,10 @@ import pytest
 
 from sose.examples import workload_characterization as profiles
 from sose.examples.workload_characterization import CI_SEEDS, FLEET, ITSM, SCALE_SEEDS
+from sose.examples.workload_characterization_runner import characterize, observe_seed
 from sose.workload import characterization as harness
 from sose.workload import characterization_samples as samples
-from sose.workload.characterization import (
-    Characterization,
-    characterize,
-    render_json,
-    render_markdown,
-)
+from sose.workload.characterization import Characterization, render_json, render_markdown
 from sose.workload.decisions import DecisionPoint
 from sose.workload.spec import WorkloadSpec
 
@@ -39,7 +35,7 @@ def _ci(profile_name):
 
 @lru_cache(maxsize=1)
 def _observation():
-    return harness.observe_seed(ITSM, 1)
+    return observe_seed(ITSM, 1)
 
 
 def _by_name(data):

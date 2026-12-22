@@ -454,9 +454,11 @@ incident stays one incident in the denominator; its earlier contacts are kept.
 
 ### 14.4 Multi-seed statistical characterization (#906)
 
-§14 makes per-run claims. `sose.workload.characterization` runs one configuration
-under a fixed seed list, pools what the runs stored (`observe_job`) and tests each
-quantity against the expectation derived from the configuration alone. A
+§14 makes per-run claims. `sose.examples.workload_characterization_runner.characterize`
+runs one configuration under a fixed seed list and reads back what the runs stored
+(`observe_job`); the pure `sose.workload.characterization` pools those observations
+and tests each quantity against the expectation derived from the configuration alone.
+It imports nothing from `sose.jobs`, `sose.backends` or `sose.persistence`. A
 mechanistic expectation is not empirical truth, and a sample is not the policy;
 the report shows both. Generator semantics and canonical mode are unchanged.
 
@@ -499,7 +501,7 @@ passing test reports the smallest effect it detects with power 0.9.
 exactly `handle_minutes` after `start`. Fleet declares no decision point and no
 service model: it contributes arrivals only, and its report says so.
 
-**Report.** `characterize` returns plain data (`sose.workload.characterization.v1`);
+**Report.** `report` (and `characterize`) return plain data (`sose.workload.characterization.v1`);
 `render_json` and `render_markdown` render it. Per quantity: sources, test,
 expected value, observed distribution summary, statistic, p-value or bound (and
 its kind: exact, asymptotic or bound), verdict and power.

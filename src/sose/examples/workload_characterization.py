@@ -24,12 +24,8 @@ from pathlib import Path
 
 from sose.examples.catalog import builtin_catalog
 from sose.examples.fleet_management.definition import definition as fleet_definition
-from sose.workload.characterization import (
-    Characterization,
-    characterize,
-    render_json,
-    render_markdown,
-)
+from sose.examples.workload_characterization_runner import characterize
+from sose.workload.characterization import Characterization, render_json, render_markdown
 from sose.workload.characterization_samples import ServiceProbe
 
 CI_SEEDS = tuple(range(1, 9))
