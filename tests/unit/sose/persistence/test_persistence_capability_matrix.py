@@ -1,0 +1,111 @@
+"""Keep the #907 persistence capability matrix complete, honest and in sync.
+
+``docs/architecture/persistence-capability-matrix.v1.json`` is the machine-readable
+matrix; the generated part of ``persistence-capability-matrix.md`` must equal its
+rendering. These tests also hold the matrix to the adapter registry and to the tests
+it cites:
+
+- every registered adapter has a column and every guarantee a cell per adapter;
+- a capability the registry declares is never "not provided", and a guaranteed cell
+  never contradicts a flag the registry sets to False;
+- every "tested" cell cites existing tests, parametrized for that adapter, and
+  mutations that killed them.
+"""
+from __future__ import annotations
+
+import importlib
+
+import pytest
+
+from sose.persistence.registry import builtin_persistence_registry
+from tests.support import persistence_capability_matrix as matrix_doc
+
+STATUSES = {"tested", "untested", "not_provided", "not_applicable"}
+GUARANTEED = {"tested", "untested"}
+
+
+@pytest.fixture(scope="module")
+def matrix() -> dict:
+    return matrix_doc.load()
+
+
+def _cells(matrix):
+    for guarantee in matrix["guarantees"]:
+        for adapter in matrix["adapters"]:
+            yield guarantee, adapter, matrix["cells"][guarantee["id"]][adapter]
+
+
+def test_the_markdown_is_the_rendering_of_the_json(matrix):
+    markdown = matrix_doc.MATRIX_MD.read_text(encoding="utf-8")
+    assert matrix_doc.generated_block(markdown) == matrix_doc.render(matrix), (
+        "persistence-capability-matrix.md is stale; regenerate it (see "
+        "tests/support/persistence_capability_matrix.py)")
+
+
+def test_every_adapter_and_guarantee_has_exactly_one_cell(matrix):
+    assert matrix["schema_version"] == 1
+    assert set(matrix["adapters"]) == set(builtin_persistence_registry().names())
+    ids = [guarantee["id"] for guarantee in matrix["guarantees"]]
+    assert ids == list(matrix["cells"]) and len(set(ids)) == len(ids) == 8
+    for guarantee_id, row in matrix["cells"].items():
+        assert set(row) == set(matrix["adapters"]), guarantee_id
+    for guarantee, adapter, cell in _cells(matrix):
+        where = f"{guarantee['id']}/{adapter}"
+        assert cell["status"] in STATUSES, where
+        if cell["status"] == "tested":
+            assert cell["tests"] and cell["mutations"], where
+        else:
+            assert cell["reason"].strip(), where
+
+
+def test_cells_agree_with_the_declared_registry_capabilities(matrix):
+    registry = builtin_persistence_registry()
+    for guarantee, adapter, cell in _cells(matrix):
+        capabilities = registry.capabilities(adapter)
+        for flag in guarantee["registry_flags"]:
+            declared = getattr(capabilities, flag)
+            where = f"{guarantee['id']}/{adapter} ({flag}={declared})"
+            assert (cell["status"] in GUARANTEED) == declared, where
+
+
+def _param_ids(obj) -> set[str]:
+    ids: set[str] = set()
+    marks = getattr(obj, "pytestmark", ())
+    for mark in marks if isinstance(marks, (list, tuple)) else (marks,):
+        if mark.name == "parametrize":
+            ids |= {value.id for value in mark.args[1] if getattr(value, "id", None)}
+    return ids
+
+
+def _resolve(node_id: str):
+    path, *names = node_id.split("::")
+    leaf, _, param = names[-1].partition("[")
+    module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
+    owner = module
+    for name in names[:-1]:
+        owner = getattr(owner, name)
+    return owner, getattr(owner, leaf), param.removesuffix("]") or None
+
+
+def test_every_tested_cell_cites_existing_tests_for_its_adapter(matrix):
+    for guarantee, adapter, cell in _cells(matrix):
+        for node_id in cell.get("tests", ()):
+            owner, test, param = _resolve(node_id)
+            assert callable(test) and test.__name__.startswith("test_"), node_id
+            if param is None:
+                assert not _param_ids(test) and not _param_ids(owner), node_id
+                continue
+            assert param == adapter, node_id
+            assert param in _param_ids(test) | _param_ids(owner), node_id
+
+
+def test_every_cited_mutation_was_killed_for_its_guarantee(matrix):
+    mutations = {mutation["id"]: mutation for mutation in matrix["mutations"]}
+    assert len(mutations) == len(matrix["mutations"])
+    assert {mutation["result"] for mutation in mutations.values()} == {"killed"}
+    cited = set()
+    for guarantee, adapter, cell in _cells(matrix):
+        for mutation_id in cell.get("mutations", ()):
+            assert mutations[mutation_id]["guarantee"] == guarantee["id"], mutation_id
+            cited.add(mutation_id)
+    assert cited == set(mutations)

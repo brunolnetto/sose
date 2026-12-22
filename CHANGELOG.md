@@ -4,6 +4,21 @@
 
 ### Added
 
+- Persistence capability and conformance matrix (#907):
+  `docs/architecture/persistence-capability-matrix.md` and its machine-readable
+  `.v1.json` state, for each of the eight registered adapters, whether atomic commit,
+  idempotent retry, crash recovery, namespace and organization isolation, ordering,
+  concurrent writers, migration and legacy read, and export byte identity are
+  guaranteed and tested, guaranteed but untested, not provided or not applicable.
+  Every tested cell cites a test that a recorded mutation made fail; a test keeps the
+  Markdown in sync with the JSON and the JSON consistent with the adapter registry.
+  - The shared `PersistenceConformanceSuite` now runs from one parametrized module over
+    memory, SQLite, incremental SQLite, JSONL, DuckDB and PostgreSQL, and a new
+    `DurablePersistenceConformanceSuite` checks the same stores through a reopened
+    handle, including a crash after the durable write and the canonical export bytes.
+  - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
+    listed as guaranteed but untested.
+
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
     an optional `owner_id`, which the codec omits when `None`. Jobs stamp it on the

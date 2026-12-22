@@ -8,7 +8,6 @@ import pytest
 
 from sose.domain.entity import Entity
 from sose.persistence.postgres import PostgresPersistence
-from tests.support.persistence_conformance import PersistenceConformanceSuite
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
 
@@ -22,10 +21,8 @@ def _namespace(prefix: str = "test") -> str:
     return f"{prefix}_{uuid4().hex[:16]}"
 
 
-class TestPostgresPersistenceConformance(PersistenceConformanceSuite):
-    def make_persistence(self):
-        assert DSN is not None
-        return PostgresPersistence(DSN, namespace=_namespace("conf"))
+# The shared PersistenceConformanceSuite runs against PostgreSQL with every other
+# adapter in tests/unit/sose/persistence/test_persistence_adapter_conformance.py.
 
 
 def test_postgres_adapter_persists_backend_neutral_records():

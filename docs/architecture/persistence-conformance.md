@@ -55,17 +55,23 @@ must be representable in one transaction.
 ## Reusable test suite
 
 `tests/support/persistence_conformance.py` contains
-`PersistenceConformanceSuite`.
+`PersistenceConformanceSuite` (the contract through one live handle), and
+`tests/support/durable_persistence_conformance.py` contains
+`DurablePersistenceConformanceSuite` (the contract through a closed and reopened
+handle: crash after the durable write, retry after reopen, order, owner isolation and
+canonical export bytes).
 
-A new adapter should expose only a factory:
+Both run unchanged against every adapter from one parametrized module,
+`tests/unit/sose/persistence/test_persistence_adapter_conformance.py`. A new adapter
+adds an `AdapterSpec` (an opener bound to one durable location) to
+`tests/support/persistence_adapters.py`.
 
-```python
-class TestPostgresPersistenceConformance(PersistenceConformanceSuite):
-    def make_persistence(self):
-        return PostgresPersistence(...)
-```
+## Capability matrix
 
-The same suite should run unchanged against every supported persistence backend.
+Which guarantee each adapter provides, and which test shows it, is in the
+[persistence capability and conformance matrix](persistence-capability-matrix.md)
+(machine-readable: `persistence-capability-matrix.v1.json`). Every "guaranteed and
+tested" cell there was checked by a mutation that made its test fail.
 
 
 ## SQLite reference adapter
