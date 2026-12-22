@@ -1,6 +1,6 @@
 # ADR-0020 — BPMN 2.0.2 Collaboration as a modelling profile, never an execution engine
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** [PRD-0003](../../product/requirements/prd-0003-trading-company-pc6.md)
@@ -29,6 +29,10 @@ the layer behind bpmn.io/Camunda Modeler) with their extensions and diagram inte
 intact, and remain schema-valid.
 
 ## Decision
+
+Accepted on 2026-12-19 by the maintainer. The profile's open questions Q1–Q3
+(`bpmn-sose-modeling-profile-v1.md` §6) were not part of the acceptance: until they are
+answered, v1 applies the table as written.
 
 1. **BPMN 2.0.2 Collaboration is adopted as a modelling and interoperability layer only.**
    No `.bpmn` file is executed, interpreted at runtime, or converted into a handler,
