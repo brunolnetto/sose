@@ -4,6 +4,19 @@
 
 ### Added
 
+- Workload statistical validation (#906): `sose.workload.characterization` runs one
+  workload configuration under a fixed seed list and tests each pooled quantity
+  against its mechanistic source (#699): an exact Poisson test of the arrival count,
+  an index-of-dispersion test of arrivals per interval, chi-square goodness of fit
+  of decision shares, and a KS test (with a conservative DKW bound) of the declared
+  service and of the transition it schedules. Contention-shaped quantities are
+  reported as not derivable. Statistics are pure Python, pinned to published
+  tables. Family-wise α = 0.01 per domain with Bonferroni; 8 seeds in CI and 200
+  under `slow`; a planted share bias must be rejected. ITSM and Fleet (arrivals
+  only) are declared in `sose.examples.workload_characterization`, whose command
+  writes the report as JSON and Markdown, byte-identical for the same seed list
+  (TRD-0007 §14.4). Generator semantics and canonical bytes are unchanged.
+
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
     an optional `owner_id`, which the codec omits when `None`. Jobs stamp it on the
