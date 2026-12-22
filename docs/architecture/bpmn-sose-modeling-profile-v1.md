@@ -5,6 +5,9 @@ the open questions in §6 remain open).
 This document is the construct-by-construct contract. It is a *modelling* profile: no
 `.bpmn` file is executed, interpreted at runtime, or converted into a handler, capability,
 entity or StateChart, and no diagram promotes a process on the PC0–PC6 ladder.
+A collaboration is not PC5's process diagram either: Mermaid stays that criterion, and a
+`.bpmn` file is supplementary evidence only ([PC5 diagram evidence](bpmn-pc5-diagram-evidence.md),
+#921).
 
 ## 1. Categories
 
