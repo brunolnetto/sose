@@ -8,20 +8,23 @@ fixtures, not promotions (ADR-0008): no shipped manifest changes.
 from __future__ import annotations
 
 import itertools
-import json
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
 from sose.composition.boundary import BoundaryConsumerRegistry
-from sose.composition.organization import ProcessComponent
+from sose.composition.organization import (
+    BoundaryBinding,
+    OrganizationDefinition,
+    ProcessComponent,
+)
 from sose.composition.organization_admission import validate_organization_admission
 from sose.examples.catalog import builtin_catalog
 from sose.examples.process_manifest import ProcessEvidence, builtin_process_manifests
 from sose.modeling.bpmn import (
     CONTRACT_MISMATCH,
     ERROR,
+    INCOMPLETE_EVIDENCE,
     INVALID,
     INVALID_BPMN,
     NOT_ADMITTED,
@@ -30,8 +33,6 @@ from sose.modeling.bpmn import (
     WARNING,
     validate_collaboration,
 )
-from sose.modeling.bpmn.admission import candidate, definition
-from sose.modeling.bpmn.parser import parse_collaboration
 from tests.unit.sose.bpmn.test_registry_resolution import (
     COMPONENTS,
     RESERVE,
@@ -44,10 +45,11 @@ from tests.unit.sose.bpmn.test_registry_resolution import (
     _GuardedCatalog,
     _participant,
     _process,
+    matrix_pilot,
+    replenishment_pilot,
 )
 
-ROOT = Path(__file__).resolve().parents[4]
-MATRIX = ROOT / "docs/architecture/canonical-domain-organization-matrix.v1.json"
+CYCLE = "cyclic organizational boundary requires liveness admission"
 RESERVED = "warehouse.inventory_reserved"
 PAIR = [_participant("P_WF", "fulfillment"), _participant("P_WM", "warehouse")]
 PAIR_PROCESSES = [_process("P_WF"), _process("P_WM")]
@@ -81,12 +83,13 @@ def _both_ways() -> BoundaryConsumerRegistry:
 
 
 def _validate(document: bytes, *, components=COMPONENTS, catalog=None, manifests=None,
-              consumers=None):
+              consumers=None, wire_aliases=None):
     return validate_collaboration(
         document, components=components,
         catalog=builtin_catalog() if catalog is None else catalog,
         manifests=_audited_manifests() if manifests is None else manifests,
         consumers=_consumers() if consumers is None else consumers,
+        wire_aliases=wire_aliases,
     )
 
 
@@ -128,12 +131,71 @@ def test_component_refused_alone_is_not_admitted_on_its_participant() -> None:
     assert any("process_version" in d.message for d in result.diagnostics)
 
 
-def test_cycle_is_not_admitted_on_the_collaboration() -> None:
-    flows = [_flow("MF", "P_WF", "P_WM"), _flow("MF_back", "P_WM", "P_WF", contract=RESERVED)]
+def test_cycle_is_not_admitted_on_each_flow_naming_the_cycle() -> None:
+    flows = [_flow("MF", "P_WF", "P_WM", evidence="implemented_not_admitted"),
+             _flow("MF_back", "P_WM", "P_WF", contract=RESERVED,
+                   evidence="implemented_not_admitted")]
     result = _validate(_doc(flows), manifests=_cycle_manifests(), consumers=_both_ways())
-    assert _found(result) == {(NOT_ADMITTED, ERROR, "C")}
-    assert result.diagnostics[0].message == (
-        "cyclic organizational boundary requires liveness admission")
+    assert {(d.code, d.element_id, d.message) for d in result.diagnostics} == {
+        (NOT_ADMITTED, "MF",
+         f"{CYCLE}: cycle fulfillment -> warehouse -> fulfillment (flows MF, MF_back)"),
+        (NOT_ADMITTED, "MF_back",
+         f"{CYCLE}: cycle warehouse -> fulfillment -> warehouse (flows MF, MF_back)"),
+    }
+    assert result.verdict == INVALID
+
+
+def test_only_the_flows_of_a_cycle_carry_it() -> None:
+    # fulfillment -> warehouse -> logistics -> fulfillment, plus an acyclic flow to p2p.
+    extra = (ProcessComponent(component_id="logistics", domain="logistics",
+                              owner_id="owner:logistics", statechart_types=("ShipmentChart",)),
+             ProcessComponent(component_id="p2p", domain="p2p", owner_id="owner:p2p",
+                              statechart_types=("PurchaseOrderChart",)))
+    participants = [*PAIR, _participant("P_L", "logistics"), _participant("P_P", "p2p")]
+    processes = [*PAIR_PROCESSES, _process("P_L"), _process("P_P")]
+    flows = [_flow("F1", "P_WF", "P_WM"), _flow("F2", "P_WM", "P_L", contract=RESERVED),
+             _flow("F3", "P_L", "P_WF", contract="logistics.delivery_completed"),
+             _flow("F4", "P_WM", "P_P", contract="warehouse.replenishment_requested")]
+    result = _validate(_doc(flows, participants, processes), components=(*COMPONENTS, *extra))
+    cycle = {d.element_id: d.message for d in result.diagnostics
+             if d.code == NOT_ADMITTED and d.message.startswith(CYCLE)}
+    assert cycle == {
+        "F1": f"{CYCLE}: cycle fulfillment -> warehouse -> logistics -> fulfillment "
+              f"(flows F1, F2, F3)",
+        "F2": f"{CYCLE}: cycle warehouse -> logistics -> fulfillment -> warehouse "
+              f"(flows F1, F2, F3)",
+        "F3": f"{CYCLE}: cycle logistics -> fulfillment -> warehouse -> logistics "
+              f"(flows F1, F2, F3)",
+    }
+    assert "C" not in {d.element_id for d in result.diagnostics}
+
+
+def test_shared_boundary_domain_is_not_admitted_on_the_collaboration() -> None:
+    twin = ProcessComponent(component_id="warehouse_b", domain="warehouse_management",
+                            owner_id="owner:warehouse_b", statechart_types=("WarehouseSiteChart",))
+    participants = [*PAIR, _participant("P_WM2", "warehouse_b")]
+    result = _validate(_doc([_flow("MF", "P_WF", "P_WM")], participants,
+                            [*PAIR_PROCESSES, _process("P_WM2")]),
+                       components=(*COMPONENTS, twin))
+    assert [(d.code, d.element_id, d.message) for d in result.diagnostics] == [
+        (NOT_ADMITTED, "C", ("owner-qualified boundary registration required for multiple "
+                            "warehouse_management components"))]
+
+
+def test_unregistered_chart_is_not_admitted_with_admission_message() -> None:
+    # P6: resolution leaves it to admission, so the refusal is admission's own (#917 §4).
+    result = _validate(_doc([]), components=(WF, replace(WM, statechart_types=("NotAChart",))))
+    assert [(d.code, d.element_id, d.message) for d in result.diagnostics] == [
+        (NOT_ADMITTED, "P_WM", "unregistered StateChart for warehouse_management: ['NotAChart']")]
+
+
+def test_tested_claim_admission_refuses_is_incomplete_evidence() -> None:
+    result = _validate(_doc([_flow("MF", "P_WF", "P_WM")]), manifests=builtin_process_manifests())
+    assert {(d.code, d.element_id, d.message) for d in result.diagnostics} == {
+        (NOT_ADMITTED, "MF", f"missing ingress manifest for warehouse_management: {RESERVE}.v1"),
+        (INCOMPLETE_EVIDENCE, "MF", (f"evidence 'implemented_tested' claims an admissible "
+                                    f"binding of {RESERVE}.v1; admission refuses it")),
+    }
 
 
 def test_each_half_of_the_cycle_is_admissible_alone() -> None:
@@ -157,12 +219,30 @@ def test_hypothetical_flow_is_reported_and_left_out_of_admission() -> None:
     assert _found(result) == {("INCOMPLETE_EVIDENCE", WARNING, "MF_h")}
 
 
-def test_resolution_error_keeps_the_element_out_of_the_candidate() -> None:
-    flows = [_flow("MF", "P_WF", "P_WM", version=2)]
+def test_flow_resolution_error_does_not_hide_admission_refusal() -> None:
+    flows = [_flow("MF", "P_WF", "P_WM", version=2, evidence="implemented_not_admitted")]
     result = _validate(_doc(flows))
-    assert CONTRACT_MISMATCH in {d.code for d in result.diagnostics}
-    assert NOT_ADMITTED not in {d.code for d in result.diagnostics}
+    assert {(d.code, d.element_id) for d in result.diagnostics} >= {
+        (CONTRACT_MISMATCH, "MF"), (NOT_ADMITTED, "MF")}
+    assert f"missing egress manifest for warehouse_fulfillment: {RESERVE}.v2" in {
+        d.message for d in result.diagnostics}
     assert result.verdict == INVALID
+
+
+def test_participant_resolution_error_keeps_it_out_of_the_candidate() -> None:
+    participants = [_participant("P_WF", "fulfillment"),
+                    _participant("P_WM", "warehouse", attributes=' ownerId="owner:someone"')]
+    result = _validate(_doc([_flow("MF", "P_WF", "P_WM")], participants=participants),
+                       components=(WF, replace(WM, process_version=2)))
+    assert {(d.code, d.element_id) for d in result.diagnostics} == {
+        ("OWNERSHIP_VIOLATION", "P_WM")}
+
+
+def test_self_and_repeated_bindings_stay_out_of_the_candidate() -> None:
+    flows = [_flow("MF_self", "P_WF", "P_WF"), _flow("MF", "P_WF", "P_WM"),
+             _flow("MF2", "P_WF", "P_WM")]
+    result = _validate(_doc(flows))
+    assert {d.code for d in result.diagnostics} == {CONTRACT_MISMATCH}
 
 
 def test_undeclared_component_is_unresolved_not_admitted() -> None:
@@ -219,15 +299,31 @@ CORPUS = list(itertools.product(FLOW_CHOICES, MANIFEST_CHOICES, CONSUMER_CHOICES
                                 COMPONENT_CHOICES))
 
 
-def _admission_accepts(document: bytes, components, manifests, consumers) -> bool:
-    model = parse_collaboration(document).model
-    declared = {c.component_id: c for c in components}
-    cand = candidate(model, declared)
+EXPECTED_BOUNDARIES = {
+    "none": (),
+    "reserve": (("fulfillment", "warehouse", RESERVE, 1),),
+    "reserve-v2": (("fulfillment", "warehouse", RESERVE, 2),),
+    "reserve-not-admitted": (("fulfillment", "warehouse", RESERVE, 1),),
+    "back": (("warehouse", "fulfillment", RESERVED, 1),),
+    "cycle": (("fulfillment", "warehouse", RESERVE, 1),
+              ("warehouse", "fulfillment", RESERVED, 1)),
+    "hypothetical": (),
+}
+
+
+def _admission_accepts(flows: str, components, manifests, consumers) -> bool:
+    """The oracle: admission of a definition written here by hand, not by ``candidate()``.
+
+    It reads the case keys, never the document, so it is independent of the bridge: both
+    participants map to the chosen components, and every flow that claims execution is a
+    binding.
+    """
+    expected = OrganizationDefinition(
+        organization_id="org", version=1, components=tuple(components),
+        boundaries=tuple(BoundaryBinding(*b) for b in EXPECTED_BOUNDARIES[flows]))
     try:
-        validate_organization_admission(
-            definition(cand, {c.component_id: c for c in cand.components.values()}.values(),
-                       cand.boundaries.values()),
-            catalog=builtin_catalog(), manifests=manifests, consumers=consumers)
+        validate_organization_admission(expected, catalog=builtin_catalog(),
+                                        manifests=manifests, consumers=consumers)
     except ValueError:
         return False
     return True
@@ -236,17 +332,28 @@ def _admission_accepts(document: bytes, components, manifests, consumers) -> boo
 @pytest.mark.parametrize(("flows", "manifests", "consumers", "components"), CORPUS,
                          ids=["/".join(case) for case in CORPUS])
 def test_valid_if_and_only_if_admission_accepts(flows, manifests, consumers, components) -> None:
-    document = _doc(FLOW_CHOICES[flows])
+    """``VALID`` exactly when admission accepts the hand-written definition.
+
+    Both directions hold over this corpus: no diagnostic outside admission fires on a
+    case admission accepts (resolution checks only what admission cannot see, such as
+    diagram claims, and the corpus makes none that disagree).
+    """
     built_manifests = MANIFEST_CHOICES[manifests]()
     built_consumers = CONSUMER_CHOICES[consumers]()
     chosen = COMPONENT_CHOICES[components]
-    result = _validate(document, components=chosen, manifests=built_manifests,
-                       consumers=built_consumers)
-    accepted = _admission_accepts(document, chosen, built_manifests, built_consumers)
-    if result.valid:
-        assert accepted
-    if not accepted:
-        assert not result.valid
+    result = _validate(_doc(FLOW_CHOICES[flows]), components=chosen,
+                       manifests=built_manifests, consumers=built_consumers)
+    assert result.valid == _admission_accepts(flows, chosen, built_manifests, built_consumers)
+
+
+def test_a_diagram_claim_can_fail_what_admission_accepts() -> None:
+    # The reverse direction is not universal: a claim outside admission's view fails the
+    # file although the same definition is admissible.
+    participants = [_participant("P_WF", "fulfillment"),
+                    _participant("P_WM", "warehouse", attributes=' processVersion="2"')]
+    result = _validate(_doc([_flow("MF", "P_WF", "P_WM")], participants=participants))
+    assert _admission_accepts("reserve", COMPONENTS, _audited_manifests(), _consumers())
+    assert not result.valid
 
 
 def test_the_corpus_reaches_both_verdicts() -> None:
@@ -262,53 +369,13 @@ def test_the_corpus_reaches_both_verdicts() -> None:
 # ------------------------------------------------------------------------ pilot state
 
 
-class _FixtureStub:
-    """Stands in for pilot fixtures: the registry is built, never dispatched."""
-
-    def __getattr__(self, name: str) -> _FixtureStub:
-        return self
-
-
-def _chart(catalog, domain: str) -> str:
-    """A registered chart of ``domain``; a placeholder where the domain registers none.
-
-    Several Trading Company domains register no StateChart factory today, so admission
-    refuses their components: that refusal is part of the real state this test pins.
-    """
-    entries = catalog.get(domain).registered_entity_types
-    return entries[0].chart_factory.__name__ if entries else f"{domain}_unregistered_chart"
-
-
 def _pilot():
     from sose.composition import trading_company_customer
+    from tests.unit.sose.bpmn.test_registry_resolution import _FixtureStub
 
-    matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
-    organization = next(o for o in matrix["organizations"] if o["id"] == "trading_company")
-    flow = next(f for f in matrix["composed_flows"] if f["id"] == "trading_customer")
-    # The matrix leaves owners unbound ("unbound_template") and names no StateChart. One
-    # owner per component and the chart choice below are assumptions of this test, not
-    # values read from an OrganizationDefinition.
-    catalog = builtin_catalog()
-    components = tuple(
-        ProcessComponent(
-            component_id=c["component_id"], domain=c["domain"],
-            owner_id=f"owner:{c['component_id']}",
-            statechart_types=(_chart(catalog, c["domain"]),),
-        )
-        for c in organization["process_components"]
-    )
-    used = {e[k] for e in flow["boundary_registrations"] for k in ("producer", "consumer")}
-    participants = [_participant(f"P_{c.component_id}", c.component_id)
-                    for c in components if c.component_id in used]
-    flows = [
-        _flow(f"MF_{i}", f"P_{e['producer']}", f"P_{e['consumer']}",
-              contract=e["contract_name"], version=e["contract_version"],
-              evidence="implemented_not_admitted")
-        for i, e in enumerate(flow["boundary_registrations"])
-    ]
-    processes = [_process(f"P_{c.component_id}") for c in components if c.component_id in used]
+    document, components, flow = matrix_pilot("trading_customer")
     consumers = trading_company_customer._registry(_FixtureStub(), owner_id="owner:pilot")
-    return _document(participants, flows, processes), components, consumers, flow
+    return document, components, consumers, flow
 
 
 def test_customer_pilot_reproduces_the_real_state() -> None:
@@ -326,12 +393,42 @@ def test_customer_pilot_reproduces_the_real_state() -> None:
     for i, _ in enumerate(registrations):
         if i != v2:
             assert NOT_ADMITTED in by_element.get(f"MF_{i}", set()), i
-    cycle = [d for d in result.diagnostics if d.element_id == "C"]
-    assert [d.message for d in cycle] == [
-        "cyclic organizational boundary requires liveness admission"]
+    assert "C" not in by_element
+    cycles = {d.element_id for d in result.diagnostics if d.message.startswith(CYCLE)}
+    # Mapping contract §5: the seven WF/WM/O2C/Logistics flows lie on cycles; the
+    # payment and journal flows do not.
+    assert cycles == {f"MF_{i}" for i in range(7)}
     unregistered = [d for d in result.diagnostics
                     if d.code == NOT_ADMITTED and d.element_id == "P_order_to_cash"]
     assert [d.message for d in unregistered] == [
         "unregistered StateChart for order_to_cash: ['order_to_cash_unregistered_chart']"]
     for admissible in ("P_warehouse_fulfillment", "P_warehouse_management"):
         assert NOT_ADMITTED not in by_element.get(admissible, set()), admissible
+
+
+def test_replenishment_pilot_reproduces_the_real_state() -> None:
+    """Scenario B: the real ``trading_company_replenishment._registry`` (E1, #784 D12).
+
+    Every flow names the ``procure_to_pay`` wire alias; admission refuses p2p (no
+    registered StateChart) and every flow touching it; WM <-> p2p is a cycle, reported on
+    both of its flows; record_to_report is refused alone like p2p.
+    """
+    document, components, consumers, aliases = replenishment_pilot()
+    result = _validate(document, components=components,
+                       manifests=builtin_process_manifests(), consumers=consumers,
+                       wire_aliases=aliases)
+    found = {(d.code, d.element_id, d.message) for d in result.diagnostics}
+    assert result.verdict == INVALID
+    for flow_id in ("MF_out", "MF_in", "MF_journal"):
+        alias = [m for c, e, m in found if e == flow_id and c == CONTRACT_MISMATCH]
+        assert len(alias) == 1 and "procure_to_pay" in alias[0] and "p2p" in alias[0]
+        assert NOT_ADMITTED in {c for c, e, _ in found if e == flow_id}, flow_id
+    assert {e: m for c, e, m in found if m.startswith(CYCLE)} == {
+        "MF_in": f"{CYCLE}: cycle p2p -> warehouse_management -> p2p (flows MF_in, MF_out)",
+        "MF_out": f"{CYCLE}: cycle warehouse_management -> p2p -> warehouse_management "
+                  f"(flows MF_in, MF_out)",
+    }
+    assert (NOT_ADMITTED, "P_p2p",
+            "unregistered StateChart for p2p: ['p2p_unregistered_chart']") in found
+    assert NOT_ADMITTED not in {c for c, e, _ in found if e == "P_warehouse_management"}
+    assert not {c for c, *_ in found} & {"UNRESOLVED_CONTRACT", INCOMPLETE_EVIDENCE}
