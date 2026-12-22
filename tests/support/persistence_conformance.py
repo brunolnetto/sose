@@ -885,3 +885,25 @@ class PersistenceConformanceSuite:
 
         assert store.store_get_requests() == ()
         assert store.store_get_results() == (result,)
+
+    def test_owner_scoped_records_are_isolated_between_owners(self):
+        store = self.make_persistence()
+        first = SimulationPosition(logical_time=NOW, execution_sequence=1,
+                                   committed_sequence=1, logical_tick=1)
+        later = SimulationPosition(logical_time=NOW + timedelta(hours=2),
+                                   execution_sequence=2, committed_sequence=2, logical_tick=2)
+
+        with store.transaction() as uow:
+            uow.set_simulation_position(first, owner_id="organization-a")
+            uow.set_committed_tick(1, owner_id="organization-a")
+            uow.set_scenario_state(ScenarioRuntimeState(), owner_id="organization-a")
+        with store.transaction() as uow:
+            uow.set_simulation_position(later, owner_id="organization-b")
+            uow.set_committed_tick(2, owner_id="organization-b")
+
+        assert store.simulation_position(owner_id="organization-a") == first
+        assert store.simulation_position(owner_id="organization-b") == later
+        assert store.committed_tick(owner_id="organization-a") == 1
+        assert store.committed_tick(owner_id="organization-b") == 2
+        assert store.scenario_state(owner_id="organization-b") is None
+        assert store.committed_tick(owner_id="organization-c") == -1  # no tick yet

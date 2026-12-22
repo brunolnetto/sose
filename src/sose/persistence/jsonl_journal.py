@@ -23,6 +23,14 @@ from .records import (
 _SCHEMA_VERSION = 1
 
 
+def _parses(raw_line: bytes) -> bool:
+    try:
+        json.loads(raw_line.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    return True
+
+
 class JSONLJournalPersistence(MemoryPersistence):
     """Single-writer append-only durable transaction journal.
 
@@ -153,12 +161,33 @@ class JSONLJournalPersistence(MemoryPersistence):
             + "\n"
         )
 
+        self._end_torn_tail()
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
 
         self._transaction_count = transaction
+
+    def _end_torn_tail(self) -> None:
+        """Forgive what replay forgives before appending (#907): truncate a malformed
+        last record (blank lines may follow it), else end a valid one with its newline.
+        A valid record is never truncated; the fix is fsynced before the append.
+        """
+        with self.path.open("rb+") as handle:
+            data = handle.read()
+            offset, last = 0, None
+            for raw_line in data.splitlines(keepends=True):     # the lines replay sees
+                if raw_line.strip():
+                    last = (offset, raw_line)
+                offset += len(raw_line)
+            if last is None or _parses(last[1]):
+                if data and not data.endswith(b"\n"):
+                    handle.write(b"\n")
+            else:
+                handle.truncate(last[0])
+            handle.flush()
+            os.fsync(handle.fileno())
 
     def boundary_protocol_snapshot(self):
         """Observe the latest committed journal, not the opening-time cache.

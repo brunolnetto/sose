@@ -55,6 +55,12 @@ Required evidence:
 
 PostgreSQL is **not** itself a 1.0 requirement. A stable persistence contract is.
 
+What each adapter guarantees today, guarantee by guarantee and with the test that
+shows it, is in the
+[persistence capability and conformance matrix](persistence-capability-matrix.md).
+Its "guaranteed but untested" cells are open work before an adapter can be called
+supported.
+
 ## 4. Release/distribution maturity
 
 Required evidence:
