@@ -32,7 +32,10 @@ PASS, REJECT = "pass", "reject"
 INSUFFICIENT, NOT_DERIVABLE = "insufficient", "not_derivable"
 ARRIVAL_SOURCE = "workload.mechanistic.arrival_count"
 SERVICE_SOURCE = "workload.mechanistic.offered_load"
-MIN_EXPECTED = 5.0  # Cochran's rule for the chi-square approximation
+# Cochran's rule: every expected cell count of a chi-square goodness-of-fit test, and
+# the expected count per interval of the dispersion test, must be >= 5; otherwise
+# the quantity is reported ``insufficient``.
+MIN_EXPECTED = 5.0
 MIN_KS_SAMPLE = 20
 
 
@@ -112,6 +115,10 @@ def arrival_dispersion(observations: Sequence[WorkloadObservation], bins: int) -
     if len({arrival_span(o) for o in observations}) != 1:
         return Quantity(name, sources, test, statistical=True, verdict=INSUFFICIENT,
                         reason="seeds observed different arrival spans; intervals are not comparable")
+    per_interval = _poisson_mean(observations[0]) / bins
+    if per_interval < MIN_EXPECTED:
+        return Quantity(name, sources, test, statistical=True, expected=1.0, verdict=INSUFFICIENT,
+                        reason=f"the expected count per interval {per_interval:.3g} is below {MIN_EXPECTED}")
     counts = [c for o in observations for c in interval_counts(o, bins)]
     mean = statistics.fmean(counts)
     observed = {"intervals": len(counts), "mean": mean, "variance": statistics.variance(counts)}
@@ -144,12 +151,17 @@ def _pooled_counts(observations, point) -> dict[str, int]:
 
 
 def _forced(name, sources, weights, counts, observed) -> Quantity:
-    """At least one zero weight: the events it disables must never be chosen."""
+    """At least one zero weight: the events it disables must never be chosen.
+
+    Whether the quantity is statistical depends on the weights alone (two or
+    more live events), never on the counts, so ``m`` stays fixed by the profile.
+    """
     live = {e: p for e, p in weights.items() if p > 0}
     chosen_disabled = any(counts[e] for e in weights if e not in live)
     if len(live) == 1 or chosen_disabled:
-        return Quantity(name, sources, "exact: zero-weight events never chosen", expected=weights,
-                        observed=observed, verdict=REJECT if chosen_disabled else PASS)
+        return Quantity(name, sources, "exact: zero-weight events never chosen",
+                        statistical=len(live) > 1, expected=weights, observed=observed,
+                        verdict=REJECT if chosen_disabled else PASS)
     total = sum(live.values())
     return _chi_square(name, sources, {e: p / total for e, p in live.items()},
                        {e: counts[e] for e in live}, observed, expected=weights)
@@ -251,7 +263,8 @@ def service(observations: Sequence[WorkloadObservation], probe: ServiceProbe | N
 
 
 def _with_unfinished(quantity: Quantity, unfinished: int) -> Quantity:
-    return replace(quantity, statistical=False, verdict=REJECT,
+    # ``statistical`` is kept: it was fixed by the declared distribution, not by the data.
+    return replace(quantity, verdict=REJECT,
                    reason=f"{unfinished} service rounds did not end within their declared service")
 
 

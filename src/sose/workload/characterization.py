@@ -13,10 +13,15 @@ not the policy: the report keeps both, side by side.
 
 False alarms. Each characterization has a family-wise budget ``alpha``
 (default 0.01), split by Bonferroni over the ``m`` quantities whose test is
-statistical. ``m`` depends only on the configuration and the domain, never on a
-run's output. A p-value, or a conservative bound on it, at or below
-``alpha / m`` rejects. Exact checks (fixed arrivals, forced paths, constant
-service) cannot reject a correct generator and spend none of the budget. With a
+statistical. Whether a quantity is statistical is fixed by the configuration and
+the domain, never by a run's output, so ``m`` is too. A p-value, or a bound on
+it, at or below ``alpha / m`` rejects. The level is exact for the Poisson count
+test and conservative for the KS test (DKW bound), so the budget holds there for
+any sample size; the chi-square goodness-of-fit and dispersion tests are
+asymptotic, so their level holds approximately, with every expected count (per
+cell, per interval) at least 5 or the quantity is ``insufficient``. Exact checks
+(fixed arrivals, a single live event, constant service) cannot reject a correct
+generator and spend none of the budget. With a
 fixed seed list the generator is deterministic, so the verdict is too: ``alpha``
 bounds the probability that a seed list chosen before the run rejects a correct
 configuration, and the same list gives the same verdict, byte for byte, every run.
@@ -90,14 +95,19 @@ def _finalize(quantity: tests.Quantity, alpha: float) -> tests.Quantity:
 
 def report(profile: Characterization, observations: Sequence[WorkloadObservation], *,
            generated: Mapping[str, object] | None = None) -> dict[str, object]:
-    """The characterization report, as plain data."""
+    """The characterization report, as plain data.
+
+    The aggregate ``verdict`` is ``reject`` if any quantity rejects; otherwise
+    ``insufficient`` if any statistical quantity lacked the evidence for its test;
+    otherwise ``pass``. ``not_derivable`` quantities are listed with their reason
+    but do not affect the aggregate: they are out of scope by declaration.
+    """
     if not observations:
         raise ValueError("a report needs at least one observation")
     measured = quantities(profile, observations)
     tested = sum(1 for q in measured if q.statistical)
     per_test = profile.alpha / max(tested, 1)
     final = [_finalize(q, per_test) for q in measured]
-    rejected = any(q.verdict == tests.REJECT for q in final)
     data = {
         "schema": SCHEMA,
         "characterization": profile.name,
@@ -113,9 +123,19 @@ def report(profile: Characterization, observations: Sequence[WorkloadObservation
         "alpha_per_test": per_test,
         "notes": list(profile.notes),
         "quantities": [asdict(q) for q in final],
-        "verdict": tests.REJECT if rejected else tests.PASS,
+        "verdict": aggregate(final),
     }
     return _clean(data)
+
+
+def aggregate(final: Sequence[tests.Quantity]) -> str:
+    """``reject`` > ``insufficient`` (statistical quantities only) > ``pass``."""
+    verdicts = {q.verdict for q in final}
+    if tests.REJECT in verdicts:
+        return tests.REJECT
+    if any(q.statistical and q.verdict == tests.INSUFFICIENT for q in final):
+        return tests.INSUFFICIENT
+    return tests.PASS
 
 
 def _plain(mapping: Mapping[str, object] | None) -> dict[str, object] | None:

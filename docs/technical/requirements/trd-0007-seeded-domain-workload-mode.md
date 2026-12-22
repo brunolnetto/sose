@@ -472,17 +472,29 @@ the report shows both. Generator semantics and canonical mode are unchanged.
 
 A quantity without a mechanistic expectation (contention-shaped waits, Fleet
 service) is reported `not_derivable` with its reason, never tested. Too little
-evidence is `insufficient`, never a pass.
+evidence is `insufficient`, never a pass: an expected count below 5 in any
+chi-square cell or dispersion interval, or fewer than 20 KS values.
+
+**Aggregate verdict.** `reject` if any quantity rejects (a statistical test or an
+exact check); otherwise `insufficient` if any statistical quantity is
+insufficient; otherwise `pass`. `not_derivable` quantities are listed but do not
+affect the aggregate, since they are out of scope by declaration. The default
+suite asserts `pass` for both domains at `CI_SEEDS`.
 
 Statistics are pure Python (no scipy): chi-square and Poisson tails through the
 regularized incomplete gamma function, and the KS tail through the
 Dvoretzky-Kiefer-Wolfowitz bound with Massart's constant, `P(D_n ≥ d) ≤ 2e^(−2nd²)`,
 which is conservative for every `n`. Each is pinned by unit tests against
-published tables (NIST chi-square, Poisson, Massey's KS critical values).
+published tables (NIST chi-square, Poisson, Massey's KS critical values). The
+level is exact for the Poisson count test and conservative for KS (DKW), for any
+sample size; the chi-square goodness-of-fit and dispersion tests are asymptotic,
+so their level holds approximately under the expected-count floor of 5.
 
 **False alarms.** Each characterization has a family-wise budget α = 0.01, split
 by Bonferroni over the `m` statistical tests (ITSM `m = 7`, Fleet `m = 2`), so each
-test rejects at p ≤ 0.01/m. `m` depends only on the configuration. Exact checks
+test rejects at p ≤ 0.01/m. Whether a quantity is statistical, hence `m`, depends only on the
+configuration; an exact check that fails within a statistical quantity still
+rejects. Exact checks
 cannot reject a correct generator and spend no budget. The seed lists are fixed in
 `sose.examples.workload_characterization` before any run: `CI_SEEDS` (8 seeds) in
 the default suite, `SCALE_SEEDS` (200 seeds) under `slow`. The generator is

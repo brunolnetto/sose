@@ -12,6 +12,11 @@ pinned by a unit test against published table values:
   and continuous ``F``, so a rejection at level ``alpha`` keeps its false-alarm
   rate at or below ``alpha``;
 - the standard normal quantile, used only to state power, never a verdict.
+
+The Poisson tail is exact and the DKW bound conservative, so a test built on them
+keeps its level for any sample. The chi-square tail is exact for a chi-square
+variable, but a goodness-of-fit or dispersion statistic is chi-square only
+asymptotically: callers enforce an expected count of at least 5 per cell.
 """
 
 from __future__ import annotations

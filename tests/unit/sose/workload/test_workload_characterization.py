@@ -130,6 +130,11 @@ def test_too_little_evidence_is_insufficient_not_a_pass():
     assert _report([few])["service.values"]["verdict"] == "insufficient"
     later = replace(observation, observed_until=observation.observed_until - timedelta(hours=5))
     assert _report([observation, later])["arrivals.dispersion"]["verdict"] == "insufficient"
+    aggregate = harness.report(ITSM, [observation])
+    assert aggregate["verdict"] == "insufficient"  # nothing rejects, but evidence is missing
+    assert "not_derivable" in {q["verdict"] for q in aggregate["quantities"]}
+    sparse = _report([observation, replace(observation, spec=observation.spec)], replace(ITSM, arrival_bins=8))
+    assert "per interval 3 is below 5" in sparse["arrivals.dispersion"]["reason"]
     empty = _report([replace(observation, cases=())])
     assert empty["arrivals.dispersion"]["reason"] == "no arrival observed"
     assert empty["arrivals.total"]["verdict"] == "reject" and empty["service.values"]["observed"] == {"n": 0}
@@ -161,6 +166,10 @@ def test_a_zero_weight_is_an_exact_check_and_the_live_events_are_still_tested():
     three = replace(never, support=support, spec=_spec(decisions={"outcome": {"close": 0.0}}),
                     decisions={"outcome": {"resolve": 400, "escalate": 100, "close": 0}})
     quantity = _report([three])["decision.outcome.shares"]
+    chosen = replace(three, decisions={"outcome": {"resolve": 400, "escalate": 100, "close": 3}})
+    assert _report([chosen])["decision.outcome.shares"]["verdict"] == "reject"
+    assert (harness.report(ITSM, [chosen])["statistical_tests"]
+            == harness.report(ITSM, [three])["statistical_tests"])  # m does not see the counts
     assert quantity["test"].startswith("chi-square") and quantity["verdict"] == "pass"
     assert quantity["statistic"] == pytest.approx(0.0) and quantity["power"] is None
 
@@ -194,7 +203,9 @@ def test_a_service_round_that_never_ends_is_rejected():
     cases = tuple(replace(c, transitions=tuple(e for e in c.transitions if e.payload.get("trigger") != "work"))
                   for c in observation.cases)
     quantity = _report([replace(observation, cases=cases)])["service.durations"]
-    assert quantity["verdict"] == "reject" and quantity["statistical"] is False
+    assert (harness.report(ITSM, [replace(observation, cases=cases)])["statistical_tests"]
+            == harness.report(ITSM, [observation])["statistical_tests"])
+    assert quantity["verdict"] == "reject" and quantity["statistical"] is True
     assert "did not end" in quantity["reason"]
 
 
