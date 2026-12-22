@@ -4,6 +4,19 @@
 
 ### Added
 
+- Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
+  machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
+  `metric_domain_catalog` domain, the root seed and its source, the streams,
+  mechanisms and `(stream, mechanism, entity type)` keys its canonical reference run
+  (the #702 harness) and, where supported, a shortened workload run consume. The map
+  comes from a test-only pass-through recorder of the random source
+  (`tests/support/seed_map.py`); `tests/unit/sose/architecture/test_seed_map.py`
+  proves that recorded runs persist the same bytes as unrecorded ones and as the #702
+  baseline, and fails with the changed keys when a domain starts or stops consuming a
+  draw. No draw value, generator or canonical byte changes. Today no catalog job draws
+  in canonical mode; workload runs draw only from `workload/arrivals`; default seed 42
+  is shared by `mro`, `p2p` and `sales_pipeline`, and 1701 by `tutorial_job` and the
+  five canonical problems.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
@@ -40,6 +53,15 @@
   `clickhouse/clickhouse-server:26.8.73.10` service. The capability matrix cell moves
   from guaranteed-but-untested to tested, with a hand-run mutation recorded in the
   audit; mutation rows now carry the date and commit of their run. No runtime change.
+- DuckLake conformance in CI (#951). The shared and durable persistence conformance
+  suites now run on `ducklake` wherever its DuckDB extension is installed, and a new
+  `ducklake conformance` CI job (not yet a required check) installs one pinned build:
+  cached by DuckDB version, extension version and SHA-256, downloaded only on a cache
+  miss, its checksum verified on every run. The six DuckLake cells of the capability
+  matrix (atomic commit, idempotent retry, crash recovery, isolation, ordering, export
+  byte identity) move from guaranteed-but-untested to tested, each with a hand-run
+  mutation recorded in the audit; mutation rows now carry the date and commit of their
+  run. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
@@ -1429,6 +1451,11 @@
   both links into main's existing evidence.
 
 ### Changed
+
+- CI runs the `pytest` job on Python 3.15 as well as 3.12–3.14 (#942, step 1).
+  `pytest (Python 3.15)` is not a required check yet; it becomes one after two weeks
+  green on main. The benchmark, release and evidence workflows keep their pinned
+  version, and `requires-python` and the supported range are unchanged.
 
 - BPMN stack review follow-ups (#940):
   - `resolve_collaboration` and `validate_collaboration` require `wire_aliases` as a

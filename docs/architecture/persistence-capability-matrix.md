@@ -36,10 +36,15 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
   plus namespace isolation and legacy-schema migration for the namespaced adapters.
   The PostgreSQL parameters need `SOSE_TEST_POSTGRES_DSN`; in CI the coverage job
   provides it.
+- The `ducklake` parameters run where the DuckLake extension is already installed and
+  skip elsewhere: DuckDB downloads it at first use, and the tests never do. The
+  `ducklake conformance` CI job (not yet a required check) installs one pinned build:
+  it caches the artifact by DuckDB version, extension version and SHA-256, downloads
+  it only on a cache miss, checks the SHA-256 on every run, and sets
+  `SOSE_TEST_DUCKLAKE_REQUIRED=1` so that a missing extension fails instead of
+  skipping (#951).
 
-`ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix. Neither
-runs offline: DuckLake downloads its DuckDB extension at first use, and ClickHouse
-needs a server. DuckLake's declared capabilities are G cells.
+`ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix.
 
 ClickHouse's one declared guarantee, concurrent writers, is tested against a real
 server by `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py`, which
@@ -55,14 +60,14 @@ T: guaranteed and tested. G: guaranteed but untested. N: not provided. —: not 
 
 | Guarantee | `memory` | `sqlite` | `sqlite_incremental` | `jsonl` | `postgres` | `duckdb` | `ducklake` | `clickhouse` |
 |---|---|---|---|---|---|---|---|---|
-| Atomic commit | **T** | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Idempotent retry | **T** | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **G** | N |
-| Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
-| Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
+| Atomic commit | **T** | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Idempotent retry | **T** | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **T** | N |
+| Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
+| Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
 | Concurrent writers / workers | N | N | N | N | **T** | N | N | **T** |
 | Migration and legacy read | — | **T** | **T** | N | **T** | N | N | N |
-| Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **G** | — |
+| Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **T** | — |
 
 ## Evidence by guarantee
 
@@ -78,7 +83,7 @@ Registry flags: `transactional_commits`.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[jsonl]` (mutations: A-jsonl). A crash leaves a torn last line, which replay ignores; the next commit settles it first (fixed in this change).
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[postgres]` (mutations: A-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[duckdb]` (mutations: A-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[ducklake]` (mutations: A-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): transactional_commits is False: the snapshot is appended after the in-memory commit, so a crash between the two loses it in ClickHouse.
 
 ### Idempotent retry
@@ -93,7 +98,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[jsonl]` (mutations: I-identical, I-conflict, I-terminal)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[postgres]` (mutations: I-identical, I-conflict, I-terminal). Uncertain-commit retries are also exercised by tests/e2e/sose/persistence/test_postgres_pc6_uncertain_ack_commit.py (not mutation-checked here).
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[duckdb]` (mutations: I-identical, I-conflict, I-terminal)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[ducklake]` (mutations: I-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): Every commit appends a new snapshot_id, so a retried commit appends a second snapshot. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Crash recovery (durable replay)
@@ -108,7 +113,7 @@ Registry flags: `process_durable`.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[jsonl]` (mutations: R-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[postgres]` (mutations: R-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[duckdb]` (mutations: R-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[ducklake]` (mutations: R-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (N): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Namespace / organization isolation
@@ -123,7 +128,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[jsonl]` (mutations: S-owner). One store per file: namespaces do not apply.
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[postgres]`; `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_namespaces_of_one_database_are_isolated[postgres]` (mutations: S-owner, S-namespace-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[duckdb]` (mutations: S-owner). One store per file: namespaces do not apply.
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[ducklake]` (mutations: S-ducklake). One store per catalog: namespaces do not apply. Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Ordering of events and schedules
@@ -138,7 +143,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[jsonl]` (mutations: O-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[postgres]` (mutations: O-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[duckdb]` (mutations: O-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[ducklake]` (mutations: O-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ### Concurrent writers / workers
@@ -183,7 +188,7 @@ Registry flags: none.
 - `jsonl` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[jsonl]` (mutations: E-jsonl, E-order-jsonl)
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[postgres]` (mutations: E-postgres, E-order-postgres)
 - `duckdb` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[duckdb]` (mutations: E-duckdb, E-order-duckdb)
-- `ducklake` (G): Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline.
+- `ducklake` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[ducklake]` (mutations: E-ducklake). Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy.
 - `clickhouse` (—): Cannot be reopened as a source. ClickHouse is written, never read back: the adapter appends a snapshot per commit and cannot be reopened as a source (process_durable and restart_reconstructible are False).
 
 ## Mutation evidence
@@ -229,6 +234,12 @@ A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`, unless the
 | E-order-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
 | E-order-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
 | E-order-postgres | export_byte_identity | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-ducklake | atomic_commit | `src/sose/persistence/ducklake.py` | each record change is committed on its own | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| R-ducklake | crash_recovery | `src/sose/persistence/ducklake.py` | record changes are never written | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| I-ducklake | idempotent_retry | `src/sose/persistence/ducklake.py` | store definitions are never written, so a reopened handle accepts a conflicting definition | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| O-ducklake | ordering | `src/sose/persistence/ducklake.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| S-ducklake | isolation | `src/sose/persistence/ducklake.py` | owner-scoped positions and committed ticks are written under one shared key | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| E-ducklake | export_byte_identity | `src/sose/persistence/ducklake.py` | the preemptive grant history is never written; the reopened export refuses the run | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 | C-clickhouse | concurrent_writers | `src/sose/persistence/clickhouse.py` | snapshot ids are a per-handle commit counter, so concurrent writers' snapshots share ids and mix | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 
 ## Known limitations

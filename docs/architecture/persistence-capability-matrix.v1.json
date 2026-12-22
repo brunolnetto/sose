@@ -134,8 +134,14 @@
         ]
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_crash_after_the_durable_write_leaves_no_partial_transaction[ducklake]"
+        ],
+        "mutations": [
+          "A-ducklake"
+        ],
+        "note": "Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_provided",
@@ -213,8 +219,14 @@
         ]
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_a_retry_after_reopen_is_idempotent_or_refused[ducklake]"
+        ],
+        "mutations": [
+          "I-ducklake"
+        ],
+        "note": "Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_provided",
@@ -272,8 +284,14 @@
         ]
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_committed_records_survive_close_and_reopen[ducklake]"
+        ],
+        "mutations": [
+          "R-ducklake"
+        ],
+        "note": "Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_provided",
@@ -344,8 +362,14 @@
         "note": "One store per file: namespaces do not apply."
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_owner_scoped_records_are_isolated_across_reopen[ducklake]"
+        ],
+        "mutations": [
+          "S-ducklake"
+        ],
+        "note": "One store per catalog: namespaces do not apply. Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_applicable",
@@ -408,8 +432,14 @@
         ]
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_event_log_and_schedule_order_survive_reopen[ducklake]"
+        ],
+        "mutations": [
+          "O-ducklake"
+        ],
+        "note": "Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_applicable",
@@ -567,8 +597,14 @@
         ]
       },
       "ducklake": {
-        "status": "untested",
-        "reason": "Declared (durable candidate over DuckDB) but no test runs against DuckLake: its extension is downloaded at first use and CI runs offline."
+        "status": "tested",
+        "tests": [
+          "tests/unit/sose/persistence/test_persistence_adapter_conformance.py::TestDurableContract::test_canonical_export_is_byte_identical_after_reopen[ducklake]"
+        ],
+        "mutations": [
+          "E-ducklake"
+        ],
+        "note": "Runs where the DuckLake extension is installed; the ducklake conformance CI job installs a pinned, checksummed copy."
       },
       "clickhouse": {
         "status": "not_applicable",
@@ -878,6 +914,66 @@
       "change": "event-log positions are written negated (reversed order); the export's state-entry ordinals change",
       "tests_run": 1,
       "result": "killed"
+    },
+    {
+      "id": "A-ducklake",
+      "guarantee": "atomic_commit",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "each record change is committed on its own",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "R-ducklake",
+      "guarantee": "crash_recovery",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "record changes are never written",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "I-ducklake",
+      "guarantee": "idempotent_retry",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "store definitions are never written, so a reopened handle accepts a conflicting definition",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "O-ducklake",
+      "guarantee": "ordering",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "record positions are written negated (reversed order)",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "S-ducklake",
+      "guarantee": "isolation",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "owner-scoped positions and committed ticks are written under one shared key",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "E-ducklake",
+      "guarantee": "export_byte_identity",
+      "file": "src/sose/persistence/ducklake.py",
+      "change": "the preemptive grant history is never written; the reopened export refuses the run",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
     },
     {
       "id": "C-clickhouse",

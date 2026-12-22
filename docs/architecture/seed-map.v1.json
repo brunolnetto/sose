@@ -1,0 +1,1011 @@
+{
+  "domains": {
+    "airports": {
+      "catalog": "builtin",
+      "default_random_seed": 612,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.airports.config.AirportsConfig"
+    },
+    "audit_capa_complaints": {
+      "catalog": "metric",
+      "default_random_seed": 738,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:action:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:verdict:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:action:<n>",
+            "decision:verdict:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 738,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.audit_capa_complaints.config.AuditCapaComplaintsConfig"
+    },
+    "aviation": {
+      "catalog": "builtin",
+      "default_random_seed": 713,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.aviation.config.AviationConfig"
+    },
+    "cards_payments": {
+      "catalog": "builtin",
+      "default_random_seed": 168,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.cards_payments.config.CardsPaymentsConfig"
+    },
+    "construction": {
+      "catalog": "builtin",
+      "default_random_seed": 294,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.construction.config.ConstructionConfig"
+    },
+    "credit_loans": {
+      "catalog": "builtin",
+      "default_random_seed": 842,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.credit_loans.config.CreditLoansConfig"
+    },
+    "dining_philosophers": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.canonical.common.CanonicalConfig"
+    },
+    "energy_utilities": {
+      "catalog": "builtin",
+      "default_random_seed": 1009,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.energy_utilities.config.EnergyUtilitiesConfig"
+    },
+    "field_service": {
+      "catalog": "builtin",
+      "default_random_seed": 1223,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.field_service.config.FieldServiceConfig"
+    },
+    "hospitality": {
+      "catalog": "builtin",
+      "default_random_seed": 1319,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.hospitality.config.HospitalityConfig"
+    },
+    "hospitals": {
+      "catalog": "builtin",
+      "default_random_seed": 252,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.hospitals.config.HospitalsConfig"
+    },
+    "insurance": {
+      "catalog": "builtin",
+      "default_random_seed": 511,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.insurance.config.InsuranceConfig"
+    },
+    "itsm": {
+      "catalog": "builtin",
+      "default_random_seed": 210,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:closure:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:outcome:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:closure:<n>",
+            "decision:outcome:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 210,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.itsm.config.ITSMConfig"
+    },
+    "job_shop": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.canonical.common.CanonicalConfig"
+    },
+    "logistics": {
+      "catalog": "builtin",
+      "default_random_seed": 126,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.logistics.config.LogisticsConfig"
+    },
+    "manufacturing": {
+      "catalog": "builtin",
+      "default_random_seed": 84,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:inspection:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:release:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:setup:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:inspection:<n>",
+            "decision:release:<n>",
+            "decision:setup:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 84,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.manufacturing.config.ManufacturingConfig"
+    },
+    "marketing_funnel": {
+      "catalog": "metric",
+      "default_random_seed": 7331,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:conversion:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:conversion:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7331,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.marketing_funnel.config.MarketingFunnelConfig"
+    },
+    "mro": {
+      "catalog": "builtin",
+      "default_random_seed": 42,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:planning:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:planning:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 42,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.mro.config.MROConfig"
+    },
+    "order_to_cash": {
+      "catalog": "builtin",
+      "default_random_seed": 336,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.order_to_cash.config.OrderToCashConfig"
+    },
+    "p2p": {
+      "catalog": "builtin",
+      "default_random_seed": 42,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.p2p.config.P2PConfig"
+    },
+    "producer_consumer": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.canonical.common.CanonicalConfig"
+    },
+    "product_usage": {
+      "catalog": "metric",
+      "default_random_seed": 7311,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:purchase:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "feature:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:purchase:<n>",
+            "feature:<n>:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7311,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.product_usage.config.ProductUsageConfig"
+    },
+    "readers_writers": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.canonical.common.CanonicalConfig"
+    },
+    "record_to_report": {
+      "catalog": "builtin",
+      "default_random_seed": 420,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.record_to_report.config.RecordToReportConfig"
+    },
+    "sales_pipeline": {
+      "catalog": "metric",
+      "default_random_seed": 42,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:qualification:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:qualification:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 42,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.sales_pipeline.config.SalesPipelineConfig"
+    },
+    "security_operations": {
+      "catalog": "metric",
+      "default_random_seed": 736,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:alerting:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:alerting:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 736,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.security_operations.config.SecurityOperationsConfig"
+    },
+    "sleeping_barber": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.canonical.common.CanonicalConfig"
+    },
+    "software_delivery": {
+      "catalog": "metric",
+      "default_random_seed": 7351,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:review:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:review:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7351,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.software_delivery.config.SoftwareDeliveryConfig"
+    },
+    "storefront": {
+      "catalog": "metric",
+      "default_random_seed": 7371,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:browse:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:cart:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "sku:<n>",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:browse:<n>",
+            "decision:cart:<n>",
+            "interarrival",
+            "sku:<n>"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7371,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.storefront.config.StorefrontConfig"
+    },
+    "subscription_saas": {
+      "catalog": "builtin",
+      "default_random_seed": 1531,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.subscription_saas.config.SubscriptionSaaSConfig"
+    },
+    "telecom": {
+      "catalog": "builtin",
+      "default_random_seed": 947,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.telecom.config.TelecomConfig"
+    },
+    "transit": {
+      "catalog": "builtin",
+      "default_random_seed": 1117,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.transit.config.TransitConfig"
+    },
+    "tutorial_job": {
+      "catalog": "builtin",
+      "default_random_seed": 1701,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:admission:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:admission:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1701,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.tutorial_job.config.TutorialJobConfig"
+    },
+    "warehouse_fulfillment": {
+      "catalog": "builtin",
+      "default_random_seed": 1429,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:confirmation:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:confirmation:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1429,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.warehouse_fulfillment.config.WarehouseFulfillmentConfig"
+    },
+    "warehouse_management": {
+      "catalog": "builtin",
+      "default_random_seed": 5505,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        }
+      },
+      "seed_declared_in": "sose.examples.warehouse_management.config.WarehouseManagementConfig"
+    },
+    "workforce_recruiting": {
+      "catalog": "metric",
+      "default_random_seed": 734,
+      "runs": {
+        "canonical": {
+          "draws": [],
+          "mechanisms": [],
+          "rng_models": [],
+          "root_seeds": [],
+          "streams": []
+        },
+        "workload": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:interview_attendance:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:offer_response:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:screening_outcome:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:interview_attendance:<n>",
+            "decision:offer_response:<n>",
+            "decision:screening_outcome:<n>",
+            "interarrival"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 734,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        }
+      },
+      "seed_declared_in": "sose.examples.workforce_recruiting.config.WorkforceRecruitingConfig"
+    }
+  },
+  "generated_by": "tests/support/seed_map.py",
+  "harness": {
+    "canonical": {
+      "config": "domain defaults",
+      "horizon": "full #702 canonical byte-identity horizon",
+      "job_id": "canonical-byte-identity",
+      "triggers": 12
+    },
+    "entity_type": "transition: the entity type; scenario-activation: trigger kind; workload/*: workload-case; otherwise the Python type of the key",
+    "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
+    "seed_sources": {
+      "derived": "any other root seed (e.g. scoped from another seed)",
+      "domain_default": "the domain config's random_seed default"
+    },
+    "workload": {
+      "config": "domain defaults",
+      "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
+      "job_id": "canonical-byte-identity",
+      "not_exercised": "attribute:* draws (the spec declares no attributes)",
+      "spec": {
+        "arrival": {
+          "kind": "poisson",
+          "rate": 2.0
+        },
+        "horizon": {
+          "max_cases": 12,
+          "until": "PT24H"
+        }
+      },
+      "triggers": 6
+    }
+  },
+  "not_mapped": {
+    "fleet_management": "not a catalog domain: its population, telemetry and anomaly generators draw from CounterRandomSource(config.seed) outside SimulationJob; its streams are declared in sose.examples.fleet_management (STREAMS)",
+    "sose.organizational": "reference experiments, not catalog domains: per-replication seeds are scoped_seed(root_seed, crn_group, replication) and frozen by ADR-0007 gates"
+  },
+  "regenerate": "python -c \"from tests.support.seed_map import write; write()\"",
+  "schema_version": 1,
+  "shared_consumed_root_seeds": {
+    "42": [
+      "mro",
+      "sales_pipeline"
+    ]
+  },
+  "shared_default_seeds": {
+    "1701": [
+      "dining_philosophers",
+      "job_shop",
+      "producer_consumer",
+      "readers_writers",
+      "sleeping_barber",
+      "tutorial_job"
+    ],
+    "42": [
+      "mro",
+      "p2p",
+      "sales_pipeline"
+    ]
+  }
+}
