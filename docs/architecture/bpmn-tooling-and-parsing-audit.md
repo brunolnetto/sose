@@ -1,6 +1,6 @@
 # BPMN 2.0.2 tooling, schema and safe-parsing audit (#915)
 
-- **Status:** Decision note, pending maintainer approval (see §6).
+- **Status:** Decision note; D1–D3 decided by the maintainer on 2026-12-19 (see §6).
 - **Date:** 2026-12-14
 - **Umbrella:** #911 / #912. Blocks #918 (extension namespace) and #922 (profile parser).
 - **Scope:** how SOSE reads, validates and preserves `.bpmn` files. No `.bpmn` is ever
@@ -144,7 +144,18 @@ redistributes the files. This note does **not** assert that vendoring them is pe
 3. **Safe parsing is enforced by a test**, not by a comment: see
    `tests/unit/sose/bpmn/test_bpmn_parsing_security.py`.
 
-## 6. Maintainer decisions required (do not proceed past #918 without these)
+## 6. Maintainer decisions
+
+Decided on 2026-12-19:
+
+- **D1:** stdlib-only, read-only parsing; `lxml` only as the optional `[bpmn]` extra for XSD
+  validation. No core dependency.
+- **D2:** vendor the five XSDs with the checksums in §4 and a provenance file. Clearing OMG's
+  licence terms is still a precondition of the vendoring PR (#918).
+- **D3:** committed `.bpmn` files are stored as emitted by the modeller and compared
+  structurally, not byte-wise.
+
+The options as they were put to the maintainer:
 
 - **D1 — dependency:** accept the stdlib-only, read-only recommendation, or admit `lxml`
   (and under which extra). No dependency is added by this PR either way.
