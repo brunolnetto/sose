@@ -301,6 +301,8 @@ def test_a_reference_prefixed_with_the_target_namespace_is_its_id() -> None:
         'example_organization" ', 1).replace('processRef="Proc_O2C"', 'processRef="tns:Proc_O2C"')
     assert prefixed != original
     assert _fingerprint(prefixed) == _fingerprint(original)
+    bpmn_prefixed = original.replace('processRef="Proc_O2C"', 'processRef="bpmn:Proc_O2C"')
+    assert _fingerprint(bpmn_prefixed) == _fingerprint(original)
 
 
 def test_every_documented_layout_and_semantic_example_is_tested() -> None:
