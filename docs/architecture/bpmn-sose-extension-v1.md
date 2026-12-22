@@ -198,7 +198,10 @@ gets no model.
 | minor of `extensionVersion` | `0`, or 1 to 9 digits with no leading zero |
 
 The XSD declares the same integer and version bounds (`tPositiveInteger`,
-`tExtensionVersion`).
+`tExtensionVersion`). In `sose.modeling.bpmn` the first two are
+`reader.MAX_DOCUMENT_BYTES` and `reader.MAX_DEPTH`, and the last two the
+`positive_integer` and `version` patterns of `extension`, which a test keeps equal to the
+XSD's.
 
 ## 5. Versioning, migration and deprecation
 

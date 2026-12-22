@@ -6,6 +6,8 @@ diagnostics it must produce. None of these checks consults a SOSE registry: thos
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -23,8 +25,11 @@ from sose.modeling.bpmn import (
     Diagnostic,
     parse_collaboration,
 )
-from sose.modeling.bpmn.extension import ELEMENTS, GLOBAL_ATTRIBUTES
-from sose.modeling.bpmn.namespaces import BPMN, DC, SOSE
+from sose.modeling.bpmn.extension import _PATTERNS, ELEMENTS, GLOBAL_ATTRIBUTES
+from sose.modeling.bpmn.fingerprint import TOOL_ATTRIBUTES, canonical_json, semantic_fingerprint
+from sose.modeling.bpmn.namespaces import BPMN, DC, SOSE, split
+from sose.modeling.bpmn.qnames import XSI_TYPE
+from sose.modeling.bpmn.reader import MAX_DEPTH, MAX_DOCUMENT_BYTES, read
 
 ROOT = Path(__file__).resolve().parents[4]
 EXAMPLE = ROOT / "docs/architecture/bpmn/examples/minimal-collaboration.bpmn"
@@ -482,3 +487,255 @@ def test_data_reference_without_an_entity_is_not_an_entity() -> None:
 """, "")
     result = parse_collaboration(document)
     assert result.ok and result.model.entities == ()
+
+
+# ------------------------------------------------------ never raises on file content
+
+
+def _nested(depth: int) -> bytes:
+    """The example with a chain of ``depth`` documentation elements under the definitions."""
+    chain = "<bpmn:documentation>" * (depth - 1) + "</bpmn:documentation>" * (depth - 1)
+    return _edit('<bpmn:process id="Proc_WF" isExecutable="false">',
+                 f'<bpmn:process id="Proc_WF" isExecutable="false">{chain}')
+
+
+@pytest.mark.parametrize("depth", [MAX_DEPTH, MAX_DEPTH + 1, 400, 5000])
+def test_nesting_beyond_the_profile_limit_is_invalid(depth: int) -> None:
+    # definitions is depth 1 and the process depth 2, so ``_nested(n)`` reaches n + 1.
+    result = parse_collaboration(_nested(depth - 1))
+    limit = [d for d in result.diagnostics if "nested deeper" in d.message]
+    if depth <= MAX_DEPTH:
+        assert limit == [] and result.fingerprint is not None
+    else:
+        assert [(d.code, d.element_id) for d in result.diagnostics] == [(INVALID_BPMN, "")]
+        assert result.fingerprint is None and result.model is None
+
+
+def test_a_document_over_the_size_limit_is_invalid_before_parsing() -> None:
+    document = _text().encode() + b" " * (MAX_DOCUMENT_BYTES - len(_text().encode()) + 1)
+    (diagnostic,) = parse_collaboration(document).diagnostics
+    assert diagnostic.code == INVALID_BPMN and str(MAX_DOCUMENT_BYTES) in diagnostic.message
+    assert parse_collaboration(document[:MAX_DOCUMENT_BYTES]).ok
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ('<bpmn:endEvent id="E_requested" ', "<bpmn:endEvent "),
+    ('<bpmn:intermediateCatchEvent id="E_wait" ', "<bpmn:intermediateCatchEvent "),
+    ('<bpmn:dataObjectReference id="DOR_order" ', "<bpmn:dataObjectReference "),
+    ('<bpmn:startEvent id="S_order" ', "<bpmn:startEvent "),
+    ('<bpmn:participant id="P_Customer" ', "<bpmn:participant "),
+    ('<bpmn:messageFlow id="MF_order" ', "<bpmn:messageFlow "),
+    ('<bpmn:collaboration id="Collab_minimal">', "<bpmn:collaboration>"),
+], ids=["end-event", "catch-event", "data-object-reference", "start-event", "participant",
+        "message-flow", "collaboration"])
+def test_every_mapped_element_needs_an_id(old: str, new: str) -> None:
+    result = parse_collaboration(_edit(old, new))
+    assert any(d.code == INVALID_BPMN and "needs an id" in d.message
+               for d in result.diagnostics)
+    assert result.model is None
+
+
+def test_an_unreferenced_process_needs_an_id() -> None:
+    def add(root):
+        ElementTree.SubElement(root, f"{{{BPMN}}}process", {"isExecutable": "false"})
+    result = parse_collaboration(_tree(add))
+    assert [d.message for d in result.diagnostics] == [
+        "bpmn:process at /definitions/process[3] needs an id"]
+    assert result.model is None
+
+
+@pytest.mark.parametrize("attribute", ["sourceRef", "targetRef"])
+def test_a_message_flow_needs_both_ends(attribute: str) -> None:
+    document = _tree(lambda r: _by_id(r, "MF_order").attrib.pop(attribute))
+    result = parse_collaboration(document)
+    assert [(d.code, d.element_id, d.message) for d in result.diagnostics] == [
+        (INVALID_BPMN, "MF_order", f"bpmn:messageFlow requires {attribute}")]
+    assert result.model is None
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ('modelVersion="1"', 'modelVersion="' + "1" * 5000 + '"'),
+    ('modelVersion="1"', 'modelVersion="1000000000"'),
+    ('extensionVersion="1.0"', 'extensionVersion="1.' + "1" * 5000 + '"'),
+    ('contractVersion="1" evidence', 'contractVersion="' + "9" * 5000 + '" evidence'),
+    ('processVersion="1"', 'processVersion="' + "1" * 5000 + '"'),
+], ids=["model-5000", "model-10-digits", "minor-5000", "contract-5000", "process-5000"])
+def test_huge_integers_are_a_diagnostic_not_an_exception(old: str, new: str) -> None:
+    result = parse_collaboration(_edit(old, new))
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert result.model is None and result.fingerprint is not None
+
+
+def test_the_largest_bounded_values_are_accepted() -> None:
+    document = _edit('modelVersion="1"', 'modelVersion="999999999"').replace(
+        b'extensionVersion="1.0"', b'extensionVersion="1.999999999"')
+    result = parse_collaboration(document)
+    assert result.model is None  # a later minor is unsupported, but nothing raised
+    assert [d.code for d in result.diagnostics] == [UNSUPPORTED_CONSTRUCT]
+
+
+def test_the_bounded_patterns_are_the_xsd_patterns() -> None:
+    schema = ElementTree.parse(XSD).getroot()
+    patterns = {s.get("name"): s.find(f".//{{{XS}}}pattern").get("value")
+                for s in schema.findall(f"{{{XS}}}simpleType")
+                if s.find(f".//{{{XS}}}pattern") is not None}
+    assert patterns["tPositiveInteger"] == _PATTERNS["positive_integer"].pattern
+    assert patterns["tExtensionVersion"] == _PATTERNS["version"].pattern
+
+
+def test_removing_any_attribute_or_element_never_raises() -> None:
+    root = ElementTree.fromstring(EXAMPLE.read_bytes())
+    elements = list(root.iter())
+    for index, element in enumerate(elements):
+        for name in element.attrib:
+            variant = ElementTree.fromstring(EXAMPLE.read_bytes())
+            list(variant.iter())[index].attrib.pop(name)
+            parse_collaboration(ElementTree.tostring(variant))
+        if index:
+            variant = ElementTree.fromstring(EXAMPLE.read_bytes())
+            parents = {c: p for p in variant.iter() for c in p}
+            target = list(variant.iter())[index]
+            parents[target].remove(target)
+            parse_collaboration(ElementTree.tostring(variant))
+
+
+def test_a_bpmn_timer_hidden_in_extension_elements_is_ignored_not_fatal() -> None:
+    document = _edit(
+        '<sose:entity entityType="sales_order" />',
+        '<sose:entity entityType="sales_order" /><bpmn:timerEventDefinition />')
+    result = parse_collaboration(document)
+    assert result.ok and len(result.model.timers) == 1
+
+
+def test_two_id_less_unsupported_children_stay_two_findings() -> None:
+    def add(root):
+        for _ in range(2):
+            ElementTree.SubElement(_by_id(root, "T_pick"),
+                                   f"{{{BPMN}}}standardLoopCharacteristics")
+    messages = [d.message for d in parse_collaboration(_tree(add)).diagnostics]
+    assert len(messages) == 2
+    assert [m.split(" at ")[1].split(" ")[0] for m in messages] == [
+        "/definitions/process[2]/task[1]/standardLoopCharacteristics[1]",
+        "/definitions/process[2]/task[1]/standardLoopCharacteristics[2]",
+    ]
+
+
+# --------------------------------------------------------------- QName resolution
+
+
+TNS = "https://github.com/brunolnetto/sose/collaborations/example_organization"
+
+
+def _declare(document: bytes, declaration: str) -> bytes:
+    return document.replace(b"<bpmn:definitions ", f"<bpmn:definitions {declaration} ".encode(),
+                            1)
+
+
+def test_a_reference_prefixed_with_the_target_namespace_resolves() -> None:
+    document = _declare(_edit('processRef="Proc_WF"', 'processRef="tns:Proc_WF"'),
+                        f'xmlns:tns="{TNS}"')
+    result = parse_collaboration(document)
+    assert result.ok
+    assert {p.element_id: p.process_ref for p in result.model.participants}["P_WF"] == "Proc_WF"
+
+
+@pytest.mark.parametrize(("old", "new", "declaration", "owner"), [
+    ('processRef="Proc_WF"', 'processRef="nope:Proc_WF"', "", "P_WF"),
+    ('processRef="Proc_WF"', 'processRef="other:Proc_WF"', 'xmlns:other="urn:other"', "P_WF"),
+    ('targetRef="P_WF"', 'targetRef="nope:P_WF"', "", "MF_fulfillment"),
+    ('bpmnElement="T_pick"', 'bpmnElement="other:T_pick"', 'xmlns:other="urn:other"',
+     "Shape_T_pick"),
+], ids=["unbound", "foreign", "message-flow-unbound", "di-foreign"])
+def test_a_reference_with_an_unbound_or_foreign_prefix_is_invalid(
+    old: str, new: str, declaration: str, owner: str
+) -> None:
+    result = parse_collaboration(_declare(_edit(old, new), declaration))
+    assert [(d.code, d.element_id) for d in result.diagnostics] == [(INVALID_BPMN, owner)]
+    assert result.model is None and result.fingerprint is not None
+
+
+def test_an_unbound_xsi_type_prefix_is_invalid() -> None:
+    document = _declare(_with_condition().replace(b"bpmn:tFormalExpression", b"nope:tFormal"),
+                        "")
+    assert _codes(document) == {(INVALID_BPMN, ERROR, "SF_1")}
+
+
+def test_a_foreign_ref_attribute_that_names_no_id_resolves_to_clark() -> None:
+    root, problems = read(_declare(
+        _edit('<bpmn:dataObject id="DO_order" />',
+              '<bpmn:dataObject id="DO_order" itemSubjectRef="xsd:string" />'),
+        'xmlns:xsd="http://www.w3.org/2001/XMLSchema"'))
+    assert problems == ()
+    assert _by_id(root, "DO_order").get("itemSubjectRef") == (
+        "{http://www.w3.org/2001/XMLSchema}string")
+
+
+# ----------------------------------------------------------- fingerprint, by the spec
+
+
+def _with_condition() -> bytes:
+    document = _edit(
+        '<bpmn:sequenceFlow id="SF_1" sourceRef="S_order" targetRef="T_accept" />',
+        '<bpmn:sequenceFlow id="SF_1" sourceRef="S_order" targetRef="T_accept">'
+        '<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">ok'
+        "</bpmn:conditionExpression></bpmn:sequenceFlow>")
+    return _declare(document, 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"')
+
+
+def test_an_xsi_type_prefix_rename_keeps_the_fingerprint() -> None:
+    base = _with_condition()
+    renamed = base.replace(b"bpmn:", b"model:").replace(b"xmlns:bpmn=", b"xmlns:model=")
+    assert renamed != base
+    assert _fingerprint(renamed) == _fingerprint(base)
+    assert _fingerprint(base.replace(b"tFormalExpression", b"tExpression")) != _fingerprint(base)
+
+
+def test_camunda_modeler_attributes_keep_the_fingerprint() -> None:
+    stamped = _declare(
+        EXAMPLE.read_bytes(),
+        'xmlns:modeler="http://camunda.org/schema/modeler/1.0" exporter="Camunda Modeler" '
+        'exporterVersion="5.20.0" modeler:executionPlatform="Camunda Cloud" '
+        'modeler:executionPlatformVersion="8.5.0"')
+    assert _fingerprint(stamped) == _fingerprint(EXAMPLE.read_bytes())
+
+
+def test_a_vendor_extension_element_keeps_the_fingerprint() -> None:
+    document = _edit(
+        '<sose:entity entityType="sales_order" />',
+        '<sose:entity entityType="sales_order" />'
+        '<zeebe:properties xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">'
+        '<zeebe:property name="a" value="b" /><bpmn:documentation>x</bpmn:documentation>'
+        "</zeebe:properties>")
+    assert _fingerprint(document) == _fingerprint(EXAMPLE.read_bytes())
+
+
+def test_an_id_rename_changes_the_fingerprint() -> None:
+    renamed = EXAMPLE.read_bytes().replace(b'"T_accept"', b'"Activity_1"')
+    assert parse_collaboration(renamed).ok
+    assert _fingerprint(renamed) != _fingerprint(EXAMPLE.read_bytes())
+
+
+def _nested_form(element: ElementTree.Element, root: bool) -> list:
+    """The specification's recursive definition, to check the iterative one against."""
+    attributes = sorted((n, v) for n, v in element.attrib.items()
+                        if (n == XSI_TYPE or split(n)[0] == SOSE or not split(n)[0])
+                        and not (root and n in TOOL_ATTRIBUTES))
+    text = ((element.text or "") + "".join(c.tail or "" for c in element)).strip()
+    children = sorted((_nested_form(c, False) for c in element
+                       if split(c.tag)[0] in (BPMN, SOSE)),
+                      key=lambda c: json.dumps(c, ensure_ascii=False, separators=(",", ":")))
+    return [element.tag, attributes, text, children]
+
+
+@pytest.mark.parametrize("document", [
+    EXAMPLE.read_bytes(),
+    _with_condition(),
+    b"<?xml version='1.0'?>" + _text().split("?>", 1)[1].replace(
+        "Accept order", "Accept &quot;ordre&quot; \\ à la ✓&#9;&#10;").encode(),
+], ids=["example", "xsi-type", "escaping"])
+def test_the_iterative_form_is_the_specified_json(document: bytes) -> None:
+    root, _ = read(document)
+    expected = json.dumps(_nested_form(root, True), ensure_ascii=False, separators=(",", ":"))
+    assert canonical_json(root) == expected
+    assert semantic_fingerprint(root) == (
+        "sha256:" + hashlib.sha256(expected.encode("utf-8")).hexdigest())

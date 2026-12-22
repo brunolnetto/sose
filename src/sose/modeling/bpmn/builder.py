@@ -1,10 +1,16 @@
-"""Build the model from a tree that produced no error diagnostic (#922)."""
+"""Build the model from a tree that produced no error diagnostic (#922).
+
+``document`` has required every id and message-flow end read here, ``extension`` every
+required extension attribute and its bounded lexical form, and ``constructs`` a
+``sose:timer`` on every timer the walk below can reach, so no lookup can fail.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from xml.etree import ElementTree
 
+from sose.modeling.bpmn.document import model_elements
 from sose.modeling.bpmn.extension import MESSAGE_EVENTS
 from sose.modeling.bpmn.model import (
     Binding,
@@ -32,8 +38,9 @@ def _optional_int(value: str | None) -> int | None:
     return None if value is None else int(value)
 
 
-def _ref(value: str | None) -> str | None:
-    return None if value is None else value.rpartition(":")[2]
+def _within(process: ElementTree.Element) -> list[ElementTree.Element]:
+    """The process's BPMN elements, as ``document`` checked them: not extensions or DI."""
+    return [element for element, _, _ in model_elements(process) if element.tag != _EXTENSIONS]
 
 
 def _component(participant: ElementTree.Element) -> ComponentRef | None:
@@ -55,7 +62,7 @@ def _participant(element: ElementTree.Element) -> Participant:
     return Participant(
         element_id=element.attrib["id"],
         name=element.get("name"),
-        process_ref=_ref(element.get("processRef")),
+        process_ref=element.get("processRef"),
         component=_component(element),
         external=element.get(qualified(SOSE, "external")) == "true",
     )
@@ -66,8 +73,8 @@ def _message_flow(element: ElementTree.Element) -> MessageFlow:
     return MessageFlow(
         element_id=element.attrib["id"],
         name=element.get("name"),
-        source_ref=_ref(element.attrib["sourceRef"]),
-        target_ref=_ref(element.attrib["targetRef"]),
+        source_ref=element.attrib["sourceRef"],
+        target_ref=element.attrib["targetRef"],
         binding=None if binding is None else Binding(
             binding.attrib["contractName"], int(binding.attrib["contractVersion"]),
             binding.attrib["evidence"]),
@@ -75,7 +82,7 @@ def _message_flow(element: ElementTree.Element) -> MessageFlow:
 
 
 def _message_events(process: ElementTree.Element) -> Iterator[MessageEvent]:
-    for element in process.iter():
+    for element in _within(process):
         local = split(element.tag)[1]
         if local in MESSAGE_EVENTS and element.find(
                 qualified(BPMN, "messageEventDefinition")) is not None:
@@ -88,7 +95,7 @@ def _message_events(process: ElementTree.Element) -> Iterator[MessageEvent]:
 
 
 def _timers(process: ElementTree.Element) -> Iterator[Timer]:
-    for event in process.iter():
+    for event in _within(process):
         for definition in event.findall(qualified(BPMN, "timerEventDefinition")):
             timer = _extension(definition, "timer")
             yield Timer(definition.get("id", event.attrib["id"]), event.attrib["id"],
@@ -96,9 +103,9 @@ def _timers(process: ElementTree.Element) -> Iterator[Timer]:
 
 
 def _entities(process: ElementTree.Element) -> Iterator[EntityRef]:
-    for element in process.iter(qualified(BPMN, "dataObjectReference")):
+    for element in _within(process):
         entity = _extension(element, "entity")
-        if entity is not None:
+        if element.tag == qualified(BPMN, "dataObjectReference") and entity is not None:
             yield EntityRef(element.attrib["id"], process.attrib["id"],
                             entity.attrib["entityType"])
 

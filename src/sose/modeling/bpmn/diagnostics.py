@@ -46,6 +46,7 @@ SEVERITIES = (ERROR, WARNING)
 PROFILE_RULES = "docs/architecture/bpmn-sose-modeling-profile-v1.md §2"
 EXTENSION_RULES = "docs/architecture/bpmn-sose-extension-v1.md §2"
 IDENTITY_RULES = "docs/architecture/bpmn-sose-extension-v1.md §3"
+PROFILE_LIMITS = "docs/architecture/bpmn-sose-extension-v1.md §4.2"
 VERSION_RULES = "docs/architecture/bpmn-sose-extension-v1.md §5"
 PARSING_RULES = "docs/architecture/bpmn-tooling-and-parsing-audit.md §5"
 
