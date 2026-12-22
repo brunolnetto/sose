@@ -2,7 +2,7 @@
 
 - **File:** [`trading-company-customer-demand.bpmn`](trading-company-customer-demand.bpmn),
   BPMN 2.0.2 Collaboration under profile v1 (ADR-0020) and the SOSE extension v1 (#918).
-- **Semantic fingerprint:** `sha256:acc9e027e61664e96a4d3e57f13d47c61238d2f7b96a999d47c98afc4b80984d` (extension §4). `tests/unit/sose/bpmn/test_conformance_fixtures.py` recomputes it: a
+- **Semantic fingerprint:** `sha256:0a3e90c7991ac27e1d8483b45e5165db238cec0030cb0dd97be145bfa751c9b4` (extension §4). `tests/unit/sose/bpmn/test_conformance_fixtures.py` recomputes it: a
   layout-only edit keeps it, and a semantic edit must update it here together with the
   tables below.
 - **Path modelled:** `run_customer_demand_path`
@@ -50,7 +50,7 @@ and a binding on a flow that touches an external party is a `CONTRACT_MISMATCH`)
 | A8 | Logistics → O2C | `logistics.delivery_completed.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py` |
 | A9 | O2C → Payments | `o2c.payment_requested.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py` |
 | A10 | Payments → R2R | `accounting.entry_requested.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py`; `tests/integration/sose/composition/test_trading_company_postings.py` |
-| A11 | settlement, inside Payments | intent `composition.settle_customer_payment`, not a contract | implemented, **not a boundary message**: no message flow is drawn | task `PAY_settle` in the Cards and Payments pool documents it: the intent is the `cards_payments` handler of A9 (`trading_company_customer.py`) and drives `card_payment` to `settled` under the `cards_payments.authorization_settlement` guard (`trading_company_finance_intents.py`); `src/sose/composition/bindings.py`; `tests/integration/sose/composition/test_durable_settlement_binding.py` |
+| A11 | settlement, inside Payments | intent `composition.settle_customer_payment`, not a contract | implemented, **not a boundary message**: no message flow is drawn | task `PAY_settle` in the Cards and Payments pool documents it: the intent is the `cards_payments` handler of A9 (`trading_company_customer.py`) and drives `card_payment` to `settled` under the `cards_payments.authorization_settlement` guard (`trading_company_finance_intents.py`), capturing the payment on the way through `reconcile_capture_and_schedule_settlement`, so `PAY_settle` also covers `PAY_capture`; `src/sose/composition/bindings.py`; `tests/integration/sose/composition/test_durable_settlement_binding.py` |
 | A12 | Payments → O2C | `payments.settlement_completed.v1` | `documented_not_implemented` | TRD-0003 §3.4; absent from `src/` and `tests/` |
 | A13 | O2C → Customer (delivery, invoice); Customer → Payments | — | hypothetical | no Customer participant in the code |
 

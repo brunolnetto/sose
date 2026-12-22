@@ -18,6 +18,14 @@
     handle, including a crash after the durable write and the canonical export bytes.
   - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
     listed as guaranteed but untested.
+- Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
+  holds six hard contracts that hold today, a baseline of every current direct edge
+  between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
+  order. A stdlib AST test in `tests/unit/sose/architecture` fails on a broken contract,
+  on a new edge and on a stale baseline entry, so the baseline only shrinks. For the 18
+  baseline edges that go against the target order, it also ratchets the 119 import
+  statements per file: more fails, and so does fewer until the count is lowered. No
+  runtime change.
 - BPMN conformance fixtures in CI (#924, #914). `tests/fixtures/bpmn/conformance/` holds
   one small `.bpmn` per diagnostic code and a `VALID` one; `expected.json` pins each
   file's verdict and findings (code, severity, element and a message fragment), including
@@ -1399,6 +1407,28 @@
   both links into main's existing evidence.
 
 ### Changed
+
+- BPMN stack review follow-ups (#940):
+  - `resolve_collaboration` and `validate_collaboration` require `wire_aliases` as a
+    keyword; callers with no alias pass `{}`.
+  - The `.bpmn` reader decodes the bytes itself before expat sees them. Only UTF-8,
+    UTF-16, US-ASCII and ISO-8859-1 are accepted (aliases such as `utf8`, `latin1` and
+    `cp1252` are refused, as extension §4.2 now states), a declaration that contradicts
+    the byte order mark is refused, and a failure in an element handler is no longer
+    reported as an encoding problem.
+  - The admission bridge leaves out of the candidate only participants whose component
+    does not resolve. A disagreeing `ownerId`/`domain` claim no longer hides admission's
+    findings, such as a cycle.
+  - `sose.composition.organization_admission.boundary_cycle` is the public cycle check
+    that admission and the BPMN bridge share; admission's behaviour and messages are
+    unchanged.
+  - An `implemented_not_admitted` flow that admission accepts gets an
+    `INCOMPLETE_EVIDENCE` warning (stale label).
+  - Docs: ADR-0020 and profile §6 record the Q1–Q3 answers (v1 keeps the table), the
+    mapping contract states how its rules fold into the #914 codes, and its §5 generator
+    covers P6 and M7. Scenario A's `PAY_settle` documents that it also covers capture;
+    the file's semantic fingerprint is now
+    `sha256:0a3e90c7991ac27e1d8483b45e5165db238cec0030cb0dd97be145bfa751c9b4`.
 
 - Organization reference-frameworks registry 1.1.0: primary-source verification (#785, G01–G11).
   - Publisher pages read on 2026-12-18: MIT DSpace (the CISR URL redirects there), APQC, ASCM
