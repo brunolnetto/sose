@@ -70,11 +70,19 @@ Stated so each one can be a distinct diagnostic:
    (`organization_admission.py:169`).
 7. **A boundary cycle is not admissible.** `_reject_unadmitted_cycles` raises
    `cyclic organizational boundary requires liveness admission`
-   (`organization_admission.py:13`); the validator reports `NOT_ADMITTED` with the cycle,
-   it does not hide or "resolve" it.
+   (`organization_admission.py:13`); the validator reports `NOT_ADMITTED` on each flow of
+   the cycle, naming the cycle (mapping contract M8, E4), and does not hide or "resolve"
+   it.
 8. **BPMN says nothing about entity state.** A participant may cite `statechart_type`
    values that exist in the component, but the profile never duplicates, derives or
    overrides a StateChart.
+
+**What `VALID` covers (#923).** `VALID` means that admission accepted the candidate
+`OrganizationDefinition` derived from the diagram: its components and its bindings. It is
+not the admission of a full organization. No construct maps to `physical_pools`,
+`operational_configs`, `jobs` or `config_epoch` (extension §2.2), so the candidate never
+carries them, and the admission refusals for unadmitted configs or pools cannot arise
+from a diagram. A definition that adds them must be admitted on its own.
 
 ## 4. Known consequences for the Trading Company pilot (#919/#920)
 

@@ -4,6 +4,7 @@ Not a BPMN engine: no file is executed, interpreted at runtime or turned into a
 handler, capability, entity or StateChart.
 """
 
+from sose.modeling.bpmn.admission import INVALID, ValidationResult, validate_collaboration
 from sose.modeling.bpmn.diagnostics import (
     CODES,
     CONTRACT_MISMATCH,
@@ -27,6 +28,7 @@ __all__ = [
     "CONTRACT_MISMATCH",
     "ERROR",
     "INCOMPLETE_EVIDENCE",
+    "INVALID",
     "INVALID_BPMN",
     "NOT_ADMITTED",
     "OWNERSHIP_VIOLATION",
@@ -38,5 +40,7 @@ __all__ = [
     "WARNING",
     "Diagnostic",
     "ParseResult",
+    "ValidationResult",
     "parse_collaboration",
+    "validate_collaboration",
 ]
