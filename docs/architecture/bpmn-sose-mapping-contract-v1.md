@@ -79,6 +79,11 @@ prefix below). The fold is also stated in `sose.modeling.bpmn.resolution`'s docs
 | `CONTRACT_MISMATCH` | M1, M3, M4, M5, M6, M9, E1 | A contract that exists but at another version, direction or source domain; an endpoint that is not an internal participant; a self-boundary; a repeated binding; a message event that cites a contract its flows do not bind; a handler under a wire domain alias. |
 | `NOT_ADMITTED` | P6, M3, M6, M7, M8 | Admission refuses the component, the flow, a cycle or the whole candidate, with admission's own message. |
 
+Two components that share `(domain, owner_id)` are reported twice, once per layer: P4's
+`OWNERSHIP_VIOLATION` on each participant, and admission's `NOT_ADMITTED` "duplicate durable
+process owner" on the collaboration, because resolved participants stay in the admission
+candidate (#940).
+
 `INCOMPLETE_EVIDENCE` applies the evidence classes of extension §2.1 rather than a rule
 here: an executed claim without a source-qualified handler, an `implemented_tested` claim
 admission refuses, a warning for flows classified hypothetical or documented only, and a
@@ -106,7 +111,7 @@ the code in its last column.
 | `PARTICIPANT_WITHOUT_COMPONENT` | P1 | `UNRESOLVED_COMPONENT` |
 | `UNKNOWN_COMPONENT` | P1 | `UNRESOLVED_COMPONENT` |
 | `DUPLICATE_COMPONENT_REFERENCE` | P3 | `OWNERSHIP_VIOLATION` |
-| `DUPLICATE_PROCESS_OWNER` | P4 | `OWNERSHIP_VIOLATION` |
+| `DUPLICATE_PROCESS_OWNER` | P4 | `OWNERSHIP_VIOLATION` on each participant, and also admission's `NOT_ADMITTED` "duplicate durable process owner" on the collaboration: both layers report it |
 | `EXTERNAL_PARTICIPANT_WITH_PROCESS` | P5 | `OWNERSHIP_VIOLATION` |
 | `COMPONENT_NOT_ADMISSIBLE` | P6 | `NOT_ADMITTED` on the participant (missing manifest, unsupported process version or unregistered StateChart) |
 | `MESSAGE_FLOW_ENDPOINT_NOT_PARTICIPANT` | M1 | `CONTRACT_MISMATCH` |

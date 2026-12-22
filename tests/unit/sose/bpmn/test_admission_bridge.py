@@ -259,6 +259,20 @@ def test_claim_error_does_not_hide_the_cycle() -> None:
     assert result.verdict == INVALID
 
 
+def test_shared_process_owner_is_reported_by_both_layers() -> None:
+    # #940 review: P4 (the diagram's ownership rule) and admission's own refusal of the
+    # same candidate are both reported, one per layer.
+    twin = replace(WM, component_id="warehouse_twin")
+    participants = [*PAIR, _participant("P_WM2", "warehouse_twin")]
+    result = _validate(_doc([], participants, [*PAIR_PROCESSES, _process("P_WM2")]),
+                       components=(*COMPONENTS, twin))
+    assert {(d.code, d.element_id) for d in result.diagnostics} == {
+        ("OWNERSHIP_VIOLATION", "P_WM"), ("OWNERSHIP_VIOLATION", "P_WM2"),
+        (NOT_ADMITTED, "C")}
+    assert [d.message for d in result.diagnostics if d.code == NOT_ADMITTED] == [
+        "duplicate durable process owner"]
+
+
 def test_unresolved_participant_stays_out_of_the_candidate() -> None:
     # Its component cannot be admitted at all, so neither it nor its flows reach admission.
     participants = [_participant("P_WF", "fulfillment"), _participant("P_WM", "nobody")]
