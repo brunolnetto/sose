@@ -153,12 +153,34 @@ class JSONLJournalPersistence(MemoryPersistence):
             + "\n"
         )
 
+        self._end_torn_tail()
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
 
         self._transaction_count = transaction
+
+    def _end_torn_tail(self) -> None:
+        """Settle an unterminated last line before appending after it (#907).
+
+        Replay ignores a torn final line. Appended to as is, it would swallow the
+        next transaction into one unreadable line. A tail that parses is what replay
+        already treats as committed and only gets its newline.
+        """
+        with self.path.open("rb+") as handle:
+            data = handle.read()
+            if not data or data.endswith(b"\n"):
+                return
+            start = data.rfind(b"\n") + 1
+            try:
+                json.loads(data[start:].decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                handle.truncate(start)
+            else:
+                handle.write(b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
 
     def boundary_protocol_snapshot(self):
         """Observe the latest committed journal, not the opening-time cache.

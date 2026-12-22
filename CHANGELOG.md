@@ -1389,6 +1389,11 @@
 
 ### Fixed
 
+- JSONL journal: a commit made after a torn (unterminated) last line was appended to
+  that line, so it was silently lost and the next commit made the journal unreadable
+  (#907). The writer now truncates a torn tail before appending; a tail that parses
+  only gets its newline.
+
 - `BoundaryService.consume` could return a consumed delivery's receipt to a lease
   naming a different message, letting a caller ACK a message that was never consumed
   and lose its effect. Such a lease is now refused with `StaleBoundaryClaimError`
