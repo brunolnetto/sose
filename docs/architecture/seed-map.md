@@ -29,8 +29,7 @@ starts or stops consuming a stream, mechanism or entity type.
 - Only draws routed through `CounterRandomSource` or `draw_uniform` are seen; no
   `sose` module calls the legacy `RandomSource.for_scope` directly today.
 - Root seed source: `domain_default` is the domain config's `random_seed` default;
-  `explicit_override` a seed passed in the run config (reference runs pass none);
-  `derived` any other root seed.
+  `derived` any other root seed. Reference runs pass no seed in their config.
 
 ## Reading the map
 

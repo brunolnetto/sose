@@ -11,7 +11,9 @@ Markdown is its rendering. Regenerate both with::
 from __future__ import annotations
 
 import copy
+import importlib
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -138,6 +140,21 @@ def test_the_recorder_passes_values_through_and_restores_the_source():
         seed_map.Draw(7, "counter", "transition", "statechart-transition", "incident"),
         seed_map.Draw(7, "legacy", "transition", "statechart-transition", "incident"),
     }
+
+
+def test_a_module_imported_inside_the_block_is_restored(tmp_path, monkeypatch):
+    (tmp_path / "sose_seed_map_late_probe.py").write_text(
+        "from sose.core.randomness import draw_uniform\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "sose_seed_map_late_probe", raising=False)
+    original = randomness.draw_uniform
+
+    with seed_map.DrawRecorder().installed():
+        late = importlib.import_module("sose_seed_map_late_probe")
+        assert late.draw_uniform is not original
+
+    assert late.draw_uniform is original
+    assert randomness.draw_uniform is original
 
 
 @pytest.mark.parametrize("stream, entity_id, expected", [

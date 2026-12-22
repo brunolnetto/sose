@@ -139,8 +139,10 @@ class DrawRecorder:
             yield self
         finally:
             randomness.CounterRandomSource._counter = counter
-            for module in bound:
-                module.draw_uniform = original
+            # Rescan: a module first imported inside the block bound the wrapper too.
+            for name, module in list(sys.modules.items()):
+                if name.startswith("sose") and getattr(module, "draw_uniform", None) is recording_draw_uniform:
+                    module.draw_uniform = original
 
 
 def run(definition, *, workload: dict | None = None) -> dict[str, list[str]]:
@@ -263,7 +265,6 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",
             "seed_sources": {"domain_default": "the domain config's random_seed default",
-                             "explicit_override": "a seed passed in the run config (not used by reference runs)",
                              "derived": "any other root seed (e.g. scoped from another seed)"},
         },
         "domains": domains,

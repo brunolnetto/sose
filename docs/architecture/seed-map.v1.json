@@ -961,8 +961,7 @@
     "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
     "seed_sources": {
       "derived": "any other root seed (e.g. scoped from another seed)",
-      "domain_default": "the domain config's random_seed default",
-      "explicit_override": "a seed passed in the run config (not used by reference runs)"
+      "domain_default": "the domain config's random_seed default"
     },
     "workload": {
       "config": "domain defaults",
