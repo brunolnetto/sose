@@ -1,0 +1,448 @@
+{
+  "$comment": "Package import rules for src/sose (ADR-0021). Checked by tests/unit/sose/architecture/test_package_import_rules.py. Contracts are hard; the baseline only shrinks; layers are the target, reported but not enforced.",
+  "version": 1,
+  "package": "sose",
+  "edge_definition": "A -> B when a module under top-level package/module A statically imports a name under sose.B (module- or function-level, absolute or relative). Imports inside `if TYPE_CHECKING:` are type_checking edges, ratcheted separately; a pair imported both ways is runtime only. The root package is named `sose`, loose modules by their stem.",
+  "contracts": [
+    {
+      "id": "modeling-imports-only-composition",
+      "why": "ADR-0020: the BPMN modelling layer reads organization composition and nothing else of SOSE.",
+      "sources": [
+        "modeling"
+      ],
+      "allowed": [
+        "composition"
+      ]
+    },
+    {
+      "id": "nothing-imports-modeling",
+      "why": "ADR-0020 / #922: no diagram is ever an input of execution. Package-level twin of tests/unit/sose/bpmn/test_bpmn_module_isolation.py.",
+      "sources": "*",
+      "forbidden": [
+        "modeling"
+      ]
+    },
+    {
+      "id": "workload-stays-off-the-runtime",
+      "why": "ADR-0012: workload generation is pure and seeded; it must not reach execution, storage, reference examples or entry points directly. Compatible with the #906 test that workload imports none of jobs, backends or persistence.",
+      "sources": [
+        "workload"
+      ],
+      "forbidden": [
+        "api",
+        "backends",
+        "composition",
+        "examples",
+        "jobs",
+        "persistence",
+        "cli",
+        "cli_commands",
+        "cli_recovery",
+        "cli_validation"
+      ]
+    },
+    {
+      "id": "cli-is-an-entry-point",
+      "why": "The command-line packages sit at the top: only they import one another.",
+      "sources": "*",
+      "except_sources": [
+        "cli",
+        "cli_commands",
+        "cli_recovery",
+        "cli_validation"
+      ],
+      "forbidden": [
+        "cli",
+        "cli_commands",
+        "cli_recovery",
+        "cli_validation"
+      ]
+    },
+    {
+      "id": "testing-and-dsl-are-leaves",
+      "why": "sose.testing (conformance harness for user packages) and sose.dsl are consumers of the library; nothing in the library depends on them.",
+      "sources": "*",
+      "forbidden": [
+        "dsl",
+        "testing"
+      ]
+    },
+    {
+      "id": "low-layers-stay-low",
+      "why": "Kernel and infrastructure packages never depend on reference examples, organization building blocks, the public facade, entry points or the test harness.",
+      "sources": [
+        "backends",
+        "core",
+        "export",
+        "persistence",
+        "probability",
+        "scenarios",
+        "statecharts"
+      ],
+      "forbidden": [
+        "api",
+        "examples",
+        "organizational",
+        "testing",
+        "cli",
+        "cli_commands",
+        "cli_recovery",
+        "cli_validation"
+      ]
+    }
+  ],
+  "layers_rule": "Target, not enforced beyond the baseline: an edge A -> B follows the target when B sits in a strictly lower layer than A. Layers are listed lowest first.",
+  "layers": [
+    {
+      "name": "foundation",
+      "packages": [
+        "_deprecation",
+        "sose"
+      ],
+      "why": "Version metadata and the deprecation shim; import nothing."
+    },
+    {
+      "name": "kernel",
+      "packages": [
+        "core"
+      ],
+      "why": "Clock, identities, events, resources, randomness and the engine contract: the vocabulary every other package speaks."
+    },
+    {
+      "name": "kernel ports",
+      "packages": [
+        "backends",
+        "export"
+      ],
+      "why": "Execution-backend port and export column vocabulary; each needs only the kernel."
+    },
+    {
+      "name": "entity model",
+      "packages": [
+        "domain"
+      ],
+      "why": "Entities, registry, delivery and entity storage; export attributes are part of an entity's declared shape."
+    },
+    {
+      "name": "models over entities",
+      "packages": [
+        "accounting",
+        "probability",
+        "scenarios"
+      ],
+      "why": "Chart of accounts and postings, seeded probability, scenario definitions: pure models over the kernel and entities."
+    },
+    {
+      "name": "lifecycles",
+      "packages": [
+        "statecharts"
+      ],
+      "why": "Entity lifecycles with probabilistic transitions."
+    },
+    {
+      "name": "builders",
+      "packages": [
+        "factories"
+      ],
+      "why": "Builders of entities, commands, events, schedules and statecharts."
+    },
+    {
+      "name": "persistence",
+      "packages": [
+        "persistence"
+      ],
+      "why": "Durable storage of everything below it; it must not know the records of higher packages."
+    },
+    {
+      "name": "sinks",
+      "packages": [
+        "sinks"
+      ],
+      "why": "Output sinks and the canonical export producer, fed from persistence."
+    },
+    {
+      "name": "forecast",
+      "packages": [
+        "forecast"
+      ],
+      "why": "Forecasts issued by a simulated planning step (ADR-0016)."
+    },
+    {
+      "name": "workload",
+      "packages": [
+        "workload"
+      ],
+      "why": "Seeded workload generation (ADR-0012), which may consume forecasts."
+    },
+    {
+      "name": "jobs",
+      "packages": [
+        "jobs"
+      ],
+      "why": "Simulation jobs: run the engine with persistence, sinks and workload."
+    },
+    {
+      "name": "composition",
+      "packages": [
+        "composition"
+      ],
+      "why": "Static organization composition and fail-closed admission over jobs and persistence (ADR-0008)."
+    },
+    {
+      "name": "organization",
+      "packages": [
+        "organizational"
+      ],
+      "why": "Organization-level building blocks on top of composition."
+    },
+    {
+      "name": "analytics and modelling",
+      "packages": [
+        "exogenous",
+        "modeling",
+        "survey",
+        "unit_economics"
+      ],
+      "why": "Read-only projections, inputs and models over organization outputs; independent of each other."
+    },
+    {
+      "name": "public facade",
+      "packages": [
+        "api"
+      ],
+      "why": "The stable public API over the library."
+    },
+    {
+      "name": "reference examples",
+      "packages": [
+        "examples"
+      ],
+      "why": "Reference domains and scenarios, built as a user would build them."
+    },
+    {
+      "name": "tooling",
+      "packages": [
+        "dsl",
+        "testing"
+      ],
+      "why": "Authoring DSL and conformance harness for user packages."
+    },
+    {
+      "name": "cli validation",
+      "packages": [
+        "cli_validation"
+      ],
+      "why": "Validation helpers of the command line."
+    },
+    {
+      "name": "cli recovery",
+      "packages": [
+        "cli_recovery"
+      ],
+      "why": "Recovery commands."
+    },
+    {
+      "name": "cli commands",
+      "packages": [
+        "cli_commands"
+      ],
+      "why": "Command implementations."
+    },
+    {
+      "name": "cli",
+      "packages": [
+        "cli"
+      ],
+      "why": "The entry point."
+    }
+  ],
+  "baseline": {
+    "runtime": {
+      "accounting": [
+        "core"
+      ],
+      "api": [
+        "backends",
+        "core",
+        "domain",
+        "jobs",
+        "persistence",
+        "probability",
+        "scenarios",
+        "sinks"
+      ],
+      "backends": [
+        "core"
+      ],
+      "cli": [
+        "cli_commands",
+        "cli_recovery",
+        "sinks"
+      ],
+      "cli_commands": [
+        "cli_recovery",
+        "cli_validation",
+        "composition",
+        "examples",
+        "jobs",
+        "persistence",
+        "sinks"
+      ],
+      "cli_recovery": [
+        "cli_validation",
+        "composition"
+      ],
+      "cli_validation": [
+        "core",
+        "examples",
+        "jobs",
+        "persistence",
+        "sinks",
+        "workload"
+      ],
+      "composition": [
+        "accounting",
+        "backends",
+        "core",
+        "domain",
+        "examples",
+        "jobs",
+        "persistence"
+      ],
+      "core": [
+        "backends",
+        "domain",
+        "factories",
+        "persistence",
+        "probability",
+        "scenarios"
+      ],
+      "domain": [
+        "core",
+        "export",
+        "persistence"
+      ],
+      "examples": [
+        "accounting",
+        "api",
+        "backends",
+        "core",
+        "domain",
+        "export",
+        "forecast",
+        "jobs",
+        "organizational",
+        "persistence",
+        "probability",
+        "scenarios",
+        "sinks",
+        "sose",
+        "survey",
+        "workload"
+      ],
+      "exogenous": [
+        "accounting",
+        "core",
+        "domain",
+        "export",
+        "probability"
+      ],
+      "export": [
+        "core"
+      ],
+      "factories": [
+        "core",
+        "domain",
+        "probability",
+        "statecharts"
+      ],
+      "forecast": [
+        "core",
+        "domain",
+        "organizational",
+        "probability"
+      ],
+      "jobs": [
+        "backends",
+        "core",
+        "domain",
+        "examples",
+        "forecast",
+        "persistence",
+        "sinks",
+        "workload"
+      ],
+      "modeling": [
+        "composition"
+      ],
+      "organizational": [
+        "_deprecation",
+        "backends",
+        "composition",
+        "core",
+        "domain",
+        "examples",
+        "jobs",
+        "persistence",
+        "probability"
+      ],
+      "persistence": [
+        "accounting",
+        "composition",
+        "core",
+        "domain",
+        "jobs",
+        "scenarios",
+        "sinks"
+      ],
+      "probability": [
+        "core",
+        "domain"
+      ],
+      "scenarios": [
+        "core"
+      ],
+      "sinks": [
+        "core",
+        "domain",
+        "export",
+        "jobs",
+        "persistence",
+        "sose"
+      ],
+      "statecharts": [
+        "core",
+        "domain",
+        "factories",
+        "probability"
+      ],
+      "survey": [
+        "core",
+        "organizational"
+      ],
+      "testing": [
+        "core",
+        "examples"
+      ],
+      "unit_economics": [
+        "accounting",
+        "examples",
+        "organizational"
+      ],
+      "workload": [
+        "core",
+        "domain",
+        "export",
+        "forecast",
+        "organizational",
+        "probability",
+        "statecharts"
+      ]
+    },
+    "type_checking": {
+      "domain": [
+        "workload"
+      ]
+    }
+  }
+}
