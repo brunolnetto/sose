@@ -2,7 +2,7 @@
 
 - **File:** [`trading-company-customer-demand.bpmn`](trading-company-customer-demand.bpmn),
   BPMN 2.0.2 Collaboration under profile v1 (ADR-0020) and the SOSE extension v1 (#918).
-- **Semantic fingerprint:** `sha256:acc9e027e61664e96a4d3e57f13d47c61238d2f7b96a999d47c98afc4b80984d` (extension §4). `tests/unit/sose/bpmn/test_conformance_fixtures.py` recomputes it: a
+- **Semantic fingerprint:** `sha256:0a3e90c7991ac27e1d8483b45e5165db238cec0030cb0dd97be145bfa751c9b4` (extension §4). `tests/unit/sose/bpmn/test_conformance_fixtures.py` recomputes it: a
   layout-only edit keeps it, and a semantic edit must update it here together with the
   tables below.
 - **Path modelled:** `run_customer_demand_path`
