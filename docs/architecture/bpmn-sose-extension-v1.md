@@ -115,7 +115,7 @@ precisely enough that an independent implementation reproduces it byte for byte.
    - A **reference** is the value of an unqualified attribute named `sourceRef`,
      `targetRef`, `processRef`, `dataObjectRef`, `dataStoreRef`, `messageRef`,
      `attachedToRef`, `default` or `calledElement`, or of any other unqualified attribute
-     whose name ends in `Ref`, or the text of a `bpmn:incoming`, `bpmn:outgoing`,
+     whose name ends in `Ref` on a BPMN model element, or the text of a `bpmn:incoming`, `bpmn:outgoing`,
      `bpmn:flowNodeRef`, `bpmn:sourceRef` or `bpmn:targetRef` element. An unprefixed
      reference stays as written. A prefixed one whose prefix is bound to the file's
      `targetNamespace` or to the BPMN model namespace becomes its local part, the id. A
