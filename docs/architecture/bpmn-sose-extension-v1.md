@@ -118,8 +118,9 @@ precisely enough that an independent implementation reproduces it byte for byte.
      whose name ends in `Ref`, or the text of a `bpmn:incoming`, `bpmn:outgoing`,
      `bpmn:flowNodeRef`, `bpmn:sourceRef` or `bpmn:targetRef` element. An unprefixed
      reference stays as written. A prefixed one whose prefix is bound to the file's
-     `targetNamespace` becomes its local part, the id. A prefix bound to another namespace
-     gives `{uri}local`.
+     `targetNamespace` or to the BPMN model namespace becomes its local part, the id. A
+     prefix bound to another namespace gives `{uri}local`. (DI `bpmnElement` is resolved
+     the same way for the reference check, although DI never reaches the fingerprint.)
    - An unbound prefix is `INVALID_BPMN`, and so is a prefix bound to another namespace on
      one of the nine named attributes or five named elements, which must name an id in the
      file. The fingerprint is still computed, with the value as written.

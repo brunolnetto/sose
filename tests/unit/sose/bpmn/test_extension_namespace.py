@@ -81,7 +81,8 @@ def _resolve(value: str, scope: dict, target: str, *, schema_qname: bool) -> str
     uri = scope.get(prefix)
     if uri is None:
         return value
-    return local if uri == target and not schema_qname else f"{{{uri}}}{local}"
+    own = uri in (target, BPMN) and not schema_qname
+    return local if own else f"{{{uri}}}{local}"
 
 
 def _is_reference(name: str) -> bool:
@@ -382,6 +383,8 @@ def test_a_reference_prefixed_with_the_target_namespace_is_its_id() -> None:
         'example_organization" ', 1).replace('processRef="Proc_O2C"', 'processRef="tns:Proc_O2C"')
     assert prefixed != original
     assert _fingerprint(prefixed) == _fingerprint(original)
+    bpmn_prefixed = original.replace('processRef="Proc_O2C"', 'processRef="bpmn:Proc_O2C"')
+    assert _fingerprint(bpmn_prefixed) == _fingerprint(original)
 
 
 def test_every_documented_layout_and_semantic_example_is_tested() -> None:
