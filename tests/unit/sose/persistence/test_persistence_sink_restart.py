@@ -91,6 +91,10 @@ def test_jsonl_journal_replays_only_complete_transaction_lines(tmp_path):
 @pytest.mark.parametrize(("tail", "kept"), [
     pytest.param('{"schema_version":1,"transaction":2,"changes":[', 1, id="torn"),
     pytest.param('{"schema_version":1,"transaction":2,"changes":[]}', 2, id="unterminated"),
+    pytest.param("{garbage\n", 1, id="malformed-then-newline"),
+    pytest.param("{garbage\n  \n", 1, id="malformed-then-blank-line"),
+    pytest.param('{"schema_version":1,"transaction":2,"changes":[]}\n  \n', 2,
+                 id="valid-then-blank-line"),
 ])
 def test_a_commit_after_an_unterminated_last_line_stays_durable(tmp_path, tail, kept):
     """#907: appending after a torn tail must not merge the commit into it."""
@@ -107,4 +111,4 @@ def test_a_commit_after_an_unterminated_last_line_stays_durable(tmp_path, tail, 
     again = JSONLJournalPersistence(path)
     assert again.committed_tick(owner_id=OWNER_ID) == 6
     assert again.journal_transaction_count() == kept + 2
-    assert path.read_text("utf-8").endswith("\n")
+    assert path.read_text("utf-8").endswith("}\n")
