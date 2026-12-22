@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SOSE BPMN extension, namespace v1 (#918). Part of the SOSE repository, MIT licence.
+  Every element, and the one global attribute, is a reference to an existing SOSE object. None defines a handler,
+  capability, payload schema, entity or StateChart. Each element sits inside the
+  bpmn:extensionElements of the host named in its comment; the attribute sits on its host
+  directly. The normative table
+  is docs/architecture/bpmn-sose-extension-v1.md section 2.
+-->
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1"
+  targetNamespace="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1"
+  elementFormDefault="qualified" attributeFormDefault="unqualified">
+
+  <xsd:simpleType name="tIdentifier">
+    <xsd:restriction base="xsd:string">
+      <xsd:minLength value="1"/>
+      <xsd:pattern value="\S+"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="tExtensionVersion">
+    <xsd:restriction base="xsd:string">
+      <xsd:pattern value="1\.(0|[1-9][0-9]{0,8})"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <!-- 1 to 999999999, no leading zero (specification section 4.2). -->
+  <xsd:simpleType name="tPositiveInteger">
+    <xsd:restriction base="xsd:positiveInteger">
+      <xsd:pattern value="[1-9][0-9]{0,8}"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="tEvidence">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="implemented_tested"/>
+      <xsd:enumeration value="implemented_not_admitted"/>
+      <xsd:enumeration value="documented_not_implemented"/>
+      <xsd:enumeration value="hypothetical"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="tClock">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="logical"/>
+      <xsd:enumeration value="wall"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <!-- Host: bpmn:collaboration. -->
+  <xsd:element name="profile">
+    <xsd:complexType>
+      <xsd:attribute name="extensionVersion" type="sose:tExtensionVersion" use="required"/>
+      <xsd:attribute name="organizationId" type="sose:tIdentifier" use="required"/>
+      <xsd:attribute name="modelVersion" type="sose:tPositiveInteger" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Host: internal bpmn:participant. -->
+  <xsd:element name="component">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element ref="sose:statechart" minOccurs="0" maxOccurs="unbounded"/>
+      </xsd:sequence>
+      <xsd:attribute name="componentId" type="sose:tIdentifier" use="required"/>
+      <xsd:attribute name="domain" type="sose:tIdentifier" use="optional"/>
+      <xsd:attribute name="ownerId" type="sose:tIdentifier" use="optional"/>
+      <xsd:attribute name="processVersion" type="sose:tPositiveInteger" use="optional"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Host: sose:component. -->
+  <xsd:element name="statechart">
+    <xsd:complexType>
+      <xsd:attribute name="statechartType" type="sose:tIdentifier" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Global attribute. Host: external (black-box) bpmn:participant, as sose:external="true". -->
+  <xsd:attribute name="external">
+    <xsd:simpleType>
+      <xsd:restriction base="xsd:boolean">
+        <xsd:pattern value="true"/>
+      </xsd:restriction>
+    </xsd:simpleType>
+  </xsd:attribute>
+
+  <!-- Host: bpmn:messageFlow. -->
+  <xsd:element name="binding">
+    <xsd:complexType>
+      <xsd:attribute name="contractName" type="sose:tIdentifier" use="required"/>
+      <xsd:attribute name="contractVersion" type="sose:tPositiveInteger" use="required"/>
+      <xsd:attribute name="evidence" type="sose:tEvidence" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Host: message startEvent, intermediateCatchEvent, intermediateThrowEvent or endEvent. -->
+  <xsd:element name="contract">
+    <xsd:complexType>
+      <xsd:attribute name="contractName" type="sose:tIdentifier" use="required"/>
+      <xsd:attribute name="contractVersion" type="sose:tPositiveInteger" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Host: bpmn:timerEventDefinition. -->
+  <xsd:element name="timer">
+    <xsd:complexType>
+      <xsd:attribute name="clock" type="sose:tClock" use="required"/>
+      <xsd:attribute name="jobId" type="sose:tIdentifier" use="optional"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <!-- Host: bpmn:dataObjectReference. -->
+  <xsd:element name="entity">
+    <xsd:complexType>
+      <xsd:attribute name="entityType" type="sose:tIdentifier" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+</xsd:schema>
