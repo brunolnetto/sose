@@ -137,3 +137,37 @@ def test_a_handler_failure_is_not_reported_as_an_encoding_problem(monkeypatch) -
     monkeypatch.setattr(reader._Builder, "start", broken)
     with pytest.raises(ValueError, match="handler bug"):
         reader.read(_example().encode())
+
+
+@pytest.mark.parametrize("document", [
+    b"\xef\xbb\xbf" + _declared("rot13").encode("utf-16-le"),
+    b"\xef\xbb\xbf" + _declared("rot13").encode("utf-16-be"),
+    b"\xff\xfe" + _declared("cp1252").encode("utf-32-le"),
+    b"\xff\xfe" + _declared("hex").encode("utf-32-le"),
+], ids=["utf8-bom-utf16le-body", "utf8-bom-utf16be-body", "utf16-bom-utf32-cp1252",
+        "utf16-bom-utf32-hex"])
+def test_a_body_in_another_encoding_than_its_mark_is_refused(document: bytes) -> None:
+    # Review of #940: expat, given text, would still detect "<" NUL as UTF-16.
+    result = parse_collaboration(document)
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert "U+0000" in result.diagnostics[0].message
+    assert result.model is None
+
+
+def test_a_nul_after_the_head_is_refused() -> None:
+    document = _example().encode() + b"<!--\x00-->"
+    result = parse_collaboration(document)
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert "U+0000" in result.diagnostics[0].message
+
+
+@pytest.mark.parametrize(("declaration", "reason"), [
+    (f'<?xml version="1.0" encoding="{"u" * 65}"?>', "cannot be read"),
+    (f'<?xml version="1.0"{" " * 520} encoding="rot13"?>', "does not close"),
+    ('<?xml version="1.0" encoding=rot13?>', "cannot be read"),
+], ids=["name-over-64", "declaration-over-512-bytes", "unquoted-name"])
+def test_an_unreadable_declared_encoding_is_refused(declaration: str, reason: str) -> None:
+    document = _example().replace(DECLARATION, declaration, 1).encode()
+    result = parse_collaboration(document)
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert reason in result.diagnostics[0].message

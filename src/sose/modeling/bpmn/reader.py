@@ -39,8 +39,9 @@ _SIGNATURES = (
     (b"<\x00?\x00", "utf-16", "utf-16-le"),
     (b"\x00<\x00?", "utf-16", "utf-16-be"),
 )
-_DECLARED_ENCODING = re.compile(
-    r"""\A\s*<\?xml\s[^>]*?\bencoding\s*=\s*["']([^"']{0,64})["']""")
+_HEAD = 512  # the XML declaration must close within this many leading bytes
+_DECLARATION = re.compile(r"\A\s*<\?xml\s")
+_DECLARED_ENCODING = re.compile(r"""\bencoding\s*=\s*["']([^"']{0,64})["']""")
 
 
 class _Refused(Exception):
@@ -114,13 +115,42 @@ def _codec(family: str | None, codec: str, declared: str | None) -> str:
     return codec if family is not None else _CODECS[name]
 
 
+def _without_nul(text: str) -> str:
+    # XML forbids U+0000, and expat, given text, would still take a leading ``<`` NUL pair
+    # for a UTF-16 signature and switch encoding (#940 review): refuse it before expat.
+    if "\x00" in text:
+        raise _Refused("the document contains U+0000, which XML forbids (is it in another "
+                       "encoding than the one its byte order mark names?)", PARSING_RULES)
+    return text
+
+
+def _declared(head: str) -> str | None:
+    """The encoding name the XML declaration in ``head`` declares, or ``None``.
+
+    A declaration that does not close within ``_HEAD`` bytes, or that mentions
+    ``encoding`` without a readable name of at most 64 characters, is refused rather
+    than read as UTF-8.
+    """
+    if not _DECLARATION.match(head):
+        return None
+    end = head.find("?>")
+    if end == -1:
+        raise _Refused(f"the XML declaration does not close within its first {_HEAD} "
+                       f"bytes", PARSING_RULES)
+    declaration = head[:end]
+    match = _DECLARED_ENCODING.search(declaration)
+    if match is None and "encoding" in declaration:
+        raise _Refused("the declared encoding cannot be read", PARSING_RULES)
+    return match.group(1) if match else None
+
+
 def _decoded(document: bytes) -> str:
     """``document`` as text, decoded with the only codec its encoding allows."""
     family, codec = _signature(document)
-    declaration = _DECLARED_ENCODING.match(document[:512].decode(codec, "replace"))
-    codec = _codec(family, codec, declaration.group(1) if declaration else None)
+    head = _without_nul(document[:_HEAD].decode(codec, "replace"))
+    codec = _codec(family, codec, _declared(head))
     try:
-        return document.decode(codec)
+        return _without_nul(document.decode(codec))
     except UnicodeDecodeError as error:
         raise _Refused(f"the document cannot be read as {codec}: {error}",
                        PARSING_RULES) from None
