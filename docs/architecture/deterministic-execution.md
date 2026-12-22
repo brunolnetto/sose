@@ -108,6 +108,15 @@ Unsupported scope-part types fail explicitly rather than falling back to unstabl
 
 This prevents unrelated changes in one part of the simulation from unnecessarily shifting random choices elsewhere.
 
+### Which draws each domain consumes
+
+The [seed map](seed-map.md) ([`seed-map.v1.json`](seed-map.v1.json), #943 part 1) is
+generated from execution: every catalog domain's canonical and workload reference runs
+are recorded through a pass-through wrapper of the random source, and the map lists,
+per domain, the root seed and its source, the streams, the mechanisms and the
+`(stream, mechanism, entity type)` keys consumed. A test regenerates it and fails when
+a domain starts or stops consuming one of them.
+
 ---
 
 ## Deterministic identities

@@ -1,0 +1,296 @@
+# Seed map: which draws each domain consumes
+
+Issue #943, part 1 of 4. This page answers "which random draws affect constituent
+X". It is generated from execution, never written by hand. The machine-readable
+source is [`seed-map.v1.json`](seed-map.v1.json); the section between the generated
+markers below is rendered from it. `tests/unit/sose/architecture/test_seed_map.py`
+regenerates the map and fails, with the domains and keys that changed, when a domain
+starts or stops consuming a stream, mechanism or entity type.
+
+## How the map is made
+
+- `tests/support/seed_map.py` installs `DrawRecorder`, a test-only wrapper around
+  both RNG models (`CounterRandomSource` and the legacy `RandomSource` path of
+  `draw_uniform`). Each wrapped call returns the original value untouched and records
+  the draw's root seed, RNG model, stream, mechanism and the **type** of the keyed
+  entity, never its id, so the map does not move when ids do.
+- Every domain of `builtin_catalog` and `metric_domain_catalog` is run:
+  - **canonical**: the reference run of the #702 canonical byte-identity harness
+    (default configuration, 12 triggers, `MemoryPersistence`), at its full horizon;
+  - **workload**: for domains with workload support, a Poisson workload shortened for
+    CI (2 arrivals per hour, at most 12 cases within 24 hours, 6 triggers). The spec
+    declares no case attributes, so `attribute:*` draws are not exercised; a rarely
+    taken branch beyond this horizon would be missing too.
+- Numeric mechanism segments (decision visit counters, item indices) are folded to
+  `<n>`, so `decision:browse:3` is recorded as `decision:browse:<n>`.
+- The recorder changes no bytes: each recorded `builtin_catalog` canonical run must
+  still match its #702 baseline digest, and every other recorded run (metric catalog,
+  workload) must persist exactly what the same run persists unrecorded.
+- Only draws routed through `CounterRandomSource` or `draw_uniform` are seen; no
+  `sose` module calls the legacy `RandomSource.for_scope` directly today.
+- Root seed source: `domain_default` is the domain config's `random_seed` default;
+  `explicit_override` a seed passed in the run config (reference runs pass none);
+  `derived` any other root seed.
+
+## Reading the map
+
+- A canonical run with no draws is fully deterministic at the default
+  configuration: none of today's catalog jobs fires a probabilistic StateChart
+  transition (`transition` / `statechart-transition`) or registers a scenario
+  (`scenario-activation`) in canonical mode, and the workload runs draw only from
+  `workload/arrivals` (arrivals, attributes and decision points). The StateChart and
+  scenario draw sites are exercised today by Fleet's standalone scenarios and by tests.
+- Workload draws are keyed by `(domain, case index)`, so two domains that share a
+  root seed still draw independently. The same domain run twice with the same seed,
+  for example for two owners, draws the same values (#943 part 3).
+- Not mapped yet: Fleet (draws outside `SimulationJob`) and the `sose.organizational`
+  reference experiments; see the last table.
+
+## Regenerate
+
+After a change that intentionally starts or stops consuming a draw:
+
+```bash
+python -c "from tests.support.seed_map import write; write()"
+```
+
+Review the JSON diff with the change; never regenerate only to make the test pass.
+
+## Remaining work in #943
+
+Parts 2–4 are not done here: an organization root seed with per-component
+derivation (changes composed-run bytes, needs an opt-in or a #702 decision), the
+owner in the draw identity (needs a decision), and a bottom-up seed manifest and
+digest in organization run records.
+
+<!-- BEGIN GENERATED from seed-map.v1.json -->
+
+## Summary
+
+| Domain | Catalog | Default `random_seed` | Run | Root seed drawn (source) | RNG | Streams | Mechanisms | Draw keys |
+|---|---|---|---|---|---|---|---|---|
+| `airports` | builtin | 612 | canonical | — | — | — | 0 | 0 |
+| `audit_capa_complaints` | metric | 738 | canonical | — | — | — | 0 | 0 |
+| `audit_capa_complaints` | metric | 738 | workload | 738 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
+| `aviation` | builtin | 713 | canonical | — | — | — | 0 | 0 |
+| `cards_payments` | builtin | 168 | canonical | — | — | — | 0 | 0 |
+| `construction` | builtin | 294 | canonical | — | — | — | 0 | 0 |
+| `credit_loans` | builtin | 842 | canonical | — | — | — | 0 | 0 |
+| `dining_philosophers` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `energy_utilities` | builtin | 1009 | canonical | — | — | — | 0 | 0 |
+| `field_service` | builtin | 1223 | canonical | — | — | — | 0 | 0 |
+| `hospitality` | builtin | 1319 | canonical | — | — | — | 0 | 0 |
+| `hospitals` | builtin | 252 | canonical | — | — | — | 0 | 0 |
+| `insurance` | builtin | 511 | canonical | — | — | — | 0 | 0 |
+| `itsm` | builtin | 210 | canonical | — | — | — | 0 | 0 |
+| `itsm` | builtin | 210 | workload | 210 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
+| `job_shop` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `logistics` | builtin | 126 | canonical | — | — | — | 0 | 0 |
+| `manufacturing` | builtin | 84 | canonical | — | — | — | 0 | 0 |
+| `manufacturing` | builtin | 84 | workload | 84 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
+| `marketing_funnel` | metric | 7331 | canonical | — | — | — | 0 | 0 |
+| `marketing_funnel` | metric | 7331 | workload | 7331 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `mro` | builtin | 42 | canonical | — | — | — | 0 | 0 |
+| `mro` | builtin | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `order_to_cash` | builtin | 336 | canonical | — | — | — | 0 | 0 |
+| `p2p` | builtin | 42 | canonical | — | — | — | 0 | 0 |
+| `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `product_usage` | metric | 7311 | canonical | — | — | — | 0 | 0 |
+| `product_usage` | metric | 7311 | workload | 7311 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
+| `readers_writers` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `record_to_report` | builtin | 420 | canonical | — | — | — | 0 | 0 |
+| `sales_pipeline` | metric | 42 | canonical | — | — | — | 0 | 0 |
+| `sales_pipeline` | metric | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `security_operations` | metric | 736 | canonical | — | — | — | 0 | 0 |
+| `security_operations` | metric | 736 | workload | 736 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `sleeping_barber` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `software_delivery` | metric | 7351 | canonical | — | — | — | 0 | 0 |
+| `software_delivery` | metric | 7351 | workload | 7351 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `storefront` | metric | 7371 | canonical | — | — | — | 0 | 0 |
+| `storefront` | metric | 7371 | workload | 7371 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
+| `subscription_saas` | builtin | 1531 | canonical | — | — | — | 0 | 0 |
+| `telecom` | builtin | 947 | canonical | — | — | — | 0 | 0 |
+| `transit` | builtin | 1117 | canonical | — | — | — | 0 | 0 |
+| `tutorial_job` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
+| `tutorial_job` | builtin | 1701 | workload | 1701 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `warehouse_fulfillment` | builtin | 1429 | canonical | — | — | — | 0 | 0 |
+| `warehouse_fulfillment` | builtin | 1429 | workload | 1429 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
+| `warehouse_management` | builtin | 5505 | canonical | — | — | — | 0 | 0 |
+| `workforce_recruiting` | metric | 734 | canonical | — | — | — | 0 | 0 |
+| `workforce_recruiting` | metric | 734 | workload | 734 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
+
+## Root seeds shared by several domains
+
+| Root seed | Declared as default by | Drawn from by |
+|---|---|---|
+| 42 | `mro`, `p2p`, `sales_pipeline` | `mro`, `sales_pipeline` |
+| 1701 | `dining_philosophers`, `job_shop`, `producer_consumer`, `readers_writers`, `sleeping_barber`, `tutorial_job` | — |
+
+## Runs with no draws
+
+Deterministic at the default configuration: `airports/canonical`, `audit_capa_complaints/canonical`, `aviation/canonical`, `cards_payments/canonical`, `construction/canonical`, `credit_loans/canonical`, `dining_philosophers/canonical`, `energy_utilities/canonical`, `field_service/canonical`, `hospitality/canonical`, `hospitals/canonical`, `insurance/canonical`, `itsm/canonical`, `job_shop/canonical`, `logistics/canonical`, `manufacturing/canonical`, `marketing_funnel/canonical`, `mro/canonical`, `order_to_cash/canonical`, `p2p/canonical`, `producer_consumer/canonical`, `product_usage/canonical`, `readers_writers/canonical`, `record_to_report/canonical`, `sales_pipeline/canonical`, `security_operations/canonical`, `sleeping_barber/canonical`, `software_delivery/canonical`, `storefront/canonical`, `subscription_saas/canonical`, `telecom/canonical`, `transit/canonical`, `tutorial_job/canonical`, `warehouse_fulfillment/canonical`, `warehouse_management/canonical`, `workforce_recruiting/canonical`.
+
+## Draws per domain
+
+Each row is one `(stream, mechanism, entity type)` key the run consumed.
+
+### `audit_capa_complaints`
+
+Default `random_seed` 738, declared in `sose.examples.audit_capa_complaints.config.AuditCapaComplaintsConfig`.
+
+**workload** — root seed 738 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:action:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:verdict:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `itsm`
+
+Default `random_seed` 210, declared in `sose.examples.itsm.config.ITSMConfig`.
+
+**workload** — root seed 210 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:closure:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:outcome:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `manufacturing`
+
+Default `random_seed` 84, declared in `sose.examples.manufacturing.config.ManufacturingConfig`.
+
+**workload** — root seed 84 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:inspection:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:release:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:setup:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `marketing_funnel`
+
+Default `random_seed` 7331, declared in `sose.examples.marketing_funnel.config.MarketingFunnelConfig`.
+
+**workload** — root seed 7331 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:conversion:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `mro`
+
+Default `random_seed` 42, declared in `sose.examples.mro.config.MROConfig`.
+
+**workload** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:planning:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `product_usage`
+
+Default `random_seed` 7311, declared in `sose.examples.product_usage.config.ProductUsageConfig`.
+
+**workload** — root seed 7311 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:purchase:<n>` | `workload-case` |
+| `workload/arrivals` | `feature:<n>:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `sales_pipeline`
+
+Default `random_seed` 42, declared in `sose.examples.sales_pipeline.config.SalesPipelineConfig`.
+
+**workload** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:qualification:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `security_operations`
+
+Default `random_seed` 736, declared in `sose.examples.security_operations.config.SecurityOperationsConfig`.
+
+**workload** — root seed 736 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:alerting:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `software_delivery`
+
+Default `random_seed` 7351, declared in `sose.examples.software_delivery.config.SoftwareDeliveryConfig`.
+
+**workload** — root seed 7351 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:review:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `storefront`
+
+Default `random_seed` 7371, declared in `sose.examples.storefront.config.StorefrontConfig`.
+
+**workload** — root seed 7371 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:browse:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:cart:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+| `workload/arrivals` | `sku:<n>` | `workload-case` |
+
+### `tutorial_job`
+
+Default `random_seed` 1701, declared in `sose.examples.tutorial_job.config.TutorialJobConfig`.
+
+**workload** — root seed 1701 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:admission:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `warehouse_fulfillment`
+
+Default `random_seed` 1429, declared in `sose.examples.warehouse_fulfillment.config.WarehouseFulfillmentConfig`.
+
+**workload** — root seed 1429 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:confirmation:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `workforce_recruiting`
+
+Default `random_seed` 734, declared in `sose.examples.workforce_recruiting.config.WorkforceRecruitingConfig`.
+
+**workload** — root seed 734 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:interview_attendance:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:offer_response:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:screening_outcome:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+
+## Not mapped
+
+| Constituent | Reason |
+|---|---|
+| `fleet_management` | not a catalog domain: its population, telemetry and anomaly generators draw from CounterRandomSource(config.seed) outside SimulationJob; its streams are declared in sose.examples.fleet_management (STREAMS) |
+| `sose.organizational` | reference experiments, not catalog domains: per-replication seeds are scoped_seed(root_seed, crn_group, replication) and frozen by ADR-0007 gates |
+
+<!-- END GENERATED -->

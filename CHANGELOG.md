@@ -4,6 +4,19 @@
 
 ### Added
 
+- Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
+  machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
+  `metric_domain_catalog` domain, the root seed and its source, the streams,
+  mechanisms and `(stream, mechanism, entity type)` keys its canonical reference run
+  (the #702 harness) and, where supported, a shortened workload run consume. The map
+  comes from a test-only pass-through recorder of the random source
+  (`tests/support/seed_map.py`); `tests/unit/sose/architecture/test_seed_map.py`
+  proves that recorded runs persist the same bytes as unrecorded ones and as the #702
+  baseline, and fails with the changed keys when a domain starts or stops consuming a
+  draw. No draw value, generator or canonical byte changes. Today no catalog job draws
+  in canonical mode; workload runs draw only from `workload/arrivals`; default seed 42
+  is shared by `mro`, `p2p` and `sales_pipeline`, and 1701 by `tutorial_job` and the
+  five canonical problems.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity

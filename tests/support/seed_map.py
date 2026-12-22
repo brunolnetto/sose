@@ -1,0 +1,398 @@
+"""Generated seed map: which draws each catalog domain consumes (#943, part 1).
+
+The map is derived from execution, never maintained by hand. ``DrawRecorder``
+wraps the random source for the duration of a ``with`` block and records the
+logical identity of every draw: root seed, RNG model, stream, mechanism and the
+*type* of the keyed entity (never its id, so the map stays stable). The wrapped
+calls return the original value unchanged; ``tests/unit/sose/architecture/
+test_seed_map.py`` proves that a recorded run persists exactly the bytes of an
+unrecorded one and of the #702 canonical baseline.
+
+Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
+
+- its canonical reference run, exactly as the #702 byte-identity harness runs it
+  (default configuration, ``TRIGGERS`` triggers, ``MemoryPersistence``);
+- for domains with workload support, a shortened workload run (``WORKLOAD``,
+  ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
+  appear in the map.
+
+``docs/architecture/seed-map.v1.json`` is the committed result and the
+generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
+both after a change that starts or stops consuming a stream, mechanism or
+entity type with::
+
+    python -c "from tests.support.seed_map import write; write()"
+"""
+
+from __future__ import annotations
+
+import difflib
+import importlib
+import inspect
+import json
+import re
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from tests.support import canonical_identity
+
+ROOT = Path(__file__).resolve().parents[2]
+MAP_JSON = ROOT / "docs/architecture/seed-map.v1.json"
+MAP_MD = ROOT / "docs/architecture/seed-map.md"
+BEGIN = "<!-- BEGIN GENERATED from seed-map.v1.json -->"
+END = "<!-- END GENERATED -->"
+REGENERATE = 'python -c "from tests.support.seed_map import write; write()"'
+
+SCHEMA_VERSION = 1
+TRIGGERS = canonical_identity.TRIGGERS
+JOB_ID = canonical_identity.JOB_ID
+WORKLOAD = {"arrival": {"kind": "poisson", "rate": 2.0},
+            "horizon": {"until": "PT24H", "max_cases": 12}}
+WORKLOAD_TRIGGERS = 6
+NOT_MAPPED = {
+    "fleet_management": (
+        "not a catalog domain: its population, telemetry and anomaly generators draw "
+        "from CounterRandomSource(config.seed) outside SimulationJob; its streams are "
+        "declared in sose.examples.fleet_management (STREAMS)"),
+    "sose.organizational": (
+        "reference experiments, not catalog domains: per-replication seeds are "
+        "scoped_seed(root_seed, crn_group, replication) and frozen by ADR-0007 gates"),
+}
+
+
+@dataclass(frozen=True, order=True, slots=True)
+class Draw:
+    root_seed: int
+    rng_model: str
+    stream: str
+    mechanism: str
+    entity_type: str
+
+
+_INDEX = re.compile(r":\d+(?=:|$)")
+
+
+def mechanism_family(mechanism: str) -> str:
+    """The mechanism with its numeric segments (visit, item index) folded to ``<n>``."""
+    return _INDEX.sub(":<n>", mechanism)
+
+
+def entity_type(stream: str, entity_id: object) -> str:
+    """The stable type of a draw's keyed entity; never its id."""
+    if stream.startswith("workload/"):
+        return "workload-case"
+    if isinstance(entity_id, tuple) and entity_id:
+        head = entity_id[0]
+        if stream == "scenario-activation":
+            return f"trigger:{head}"
+        if isinstance(head, str):
+            return head
+    return type(entity_id).__name__
+
+
+@dataclass
+class DrawRecorder:
+    """Opt-in recording wrapper around both RNG models; values pass through."""
+
+    draws: set[Draw] = field(default_factory=set)
+
+    def record(self, root_seed: int, rng_model: str, stream: str, mechanism: str,
+               entity_id: object) -> None:
+        self.draws.add(Draw(root_seed, rng_model, stream, mechanism_family(mechanism),
+                            entity_type(stream, entity_id)))
+
+    @contextmanager
+    def installed(self) -> Iterator[DrawRecorder]:
+        from sose.core import randomness
+
+        for site in ("sose.probability.runtime", "sose.scenarios.engine"):
+            importlib.import_module(site)  # bind the draw sites before scanning them
+
+        counter = randomness.CounterRandomSource._counter
+        original = randomness.draw_uniform
+        recorder = self
+
+        def recording_counter(source, *, stream, entity_id, mechanism, draw_index):
+            value = counter(source, stream=stream, entity_id=entity_id,
+                            mechanism=mechanism, draw_index=draw_index)
+            recorder.record(source.root_seed, "counter", stream, mechanism, entity_id)
+            return value
+
+        def recording_draw_uniform(source, *, stream, entity_id, mechanism,
+                                   draw_index=0, legacy_scope):
+            value = original(source, stream=stream, entity_id=entity_id,
+                             mechanism=mechanism, draw_index=draw_index,
+                             legacy_scope=legacy_scope)
+            if isinstance(source, randomness.RandomSource):  # counter draws record above
+                recorder.record(source.root_seed, "legacy", stream, mechanism, entity_id)
+            return value
+
+        bound = [module for name, module in list(sys.modules.items())
+                 if name.startswith("sose") and getattr(module, "draw_uniform", None) is original]
+        randomness.CounterRandomSource._counter = recording_counter
+        for module in bound:
+            module.draw_uniform = recording_draw_uniform
+        try:
+            yield self
+        finally:
+            randomness.CounterRandomSource._counter = counter
+            for module in bound:
+                module.draw_uniform = original
+
+
+def run(definition, *, workload: dict | None = None) -> dict[str, list[str]]:
+    """One reference run; the persisted collections, codec-encoded."""
+    from sose.backends.simpy import SimPyBackend
+    from sose.jobs.runner import SimulationJob
+    from sose.persistence.memory import MemoryPersistence
+
+    persistence = MemoryPersistence()
+    job = SimulationJob(job_id=JOB_ID, definition=definition, persistence=persistence,
+                        backend_factory=lambda at: SimPyBackend(origin=at))
+    if workload is None:
+        job.initialize({})
+        triggers, prefix = TRIGGERS, "canonical"
+    else:
+        job.initialize({}, workload=workload)
+        triggers, prefix = WORKLOAD_TRIGGERS, "workload"
+    for index in range(triggers):
+        job.run_trigger(trigger_id=f"{prefix}-{index}")
+    return canonical_identity._collections(persistence)
+
+
+def digest(collections: dict[str, list[str]]) -> str:
+    """The #702 harness digest of a run's non-empty collections."""
+    return canonical_identity._digest([
+        f"{key}:{canonical_identity._digest(lines)}"
+        for key, lines in sorted(collections.items()) if lines])
+
+
+def _root_seeds(draws: set[Draw], default_seed: int | None) -> list[dict[str, object]]:
+    seeds = sorted({draw.root_seed for draw in draws})
+    return [{"seed": seed,
+             "source": "domain_default" if seed == default_seed else "derived"}
+            for seed in seeds]
+
+
+def summarize(draws: set[Draw], default_seed: int | None) -> dict[str, object]:
+    return {
+        "root_seeds": _root_seeds(draws, default_seed),
+        "rng_models": sorted({draw.rng_model for draw in draws}),
+        "streams": sorted({draw.stream for draw in draws}),
+        "mechanisms": sorted({draw.mechanism for draw in draws}),
+        "draws": [[stream, mechanism, entity] for stream, mechanism, entity in sorted(
+            {(draw.stream, draw.mechanism, draw.entity_type) for draw in draws})],
+    }
+
+
+def _catalogs() -> list[tuple[str, object]]:
+    from sose.examples.catalog import builtin_catalog, metric_domain_catalog
+
+    return [("builtin", builtin_catalog()), ("metric", metric_domain_catalog())]
+
+
+def _default_seed(definition) -> int | None:
+    spec = definition.config_model.model_fields.get("random_seed")
+    return None if spec is None else spec.default
+
+
+def _seed_declared_in(definition) -> str:
+    """The config class whose own body declares the ``random_seed`` default."""
+    for klass in definition.config_model.__mro__:
+        if "random_seed" in inspect.get_annotations(klass):
+            return f"{klass.__module__}.{klass.__qualname__}"
+    return "unknown"  # pragma: no cover - every catalog config has random_seed
+
+
+Observer = Callable[[str, str, dict[str, list[str]], dict[str, list[str]] | None], None]
+
+
+def _observe(definition, *, workload, recorder, observer, run_id, prove) -> None:
+    baseline = run(definition, workload=workload) if prove else None
+    with recorder.installed():
+        recorded = run(definition, workload=workload)
+    if observer is not None:
+        observer(run_id, digest(recorded), recorded, baseline)
+
+
+def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[str, object]:
+    """Run every reference run under the recorder and build the map.
+
+    With ``prove``, each run without a #702 baseline digest (metric-catalog and
+    workload runs) is also executed unrecorded first; ``observer`` receives
+    ``(run_id, recorded_digest, recorded, unrecorded)`` for each run, with
+    ``unrecorded`` None for the builtin canonical runs the baseline pins.
+    """
+    domains: dict[str, object] = {}
+    for catalog_name, catalog in _catalogs():
+        for name in catalog.names():
+            definition = catalog.get(name)
+            default_seed = _default_seed(definition)
+            runs: dict[str, object] = {}
+            modes = [("canonical", None)] + (
+                [("workload", WORKLOAD)] if definition.workload is not None else [])
+            for mode, workload in modes:
+                recorder = DrawRecorder()
+                # #702 baseline digests already pin the builtin canonical runs.
+                twin = prove and not (catalog_name == "builtin" and mode == "canonical")
+                _observe(definition, workload=workload, recorder=recorder,
+                         observer=observer, run_id=f"{name}/{mode}", prove=twin)
+                runs[mode] = summarize(recorder.draws, default_seed)
+            domains[name] = {
+                "catalog": catalog_name,
+                "default_random_seed": default_seed,
+                "seed_declared_in": _seed_declared_in(definition),
+                "runs": runs,
+            }
+    domains = dict(sorted(domains.items()))
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "generated_by": "tests/support/seed_map.py",
+        "regenerate": REGENERATE,
+        "harness": {
+            "canonical": {"job_id": JOB_ID, "triggers": TRIGGERS, "config": "domain defaults",
+                          "horizon": "full #702 canonical byte-identity horizon"},
+            "workload": {"job_id": JOB_ID, "triggers": WORKLOAD_TRIGGERS, "config": "domain defaults",
+                         "spec": WORKLOAD,
+                         "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
+                         "not_exercised": "attribute:* draws (the spec declares no attributes)"},
+            "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
+            "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
+                           "workload/*: workload-case; otherwise the Python type of the key",
+            "seed_sources": {"domain_default": "the domain config's random_seed default",
+                             "explicit_override": "a seed passed in the run config (not used by reference runs)",
+                             "derived": "any other root seed (e.g. scoped from another seed)"},
+        },
+        "domains": domains,
+        "shared_default_seeds": shared_default_seeds(domains),
+        "shared_consumed_root_seeds": shared_consumed_root_seeds(domains),
+        "not_mapped": NOT_MAPPED,
+    }
+
+
+def _shared(users: dict[int, set[str]]) -> dict[str, list[str]]:
+    return {str(seed): sorted(names) for seed, names in sorted(users.items()) if len(names) > 1}
+
+
+def shared_default_seeds(domains: dict) -> dict[str, list[str]]:
+    """Default ``random_seed`` values declared by more than one domain."""
+    users: dict[int, set[str]] = {}
+    for name, domain in domains.items():
+        users.setdefault(domain["default_random_seed"], set()).add(name)
+    return _shared(users)
+
+
+def shared_consumed_root_seeds(domains: dict) -> dict[str, list[str]]:
+    """Root seeds that more than one domain actually draws from."""
+    users: dict[int, set[str]] = {}
+    for name, domain in domains.items():
+        for summary in domain["runs"].values():
+            for seed in summary["root_seeds"]:
+                users.setdefault(seed["seed"], set()).add(name)
+    return _shared(users)
+
+
+def load() -> dict:
+    return json.loads(MAP_JSON.read_text(encoding="utf-8"))
+
+
+def dumps(document: dict) -> str:
+    return json.dumps(document, indent=2, sort_keys=True) + "\n"
+
+
+def drift(expected: dict, actual: dict) -> list[str]:
+    """Human-readable per-domain changes from ``expected`` to ``actual``."""
+    lines: list[str] = []
+    old, new = expected.get("domains", {}), actual.get("domains", {})
+    for name in sorted(old.keys() - new.keys()):
+        lines.append(f"{name}: domain no longer mapped")
+    for name in sorted(new.keys() - old.keys()):
+        lines.append(f"{name}: new domain")
+    for name in sorted(old.keys() & new.keys()):
+        old_runs, new_runs = old[name]["runs"], new[name]["runs"]
+        for mode in sorted(old_runs.keys() | new_runs.keys()):
+            before, after = old_runs.get(mode, {}), new_runs.get(mode, {})
+            for key in ("streams", "mechanisms", "draws", "root_seeds", "rng_models"):
+                was = {json.dumps(item) for item in before.get(key, [])}
+                now = {json.dumps(item) for item in after.get(key, [])}
+                lines += [f"{name}/{mode}: started consuming {key[:-1]} {item}" for item in sorted(now - was)]
+                lines += [f"{name}/{mode}: stopped consuming {key[:-1]} {item}" for item in sorted(was - now)]
+    return lines
+
+
+def stale_message(expected: dict, actual: dict) -> str:
+    changes = drift(expected, actual) or ["(metadata only)"]
+    text = difflib.unified_diff(dumps(expected).splitlines(), dumps(actual).splitlines(),
+                                "committed seed-map.v1.json", "regenerated", lineterm="", n=1)
+    return ("docs/architecture/seed-map.v1.json is stale: the draws consumed by a domain changed.\n"
+            + "\n".join(changes)
+            + f"\n\nIf the change is intended, regenerate the map and its Markdown with:\n    {REGENERATE}\n\n"
+            + "\n".join(list(text)[:200]))
+
+
+def _seed_label(summary: dict) -> str:
+    return ", ".join(f"{seed['seed']} ({seed['source']})" for seed in summary["root_seeds"]) or "—"
+
+
+def _codes(values) -> str:
+    return ", ".join(f"`{value}`" for value in values) or "—"
+
+
+def render(document: dict) -> str:
+    domains = dict(sorted(document["domains"].items()))
+    lines = ["## Summary", "",
+             ("| Domain | Catalog | Default `random_seed` | Run | Root seed drawn (source) | RNG "
+              "| Streams | Mechanisms | Draw keys |"),
+             "|---|---|---|---|---|---|---|---|---|"]
+    for name, domain in domains.items():
+        for mode, summary in domain["runs"].items():
+            lines.append(
+                f"| `{name}` | {domain['catalog']} | {domain['default_random_seed']} | {mode} | "
+                f"{_seed_label(summary)} | "
+                f"{', '.join(summary['rng_models']) or '—'} | {_codes(summary['streams'])} | "
+                f"{len(summary['mechanisms'])} | {len(summary['draws'])} |")
+    lines += ["", "## Root seeds shared by several domains", "",
+              "| Root seed | Declared as default by | Drawn from by |", "|---|---|---|"]
+    declared, consumed = document["shared_default_seeds"], document["shared_consumed_root_seeds"]
+    for seed in sorted(declared.keys() | consumed.keys(), key=int):
+        lines.append(f"| {seed} | {_codes(declared.get(seed, []))} | {_codes(consumed.get(seed, []))} |")
+    silent = [f"{name}/{mode}" for name, domain in domains.items()
+              for mode, summary in domain["runs"].items() if not summary["draws"]]
+    lines += ["", "## Runs with no draws", "",
+              "Deterministic at the default configuration: " + _codes(silent) + ".", "",
+              "## Draws per domain", "",
+              "Each row is one `(stream, mechanism, entity type)` key the run consumed.", ""]
+    for name, domain in domains.items():
+        drawing = {mode: summary for mode, summary in domain["runs"].items() if summary["draws"]}
+        if not drawing:
+            continue
+        lines += [f"### `{name}`", "",
+                  (f"Default `random_seed` {domain['default_random_seed']}, declared in "
+                   f"`{domain['seed_declared_in']}`."), ""]
+        for mode, summary in drawing.items():
+            lines += [(f"**{mode}** — root seed {_seed_label(summary)}; RNG "
+                       f"{', '.join(summary['rng_models'])}."), "",
+                      "| Stream | Mechanism | Entity type |", "|---|---|---|"]
+            lines += [f"| `{stream}` | `{mechanism}` | `{entity}` |"
+                      for stream, mechanism, entity in summary["draws"]]
+            lines.append("")
+    lines += ["## Not mapped", "", "| Constituent | Reason |", "|---|---|"]
+    lines += [f"| `{name}` | {reason} |" for name, reason in document["not_mapped"].items()]
+    return "\n".join(lines) + "\n"
+
+
+def generated_block(markdown: str) -> str:
+    start, end = markdown.index(BEGIN) + len(BEGIN), markdown.index(END)
+    return markdown[start:end].strip("\n") + "\n"
+
+
+def write(document: dict | None = None) -> None:
+    """Regenerate the JSON map and the generated block of its Markdown."""
+    document = collect() if document is None else document
+    MAP_JSON.write_text(dumps(document), encoding="utf-8")
+    markdown = MAP_MD.read_text(encoding="utf-8")
+    head, tail = markdown[:markdown.index(BEGIN)], markdown[markdown.index(END):]
+    MAP_MD.write_text(f"{head}{BEGIN}\n\n{render(document)}\n{tail}", encoding="utf-8")
