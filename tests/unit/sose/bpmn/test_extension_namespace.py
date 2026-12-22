@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from sose.modeling.bpmn.fingerprint import semantic_fingerprint as fingerprint_of
+from sose.modeling.bpmn import parse_collaboration
 from sose.modeling.bpmn.namespaces import split as _local
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -34,12 +34,15 @@ LAYOUT_NAMESPACES = (
     "http://www.omg.org/spec/DD/20100524/DC",
     "http://www.omg.org/spec/DD/20100524/DI",
 )
-TOOL_ATTRIBUTES = frozenset({"exporter", "exporterVersion"})
 ROW = re.compile(r"^\| `(\w+)` \| (.+?) \| (`\w+`|—) \| (.+?) \| (yes|no|—) \| (.+) \|$")
 
 
+# ------------------------------------------------------------ semantic fingerprint
+
+
 def semantic_fingerprint(document: bytes) -> str:
-    return fingerprint_of(ElementTree.fromstring(document))
+    """The fingerprint the parser reports, computed even when the file has diagnostics."""
+    return parse_collaboration(document).fingerprint
 
 
 # ------------------------------------------------------------------ the three sources
@@ -170,10 +173,17 @@ def test_recorded_example_fingerprint_matches() -> None:
     assert recorded == semantic_fingerprint(EXAMPLE.read_bytes())
 
 
-def _variant(change) -> bytes:
-    root = copy.deepcopy(_example())
-    change(root)
-    return ElementTree.tostring(root)
+def _original() -> str:
+    return EXAMPLE.read_text(encoding="utf-8")
+
+
+def _tree(change):
+    """A variant made on the parsed tree; ElementTree rewrites every prefix as ``nsN``."""
+    def variant(_text: str) -> str:
+        root = copy.deepcopy(_example())
+        change(root)
+        return ElementTree.tostring(root, encoding="unicode")
+    return variant
 
 
 def _first(root, namespace: str, name: str):
@@ -187,42 +197,227 @@ def _reverse_children(element) -> None:
     element.extend(reversed(children))
 
 
+def _rename_prefix(text: str, old: str, new: str) -> str:
+    return text.replace(f"{old}:", f"{new}:").replace(f'xmlns:{old}="', f'xmlns:{new}="')
+
+
+CAMUNDA_MODELER = "http://camunda.org/schema/modeler/1.0"
+CONDITION = (
+    '<bpmn:sequenceFlow id="SF_1" sourceRef="S_order" targetRef="T_accept">'
+    '<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">ok</bpmn:conditionExpression>'
+    "</bpmn:sequenceFlow>"
+)
+
+
+def _with_condition(text: str) -> str:
+    """The example with an ``xsi:type`` written as bpmn-js writes it."""
+    text = text.replace(
+        '<bpmn:sequenceFlow id="SF_1" sourceRef="S_order" targetRef="T_accept" />', CONDITION)
+    return text.replace(
+        "<bpmn:definitions ",
+        '<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ', 1)
+
+
+def _stamp_platform(text: str) -> str:
+    return text.replace(
+        "<bpmn:definitions ",
+        f'<bpmn:definitions xmlns:modeler="{CAMUNDA_MODELER}" '
+        'modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.5.0" ', 1)
+
+
+def _add_vendor_extension(text: str) -> str:
+    return text.replace(
+        '<sose:entity entityType="sales_order" />',
+        '<sose:entity entityType="sales_order" />'
+        '<camunda:properties xmlns:camunda="http://camunda.org/schema/1.0/bpmn">'
+        '<camunda:property name="colour" value="blue" /></camunda:properties>', 1)
+
+
+def _rename_id(text: str) -> str:
+    return text.replace('"T_accept"', '"Activity_1"')
+
+
 LAYOUT_ONLY = {
-    "shape moved": lambda r: _first(r, LAYOUT_NAMESPACES[1], "Bounds").set("x", "999"),
-    "waypoint added": lambda r: ElementTree.SubElement(
+    "shape moved": _tree(lambda r: _first(r, LAYOUT_NAMESPACES[1], "Bounds").set("x", "999")),
+    "waypoint added": _tree(lambda r: ElementTree.SubElement(
         _first(r, LAYOUT_NAMESPACES[0], "BPMNEdge"), f"{{{LAYOUT_NAMESPACES[2]}}}waypoint",
-        {"x": "1", "y": "2"}),
-    "exporter stamped": lambda r: r.set("exporter", "Some Modeler"),
-    "elements reordered": lambda r: _reverse_children(_first(r, BPMN, "process")),
+        {"x": "1", "y": "2"})),
+    "exporter stamped": _tree(lambda r: r.set("exporter", "Some Modeler")),
+    "execution platform stamped": _stamp_platform,
+    "vendor extension element added": _add_vendor_extension,
+    "elements reordered": _tree(lambda r: _reverse_children(_first(r, BPMN, "process"))),
 }
 SEMANTIC = {
-    "task renamed": lambda r: _first(r, BPMN, "task").set("name", "Accept order quickly"),
-    "contract version bumped": lambda r: _first(r, SOSE, "binding").set("contractVersion", "2"),
-    "evidence reclassified": lambda r: _first(r, SOSE, "binding").set("evidence", "hypothetical"),
-    "component reference changed": lambda r: _first(r, SOSE, "component").set(
-        "componentId", "other_o2c"),
+    "task renamed": _tree(lambda r: _first(r, BPMN, "task").set("name", "Accept order quickly")),
+    "element id renamed": _rename_id,
+    "contract version bumped": _tree(
+        lambda r: _first(r, SOSE, "binding").set("contractVersion", "2")),
+    "evidence reclassified": _tree(
+        lambda r: _first(r, SOSE, "binding").set("evidence", "hypothetical")),
+    "component reference changed": _tree(lambda r: _first(r, SOSE, "component").set(
+        "componentId", "other_o2c")),
 }
+
+
+def _fingerprint(text: str) -> str:
+    return semantic_fingerprint(text.encode("utf-8"))
 
 
 @pytest.mark.parametrize("change", LAYOUT_ONLY.values(), ids=LAYOUT_ONLY.keys())
 def test_layout_only_changes_keep_the_fingerprint(change) -> None:
-    assert semantic_fingerprint(_variant(change)) == semantic_fingerprint(EXAMPLE.read_bytes())
+    changed = change(_original())
+    assert changed != _original()
+    assert _fingerprint(changed) == _fingerprint(_original())
 
 
 @pytest.mark.parametrize("change", SEMANTIC.values(), ids=SEMANTIC.keys())
 def test_semantic_changes_change_the_fingerprint(change) -> None:
-    assert semantic_fingerprint(_variant(change)) != semantic_fingerprint(EXAMPLE.read_bytes())
+    assert _fingerprint(change(_original())) != _fingerprint(_original())
 
 
 def test_formatting_and_prefixes_do_not_count() -> None:
-    original = EXAMPLE.read_text(encoding="utf-8")
-    reformatted = re.sub(r">\s+<", "><", original).replace("sose:", "ext:").replace(
-        'xmlns:sose="', 'xmlns:ext="')
+    original = _original()
+    reformatted = _rename_prefix(re.sub(r">\s+<", "><", original), "sose", "ext")
     assert reformatted != original
-    assert semantic_fingerprint(reformatted.encode()) == semantic_fingerprint(original.encode())
+    assert _fingerprint(reformatted) == _fingerprint(original)
+
+
+def test_an_xsi_type_prefix_rename_does_not_count_but_its_type_does() -> None:
+    with_type = _with_condition(_original())
+    assert _fingerprint(with_type) != _fingerprint(_original())
+    assert _fingerprint(_rename_prefix(with_type, "bpmn", "model")) == _fingerprint(with_type)
+    default_namespace = with_type.replace(
+        'xsi:type="bpmn:tFormalExpression"', 'xsi:type="tFormalExpression" xmlns="' + BPMN + '"')
+    assert _fingerprint(default_namespace) == _fingerprint(with_type)
+    other_type = with_type.replace("bpmn:tFormalExpression", "bpmn:tExpression")
+    assert _fingerprint(other_type) != _fingerprint(with_type)
+
+
+def test_a_reference_prefixed_with_the_target_namespace_is_its_id() -> None:
+    original = _original()
+    prefixed = original.replace(
+        "<bpmn:definitions ",
+        '<bpmn:definitions xmlns:tns="https://github.com/brunolnetto/sose/collaborations/'
+        'example_organization" ', 1).replace('processRef="Proc_O2C"', 'processRef="tns:Proc_O2C"')
+    assert prefixed != original
+    assert _fingerprint(prefixed) == _fingerprint(original)
 
 
 def test_every_documented_layout_and_semantic_example_is_tested() -> None:
     examples = _section("## 4.")
-    for label in (*LAYOUT_ONLY, *SEMANTIC):
+    for label in (*LAYOUT_ONLY, *SEMANTIC, "`xsi:type` prefix renamed",
+                  "`xsi:type` changed to another type", "the `sose` prefix renamed"):
         assert label in examples, label
+
+
+# ------------------------------------------------------------------- lexical types
+
+
+def _xsd_patterns() -> dict[str, re.Pattern]:
+    schema = ElementTree.parse(XSD).getroot()
+    return {
+        simple.get("name"): re.compile(simple.find(f".//{{{XS}}}pattern").get("value"))
+        for simple in schema.findall(f"{{{XS}}}simpleType")
+        if simple.find(f".//{{{XS}}}pattern") is not None
+    }
+
+
+def _lexically_valid(kind: str, value: str) -> bool:
+    name = kind.removeprefix("sose:")
+    if name in _enumerations():
+        return value in _enumerations()[name]
+    return _xsd_patterns()[name].fullmatch(value) is not None
+
+
+LEXICAL = {
+    "tPositiveInteger": (["1", "7", "999999999"],
+                         ["0", "-1", "01", "+1", "1.0", "", " 1", "1000000000", "1" * 5000]),
+    "tIdentifier": (["a", "o2c.fulfillment_requested", "owner:example_o2c"],
+                    ["", "two words", " a", "a\n"]),
+    "tExtensionVersion": (["1.0", "1.1", "1.12", "1.999999999"],
+                          ["1", "1.", "1.01", "2.0", "0.1", "v1.0", "1.0.0",
+                           "1." + "1" * 5000]),
+}
+
+
+@pytest.mark.parametrize("kind", LEXICAL)
+def test_lexical_types_accept_and_refuse_as_specified(kind) -> None:
+    accepted, refused = LEXICAL[kind]
+    assert [v for v in accepted if not _lexically_valid(kind, v)] == []
+    assert [v for v in refused if _lexically_valid(kind, v)] == []
+
+
+def _value_errors(root: ElementTree.Element) -> list[tuple[str, str, str]]:
+    declared = _xsd_declarations()
+    return [
+        (name, attribute, element.attrib[attribute])
+        for name, element, _ in _sose_elements(root)
+        for attribute, (kind, _) in declared[name].items()
+        if attribute in element.attrib and not _lexically_valid(kind, element.attrib[attribute])
+    ]
+
+
+def test_example_values_have_their_lexical_types() -> None:
+    assert _value_errors(_example()) == []
+
+
+@pytest.mark.parametrize(("element", "attribute", "value"), [
+    ("binding", "contractVersion", "0"),
+    ("contract", "contractVersion", "01"),
+    ("profile", "modelVersion", "1" * 10),
+    ("profile", "extensionVersion", "1.01"),
+    ("profile", "organizationId", "two words"),
+    ("component", "processVersion", "-1"),
+])
+def test_a_malformed_value_is_refused(element, attribute, value) -> None:
+    root = copy.deepcopy(_example())
+    _first(root, SOSE, element).set(attribute, value)
+    assert _value_errors(root) == [(element, attribute, value)]
+
+
+# ------------------------------------------------------ internal and external parties
+
+
+def _participant_errors(root: ElementTree.Element) -> list[str]:
+    """Internal: ``processRef`` and a component; external: neither, and ``sose:external``."""
+    errors = []
+    for participant in root.iter(f"{{{BPMN}}}participant"):
+        external = participant.get(f"{{{SOSE}}}external") == "true"
+        component = participant.find(f"{{{BPMN}}}extensionElements/{{{SOSE}}}component")
+        has_process = participant.get("processRef") is not None
+        black_box = component is None and not has_process
+        internal = component is not None and has_process
+        if not (black_box if external else internal):
+            errors.append(participant.get("id"))
+    return errors
+
+
+def test_example_participants_are_internal_or_external_never_both() -> None:
+    root = _example()
+    assert _participant_errors(root) == []
+    kinds = {p.get("id"): p.get(f"{{{SOSE}}}external") is not None
+             for p in root.iter(f"{{{BPMN}}}participant")}
+    assert sorted(kinds.values()) == [False, False, True], "both kinds are exercised"
+
+
+def _give_customer_a_process(root) -> None:
+    next(p for p in root.iter(f"{{{BPMN}}}participant")
+         if p.get("id") == "P_Customer").set("processRef", "Proc_O2C")
+
+
+def _drop_component(root) -> None:
+    participant = next(p for p in root.iter(f"{{{BPMN}}}participant")
+                       if p.get("id") == "P_WF")
+    participant.remove(participant.find(f"{{{BPMN}}}extensionElements"))
+
+
+@pytest.mark.parametrize(("change", "culprit"), [
+    (lambda r: next(p for p in r.iter(f"{{{BPMN}}}participant") if p.get("id") == "P_O2C")
+     .set(f"{{{SOSE}}}external", "true"), "P_O2C"),
+    (_give_customer_a_process, "P_Customer"),
+    (_drop_component, "P_WF"),
+], ids=["external with a component", "external with a process", "internal without component"])
+def test_a_participant_of_neither_or_both_kinds_is_refused(change, culprit) -> None:
+    root = copy.deepcopy(_example())
+    change(root)
+    assert _participant_errors(root) == [culprit]

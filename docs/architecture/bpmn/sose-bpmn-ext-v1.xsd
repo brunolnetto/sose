@@ -21,7 +21,14 @@
 
   <xsd:simpleType name="tExtensionVersion">
     <xsd:restriction base="xsd:string">
-      <xsd:pattern value="1\.(0|[1-9][0-9]*)"/>
+      <xsd:pattern value="1\.(0|[1-9][0-9]{0,8})"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <!-- 1 to 999999999, no leading zero (specification section 4.2). -->
+  <xsd:simpleType name="tPositiveInteger">
+    <xsd:restriction base="xsd:positiveInteger">
+      <xsd:pattern value="[1-9][0-9]{0,8}"/>
     </xsd:restriction>
   </xsd:simpleType>
 
@@ -46,7 +53,7 @@
     <xsd:complexType>
       <xsd:attribute name="extensionVersion" type="sose:tExtensionVersion" use="required"/>
       <xsd:attribute name="organizationId" type="sose:tIdentifier" use="required"/>
-      <xsd:attribute name="modelVersion" type="xsd:positiveInteger" use="required"/>
+      <xsd:attribute name="modelVersion" type="sose:tPositiveInteger" use="required"/>
     </xsd:complexType>
   </xsd:element>
 
@@ -59,7 +66,7 @@
       <xsd:attribute name="componentId" type="sose:tIdentifier" use="required"/>
       <xsd:attribute name="domain" type="sose:tIdentifier" use="optional"/>
       <xsd:attribute name="ownerId" type="sose:tIdentifier" use="optional"/>
-      <xsd:attribute name="processVersion" type="xsd:positiveInteger" use="optional"/>
+      <xsd:attribute name="processVersion" type="sose:tPositiveInteger" use="optional"/>
     </xsd:complexType>
   </xsd:element>
 
@@ -83,7 +90,7 @@
   <xsd:element name="binding">
     <xsd:complexType>
       <xsd:attribute name="contractName" type="sose:tIdentifier" use="required"/>
-      <xsd:attribute name="contractVersion" type="xsd:positiveInteger" use="required"/>
+      <xsd:attribute name="contractVersion" type="sose:tPositiveInteger" use="required"/>
       <xsd:attribute name="evidence" type="sose:tEvidence" use="required"/>
     </xsd:complexType>
   </xsd:element>
@@ -92,7 +99,7 @@
   <xsd:element name="contract">
     <xsd:complexType>
       <xsd:attribute name="contractName" type="sose:tIdentifier" use="required"/>
-      <xsd:attribute name="contractVersion" type="xsd:positiveInteger" use="required"/>
+      <xsd:attribute name="contractVersion" type="sose:tPositiveInteger" use="required"/>
     </xsd:complexType>
   </xsd:element>
 
