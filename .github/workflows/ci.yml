@@ -818,3 +818,48 @@ jobs:
           path: pc6-real-statechart-equivalence.json
           if-no-files-found: warn
           retention-days: 14
+
+  clickhouse:
+    # Not a required check yet (#952); the maintainer adds it to the ruleset.
+    name: clickhouse concurrent writers
+    runs-on: ubuntu-latest
+
+    services:
+      clickhouse:
+        image: clickhouse/clickhouse-server:26.8.73.10
+        env:
+          # The adapter connects as `default` without a password; the image
+          # otherwise restricts that user to connections from inside the container.
+          CLICKHOUSE_SKIP_USER_SETUP: "1"
+        ports:
+          - 8123:8123
+        options: >-
+          --ulimit nofile=262144:262144
+          --health-cmd "clickhouse-client --query 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 60
+
+    env:
+      SOSE_TEST_CLICKHOUSE_HOST: 127.0.0.1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install ClickHouse test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,clickhouse]"
+          python -m pip check
+
+      - name: Run the ClickHouse concurrent writers test
+        run: |
+          python -m pytest -q -rs \
+            tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py

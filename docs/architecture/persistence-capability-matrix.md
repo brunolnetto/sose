@@ -39,7 +39,13 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
 
 `ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix. Neither
 runs offline: DuckLake downloads its DuckDB extension at first use, and ClickHouse
-needs a server. Their declared capabilities are G cells.
+needs a server. DuckLake's declared capabilities are G cells.
+
+ClickHouse's one declared guarantee, concurrent writers, is tested against a real
+server by `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py`, which
+skips without `SOSE_TEST_CLICKHOUSE_HOST`. The `clickhouse concurrent writers` CI job
+(not yet a required check) runs it against a pinned `clickhouse/clickhouse-server`
+service container (#952).
 
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
 
@@ -54,7 +60,7 @@ T: guaranteed and tested. G: guaranteed but untested. N: not provided. —: not 
 | Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **G** | N |
 | Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
 | Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **G** | — |
-| Concurrent writers / workers | N | N | N | N | **T** | N | N | **G** |
+| Concurrent writers / workers | N | N | N | N | **T** | N | N | **T** |
 | Migration and legacy read | — | **T** | **T** | N | **T** | N | N | N |
 | Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **G** | — |
 
@@ -148,7 +154,7 @@ Registry flags: `concurrent_writers`.
 - `postgres` (T): `tests/e2e/sose/persistence/test_postgres_persistence.py::test_postgres_independent_connections_commit_disjoint_records_concurrently` (mutations: C-postgres). Disjoint records only: stale same-record writes are last-writer-wins (persistence-adapter-roadmap.md).
 - `duckdb` (N): concurrent_writers is False: one local DuckDB file and connection.
 - `ducklake` (N): concurrent_writers is False.
-- `clickhouse` (G): Declared (concurrent_writers is True) but untested. It means concurrent append-only snapshot inserts, not transactional writers: each process keeps its own in-memory state.
+- `clickhouse` (T): `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py::test_concurrent_writers_append_every_snapshot_whole_and_unmixed` (mutations: C-clickhouse). Concurrent append-only snapshot inserts, not transactional writers: each handle keeps its own in-memory state, and six writers committing at once must store every snapshot whole, once and unmixed. Needs a ClickHouse server: the clickhouse concurrent writers CI job provides one.
 
 ### Migration and legacy read
 
@@ -182,47 +188,48 @@ Registry flags: none.
 
 ## Mutation evidence
 
-A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`. Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored. CI does not re-run it: the matrix tests check only that this record is consistent (ids, guarantees, results), not that each mutation still makes its cited test fail. Re-run it by hand when a cited test or adapter changes.
+A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`, unless the *Run* column names a later run. Each mutation was applied to the working tree as a scratch patch, never committed; only its cited tests were run; the file was restored. CI does not re-run it: the matrix tests check only that this record is consistent (ids, guarantees, results), not that each mutation still makes its cited test fail. Re-run it by hand when a cited test or adapter changes.
 
-| Mutation | Guarantee | File | Change | Tests run | Result |
-|---|---|---|---|---|---|
-| A-memory | atomic_commit | `src/sose/persistence/memory.py` | the transaction writes the live state instead of a fork | 1 | killed |
-| A-sqlite | atomic_commit | `src/sose/persistence/sqlite.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-sqlite_incremental | atomic_commit | `src/sose/persistence/sqlite_incremental.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-jsonl | atomic_commit | `src/sose/persistence/jsonl_journal.py` | a transaction is journaled one line per record | 1 | killed |
-| A-duckdb | atomic_commit | `src/sose/persistence/duckdb.py` | a failed transaction commits instead of rolling back | 1 | killed |
-| A-postgres | atomic_commit | `src/sose/persistence/postgres.py` | no database transaction: each autocommit statement is durable alone | 1 | killed |
-| R-sqlite | crash_recovery | `src/sose/persistence/sqlite.py` | the commit is never made durable | 1 | killed |
-| R-sqlite_incremental | crash_recovery | `src/sose/persistence/sqlite_incremental.py` | the commit is never made durable | 1 | killed |
-| R-jsonl | crash_recovery | `src/sose/persistence/jsonl_journal.py` | the journal is lost after each commit | 1 | killed |
-| R-duckdb | crash_recovery | `src/sose/persistence/duckdb.py` | the commit is never made durable | 1 | killed |
-| R-postgres | crash_recovery | `src/sose/persistence/postgres_writes.py` | record changes are never written | 1 | killed |
-| I-conflict | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a conflicting definition overwrites the stored one | 6 | killed |
-| I-identical | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | an identical retried definition is refused | 6 | killed |
-| I-terminal | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a completed request can be reopened | 6 | killed |
-| O-memory | ordering | `src/sose/persistence/memory_reads.py` | demands are read in storage order, not sequence order | 1 | killed |
-| O-sqlite | ordering | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed | 1 | killed |
-| O-sqlite_incremental | ordering | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order) | 1 | killed |
-| O-jsonl | ordering | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order) | 1 | killed |
-| O-duckdb | ordering | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order) | 1 | killed |
-| O-postgres | ordering | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order) | 1 | killed |
-| S-owner | isolation | `src/sose/persistence/memory_uow_core.py` | a committed tick is written for every owner | 6 | killed |
-| S-namespace-sqlite_incremental | isolation | `src/sose/persistence/sqlite_incremental.py` | every namespace shares one record table | 1 | killed |
-| S-namespace-postgres | isolation | `src/sose/persistence/postgres.py` | every namespace shares one record table | 1 | killed |
-| C-postgres | concurrent_writers | `src/sose/persistence/postgres_writes.py` | each commit rewrites every record of its snapshot, not only its own | 1 | killed |
-| M-sqlite | migration | `src/sose/persistence/sqlite_migrations.py` | the v1 to v2 migration does nothing | 1 | killed |
-| M-sqlite_incremental | migration | `src/sose/persistence/sqlite_incremental_schema.py` | the v1 migration step is skipped | 1 | killed |
-| M-postgres | migration | `src/sose/persistence/postgres_schema.py` | the v1 migration step is skipped | 1 | killed |
-| E-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | replay drops the preemptive grant history | 1 | killed |
-| E-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-postgres | export_byte_identity | `src/sose/persistence/postgres.py` | reopening drops the preemptive grant history | 1 | killed |
-| E-order-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed; the export's state-entry ordinals change | 1 | killed |
-| E-order-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
-| E-order-postgres | export_byte_identity | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed |
+| Mutation | Guarantee | File | Change | Tests run | Result | Run |
+|---|---|---|---|---|---|---|
+| A-memory | atomic_commit | `src/sose/persistence/memory.py` | the transaction writes the live state instead of a fork | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-sqlite | atomic_commit | `src/sose/persistence/sqlite.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-sqlite_incremental | atomic_commit | `src/sose/persistence/sqlite_incremental.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-jsonl | atomic_commit | `src/sose/persistence/jsonl_journal.py` | a transaction is journaled one line per record | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-duckdb | atomic_commit | `src/sose/persistence/duckdb.py` | a failed transaction commits instead of rolling back | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| A-postgres | atomic_commit | `src/sose/persistence/postgres.py` | no database transaction: each autocommit statement is durable alone | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-sqlite | crash_recovery | `src/sose/persistence/sqlite.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-sqlite_incremental | crash_recovery | `src/sose/persistence/sqlite_incremental.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-jsonl | crash_recovery | `src/sose/persistence/jsonl_journal.py` | the journal is lost after each commit | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-duckdb | crash_recovery | `src/sose/persistence/duckdb.py` | the commit is never made durable | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| R-postgres | crash_recovery | `src/sose/persistence/postgres_writes.py` | record changes are never written | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| I-conflict | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a conflicting definition overwrites the stored one | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| I-identical | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | an identical retried definition is refused | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| I-terminal | idempotent_retry | `src/sose/persistence/memory_uow_stores.py` | a completed request can be reopened | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| O-memory | ordering | `src/sose/persistence/memory_reads.py` | demands are read in storage order, not sequence order | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-sqlite | ordering | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-sqlite_incremental | ordering | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-jsonl | ordering | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-duckdb | ordering | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| O-postgres | ordering | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order) | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| S-owner | isolation | `src/sose/persistence/memory_uow_core.py` | a committed tick is written for every owner | 6 | killed | 2026-12-22 `d67d353ee74a` |
+| S-namespace-sqlite_incremental | isolation | `src/sose/persistence/sqlite_incremental.py` | every namespace shares one record table | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| S-namespace-postgres | isolation | `src/sose/persistence/postgres.py` | every namespace shares one record table | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| C-postgres | concurrent_writers | `src/sose/persistence/postgres_writes.py` | each commit rewrites every record of its snapshot, not only its own | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-sqlite | migration | `src/sose/persistence/sqlite_migrations.py` | the v1 to v2 migration does nothing | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-sqlite_incremental | migration | `src/sose/persistence/sqlite_incremental_schema.py` | the v1 migration step is skipped | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| M-postgres | migration | `src/sose/persistence/postgres_schema.py` | the v1 migration step is skipped | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | replay drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-postgres | export_byte_identity | `src/sose/persistence/postgres.py` | reopening drops the preemptive grant history | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-sqlite | export_byte_identity | `src/sose/persistence/sqlite.py` | the snapshot stores the event log reversed; the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-sqlite_incremental | export_byte_identity | `src/sose/persistence/sqlite_incremental.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-jsonl | export_byte_identity | `src/sose/persistence/jsonl_journal.py` | record positions are journaled negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-duckdb | export_byte_identity | `src/sose/persistence/duckdb.py` | record positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| E-order-postgres | export_byte_identity | `src/sose/persistence/postgres_writes.py` | event-log positions are written negated (reversed order); the export's state-entry ordinals change | 1 | killed | 2026-12-22 `d67d353ee74a` |
+| C-clickhouse | concurrent_writers | `src/sose/persistence/clickhouse.py` | snapshot ids are a per-handle commit counter, so concurrent writers' snapshots share ids and mix | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 
 ## Known limitations
 

@@ -31,6 +31,15 @@
     handle, including a crash after the durable write and the canonical export bytes.
   - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
     listed as guaranteed but untested.
+- ClickHouse concurrent writers against a real server (#952).
+  `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py` has six
+  `ClickHousePersistence` handles commit at once and checks that the table holds every
+  committed snapshot exactly once, each equal to the state of one writer after one
+  commit. It skips without `SOSE_TEST_CLICKHOUSE_HOST`; a new `clickhouse concurrent
+  writers` CI job (not yet a required check) runs it against a pinned
+  `clickhouse/clickhouse-server:26.8.73.10` service. The capability matrix cell moves
+  from guaranteed-but-untested to tested, with a hand-run mutation recorded in the
+  audit; mutation rows now carry the date and commit of their run. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer

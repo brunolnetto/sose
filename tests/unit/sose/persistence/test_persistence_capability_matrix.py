@@ -12,12 +12,13 @@ it cites:
   mutation ids that the recorded audit lists as killed for that guarantee.
 
 The mutation table is a recorded audit, run by hand on the date and commit the
-matrix states. CI does not re-run it: these tests check the record's consistency
+matrix states (or, for a later mutation, the date and commit its row records). CI does not re-run it: these tests check the record's consistency
 (ids, guarantees, results), not that a mutation really makes its cited test fail.
 """
 from __future__ import annotations
 
 import importlib
+import re
 
 import pytest
 
@@ -115,3 +116,11 @@ def test_every_cited_mutation_is_recorded_as_killed_for_its_guarantee(matrix):
             assert mutations[mutation_id]["guarantee"] == guarantee["id"], mutation_id
             cited.add(mutation_id)
     assert cited == set(mutations)
+
+
+def test_every_mutation_names_the_run_that_killed_it(matrix):
+    """A mutation run after the main audit records its own date and full commit."""
+    for mutation in [matrix["mutation_audit"], *matrix["mutations"]]:
+        if "run_on" in mutation or "commit" in mutation:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", mutation["run_on"]), mutation
+            assert re.fullmatch(r"[0-9a-f]{40}", mutation["commit"]), mutation
