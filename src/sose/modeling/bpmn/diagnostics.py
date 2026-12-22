@@ -53,6 +53,7 @@ PARTICIPANT_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §1"
 FLOW_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §2"
 ALIAS_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §3 (E1)"
 EVIDENCE_RULES = "docs/architecture/bpmn-sose-extension-v1.md §2.1"
+TOPOLOGY_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §2 (M7, M8)"
 
 
 @dataclass(frozen=True, slots=True)
