@@ -41,12 +41,13 @@ def test_the_encodings_expat_decodes_itself_are_read(encoding: str) -> None:
 
 
 def test_a_utf16_file_hiding_a_codec_encoding_is_still_a_diagnostic() -> None:
-    # The declaration is UTF-16 text, so the byte pre-check cannot see it; expat then
-    # asks a Python codec, whose failure must still come back as a diagnostic.
+    # The declaration is UTF-16 text: it is read after the byte order mark and refused
+    # before expat or any Python codec sees it (#940).
     document = _example().replace(
         DECLARATION, '<?xml version="1.0" encoding="x-bogus"?>', 1).encode("utf-16")
     result = parse_collaboration(document)
     assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert "is not one of" in result.diagnostics[0].message
     assert result.model is None
 
 
@@ -76,3 +77,63 @@ def test_a_catch_event_timer_without_its_own_id_falls_back_to_the_event() -> Non
     assert result.diagnostics == ()
     (timer,) = result.model.timers
     assert timer.element_id == timer.event_id
+
+
+# ------------------------------------------------- decoding before expat (#940)
+
+
+def _declared(encoding: str) -> str:
+    return _example().replace(DECLARATION, f'<?xml version="1.0" encoding="{encoding}"?>', 1)
+
+
+@pytest.mark.parametrize("alias", ["utf8", "latin1", "cp1252", "UTF_8"])
+def test_an_encoding_alias_is_refused(alias: str) -> None:
+    # Extension §4.2: only the four names expat decodes natively are accepted.
+    result = parse_collaboration(_with_encoding(alias))
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert "is not one of" in result.diagnostics[0].message
+
+
+@pytest.mark.parametrize("codec", ["utf-16", "utf-16-le", "utf-16-be"])
+def test_a_utf16_file_is_read_with_or_without_its_byte_order_mark(codec: str) -> None:
+    result = parse_collaboration(_declared("UTF-16").encode(codec))
+    assert result.diagnostics == () and result.model is not None
+
+
+def test_a_utf8_file_with_its_byte_order_mark_is_read() -> None:
+    result = parse_collaboration(_example().encode("utf-8-sig"))
+    assert result.diagnostics == () and result.model is not None
+
+
+@pytest.mark.parametrize(("text", "codec"), [
+    ("UTF-8", "utf-16"),       # UTF-16 bytes declaring UTF-8
+    ("UTF-16", "utf-8-sig"),   # a UTF-8 byte order mark declaring UTF-16
+    ("UTF-16", "utf-8"),       # single-byte text declaring UTF-16
+], ids=["utf16-says-utf8", "utf8-bom-says-utf16", "ascii-says-utf16"])
+def test_a_declaration_contradicting_the_bytes_is_refused(text: str, codec: str) -> None:
+    result = parse_collaboration(_declared(text).encode(codec))
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert "contradicts" in result.diagnostics[0].message
+
+
+@pytest.mark.parametrize(("document", "codec"), [
+    (_example().encode() + "<!-- \xe9 -->".encode("latin-1"), "utf-8"),
+    (_declared("US-ASCII").encode() + "<!-- \xe9 -->".encode("latin-1"), "ascii"),
+    (_declared("UTF-16").encode("utf-16") + b"\x00", "utf-16"),
+], ids=["bad-utf8", "bad-ascii", "odd-utf16"])
+def test_bytes_the_codec_cannot_decode_are_a_diagnostic(document: bytes, codec: str) -> None:
+    result = parse_collaboration(document)
+    assert [d.code for d in result.diagnostics] == [INVALID_BPMN]
+    assert result.diagnostics[0].message.startswith(f"the document cannot be read as {codec}")
+
+
+def test_a_handler_failure_is_not_reported_as_an_encoding_problem(monkeypatch) -> None:
+    # Only decoding is caught: a bug in an element handler surfaces as the bug it is.
+    from sose.modeling.bpmn import reader
+
+    def broken(self, name, attributes):
+        raise ValueError("handler bug")
+
+    monkeypatch.setattr(reader._Builder, "start", broken)
+    with pytest.raises(ValueError, match="handler bug"):
+        reader.read(_example().encode())

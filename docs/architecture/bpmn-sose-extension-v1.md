@@ -196,12 +196,22 @@ gets no model.
 | element nesting depth | at most 64, counting `definitions` as depth 1 |
 | `positive integer` attributes (§2) | 1 to 9 digits, no leading zero: `1`…`999999999` |
 | minor of `extensionVersion` | `0`, or 1 to 9 digits with no leading zero |
+| declared encoding | `UTF-8`, `UTF-16`, `US-ASCII` or `ISO-8859-1`, in any letter case; no other name |
 
 The XSD declares the same integer and version bounds (`tPositiveInteger`,
 `tExtensionVersion`). In `sose.modeling.bpmn` the first two are
 `reader.MAX_DOCUMENT_BYTES` and `reader.MAX_DEPTH`, and the last two the
 `positive_integer` and `version` patterns of `extension`, which a test keeps equal to the
 XSD's.
+
+**Encodings.** Only the four encodings above are accepted, the ones expat decodes natively.
+Every other declared name is refused as `INVALID_BPMN`, including common aliases of the
+accepted ones such as `utf8` and `latin1`, and `cp1252`. Modellers emit `UTF-8`, so the
+refusal costs nothing in practice, and it keeps every Python codec (`rot13`, `hex`, an
+unknown name) away from file content. A byte order mark, or the UTF-16 signature of `<?`,
+fixes the encoding family, and a declaration that contradicts it is refused too. In
+`sose.modeling.bpmn` the set is `reader.SUPPORTED_ENCODINGS`; the reader decodes the bytes
+itself before parsing.
 
 ## 5. Versioning, migration and deprecation
 
