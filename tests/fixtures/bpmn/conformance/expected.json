@@ -1,0 +1,139 @@
+{
+  "about": "Pinned validate_collaboration results (#924). Each finding is pinned by code, severity, element and a fragment of its message. Registries are named here and built in tests/unit/sose/bpmn/test_conformance_fixtures.py. A legitimate change of the validator updates this file in the same PR.",
+  "cases": [
+    {
+      "file": "tests/fixtures/bpmn/conformance/valid.bpmn",
+      "registries": "attested",
+      "verdict": "VALID",
+      "diagnostics": []
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/invalid_bpmn_dangling_flow.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "INVALID_BPMN", "severity": "error", "element": "MF", "message": "targetRef names 'P_missing'"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/unsupported_construct_call_activity.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "UNSUPPORTED_CONSTRUCT", "severity": "error", "element": "CA_P_WF", "message": "bpmn:callActivity is unsupported"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/unresolved_component_undeclared.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "UNRESOLVED_COMPONENT", "severity": "error", "element": "P_WM", "message": "component 'nobody' is not declared"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/unresolved_contract_unbound_flow.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "UNRESOLVED_CONTRACT", "severity": "error", "element": "MF", "message": "names no sose:binding"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/contract_mismatch_self_boundary.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "CONTRACT_MISMATCH", "severity": "error", "element": "MF_self", "message": "the same component"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/ownership_violation_owner_claim.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "OWNERSHIP_VIOLATION", "severity": "error", "element": "P_WM", "message": "ownerId 'owner:someone' disagrees"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/not_admitted_unattested_ingress.bpmn",
+      "registries": "shipped",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "MF", "message": "missing ingress manifest for warehouse_management"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/not_admitted_no_internal_participant.bpmn",
+      "registries": "attested",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "C", "message": "at least one process component"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/incomplete_evidence_tested_claim.bpmn",
+      "registries": "shipped",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "INCOMPLETE_EVIDENCE", "severity": "error", "element": "MF", "message": "claims an admissible binding"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "MF", "message": "missing ingress manifest for warehouse_management"}
+      ]
+    },
+    {
+      "file": "tests/fixtures/bpmn/conformance/incomplete_evidence_hypothetical.bpmn",
+      "registries": "attested",
+      "verdict": "VALID",
+      "diagnostics": [
+        {"code": "INCOMPLETE_EVIDENCE", "severity": "warning", "element": "MF_h", "message": "classified 'hypothetical'"}
+      ]
+    },
+    {
+      "file": "docs/organizational/bpmn/trading-company-customer-demand.bpmn",
+      "registries": "trading_customer",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A10", "message": "unregistered StateChart for cards_payments"},
+        {"code": "INCOMPLETE_EVIDENCE", "severity": "warning", "element": "A12", "message": "classified 'documented_not_implemented'"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A2", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A2", "message": "unregistered StateChart for order_to_cash"},
+        {"code": "CONTRACT_MISMATCH", "severity": "error", "element": "A3", "message": "at [1], not v2"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A3", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A3", "message": "unregistered StateChart for order_to_cash"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A4", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A4", "message": "missing ingress manifest for warehouse_management"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A5", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A5", "message": "missing egress manifest for warehouse_management"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A6", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A6", "message": "missing ingress manifest for warehouse_management"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A7", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A7", "message": "unregistered StateChart for logistics"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A8", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A8", "message": "unregistered StateChart for logistics"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "A9", "message": "unregistered StateChart for order_to_cash"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_cards_payments", "message": "unregistered StateChart for cards_payments"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_logistics", "message": "unregistered StateChart for logistics"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_order_to_cash", "message": "unregistered StateChart for order_to_cash"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_record_to_report", "message": "unregistered StateChart for record_to_report"}
+      ]
+    },
+    {
+      "file": "docs/organizational/bpmn/trading-company-replenishment.bpmn",
+      "registries": "trading_replenishment",
+      "verdict": "INVALID",
+      "diagnostics": [
+        {"code": "CONTRACT_MISMATCH", "severity": "error", "element": "B1", "message": "wire domain alias"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "B1", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "B1", "message": "unregistered StateChart for p2p"},
+        {"code": "CONTRACT_MISMATCH", "severity": "error", "element": "B5", "message": "wire domain alias"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "B5", "message": "cyclic organizational boundary requires liveness admission"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "B5", "message": "unregistered StateChart for p2p"},
+        {"code": "CONTRACT_MISMATCH", "severity": "error", "element": "B6", "message": "wire domain alias"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "B6", "message": "unregistered StateChart for p2p"},
+        {"code": "INCOMPLETE_EVIDENCE", "severity": "warning", "element": "B7", "message": "classified 'documented_not_implemented'"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_p2p", "message": "unregistered StateChart for p2p"},
+        {"code": "NOT_ADMITTED", "severity": "error", "element": "P_record_to_report", "message": "unregistered StateChart for record_to_report"}
+      ]
+    }
+  ]
+}
