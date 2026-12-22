@@ -12,6 +12,19 @@
   baseline edges that go against the target order, it also ratchets the 119 import
   statements per file: more fails, and so does fewer until the count is lowered. No
   runtime change.
+- BPMN conformance fixtures in CI (#924, #914). `tests/fixtures/bpmn/conformance/` holds
+  one small `.bpmn` per diagnostic code and a `VALID` one; `expected.json` pins each
+  file's verdict and findings (code, severity, element and a message fragment), including
+  the Trading Company pilots' `INVALID` result: their boundary cycles, the unattested
+  `o2c.fulfillment_requested.v2`, the `procure_to_pay`/`p2p` wire domain alias and the
+  unregistered StateCharts. The pilots run against the real registries.
+  - The scenario documents record their diagram's semantic fingerprint, and a test
+    recomputes it: a layout-only edit keeps it, a semantic edit must update it.
+  - Tests check each classification table against its `.bpmn`, and each implemented
+    contract against the scenario registry and the canonical matrix, in both directions.
+    The scenario documents' expected-result tables now match the validator.
+  - The tests never write a file; a test checks the documents and the git working tree
+    are unchanged. No CI workflow changed.
 
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take

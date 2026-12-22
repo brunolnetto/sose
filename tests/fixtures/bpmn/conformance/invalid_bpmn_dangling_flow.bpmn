@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1" id="Definitions_invalid_bpmn_dangling_flow" targetNamespace="https://github.com/brunolnetto/sose/collaborations/org">
+  <bpmn:collaboration id="C">
+    <bpmn:documentation>#924 conformance fixture: a message flow whose target does not exist</bpmn:documentation>
+    <bpmn:extensionElements>
+      <sose:profile extensionVersion="1.0" organizationId="org" modelVersion="1" />
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_WF" processRef="Proc_P_WF">
+      <bpmn:extensionElements>
+        <sose:component componentId="fulfillment" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_WM" processRef="Proc_P_WM">
+      <bpmn:extensionElements>
+        <sose:component componentId="warehouse" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:messageFlow id="MF" sourceRef="P_WF" targetRef="P_missing">
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.inventory_reservation_requested" contractVersion="1" evidence="implemented_tested" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P_WF" isExecutable="false">
+    <bpmn:task id="T_P_WF" name="Work" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_WM" isExecutable="false">
+    <bpmn:task id="T_P_WM" name="Work" />
+  </bpmn:process>
+</bpmn:definitions>
