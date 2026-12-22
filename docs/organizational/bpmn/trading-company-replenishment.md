@@ -38,7 +38,7 @@ domain, and the pool and each flow document the divergence. Nothing renames eith
 | B3 | P2P → Supplier (purchase order) | — | documented (TRD-0003 ownership "purchase order / supplier obligation → P2P"), not implemented as an interaction | no Supplier participant |
 | B4 | Supplier → P2P (delivery, invoice) | — | hypothetical | — |
 | B5 | P2P → WM | `p2p.inventory_receipt_ready.v1` | `implemented_not_admitted`; forms a cycle with B1 | `test_trading_company_replenishment_path.py`, including replay without duplicated stock |
-| B6 | P2P → R2R | `accounting.entry_requested.v1` | `implemented_not_admitted`, plus the intent `composition.post_replenishment_journal` | `test_trading_company_replenishment_path.py` |
+| B6 | P2P → R2R | `accounting.entry_requested.v1` | `implemented_not_admitted`; consumed in R2R by the intent `composition.post_replenishment_journal` (task `R2R_post`), which runs `r2r.submit_and_post_journal` | `test_trading_company_replenishment_path.py` |
 | B7 | WM → WF | `warehouse.inventory_available.v1` | `documented_not_implemented` | TRD-0003 §3.4 and §3.5; absent from `src/` and `tests/` |
 
 B1, B5 and B6 carry the exact contract. B3 and B4 touch the external Supplier, so they carry

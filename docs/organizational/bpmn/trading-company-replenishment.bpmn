@@ -49,7 +49,7 @@
       </bpmn:extensionElements>
     </bpmn:messageFlow>
     <bpmn:messageFlow id="B6" name="Accounting entry requested" sourceRef="P_p2p" targetRef="P_record_to_report">
-      <bpmn:documentation>B6. Evidence: tests/integration/sose/composition/test_trading_company_replenishment_path.py. Not admitted. Accompanied by the intent composition.post_replenishment_journal. The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
+      <bpmn:documentation>B6. Evidence: tests/integration/sose/composition/test_trading_company_replenishment_path.py. Not admitted. Consumed in R2R by the intent composition.post_replenishment_journal (task R2R_post). The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
       <bpmn:extensionElements>
         <sose:binding contractName="accounting.entry_requested" contractVersion="1" evidence="implemented_not_admitted" />
       </bpmn:extensionElements>
@@ -83,9 +83,7 @@
     <bpmn:startEvent id="P2P_start" name="Replenishment requested" />
     <bpmn:task id="P2P_order" name="Raise purchase order" />
     <bpmn:task id="P2P_receipt" name="Confirm inventory receipt" />
-    <bpmn:task id="P2P_journal" name="Request journal entry">
-      <bpmn:documentation>Also the composition intent composition.post_replenishment_journal (src/sose/composition/trading_company_replenishment.py).</bpmn:documentation>
-    </bpmn:task>
+    <bpmn:task id="P2P_journal" name="Request journal entry" />
     <bpmn:endEvent id="P2P_end" name="Receipt recorded" />
     <bpmn:sequenceFlow id="SF_P2P_start_P2P_order" sourceRef="P2P_start" targetRef="P2P_order" />
     <bpmn:sequenceFlow id="SF_P2P_order_P2P_receipt" sourceRef="P2P_order" targetRef="P2P_receipt" />
@@ -94,7 +92,9 @@
   </bpmn:process>
   <bpmn:process id="Proc_P_record_to_report" name="Record to Report" isExecutable="false">
     <bpmn:startEvent id="R2R_start" name="Entry requested" />
-    <bpmn:task id="R2R_post" name="Post journal entry" />
+    <bpmn:task id="R2R_post" name="Post journal entry">
+      <bpmn:documentation>Also the composition intent composition.post_replenishment_journal: R2R's consumer handler for B6 (src/sose/composition/trading_company_replenishment.py), which runs r2r.submit_and_post_journal (src/sose/composition/trading_company_replenishment_effects.py::_execute_accounting).</bpmn:documentation>
+    </bpmn:task>
     <bpmn:endEvent id="R2R_end" name="Entry posted" />
     <bpmn:sequenceFlow id="SF_R2R_start_R2R_post" sourceRef="R2R_start" targetRef="R2R_post" />
     <bpmn:sequenceFlow id="SF_R2R_post_R2R_end" sourceRef="R2R_post" targetRef="R2R_end" />
