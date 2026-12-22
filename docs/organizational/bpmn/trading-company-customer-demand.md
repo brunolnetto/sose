@@ -24,8 +24,10 @@
 Component ids and domains are the `trading_company` `process_components` of
 `docs/architecture/canonical-domain-organization-matrix.v1.json`. The matrix leaves owners
 unbound, so the file names no `ownerId`. Internal processes hold abstract tasks only, with
-no entity states. Sequence flows stay inside each pool, so the diagram implies no global
-order across domains.
+no entity states beyond the end-event labels: O2C ends at "Order invoiced" (the sales order
+reaches `invoiced`) and Payments at "Payment settled", because settlement is the Payments
+handler of A9, not an O2C step. Sequence flows stay inside each pool, so the diagram
+implies no global order across domains.
 
 ## Classification
 
@@ -45,7 +47,7 @@ and a binding on a flow that touches an external party is a `CONTRACT_MISMATCH`)
 | A8 | Logistics → O2C | `logistics.delivery_completed.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py` |
 | A9 | O2C → Payments | `o2c.payment_requested.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py` |
 | A10 | Payments → R2R | `accounting.entry_requested.v1` | `implemented_not_admitted` | `test_trading_company_customer_path.py`; `tests/integration/sose/composition/test_trading_company_postings.py` |
-| A11 | Payments ↔ O2C (settlement) | intent `composition.settle_customer_payment`, not a contract | implemented, **not a boundary message**: no message flow is drawn | task `O2C_settle` documents it; `src/sose/composition/bindings.py`; `tests/integration/sose/composition/test_durable_settlement_binding.py` |
+| A11 | settlement, inside Payments | intent `composition.settle_customer_payment`, not a contract | implemented, **not a boundary message**: no message flow is drawn | task `PAY_settle` in the Cards and Payments pool documents it: the intent is the `cards_payments` handler of A9 (`trading_company_customer.py`) and drives `card_payment` to `settled` under the `cards_payments.authorization_settlement` guard (`trading_company_finance_intents.py`); `src/sose/composition/bindings.py`; `tests/integration/sose/composition/test_durable_settlement_binding.py` |
 | A12 | Payments → O2C | `payments.settlement_completed.v1` | `documented_not_implemented` | TRD-0003 §3.4; absent from `src/` and `tests/` |
 | A13 | O2C → Customer (delivery, invoice); Customer → Payments | — | hypothetical | no Customer participant in the code |
 
@@ -93,7 +95,7 @@ this result in CI.
   from a pool name or label.
 - [x] Every implemented message flow names the exact `name.vN`; v1 and v2 of
   `o2c.fulfillment_requested` are two flows.
-- [x] A11 is a documented task with no message flow.
+- [x] A11 is a documented task in the Cards and Payments pool, with no message flow.
 - [x] No hypothetical or documented flow is classified as implemented.
 - [x] No manifest, registry or PC criterion changed.
 

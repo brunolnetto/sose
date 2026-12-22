@@ -96,7 +96,7 @@
       </bpmn:extensionElements>
     </bpmn:messageFlow>
     <bpmn:messageFlow id="A12" name="Settlement completed" sourceRef="P_cards_payments" targetRef="P_order_to_cash">
-      <bpmn:documentation>A12. Named in TRD-0003 §3.4; absent from src/ and tests/. Settlement is implemented as an intent instead (A11, on task O2C_settle).</bpmn:documentation>
+      <bpmn:documentation>A12. Named in TRD-0003 §3.4; absent from src/ and tests/. Settlement is implemented as an intent instead (A11, on task PAY_settle in the Cards and Payments pool).</bpmn:documentation>
       <bpmn:extensionElements>
         <sose:binding contractName="payments.settlement_completed" contractVersion="1" evidence="documented_not_implemented" />
       </bpmn:extensionElements>
@@ -116,16 +116,14 @@
     <bpmn:task id="O2C_request_fulfillment" name="Request fulfillment" />
     <bpmn:task id="O2C_record_delivery" name="Record delivery" />
     <bpmn:task id="O2C_request_payment" name="Request payment" />
-    <bpmn:task id="O2C_settle" name="Settle customer payment">
-      <bpmn:documentation>A11: implemented as the composition intent composition.settle_customer_payment with CustomerSettlementBinding (src/sose/composition/bindings.py; tests/integration/sose/composition/test_durable_settlement_binding.py). It is not a boundary message, so no message flow is drawn for it.</bpmn:documentation>
-    </bpmn:task>
-    <bpmn:endEvent id="O2C_end" name="Order settled" />
+    <bpmn:endEvent id="O2C_end" name="Order invoiced">
+      <bpmn:documentation>The sales order ends at invoiced (tests/integration/sose/composition/test_trading_company_customer_path.py). Settlement belongs to Cards and Payments (task PAY_settle).</bpmn:documentation>
+    </bpmn:endEvent>
     <bpmn:sequenceFlow id="SF_O2C_start_O2C_accept" sourceRef="O2C_start" targetRef="O2C_accept" />
     <bpmn:sequenceFlow id="SF_O2C_accept_O2C_request_fulfillment" sourceRef="O2C_accept" targetRef="O2C_request_fulfillment" />
     <bpmn:sequenceFlow id="SF_O2C_request_fulfillment_O2C_record_delivery" sourceRef="O2C_request_fulfillment" targetRef="O2C_record_delivery" />
     <bpmn:sequenceFlow id="SF_O2C_record_delivery_O2C_request_payment" sourceRef="O2C_record_delivery" targetRef="O2C_request_payment" />
-    <bpmn:sequenceFlow id="SF_O2C_request_payment_O2C_settle" sourceRef="O2C_request_payment" targetRef="O2C_settle" />
-    <bpmn:sequenceFlow id="SF_O2C_settle_O2C_end" sourceRef="O2C_settle" targetRef="O2C_end" />
+    <bpmn:sequenceFlow id="SF_O2C_request_payment_O2C_end" sourceRef="O2C_request_payment" targetRef="O2C_end" />
   </bpmn:process>
   <bpmn:process id="Proc_P_warehouse_fulfillment" name="Warehouse Fulfillment" isExecutable="false">
     <bpmn:startEvent id="WF_start" name="Fulfillment requested" />
@@ -161,10 +159,14 @@
   <bpmn:process id="Proc_P_cards_payments" name="Cards and Payments" isExecutable="false">
     <bpmn:startEvent id="PAY_start" name="Payment requested" />
     <bpmn:task id="PAY_capture" name="Capture payment" />
+    <bpmn:task id="PAY_settle" name="Settle customer payment">
+      <bpmn:documentation>A11: implemented as the composition intent composition.settle_customer_payment, the cards_payments handler of A9 (src/sose/composition/trading_company_customer.py), which drives card_payment to settled under the cards_payments.authorization_settlement guard (src/sose/composition/trading_company_finance_intents.py), with CustomerSettlementBinding (src/sose/composition/bindings.py; tests/integration/sose/composition/test_durable_settlement_binding.py). It is not a boundary message, so no message flow is drawn for it.</bpmn:documentation>
+    </bpmn:task>
     <bpmn:task id="PAY_request_entry" name="Request accounting entry" />
-    <bpmn:endEvent id="PAY_end" name="Payment captured" />
+    <bpmn:endEvent id="PAY_end" name="Payment settled" />
     <bpmn:sequenceFlow id="SF_PAY_start_PAY_capture" sourceRef="PAY_start" targetRef="PAY_capture" />
-    <bpmn:sequenceFlow id="SF_PAY_capture_PAY_request_entry" sourceRef="PAY_capture" targetRef="PAY_request_entry" />
+    <bpmn:sequenceFlow id="SF_PAY_capture_PAY_settle" sourceRef="PAY_capture" targetRef="PAY_settle" />
+    <bpmn:sequenceFlow id="SF_PAY_settle_PAY_request_entry" sourceRef="PAY_settle" targetRef="PAY_request_entry" />
     <bpmn:sequenceFlow id="SF_PAY_request_entry_PAY_end" sourceRef="PAY_request_entry" targetRef="PAY_end" />
   </bpmn:process>
   <bpmn:process id="Proc_P_record_to_report" name="Record to Report" isExecutable="false">
@@ -197,11 +199,8 @@
       <bpmndi:BPMNShape id="Shape_O2C_request_payment" bpmnElement="O2C_request_payment">
         <dc:Bounds x="906" y="185" width="120" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_O2C_settle" bpmnElement="O2C_settle">
-        <dc:Bounds x="1096" y="185" width="120" height="80" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_O2C_end" bpmnElement="O2C_end">
-        <dc:Bounds x="1286" y="207" width="36" height="36" />
+        <dc:Bounds x="1096" y="207" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_P_warehouse_fulfillment" bpmnElement="P_warehouse_fulfillment" isHorizontal="true">
         <dc:Bounds x="160" y="350" width="1700" height="170" />
@@ -260,11 +259,14 @@
       <bpmndi:BPMNShape id="Shape_PAY_capture" bpmnElement="PAY_capture">
         <dc:Bounds x="336" y="1025" width="120" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_PAY_request_entry" bpmnElement="PAY_request_entry">
+      <bpmndi:BPMNShape id="Shape_PAY_settle" bpmnElement="PAY_settle">
         <dc:Bounds x="526" y="1025" width="120" height="80" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PAY_request_entry" bpmnElement="PAY_request_entry">
+        <dc:Bounds x="716" y="1025" width="120" height="80" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_PAY_end" bpmnElement="PAY_end">
-        <dc:Bounds x="716" y="1047" width="36" height="36" />
+        <dc:Bounds x="906" y="1047" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_P_record_to_report" bpmnElement="P_record_to_report" isHorizontal="true">
         <dc:Bounds x="160" y="1190" width="1700" height="170" />
@@ -294,13 +296,9 @@
         <di:waypoint x="836" y="225" />
         <di:waypoint x="906" y="225" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_SF_O2C_request_payment_O2C_settle" bpmnElement="SF_O2C_request_payment_O2C_settle">
+      <bpmndi:BPMNEdge id="Edge_SF_O2C_request_payment_O2C_end" bpmnElement="SF_O2C_request_payment_O2C_end">
         <di:waypoint x="1026" y="225" />
         <di:waypoint x="1096" y="225" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_SF_O2C_settle_O2C_end" bpmnElement="SF_O2C_settle_O2C_end">
-        <di:waypoint x="1216" y="225" />
-        <di:waypoint x="1286" y="225" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_SF_WF_start_WF_request_reservation" bpmnElement="SF_WF_start_WF_request_reservation">
         <di:waypoint x="266" y="435" />
@@ -346,13 +344,17 @@
         <di:waypoint x="266" y="1065" />
         <di:waypoint x="336" y="1065" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_SF_PAY_capture_PAY_request_entry" bpmnElement="SF_PAY_capture_PAY_request_entry">
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_capture_PAY_settle" bpmnElement="SF_PAY_capture_PAY_settle">
         <di:waypoint x="456" y="1065" />
         <di:waypoint x="526" y="1065" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_SF_PAY_request_entry_PAY_end" bpmnElement="SF_PAY_request_entry_PAY_end">
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_settle_PAY_request_entry" bpmnElement="SF_PAY_settle_PAY_request_entry">
         <di:waypoint x="646" y="1065" />
         <di:waypoint x="716" y="1065" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_PAY_request_entry_PAY_end" bpmnElement="SF_PAY_request_entry_PAY_end">
+        <di:waypoint x="836" y="1065" />
+        <di:waypoint x="906" y="1065" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_SF_R2R_start_R2R_post" bpmnElement="SF_R2R_start_R2R_post">
         <di:waypoint x="266" y="1275" />
