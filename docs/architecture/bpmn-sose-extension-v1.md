@@ -115,7 +115,7 @@ precisely enough that an independent implementation reproduces it byte for byte.
    - A **reference** is the value of an unqualified attribute named `sourceRef`,
      `targetRef`, `processRef`, `dataObjectRef`, `dataStoreRef`, `messageRef`,
      `attachedToRef`, `default` or `calledElement`, or of any other unqualified attribute
-     whose name ends in `Ref`, or the text of a `bpmn:incoming`, `bpmn:outgoing`,
+     whose name ends in `Ref` on a BPMN model element, or the text of a `bpmn:incoming`, `bpmn:outgoing`,
      `bpmn:flowNodeRef`, `bpmn:sourceRef` or `bpmn:targetRef` element. An unprefixed
      reference stays as written. A prefixed one whose prefix is bound to the file's
      `targetNamespace` or to the BPMN model namespace becomes its local part, the id. A
@@ -198,7 +198,10 @@ gets no model.
 | minor of `extensionVersion` | `0`, or 1 to 9 digits with no leading zero |
 
 The XSD declares the same integer and version bounds (`tPositiveInteger`,
-`tExtensionVersion`).
+`tExtensionVersion`). In `sose.modeling.bpmn` the first two are
+`reader.MAX_DOCUMENT_BYTES` and `reader.MAX_DEPTH`, and the last two the
+`positive_integer` and `version` patterns of `extension`, which a test keeps equal to the
+XSD's.
 
 ## 5. Versioning, migration and deprecation
 
@@ -243,5 +246,6 @@ by hand and no other vendor's tool was tested.
   XSDs carry no separate licence, so they are not vendored and CI does not schema-validate
   against them. This is not a legal opinion. The question goes back to the maintainer (see
   the #915 audit §6).
-- **Parsing and diagnostics** are #922's; this specification names no diagnostic codes
-  beyond the version rule in §5.
+- **Parsing and diagnostics** live in `sose.modeling.bpmn` (#922), which implements §2–§5
+  and emits `INVALID_BPMN` and `UNSUPPORTED_CONSTRUCT`. This specification names no
+  diagnostic codes beyond the version rule in §5.

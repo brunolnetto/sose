@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1" id="Definitions_trading_company_replenishment" targetNamespace="https://github.com/brunolnetto/sose/collaborations/trading_company">
+  <bpmn:collaboration id="Collab_replenishment">
+    <bpmn:documentation>Scenario B (#920): run_replenishment_path in src/sose/composition/trading_company_replenishment.py. Modelling only: nothing here is executed, admitted or promoted. Each message flow carries its evidence class; the classification table is trading-company-replenishment.md next to this file.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <sose:profile extensionVersion="1.0" organizationId="trading_company" modelVersion="1" />
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_warehouse_management" name="Warehouse Management" processRef="Proc_P_warehouse_management">
+      <bpmn:extensionElements>
+        <sose:component componentId="warehouse_management" domain="warehouse_management" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_p2p" name="Procure to Pay" processRef="Proc_P_p2p">
+      <bpmn:documentation>The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:component componentId="p2p" domain="p2p" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_supplier" name="Supplier" sose:external="true">
+      <bpmn:documentation>External black-box party. No Supplier participant exists in the code.</bpmn:documentation>
+    </bpmn:participant>
+    <bpmn:participant id="P_record_to_report" name="Record to Report" processRef="Proc_P_record_to_report">
+      <bpmn:extensionElements>
+        <sose:component componentId="record_to_report" domain="record_to_report" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:participant id="P_warehouse_fulfillment" name="Warehouse Fulfillment" processRef="Proc_P_warehouse_fulfillment">
+      <bpmn:documentation>Drawn only as the consumer of B7 (TRD-0003 §3.5 step 3); it takes no part in run_replenishment_path.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:component componentId="warehouse_fulfillment" domain="warehouse_fulfillment" />
+      </bpmn:extensionElements>
+    </bpmn:participant>
+    <bpmn:messageFlow id="B1" name="Replenishment requested" sourceRef="P_warehouse_management" targetRef="P_p2p">
+      <bpmn:documentation>B1. Evidence: src/sose/composition/trading_company_replenishment.py::run_replenishment_path; tests/integration/sose/composition/test_trading_company_replenishment_path.py. Published by the composition fixture. Not admitted. The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.replenishment_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="B3" name="Purchase order" sourceRef="P_p2p" targetRef="P_supplier">
+      <bpmn:documentation>B3. Classification: documented, not implemented as an interaction (TRD-0003 ownership: purchase order and supplier obligation belong to P2P). No contract.</bpmn:documentation>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="B4" name="Delivery and invoice" sourceRef="P_supplier" targetRef="P_p2p">
+      <bpmn:documentation>B4. Classification: hypothetical. No Supplier participant in the code.</bpmn:documentation>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="B5" name="Inventory receipt ready" sourceRef="P_p2p" targetRef="P_warehouse_management">
+      <bpmn:documentation>B5. Evidence: tests/integration/sose/composition/test_trading_company_replenishment_path.py (including replay without duplicated stock). Not admitted; B1/B5 form a boundary cycle. The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="p2p.inventory_receipt_ready" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="B6" name="Accounting entry requested" sourceRef="P_p2p" targetRef="P_record_to_report">
+      <bpmn:documentation>B6. Evidence: tests/integration/sose/composition/test_trading_company_replenishment_path.py. Not admitted. Consumed in R2R by the intent composition.post_replenishment_journal (task R2R_post). The code registers this boundary under the wire domain procure_to_pay; the catalog and the matrix name the domain p2p (boundary_domain_aliases, #784 D12). The diagram keeps the catalog domain and does not hide the divergence.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="accounting.entry_requested" contractVersion="1" evidence="implemented_not_admitted" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+    <bpmn:messageFlow id="B7" name="Inventory available" sourceRef="P_warehouse_management" targetRef="P_warehouse_fulfillment">
+      <bpmn:documentation>B7. Named in TRD-0003 §3.4 and §3.5; absent from src/ and tests/.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <sose:binding contractName="warehouse.inventory_available" contractVersion="1" evidence="documented_not_implemented" />
+      </bpmn:extensionElements>
+    </bpmn:messageFlow>
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_P_warehouse_management" name="Warehouse Management" isExecutable="false">
+    <bpmn:startEvent id="WM_trigger" name="Replenishment due">
+      <bpmn:documentation>B2. Classification: hypothetical. No ScheduledJob exists and p2p.seed_happy_path runs with schedule=False; the request is published by the composition fixture, not by a StateChart transition or a job. The timer has no sose:timer/@jobId, so it maps to nothing.</bpmn:documentation>
+      <bpmn:timerEventDefinition id="TED_WM_trigger">
+        <bpmn:extensionElements>
+          <sose:timer clock="logical" />
+        </bpmn:extensionElements>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:task id="WM_request" name="Request replenishment" />
+    <bpmn:task id="WM_receive" name="Receive stock">
+      <bpmn:documentation>Warehouse Management remains the only stock owner (ADR-0006); replay does not duplicate stock (test_trading_company_replenishment_path.py).</bpmn:documentation>
+    </bpmn:task>
+    <bpmn:endEvent id="WM_end" name="Stock replenished" />
+    <bpmn:sequenceFlow id="SF_WM_trigger_WM_request" sourceRef="WM_trigger" targetRef="WM_request" />
+    <bpmn:sequenceFlow id="SF_WM_request_WM_receive" sourceRef="WM_request" targetRef="WM_receive" />
+    <bpmn:sequenceFlow id="SF_WM_receive_WM_end" sourceRef="WM_receive" targetRef="WM_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_p2p" name="Procure to Pay" isExecutable="false">
+    <bpmn:startEvent id="P2P_start" name="Replenishment requested" />
+    <bpmn:task id="P2P_order" name="Raise purchase order" />
+    <bpmn:task id="P2P_receipt" name="Confirm inventory receipt" />
+    <bpmn:task id="P2P_journal" name="Request journal entry" />
+    <bpmn:endEvent id="P2P_end" name="Receipt recorded" />
+    <bpmn:sequenceFlow id="SF_P2P_start_P2P_order" sourceRef="P2P_start" targetRef="P2P_order" />
+    <bpmn:sequenceFlow id="SF_P2P_order_P2P_receipt" sourceRef="P2P_order" targetRef="P2P_receipt" />
+    <bpmn:sequenceFlow id="SF_P2P_receipt_P2P_journal" sourceRef="P2P_receipt" targetRef="P2P_journal" />
+    <bpmn:sequenceFlow id="SF_P2P_journal_P2P_end" sourceRef="P2P_journal" targetRef="P2P_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_record_to_report" name="Record to Report" isExecutable="false">
+    <bpmn:startEvent id="R2R_start" name="Entry requested" />
+    <bpmn:task id="R2R_post" name="Post journal entry">
+      <bpmn:documentation>Also the composition intent composition.post_replenishment_journal: R2R's consumer handler for B6 (src/sose/composition/trading_company_replenishment.py), which runs r2r.submit_and_post_journal (src/sose/composition/trading_company_replenishment_effects.py::_execute_accounting).</bpmn:documentation>
+    </bpmn:task>
+    <bpmn:endEvent id="R2R_end" name="Entry posted" />
+    <bpmn:sequenceFlow id="SF_R2R_start_R2R_post" sourceRef="R2R_start" targetRef="R2R_post" />
+    <bpmn:sequenceFlow id="SF_R2R_post_R2R_end" sourceRef="R2R_post" targetRef="R2R_end" />
+  </bpmn:process>
+  <bpmn:process id="Proc_P_warehouse_fulfillment" name="Warehouse Fulfillment" isExecutable="false">
+    <bpmn:startEvent id="WF_start" name="Inventory available" />
+    <bpmn:endEvent id="WF_end" name="Availability noted" />
+    <bpmn:sequenceFlow id="SF_WF_start_WF_end" sourceRef="WF_start" targetRef="WF_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Collab_replenishment">
+    <bpmndi:BPMNPlane id="Plane_Collab_replenishment" bpmnElement="Collab_replenishment">
+      <bpmndi:BPMNShape id="Shape_P_warehouse_management" bpmnElement="P_warehouse_management" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_trigger" bpmnElement="WM_trigger">
+        <dc:Bounds x="230" y="107" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_request" bpmnElement="WM_request">
+        <dc:Bounds x="336" y="85" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_receive" bpmnElement="WM_receive">
+        <dc:Bounds x="526" y="85" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WM_end" bpmnElement="WM_end">
+        <dc:Bounds x="716" y="107" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_p2p" bpmnElement="P_p2p" isHorizontal="true">
+        <dc:Bounds x="160" y="250" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P2P_start" bpmnElement="P2P_start">
+        <dc:Bounds x="230" y="317" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P2P_order" bpmnElement="P2P_order">
+        <dc:Bounds x="336" y="295" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P2P_receipt" bpmnElement="P2P_receipt">
+        <dc:Bounds x="526" y="295" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P2P_journal" bpmnElement="P2P_journal">
+        <dc:Bounds x="716" y="295" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P2P_end" bpmnElement="P2P_end">
+        <dc:Bounds x="906" y="317" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_supplier" bpmnElement="P_supplier" isHorizontal="true">
+        <dc:Bounds x="160" y="460" width="1700" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_record_to_report" bpmnElement="P_record_to_report" isHorizontal="true">
+        <dc:Bounds x="160" y="560" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_start" bpmnElement="R2R_start">
+        <dc:Bounds x="230" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_post" bpmnElement="R2R_post">
+        <dc:Bounds x="336" y="605" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_R2R_end" bpmnElement="R2R_end">
+        <dc:Bounds x="526" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_P_warehouse_fulfillment" bpmnElement="P_warehouse_fulfillment" isHorizontal="true">
+        <dc:Bounds x="160" y="770" width="1700" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_start" bpmnElement="WF_start">
+        <dc:Bounds x="230" y="837" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_WF_end" bpmnElement="WF_end">
+        <dc:Bounds x="336" y="837" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_trigger_WM_request" bpmnElement="SF_WM_trigger_WM_request">
+        <di:waypoint x="266" y="125" />
+        <di:waypoint x="336" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_request_WM_receive" bpmnElement="SF_WM_request_WM_receive">
+        <di:waypoint x="456" y="125" />
+        <di:waypoint x="526" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WM_receive_WM_end" bpmnElement="SF_WM_receive_WM_end">
+        <di:waypoint x="646" y="125" />
+        <di:waypoint x="716" y="125" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_P2P_start_P2P_order" bpmnElement="SF_P2P_start_P2P_order">
+        <di:waypoint x="266" y="335" />
+        <di:waypoint x="336" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_P2P_order_P2P_receipt" bpmnElement="SF_P2P_order_P2P_receipt">
+        <di:waypoint x="456" y="335" />
+        <di:waypoint x="526" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_P2P_receipt_P2P_journal" bpmnElement="SF_P2P_receipt_P2P_journal">
+        <di:waypoint x="646" y="335" />
+        <di:waypoint x="716" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_P2P_journal_P2P_end" bpmnElement="SF_P2P_journal_P2P_end">
+        <di:waypoint x="836" y="335" />
+        <di:waypoint x="906" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_R2R_start_R2R_post" bpmnElement="SF_R2R_start_R2R_post">
+        <di:waypoint x="266" y="645" />
+        <di:waypoint x="336" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_R2R_post_R2R_end" bpmnElement="SF_R2R_post_R2R_end">
+        <di:waypoint x="456" y="645" />
+        <di:waypoint x="526" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_WF_start_WF_end" bpmnElement="SF_WF_start_WF_end">
+        <di:waypoint x="266" y="855" />
+        <di:waypoint x="336" y="855" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B1" bpmnElement="B1">
+        <di:waypoint x="310" y="210" />
+        <di:waypoint x="310" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B3" bpmnElement="B3">
+        <di:waypoint x="420" y="420" />
+        <di:waypoint x="420" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B4" bpmnElement="B4">
+        <di:waypoint x="530" y="460" />
+        <di:waypoint x="530" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B5" bpmnElement="B5">
+        <di:waypoint x="640" y="250" />
+        <di:waypoint x="640" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B6" bpmnElement="B6">
+        <di:waypoint x="750" y="420" />
+        <di:waypoint x="750" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_B7" bpmnElement="B7">
+        <di:waypoint x="860" y="210" />
+        <di:waypoint x="860" y="770" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
