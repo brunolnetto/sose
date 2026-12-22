@@ -90,6 +90,9 @@ jobs:
           - "3.12"
           - "3.13"
           - "3.14"
+          # 3.15 is not a required check yet (#942 step 1); it becomes one in
+          # ruleset 28201232 after two weeks green on main (step 2).
+          - "3.15"
 
     steps:
       - name: Checkout

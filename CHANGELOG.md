@@ -1421,6 +1421,11 @@
 
 ### Changed
 
+- CI runs the `pytest` job on Python 3.15 as well as 3.12–3.14 (#942, step 1).
+  `pytest (Python 3.15)` is not a required check yet; it becomes one after two weeks
+  green on main. The benchmark, release and evidence workflows keep their pinned
+  version, and `requires-python` and the supported range are unchanged.
+
 - BPMN stack review follow-ups (#940):
   - `resolve_collaboration` and `validate_collaboration` require `wire_aliases` as a
     keyword; callers with no alias pass `{}`.
