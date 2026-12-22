@@ -821,3 +821,83 @@ jobs:
           path: pc6-real-statechart-equivalence.json
           if-no-files-found: warn
           retention-days: 14
+
+  ducklake:
+    # Not a required check yet (#951); the maintainer adds it to the ruleset.
+    name: ducklake conformance
+    runs-on: ubuntu-latest
+
+    env:
+      # DuckLake is a DuckDB core extension that DuckDB downloads at first use. This
+      # job installs one pinned build instead: the artifact is cached by DuckDB
+      # version, extension version and checksum, so the network is used only on a
+      # cache miss, and its SHA-256 is checked on every run. DuckDB also verifies the
+      # extension's signature on LOAD. Bump all three pins with the duckdb lock.
+      DUCKDB_VERSION: "2.0.0"
+      DUCKLAKE_EXTENSION_VERSION: "417a9117f5"
+      DUCKLAKE_EXTENSION_SHA256: ff1c730a5d5a7cb14ed9547ba15c259c24805eb4cf12c17727c2a4faffe1ada7
+      # A missing extension fails the ducklake tests here instead of skipping them.
+      SOSE_TEST_DUCKLAKE_REQUIRED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          # pyproject allows duckdb>=2,<3; the extension is built per duckdb release,
+          # so this job installs exactly the version the pinned extension matches.
+          python -m pip install "duckdb==${DUCKDB_VERSION}"
+          python -m pip check
+
+      - name: Check the installed DuckDB matches the pinned extension
+        run: |
+          python -c 'import duckdb, os, sys; v = duckdb.__version__; sys.exit(None if v == os.environ["DUCKDB_VERSION"] else f"duckdb {v} is installed; update the DuckLake pins in ci.yml")'
+
+      - name: Restore the pinned DuckLake extension
+        id: ducklake-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/sose-ducklake
+          key: ducklake-extension-v${{ env.DUCKDB_VERSION }}-${{ env.DUCKLAKE_EXTENSION_VERSION }}-linux_amd64-${{ env.DUCKLAKE_EXTENSION_SHA256 }}
+
+      - name: Download the DuckLake extension (cache miss only, needs network)
+        if: steps.ducklake-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/sose-ducklake
+          curl --fail --silent --show-error --location --retry 3 \
+            --output ~/.cache/sose-ducklake/ducklake.duckdb_extension.gz \
+            "https://extensions.duckdb.org/v${DUCKDB_VERSION}/linux_amd64/ducklake.duckdb_extension.gz"
+
+      - name: Verify the checksum and install the extension from the file
+        run: |
+          cd ~/.cache/sose-ducklake
+          echo "${DUCKLAKE_EXTENSION_SHA256}  ducklake.duckdb_extension.gz" | sha256sum --check --strict
+          gunzip --keep --force ducklake.duckdb_extension.gz
+          python - <<'PY'
+          import os
+          import duckdb
+
+          path = os.path.expanduser("~/.cache/sose-ducklake/ducklake.duckdb_extension")
+          connection = duckdb.connect(":memory:")
+          connection.execute(f"INSTALL '{path}'")
+          connection.execute("LOAD ducklake")
+          (version,) = connection.execute(
+              "SELECT extension_version FROM duckdb_extensions() "
+              "WHERE extension_name = 'ducklake'").fetchone()
+          assert version == os.environ["DUCKLAKE_EXTENSION_VERSION"], version
+          print(f"ducklake {version} installed from {path}")
+          PY
+
+      - name: Run the shared and durable conformance suites on ducklake
+        run: |
+          python -m pytest -q -rs \
+            tests/unit/sose/persistence/test_persistence_adapter_conformance.py -k ducklake

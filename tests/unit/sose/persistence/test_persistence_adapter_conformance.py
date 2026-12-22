@@ -1,15 +1,16 @@
 """The shared persistence contract, run unchanged against every adapter (#907).
 
 - ``TestSharedContract``: ``PersistenceConformanceSuite`` through one live handle, on
-  memory, sqlite, sqlite_incremental, jsonl, duckdb and postgres;
+  memory, sqlite, sqlite_incremental, jsonl, duckdb, ducklake and postgres;
 - ``TestDurableContract``: ``DurablePersistenceConformanceSuite`` through a closed and
-  reopened handle, on the five process-durable adapters;
+  reopened handle, on the six process-durable adapters;
 - ``test_namespaces_of_one_database_are_isolated``: the adapters that host several
   namespaces in one database.
 
 The PostgreSQL parameters need ``SOSE_TEST_POSTGRES_DSN`` (the pytest plugin provides
-one when it can). ``ducklake`` and ``clickhouse`` cannot run offline; see
-``tests/support/persistence_adapters.py``. The capability matrix
+one when it can). The ``ducklake`` parameters need its DuckDB extension installed
+(the ``ducklake conformance`` CI job installs a pinned copy); ``clickhouse`` cannot
+run here. See ``tests/support/persistence_adapters.py``. The capability matrix
 (``docs/architecture/persistence-capability-matrix.v1.json``) cites these tests.
 """
 from __future__ import annotations
