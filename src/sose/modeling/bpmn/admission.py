@@ -8,18 +8,23 @@ fails, not by parsing its message:
 
 1. each component alone: a refusal is ``NOT_ADMITTED`` on its participant;
 2. each boundary alone, with its two components: a refusal is ``NOT_ADMITTED`` on its flow;
-3. a boundary cycle, found by admission's own ``_reject_unadmitted_cycles``: ``NOT_ADMITTED``
+3. a boundary cycle, found by admission's own public ``boundary_cycle``: ``NOT_ADMITTED``
    on each flow of the cycle, naming the cycle (mapping contract M8, E4);
 4. the whole candidate: a refusal no part explains (a shared boundary domain, M7) is
    ``NOT_ADMITTED`` on the collaboration.
 
 Every message is admission's own; the cycle diagnostic appends the cycle's name to it.
-Participants that carry a resolution error stay out of the candidate, and so do their
-flows, self-boundaries and repeated bindings, which cannot form an
-``OrganizationDefinition``. Any other flow with a resolution error still goes to
-admission, so its refusal is never hidden behind a pre-check. A flow classified
-``implemented_tested`` that admission refuses also gets ``INCOMPLETE_EVIDENCE``: that class
-claims an admissible binding (extension §2.1).
+Only participants whose component does not resolve (no reference, a component the
+organization does not declare, a domain outside the catalog) stay out of the candidate,
+and so do their flows, self-boundaries and repeated bindings, which cannot form an
+``OrganizationDefinition``. A participant whose diagram claims (``ownerId``, ``domain``,
+``processVersion``, ``statechartType``) disagree with a resolved component stays in, and so
+does any flow with a resolution error, so admission's findings, a cycle for example, are
+never hidden behind a pre-check (#940). A flow classified ``implemented_tested`` that
+admission refuses also gets ``INCOMPLETE_EVIDENCE``: that class claims an admissible
+binding (extension §2.1). A flow classified ``implemented_not_admitted`` that admission
+accepts, with no error of its own, gets an ``INCOMPLETE_EVIDENCE`` warning: its label is
+stale.
 
 **What VALID covers.** ``VALID`` requires no error anywhere, so the candidate is then the
 whole *diagram-derived* candidate and admission has accepted it. It is not the admission of
@@ -40,7 +45,8 @@ from typing import Any
 
 from sose.composition.organization import BoundaryBinding, OrganizationDefinition
 from sose.composition.organization_admission import (
-    _reject_unadmitted_cycles,
+    CYCLIC_BOUNDARY_REFUSAL,
+    boundary_cycle,
     validate_organization_admission,
 )
 from sose.modeling.bpmn.diagnostics import (
@@ -52,6 +58,7 @@ from sose.modeling.bpmn.diagnostics import (
     PARTICIPANT_RULES,
     TOPOLOGY_RULES,
     VALID,
+    WARNING,
     Diagnostic,
     finding,
     has_errors,
@@ -59,7 +66,7 @@ from sose.modeling.bpmn.diagnostics import (
 )
 from sose.modeling.bpmn.model import Collaboration, MessageFlow
 from sose.modeling.bpmn.parser import parse_collaboration
-from sose.modeling.bpmn.resolution import resolve_collaboration
+from sose.modeling.bpmn.resolution import resolve_collaboration, resolved_component
 from sose.modeling.bpmn.resolution_flows import EXECUTED_EVIDENCE
 
 INVALID = "INVALID"
@@ -173,12 +180,12 @@ def _path(edges: Mapping[str, set[str]], start: str, goal: str) -> list[str]:
 def _cycles(cand: Candidate) -> tuple[str | None, list[Diagnostic]]:
     """``NOT_ADMITTED`` on each flow of a boundary cycle, naming the cycle (M8, E4).
 
-    Whether there is a cycle is admission's answer (``_reject_unadmitted_cycles``, its
+    Whether there is a cycle is admission's answer (``boundary_cycle``, refused with its
     message); this only names, for each flow, the shortest cycle that flow closes.
     """
-    message = _raised(lambda: _reject_unadmitted_cycles(tuple(cand.boundaries.values())))
-    if message is None:
+    if boundary_cycle(tuple(cand.boundaries.values())) is None:
         return None, []
+    message = CYCLIC_BOUNDARY_REFUSAL
     edges: dict[str, set[str]] = {}
     for boundary in cand.boundaries.values():
         edges.setdefault(boundary.producer_id, set()).add(boundary.consumer_id)
@@ -232,6 +239,24 @@ def _unmet_tested_claims(model: Collaboration, admitted: list[Diagnostic]
             and f.element_id in refused]
 
 
+def _stale_untested_claims(model: Collaboration, cand: Candidate,
+                           errors: list[Diagnostic]) -> list[Diagnostic]:
+    """A warning on each ``implemented_not_admitted`` flow that admission accepts (#940).
+
+    Accepted means the flow is a boundary of the candidate and no error names the flow,
+    either of its participants or the collaboration as a whole.
+    """
+    refused = {d.element_id for d in errors if d.severity == ERROR}
+    return [finding(INCOMPLETE_EVIDENCE, f.element_id,
+                    f"evidence 'implemented_not_admitted' is stale: admission accepts the "
+                    f"binding of {f.binding.contract_name}.v{f.binding.contract_version}",
+                    EVIDENCE_RULES, severity=WARNING)
+            for f in model.message_flows
+            if f.element_id in cand.boundaries
+            and f.binding.evidence == "implemented_not_admitted"
+            and not refused & {f.element_id, f.source_ref, f.target_ref, cand.collaboration_id}]
+
+
 def validate_collaboration(
     document: bytes,
     *,
@@ -239,12 +264,13 @@ def validate_collaboration(
     catalog: Any,
     manifests: Mapping[str, Any],
     consumers: Any,
-    wire_aliases: Mapping[str, str] | None = None,
+    wire_aliases: Mapping[str, str],
 ) -> ValidationResult:
     """Parse, resolve and admit ``document``; read-only throughout.
 
     ``VALID`` covers the diagram-derived candidate only (see the module docstring), and
-    ``wire_aliases`` is passed to the resolution, where it only names a divergence.
+    ``wire_aliases`` is required (pass ``{}`` on purpose) and is passed to the resolution,
+    where it only names a divergence.
     """
     parsed = parse_collaboration(document)
     if parsed.model is None:
@@ -253,11 +279,12 @@ def validate_collaboration(
     resolved = resolve_collaboration(parsed.model, components=declared.values(),
                                      catalog=catalog, manifests=manifests, consumers=consumers,
                                      wire_aliases=wire_aliases)
-    participants = {p.element_id for p in parsed.model.participants}
-    blocked = frozenset(d.element_id for d in resolved
-                        if d.severity == ERROR and d.element_id in participants)
+    blocked = frozenset(p.element_id for p in parsed.model.participants
+                        if resolved_component(p, declared, catalog) is None)
     registries = {"catalog": catalog, "manifests": manifests, "consumers": consumers}
-    admitted = _admission(candidate(parsed.model, declared, blocked), registries)
-    diagnostics = report([*parsed.diagnostics, *resolved, *admitted,
-                          *_unmet_tested_claims(parsed.model, admitted)])
+    cand = candidate(parsed.model, declared, blocked)
+    admitted = _admission(cand, registries)
+    errors = [*parsed.diagnostics, *resolved, *admitted]
+    diagnostics = report([*errors, *_unmet_tested_claims(parsed.model, admitted),
+                          *_stale_untested_claims(parsed.model, cand, errors)])
     return ValidationResult(INVALID if has_errors(diagnostics) else VALID, diagnostics)

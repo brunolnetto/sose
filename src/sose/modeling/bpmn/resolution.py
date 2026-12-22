@@ -20,7 +20,7 @@ The finer rules of the mapping contract (#917 §4) fold into the #914 codes:
 - ``UNRESOLVED_CONTRACT``: M2, and a contract no manifest or handler knows at any version.
 - ``CONTRACT_MISMATCH``: M1, M4, M5, M9, a version, direction or source domain that
   diverges from what the manifests and handlers declare (M3, M6), and a handler registered
-  under a declared wire alias of a catalog domain (E1, the contract's ``WIRE_DOMAIN_ALIAS``).
+  under a declared wire alias of a catalog domain (E1, message prefix "wire domain alias").
 - ``INCOMPLETE_EVIDENCE``: an executed ``sose:binding/@evidence`` claim with no
   source-qualified handler (extension §2.1); a warning for flows classified hypothetical
   or documented only.
@@ -65,6 +65,24 @@ def _domain(catalog: Any, name: str) -> Any | None:
         return catalog.get(name)
     except KeyError:
         return None
+
+
+def resolved_component(participant: Participant, components: Mapping[str, Any],
+                       catalog: Any) -> Any | None:
+    """The declared component ``participant`` references, if its domain is in the catalog.
+
+    ``None`` for an external participant, a missing reference, an undeclared component or
+    a domain outside the catalog: the cases where the participant has no SOSE component at
+    all. Disagreeing diagram claims do not count here (#940); they are findings, not a
+    reason to leave the component out of admission.
+    """
+    ref = participant.component
+    if ref is None:
+        return None
+    component = components.get(ref.component_id)
+    if component is None or _domain(catalog, component.domain) is None:
+        return None
+    return component
 
 
 def _claims(participant_id: str, ref: ComponentRef, component: Any) -> list[Diagnostic]:
@@ -165,16 +183,18 @@ def resolve_collaboration(
     catalog: Any,
     manifests: Mapping[str, Any],
     consumers: Any,
-    wire_aliases: Mapping[str, str] | None = None,
+    wire_aliases: Mapping[str, str],
 ) -> tuple[Diagnostic, ...]:
     """Every registry finding about ``model``; an empty tuple is not admission.
 
     ``wire_aliases`` maps a wire domain used in consumer registrations to its catalog
     domain, as the matrix's ``boundary_domain_aliases`` (#784 D12). It only lets the
-    divergence be seen and named; it never makes an aliased handler count.
+    divergence be seen and named; it never makes an aliased handler count. It is required:
+    a caller with no aliases passes ``{}`` on purpose, so a forgotten alias map cannot
+    silently turn E1 into "no handler registered" (#940).
     """
     registries = Registries({c.component_id: c for c in components}, catalog, manifests,
-                            consumers, dict(wire_aliases or {}))
+                            consumers, dict(wire_aliases))
     found = [d for p in model.participants for d in _participant(p, registries)]
     found.extend(_duplicates(model, registries))
     found.extend(flow_diagnostics(model, registries))

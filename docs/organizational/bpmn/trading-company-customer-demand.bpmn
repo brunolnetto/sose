@@ -160,7 +160,7 @@
     <bpmn:startEvent id="PAY_start" name="Payment requested" />
     <bpmn:task id="PAY_capture" name="Capture payment" />
     <bpmn:task id="PAY_settle" name="Settle customer payment">
-      <bpmn:documentation>A11: implemented as the composition intent composition.settle_customer_payment, the cards_payments handler of A9 (src/sose/composition/trading_company_customer.py), which drives card_payment to settled under the cards_payments.authorization_settlement guard (src/sose/composition/trading_company_finance_intents.py), with CustomerSettlementBinding (src/sose/composition/bindings.py; tests/integration/sose/composition/test_durable_settlement_binding.py). It is not a boundary message, so no message flow is drawn for it.</bpmn:documentation>
+      <bpmn:documentation>A11: implemented as the composition intent composition.settle_customer_payment, the cards_payments handler of A9 (src/sose/composition/trading_company_customer.py), which drives card_payment to settled under the cards_payments.authorization_settlement guard (src/sose/composition/trading_company_finance_intents.py), with CustomerSettlementBinding (src/sose/composition/bindings.py; tests/integration/sose/composition/test_durable_settlement_binding.py). It also covers capture: in code the payment is captured inside this intent, by reconcile_capture_and_schedule_settlement (src/sose/examples/cards_payments/simulation.py, called from _execute_settle_customer_payment), so PAY_capture has no separate implementation. It is not a boundary message, so no message flow is drawn for it.</bpmn:documentation>
     </bpmn:task>
     <bpmn:task id="PAY_request_entry" name="Request accounting entry" />
     <bpmn:endEvent id="PAY_end" name="Payment settled" />

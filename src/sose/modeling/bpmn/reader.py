@@ -7,6 +7,12 @@ are enforced here: a document larger than ``MAX_DOCUMENT_BYTES`` is refused befo
 parsed, and one nested deeper than ``MAX_DEPTH`` as soon as the parser reaches that depth,
 so nothing downstream ever meets an unbounded tree. While building, QName values are
 resolved against the namespaces in scope (``qnames``).
+
+The bytes are decoded here, before expat sees them (#940): the encoding comes from the
+byte order mark, the UTF-16 signature of ``<?`` or the declaration, and only the four of
+``SUPPORTED_ENCODINGS`` are accepted. expat then receives text, so it never consults the
+declaration or a Python codec, and a decoding failure is reported as one, never confused
+with a failure of the element handlers.
 """
 
 from __future__ import annotations
@@ -21,11 +27,21 @@ from sose.modeling.bpmn.qnames import QNameResolver
 
 MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
 MAX_DEPTH = 64
-# Encodings expat decodes itself. Any other declared encoding would be handed to a
-# Python codec (``rot13``, ``hex``, an unknown name), so it is refused before parsing.
+# The encodings expat decodes natively (extension §4.2). Any other declared name, aliases
+# such as ``utf8``, ``latin1`` or ``cp1252`` included, is refused before parsing.
 SUPPORTED_ENCODINGS = frozenset({"utf-8", "utf-16", "us-ascii", "iso-8859-1"})
-_DECLARED_ENCODING = re.compile(
-    rb"""\A(?:\xef\xbb\xbf)?\s*<\?xml\s[^>]*?\bencoding\s*=\s*["']([^"']{0,64})["']""")
+_CODECS = {"utf-8": "utf-8", "us-ascii": "ascii", "iso-8859-1": "latin-1"}
+# (signature, encoding family, Python codec); the UTF-8 and UTF-16 codecs drop the mark.
+_SIGNATURES = (
+    (b"\xef\xbb\xbf", "utf-8", "utf-8-sig"),
+    (b"\xff\xfe", "utf-16", "utf-16"),
+    (b"\xfe\xff", "utf-16", "utf-16"),
+    (b"<\x00?\x00", "utf-16", "utf-16-le"),
+    (b"\x00<\x00?", "utf-16", "utf-16-be"),
+)
+_HEAD = 512  # the XML declaration must close within this many leading bytes
+_DECLARATION = re.compile(r"\A\s*<\?xml\s")
+_DECLARED_ENCODING = re.compile(r"""\bencoding\s*=\s*["']([^"']{0,64})["']""")
 
 
 class _Refused(Exception):
@@ -77,7 +93,70 @@ class _Builder:
             element.tag, element.text, self._scopes.pop(), self._owners.pop())
 
 
-def _parse(document: bytes) -> tuple[ElementTree.Element, list[Diagnostic]]:
+def _signature(document: bytes) -> tuple[str | None, str]:
+    """The encoding family the first bytes fix, if any, and the codec that reads them."""
+    for signature, family, codec in _SIGNATURES:
+        if document.startswith(signature):
+            return family, codec
+    return None, "utf-8"
+
+
+def _codec(family: str | None, codec: str, declared: str | None) -> str:
+    """The codec for the whole document; ``_Refused`` for an unsupported declaration."""
+    if declared is None:
+        return codec
+    name = declared.lower()
+    if name not in SUPPORTED_ENCODINGS:
+        raise _Refused(f"declared encoding {declared!r} is not one of "
+                       f"{sorted(SUPPORTED_ENCODINGS)}", PARSING_RULES)
+    if (family is None and name == "utf-16") or (family is not None and name != family):
+        raise _Refused(f"declared encoding {declared!r} contradicts the document's "
+                       f"{family or 'single-byte'} encoding", PARSING_RULES)
+    return codec if family is not None else _CODECS[name]
+
+
+def _without_nul(text: str) -> str:
+    # XML forbids U+0000, and expat, given text, would still take a leading ``<`` NUL pair
+    # for a UTF-16 signature and switch encoding (#940 review): refuse it before expat.
+    if "\x00" in text:
+        raise _Refused("the document contains U+0000, which XML forbids (is it in another "
+                       "encoding than the one its byte order mark names?)", PARSING_RULES)
+    return text
+
+
+def _declared(head: str) -> str | None:
+    """The encoding name the XML declaration in ``head`` declares, or ``None``.
+
+    A declaration that does not close within ``_HEAD`` bytes, or that mentions
+    ``encoding`` without a readable name of at most 64 characters, is refused rather
+    than read as UTF-8.
+    """
+    if not _DECLARATION.match(head):
+        return None
+    end = head.find("?>")
+    if end == -1:
+        raise _Refused(f"the XML declaration does not close within its first {_HEAD} "
+                       f"bytes", PARSING_RULES)
+    declaration = head[:end]
+    match = _DECLARED_ENCODING.search(declaration)
+    if match is None and "encoding" in declaration:
+        raise _Refused("the declared encoding cannot be read", PARSING_RULES)
+    return match.group(1) if match else None
+
+
+def _decoded(document: bytes) -> str:
+    """``document`` as text, decoded with the only codec its encoding allows."""
+    family, codec = _signature(document)
+    head = _without_nul(document[:_HEAD].decode(codec, "replace"))
+    codec = _codec(family, codec, _declared(head))
+    try:
+        return _without_nul(document.decode(codec))
+    except UnicodeDecodeError as error:
+        raise _Refused(f"the document cannot be read as {codec}: {error}",
+                       PARSING_RULES) from None
+
+
+def _parse(document: str) -> tuple[ElementTree.Element, list[Diagnostic]]:
     builder = _Builder()
     parser = expat.ParserCreate(namespace_separator="}")
     parser.buffer_text = True
@@ -86,6 +165,7 @@ def _parse(document: bytes) -> tuple[ElementTree.Element, list[Diagnostic]]:
     parser.StartElementHandler = builder.start
     parser.EndElementHandler = builder.end
     parser.CharacterDataHandler = builder.tree.data
+    # Text input: expat reads it as UTF-8 and ignores the declaration (already checked).
     parser.Parse(document, True)
     return builder.tree.close(), builder.resolver.diagnostics
 
@@ -95,20 +175,12 @@ def read(document: bytes) -> tuple[ElementTree.Element | None, tuple[Diagnostic,
     if len(document) > MAX_DOCUMENT_BYTES:
         return None, (invalid("", f"the document is larger than {MAX_DOCUMENT_BYTES} bytes",
                               PROFILE_LIMITS),)
-    refused = _unsupported_encoding(document)
-    if refused is not None:
-        return None, (refused,)
     try:
-        root, problems = _parse(document)
+        root, problems = _parse(_decoded(document))
     except _Refused as refusal:
         return None, (invalid("", refusal.message, refusal.evidence_ref),)
     except expat.ExpatError as error:
         return None, (invalid("", f"not well-formed XML: {error}", PARSING_RULES),)
-    except (LookupError, UnicodeError, ValueError) as error:
-        # A declaration the pre-check could not see (for example inside UTF-16 text)
-        # still reaches a Python codec; its failure is the file's, never ours.
-        return None, (invalid("", f"the declared encoding cannot be read: {error}",
-                              PARSING_RULES),)
     if root.tag != qualified(BPMN, "definitions"):
         namespace, local = split(root.tag)
         message = (
@@ -117,14 +189,3 @@ def read(document: bytes) -> tuple[ElementTree.Element | None, tuple[Diagnostic,
         )
         return None, (invalid("", message, PARSING_RULES),)
     return root, tuple(problems)
-
-
-def _unsupported_encoding(document: bytes) -> Diagnostic | None:
-    match = _DECLARED_ENCODING.match(document[:512])
-    if match is None:
-        return None
-    declared = match.group(1).decode("ascii", "replace")
-    if declared.lower() in SUPPORTED_ENCODINGS:
-        return None
-    return invalid("", f"declared encoding {declared!r} is not one of "
-                       f"{sorted(SUPPORTED_ENCODINGS)}", PARSING_RULES)
