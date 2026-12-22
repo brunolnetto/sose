@@ -1,7 +1,10 @@
 """Document-level checks: one collaboration, its profile, identity and references (#922).
 
 These need no SOSE registry. Identity follows the extension specification §3;
-references are checked so that a broken diagram is never handed to #923.
+references are checked so that a broken diagram is never handed to #923. Reference values
+arrive resolved by the reader (``qnames``), so a prefix bound to the file's own namespace
+is already gone. Every element the model is built from needs an id, and a message flow
+both ends, so that ``builder`` never meets a missing value.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from sose.modeling.bpmn.diagnostics import (
     invalid,
     unsupported,
 )
+from sose.modeling.bpmn.locations import located, where
 from sose.modeling.bpmn.namespaces import (
     BPMN,
     BPMNDI,
@@ -26,18 +30,19 @@ from sose.modeling.bpmn.namespaces import (
     qualified,
     split,
 )
+from sose.modeling.bpmn.qnames import (
+    DI_REFERENCE_ATTRIBUTES,
+    REFERENCE_ATTRIBUTES,
+    REFERENCE_ELEMENTS,
+)
 
-REFERENCE_ATTRIBUTES = frozenset({
-    "sourceRef", "targetRef", "processRef", "dataObjectRef", "dataStoreRef",
-    "messageRef", "attachedToRef", "default", "bpmnElement",
+# Elements the model is built from; each needs an id (``builder``).
+MAPPED = frozenset({
+    "collaboration", "participant", "messageFlow", "process", "startEvent",
+    "intermediateCatchEvent", "intermediateThrowEvent", "endEvent", "dataObjectReference",
 })
-REFERENCE_CHILDREN = frozenset({"incoming", "outgoing", "flowNodeRef", "sourceRef",
-                                "targetRef"})
-
-
-def _local_id(reference: str) -> str:
-    """BPMN writes some references as QNames (``tns:Proc``); ids are NCNames."""
-    return reference.rpartition(":")[2]
+REQUIRED_ATTRIBUTES = {"messageFlow": ("sourceRef", "targetRef")}
+CHECKED_REFERENCES = REFERENCE_ATTRIBUTES | DI_REFERENCE_ATTRIBUTES
 
 
 def _identified(root: ElementTree.Element) -> Iterator[ElementTree.Element]:
@@ -58,18 +63,48 @@ def _references(root: ElementTree.Element) -> Iterator[tuple[str, str, str]]:
         namespace, local = split(element.tag)
         if namespace not in (BPMN, BPMNDI):
             continue
-        for name in REFERENCE_ATTRIBUTES & element.attrib.keys():
-            yield owner, name, _local_id(element.attrib[name])
-        if namespace == BPMN and local in REFERENCE_CHILDREN:
-            yield owner, local, _local_id((element.text or "").strip())
+        for name in CHECKED_REFERENCES & element.attrib.keys():
+            yield owner, name, element.attrib[name]
+        if namespace == BPMN and local in REFERENCE_ELEMENTS:
+            yield owner, local, (element.text or "").strip()
         stack.extend((child, child.get("id", owner)) for child in element)
 
 
 def _dangling(root: ElementTree.Element) -> list[Diagnostic]:
+    """A prefixed value left after resolution was already reported by the reader."""
     known = {e.get("id") for e in _identified(root)}
     return [invalid(owner, f"{what} names {target!r}, which no element has as its id",
                     PROFILE_RULES)
-            for owner, what, target in _references(root) if target not in known]
+            for owner, what, target in _references(root)
+            if target not in known and ":" not in target]
+
+
+def _outside_model(element: ElementTree.Element) -> bool:
+    return split(element.tag)[0] != BPMN
+
+
+def _is_extension(element: ElementTree.Element) -> bool:
+    return element.tag == qualified(BPMN, "extensionElements")
+
+
+def model_elements(
+    root: ElementTree.Element,
+) -> Iterator[tuple[ElementTree.Element, str, str]]:
+    """The BPMN elements the model is built from: never inside extensions or DI."""
+    return located(root, skip=_outside_model, prune=_is_extension)
+
+
+def _missing_attributes(root: ElementTree.Element) -> list[Diagnostic]:
+    found = []
+    for element, owner, path in model_elements(root):
+        local = split(element.tag)[1]
+        if local in MAPPED and not element.get("id"):
+            found.append(invalid(owner, f"bpmn:{local} at {path} needs an id", PROFILE_RULES))
+        found.extend(
+            invalid(owner, f"bpmn:{local}{where(element, path)} requires {name}",
+                    PROFILE_RULES)
+            for name in REQUIRED_ATTRIBUTES.get(local, ()) if not element.get(name))
+    return found
 
 
 def _profile_identity(
@@ -104,4 +139,5 @@ def document_diagnostics(root: ElementTree.Element) -> list[Diagnostic]:
     found = []
     if not root.get("id"):
         found.append(invalid("", "bpmn:definitions needs a stable id", IDENTITY_RULES))
-    return [*found, *_duplicate_ids(root), *_dangling(root), *_collaboration(root)]
+    return [*found, *_duplicate_ids(root), *_dangling(root), *_missing_attributes(root),
+            *_collaboration(root)]

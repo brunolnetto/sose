@@ -39,8 +39,9 @@ MESSAGE_EVENTS = frozenset(
 
 _PATTERNS = {
     "identifier": re.compile(r"\S+"),
-    "positive_integer": re.compile(r"[1-9][0-9]*"),
-    "version": re.compile(r"1\.(0|[1-9][0-9]*)"),
+    # At most nine digits (extension specification §4.2), so int() is always safe.
+    "positive_integer": re.compile(r"[1-9][0-9]{0,8}"),
+    "version": re.compile(r"1\.(0|[1-9][0-9]{0,8})"),
     "evidence": re.compile("|".join(EVIDENCE)),
     "clock": re.compile("|".join(CLOCKS)),
     "true": re.compile("true"),

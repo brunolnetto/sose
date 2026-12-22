@@ -1,7 +1,9 @@
 """Parse a BPMN-SOSE profile file into diagnostics, a model and a fingerprint (#922).
 
 ``parse_collaboration`` never raises on file content: every problem becomes a
-diagnostic. It consults no SOSE registry, so its success means only that the file is
+diagnostic. The reader bounds the input (size and nesting depth, extension specification
+§4.2) and nothing downstream recurses, so the fingerprint is computed safely even for a
+file with errors. It consults no SOSE registry, so its success means only that the file is
 well-formed BPMN within profile v1 and the extension's closed list. Whether components,
 contracts, owners and admission agree with SOSE is #923's question.
 """
@@ -34,10 +36,11 @@ class ParseResult:
 
 
 def parse_collaboration(document: bytes) -> ParseResult:
-    root, refused = read(document)
+    root, problems = read(document)
     if root is None:
-        return ParseResult(refused, None, None)
+        return ParseResult(problems, None, None)
     diagnostics = report([
+        *problems,
         *construct_diagnostics(root),
         *extension_diagnostics(root),
         *document_diagnostics(root),

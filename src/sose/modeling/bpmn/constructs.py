@@ -6,7 +6,8 @@ those need. ``UNSUPPORTED`` holds category X. The profile is closed: a BPMN elem
 neither set is also unsupported, so admitting one takes a profile revision.
 
 The walk below never descends into ``bpmn:extensionElements`` (``extension`` checks
-those) or into diagram interchange, which is layout only.
+those) or into diagram interchange, which is layout only. An element without an id is
+reported on its nearest identified owner with its path, so two of them stay two findings.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from sose.modeling.bpmn.diagnostics import (
     invalid,
     unsupported,
 )
+from sose.modeling.bpmn.locations import located, where
 from sose.modeling.bpmn.namespaces import (
     BPMN,
     LAYOUT,
@@ -65,33 +67,36 @@ UNSUPPORTED = frozenset({
 })
 
 
-def _walk(root: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, str]]:
-    """Every element outside extensions and DI, with the id of its nearest identified owner."""
-    stack = [(root, root.get("id", ""))]
-    while stack:
-        element, owner = stack.pop()
-        yield element, owner
-        namespace, local = split(element.tag)
-        if namespace != BPMN or local == "extensionElements":
-            continue
-        for child in element:
-            if split(child.tag)[0] not in LAYOUT:
-                stack.append((child, child.get("id", owner)))
+def _is_layout(element: ElementTree.Element) -> bool:
+    return split(element.tag)[0] in LAYOUT
 
 
-def _element_diagnostics(element: ElementTree.Element, owner: str) -> list[Diagnostic]:
+def _opaque(element: ElementTree.Element) -> bool:
+    namespace, local = split(element.tag)
+    return namespace != BPMN or local == "extensionElements"
+
+
+def _walk(root: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, str, str]]:
+    """Every element outside extensions and DI, with its owner's id and its path."""
+    return located(root, skip=_is_layout, prune=_opaque)
+
+
+def _element_diagnostics(
+    element: ElementTree.Element, owner: str, at: str
+) -> list[Diagnostic]:
     namespace, local = split(element.tag)
     if namespace == SOSE:
-        return [invalid(owner, f"sose:{local} must sit inside bpmn:extensionElements",
+        return [invalid(owner, f"sose:{local}{at} must sit inside bpmn:extensionElements",
                         EXTENSION_RULES)]
     if namespace != BPMN:
-        return [invalid(owner, f"foreign element {element.tag} outside bpmn:extensionElements",
-                        PROFILE_RULES)]
+        return [invalid(owner, f"foreign element {element.tag}{at} outside "
+                               "bpmn:extensionElements", PROFILE_RULES)]
     if local in UNSUPPORTED:
-        return [unsupported(owner, f"bpmn:{local} is unsupported in profile v1 (category X)",
-                            PROFILE_RULES)]
+        return [unsupported(owner, f"bpmn:{local}{at} is unsupported in profile v1 "
+                                   "(category X)", PROFILE_RULES)]
     if local not in SUPPORTED:
-        return [unsupported(owner, f"bpmn:{local} is not part of profile v1", PROFILE_RULES)]
+        return [unsupported(owner, f"bpmn:{local}{at} is not part of profile v1",
+                            PROFILE_RULES)]
     return _conditions(element, local, owner)
 
 
@@ -107,19 +112,22 @@ def _conditions(element: ElementTree.Element, local: str, owner: str) -> list[Di
     return []
 
 
-def _foreign_attributes(element: ElementTree.Element, owner: str) -> list[Diagnostic]:
+def _foreign_attributes(
+    element: ElementTree.Element, owner: str, at: str
+) -> list[Diagnostic]:
     found = []
     for name in element.attrib:
         namespace = split(name)[0]
         if namespace and namespace not in NEUTRAL_ATTRIBUTES and namespace != SOSE:
-            found.append(unsupported(owner, f"foreign attribute {name} is ignored",
+            found.append(unsupported(owner, f"foreign attribute {name}{at} is ignored",
                                      PROFILE_RULES, WARNING))
     return found
 
 
 def construct_diagnostics(root: ElementTree.Element) -> list[Diagnostic]:
     found: list[Diagnostic] = []
-    for element, owner in _walk(root):
-        found.extend(_element_diagnostics(element, owner))
-        found.extend(_foreign_attributes(element, owner))
+    for element, owner, path in _walk(root):
+        at = where(element, path)
+        found.extend(_element_diagnostics(element, owner, at))
+        found.extend(_foreign_attributes(element, owner, at))
     return found
