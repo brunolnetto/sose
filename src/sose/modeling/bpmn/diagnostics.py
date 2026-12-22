@@ -50,6 +50,7 @@ VERSION_RULES = "docs/architecture/bpmn-sose-extension-v1.md §5"
 PARSING_RULES = "docs/architecture/bpmn-tooling-and-parsing-audit.md §5"
 PARTICIPANT_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §1"
 FLOW_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §2"
+ALIAS_RULES = "docs/architecture/bpmn-sose-mapping-contract-v1.md §3 (E1)"
 EVIDENCE_RULES = "docs/architecture/bpmn-sose-extension-v1.md §2.1"
 
 

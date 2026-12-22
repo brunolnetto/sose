@@ -8,7 +8,9 @@ fixture, not a promotion (ADR-0008): no shipped manifest changes.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -31,6 +33,8 @@ from sose.modeling.bpmn import (
 from sose.modeling.bpmn.resolution import resolve_collaboration
 
 RESERVE = "warehouse.inventory_reservation_requested"
+MATRIX = (Path(__file__).resolve().parents[4]
+          / "docs/architecture/canonical-domain-organization-matrix.v1.json")
 NS = (
     'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" '
     'xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1"'
@@ -156,15 +160,21 @@ def test_resolution_never_claims_validity_or_admission() -> None:
     (_participant("P_WM", "warehouse", attributes=' processVersion="2"'), COMPONENTS),
     (_participant("P_WM", "warehouse",
                   children='<sose:statechart statechartType="DockChart" />'), COMPONENTS),
-    (_participant("P_WM", "warehouse",
-                  children='<sose:statechart statechartType="NotAChart" />'),
-     (WF, replace(WM, statechart_types=("NotAChart",)))),
 ], ids=["no-reference", "undeclared", "domain-not-in-catalog", "version-claim",
-        "chart-not-of-component", "chart-not-registered"])
+        "chart-not-of-component"])
 def test_unresolved_component(participant: str, components) -> None:
     model = _model(participants=[_participant("P_WF", "fulfillment"), participant])
     assert (UNRESOLVED_COMPONENT, ERROR, "P_WM") in _found(
         _resolve(model, components=components))
+
+
+def test_unregistered_chart_of_the_component_is_left_to_admission() -> None:
+    # P6 is admission's _validated_manifest; the bridge reports its message (#923 PR 2).
+    model = _model(participants=[
+        _participant("P_WF", "fulfillment"),
+        _participant("P_WM", "warehouse",
+                     children='<sose:statechart statechartType="NotAChart" />')])
+    assert _resolve(model, components=(WF, replace(WM, statechart_types=("NotAChart",)))) == ()
 
 
 # -------------------------------------------------------------- OWNERSHIP_VIOLATION
@@ -288,10 +298,10 @@ def test_message_event_must_cite_its_flow_contract(process, kind, name, mismatch
 # ------------------------------------------------------------------- INCOMPLETE_EVIDENCE
 
 
-def test_tested_claim_without_attestation_is_incomplete() -> None:
-    diagnostics = _resolve(_model(), manifests=builtin_process_manifests())
-    (incomplete,) = [d for d in diagnostics if d.code == INCOMPLETE_EVIDENCE]
-    assert incomplete.element_id == "MF" and "ingress attestation" in incomplete.message
+def test_tested_claim_without_attestation_is_left_to_admission() -> None:
+    # The attestation conditions are admission's (_require_boundary_attested); the bridge
+    # reports its refusal and the unmet implemented_tested claim (#923 PR 2).
+    assert _resolve(_model(), manifests=builtin_process_manifests()) == ()
 
 
 def test_executed_claim_without_a_handler_is_incomplete() -> None:
@@ -355,3 +365,120 @@ def test_message_event_without_a_contract_is_not_checked() -> None:
     event = '<bpmn:endEvent id="EV"><bpmn:messageEventDefinition id="MED" /></bpmn:endEvent>'
     model = _model(processes=[_process("P_WF", event), _process("P_WM")])
     assert _resolve(model) == ()
+
+
+# ---------------------------------------------- the replenishment pilot (E1, #784 D12)
+
+
+class _FixtureStub:
+    """Stands in for pilot fixtures: the registry is built, never dispatched."""
+
+    def __getattr__(self, name: str) -> _FixtureStub:
+        return self
+
+
+def _chart(catalog, domain: str) -> str:
+    """A registered chart of ``domain``; a placeholder where the domain registers none.
+
+    Several Trading Company domains register no StateChart factory today, so admission
+    refuses their components: that refusal is part of the real state the pilots pin.
+    """
+    entries = catalog.get(domain).registered_entity_types
+    return entries[0].chart_factory.__name__ if entries else f"{domain}_unregistered_chart"
+
+
+def matrix_pilot(flow_id: str, names: dict[int, str] | None = None):
+    """A collaboration of a matrix scenario: (document, components, matrix flow).
+
+    The matrix leaves owners unbound ("unbound_template") and names no StateChart. One
+    owner per component and the chart choice are assumptions of the pilots, not values
+    read from an OrganizationDefinition. Every flow claims ``implemented_not_admitted``:
+    the pilot executes it and no shipped manifest makes it admissible.
+    """
+    matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
+    organization = next(o for o in matrix["organizations"] if o["id"] == "trading_company")
+    flow = next(f for f in matrix["composed_flows"] if f["id"] == flow_id)
+    catalog = builtin_catalog()
+    components = tuple(
+        ProcessComponent(component_id=c["component_id"], domain=c["domain"],
+                         owner_id=f"owner:{c['component_id']}",
+                         statechart_types=(_chart(catalog, c["domain"]),))
+        for c in organization["process_components"])
+    used = {e[k] for e in flow["boundary_registrations"] for k in ("producer", "consumer")}
+    participants = [_participant(f"P_{c.component_id}", c.component_id)
+                    for c in components if c.component_id in used]
+    flows = [_flow((names or {}).get(i, f"MF_{i}"), f"P_{e['producer']}",
+                   f"P_{e['consumer']}", contract=e["contract_name"],
+                   version=e["contract_version"], evidence="implemented_not_admitted")
+             for i, e in enumerate(flow["boundary_registrations"])]
+    processes = [_process(f"P_{c.component_id}") for c in components if c.component_id in used]
+    return _document(participants, flows, processes), components, flow
+
+
+REPLENISHMENT_FLOWS = {0: "MF_out", 1: "MF_in", 2: "MF_journal"}
+
+
+def replenishment_pilot():
+    """The replenishment scenario with the real ``trading_company_replenishment._registry``."""
+    from sose.composition import trading_company_replenishment
+
+    document, components, flow = matrix_pilot("trading_replenishment", REPLENISHMENT_FLOWS)
+    consumers = trading_company_replenishment._registry(_FixtureStub(), owner_id="owner:pilot")
+    return document, components, consumers, flow["boundary_domain_aliases"]
+
+
+def _alias_message(contract: str, wire: str, catalog: str) -> str:
+    return (f"wire domain alias (E1, WIRE_DOMAIN_ALIAS): the handler for {contract} is "
+            f"registered for {wire}, but the participants' catalog domains are {catalog}; "
+            f"the mapping renames neither side, and admission looks the handler up under "
+            f"the catalog domains")
+
+
+def test_replenishment_pilot_reports_the_wire_alias_naming_both_domains() -> None:
+    document, components, consumers, aliases = replenishment_pilot()
+    assert aliases == {"procure_to_pay": "p2p"}
+    diagnostics = resolve_collaboration(
+        parse_collaboration(document).model, components=components,
+        catalog=builtin_catalog(), manifests=builtin_process_manifests(),
+        consumers=consumers, wire_aliases=aliases)
+    assert {(d.code, d.severity, d.element_id, d.message) for d in diagnostics} == {
+        (CONTRACT_MISMATCH, ERROR, "MF_out", _alias_message(
+            "warehouse.replenishment_requested.v1", "warehouse_management -> procure_to_pay",
+            "warehouse_management -> p2p")),
+        (CONTRACT_MISMATCH, ERROR, "MF_in", _alias_message(
+            "p2p.inventory_receipt_ready.v1", "procure_to_pay -> warehouse_management",
+            "p2p -> warehouse_management")),
+        (CONTRACT_MISMATCH, ERROR, "MF_journal", _alias_message(
+            "accounting.entry_requested.v1", "procure_to_pay -> record_to_report",
+            "p2p -> record_to_report")),
+    }
+    assert all(d.evidence_ref.endswith("§3 (E1)") for d in diagnostics)
+
+
+def test_an_undeclared_wire_domain_is_not_called_unknown() -> None:
+    # BoundaryConsumerRegistry is looked up by domain only: without the declared alias the
+    # procure_to_pay handlers cannot be seen, and the messages say what was searched.
+    document, components, consumers, _ = replenishment_pilot()
+    diagnostics = resolve_collaboration(
+        parse_collaboration(document).model, components=components,
+        catalog=builtin_catalog(), manifests=builtin_process_manifests(), consumers=consumers)
+    by_flow = {(d.element_id, d.code): d.message for d in diagnostics}
+    assert by_flow[("MF_out", UNRESOLVED_CONTRACT)] == (
+        "no manifest, and no handler registered under p2p (the declared wire domains), "
+        "knows warehouse.replenishment_requested at any version")
+    assert "only for another or no source domain, not p2p" in by_flow[
+        ("MF_in", CONTRACT_MISMATCH)]
+
+
+def test_a_declared_alias_never_makes_the_handler_count() -> None:
+    # A handler under both the catalog and the wire domain: the exact one counts, and the
+    # aliased one is still reported.
+    consumers = _consumers()
+    consumers.register(source_domain="warehouse_fulfillment", destination_domain="wm_wire",
+                       contract_name=RESERVE, contract_version=1,
+                       handler=lambda _message, _uow: "placeholder")
+    found = resolve_collaboration(_model(), components=COMPONENTS, catalog=builtin_catalog(),
+                                  manifests=_audited_manifests(), consumers=consumers,
+                                  wire_aliases={"wm_wire": "warehouse_management"})
+    assert [(d.code, d.element_id) for d in found] == [(CONTRACT_MISMATCH, "MF")]
+    assert "warehouse_fulfillment -> wm_wire" in found[0].message
