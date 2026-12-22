@@ -3,6 +3,8 @@
 * Contracts are hard rules that hold today, for runtime and ``TYPE_CHECKING`` imports alike.
 * The baseline freezes the current direct edges: a new edge fails, and so does a baseline
   entry whose edge is gone, so the baseline only shrinks.
+* For the pairs that go against the target layer order (debt), the baseline also freezes
+  the number of import statements per file: more fails, fewer fails until it is lowered.
 * The target layer order is reported, never enforced beyond the baseline.
 """
 from __future__ import annotations
@@ -89,7 +91,8 @@ def test_no_type_checking_edge_outside_the_baseline() -> None:
 
 
 def test_baseline_is_sorted_and_disjoint() -> None:
-    for kind, mapping in RULES["baseline"].items():
+    for kind in ("runtime", "type_checking"):
+        mapping = RULES["baseline"][kind]
         assert mapping == as_mapping(_pairs(mapping)), f"baseline.{kind} must be sorted"
     both = _pairs(RULES["baseline"]["runtime"]) & _pairs(RULES["baseline"]["type_checking"])
     assert not both, f"a pair is runtime or type_checking, never both: {sorted(both)}"
@@ -100,6 +103,95 @@ def _layer_of() -> dict[str, int]:
         package: index
         for index, layer in enumerate(RULES["layers"]) for package in layer["packages"]
     }
+
+
+DebtCounts = dict[str, dict[str, int]]
+
+
+def debt_statement_problems(
+    edges: Iterable[ImportEdge], frozen: DebtCounts, layer: dict[str, int],
+) -> list[str]:
+    """Compare runtime import statements of debt pairs, per file, with the frozen counts.
+
+    A debt pair points to the same or a higher layer. Its statements are counted per file
+    (distinct lines), so moving lines inside a file does not churn the baseline.
+    """
+    lines: dict[tuple[str, str], set[int]] = {}
+    for e in edges:
+        if not e.type_checking and layer[e.target] >= layer[e.source]:
+            lines.setdefault((f"{e.source} -> {e.target}", e.path), set()).add(e.line)
+    keys = set(lines) | {(pair, path) for pair, files in frozen.items() for path in files}
+    problems = []
+    for pair, path in sorted(keys):
+        found = sorted(lines.get((pair, path), ()))
+        allowed = frozen.get(pair, {}).get(path, 0)
+        if len(found) > allowed:
+            problems.append(
+                f"  {pair}: {path} has {len(found)} import statement(s) at line(s) "
+                f"{', '.join(map(str, found))}; the baseline allows {allowed}. This adds debt "
+                "against the target layer order: remove the import, or raise the count in "
+                "this PR with a reviewer's sign-off.")
+        elif len(found) < allowed:
+            target = f"lower the count to {len(found)}" if found else "delete the entry"
+            problems.append(
+                f"  {pair}: {path} has {len(found)} import statement(s), the baseline says "
+                f"{allowed}; {target} so the debt baseline only shrinks.")
+    return problems
+
+
+def test_debt_pairs_do_not_gain_import_statements() -> None:
+    frozen = RULES["baseline"]["against_target_statements"]
+    problems = debt_statement_problems(EDGES, frozen, _layer_of())
+    assert not problems, (
+        f"baseline.against_target_statements of {RULES_REL} is out of date:\n"
+        + "\n".join(problems))
+
+
+def test_debt_counts_cover_exactly_the_runtime_pairs_against_the_target() -> None:
+    layer = _layer_of()
+    upward = {
+        f"{s} -> {t}" for s, t in _pairs(RULES["baseline"]["runtime"]) if layer[t] >= layer[s]}
+    counted = RULES["baseline"]["against_target_statements"]
+    assert set(counted) == upward, (
+        "against_target_statements must list exactly the runtime baseline pairs that go "
+        f"against the target layers; missing {sorted(upward - set(counted))}, "
+        f"extra {sorted(set(counted) - upward)}")
+    assert counted == {k: dict(sorted(v.items())) for k, v in sorted(counted.items())}, \
+        "against_target_statements must be sorted"
+
+
+def _edge(path: str, line: int, source: str = "low", target: str = "high") -> ImportEdge:
+    return ImportEdge(source, target, path, line, f"sose.{target}", False)
+
+
+SYNTHETIC_LAYERS = {"low": 0, "high": 1}
+
+
+def test_debt_ratchet_fails_on_a_new_statement_naming_file_and_line() -> None:
+    edges = [_edge("src/sose/low/a.py", 3), _edge("src/sose/low/a.py", 9),
+             _edge("src/sose/low/b.py", 4), _edge("src/sose/high/x.py", 1, "high", "low")]
+    problems = debt_statement_problems(
+        edges, {"low -> high": {"src/sose/low/a.py": 1}}, SYNTHETIC_LAYERS)
+    assert len(problems) == 2
+    assert "src/sose/low/a.py has 2 import statement(s) at line(s) 3, 9" in problems[0]
+    assert "the baseline allows 1" in problems[0]
+    assert "src/sose/low/b.py has 1 import statement(s) at line(s) 4" in problems[1]
+    assert "the baseline allows 0" in problems[1]
+
+
+def test_debt_ratchet_fails_until_a_lower_count_is_recorded() -> None:
+    frozen = {"low -> high": {"src/sose/low/a.py": 3, "src/sose/low/gone.py": 1}}
+    problems = debt_statement_problems(
+        [_edge("src/sose/low/a.py", 3)], frozen, SYNTHETIC_LAYERS)
+    assert problems == [
+        ("  low -> high: src/sose/low/a.py has 1 import statement(s), the baseline says 3; "
+        "lower the count to 1 so the debt baseline only shrinks."),
+        ("  low -> high: src/sose/low/gone.py has 0 import statement(s), the baseline says 1; "
+        "delete the entry so the debt baseline only shrinks."),
+    ]
+    assert debt_statement_problems(
+        [_edge("src/sose/low/a.py", 3)], {"low -> high": {"src/sose/low/a.py": 1}},
+        SYNTHETIC_LAYERS) == []
 
 
 def test_layers_name_every_package_once() -> None:
@@ -128,6 +220,11 @@ def test_report_baseline_edges_against_the_target_layers(capsys) -> None:
         upward = sorted(p for p in frozen if layer[p[1]] >= layer[p[0]])
         report.append(f"{kind}: {len(upward)} of {len(frozen)} baseline edges against the "
                       "target layer order")
+        if kind == "runtime":
+            statements = sum(
+                sum(files.values())
+                for files in RULES["baseline"]["against_target_statements"].values())
+            report.append(f"  ({statements} import statements, ratcheted per file)")
         report.extend(f"  {source} -> {target}" for source, target in upward)
     with capsys.disabled():
         print("\n[ADR-0021] " + "\n".join(report))

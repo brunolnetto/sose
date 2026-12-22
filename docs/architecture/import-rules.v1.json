@@ -443,6 +443,115 @@
       "domain": [
         "workload"
       ]
+    },
+    "against_target_statements": {
+      "composition -> examples": {
+        "src/sose/composition/effects.py": 1,
+        "src/sose/composition/organization_admission.py": 1,
+        "src/sose/composition/recovery_boundary.py": 5,
+        "src/sose/composition/trading_company_customer.py": 5,
+        "src/sose/composition/trading_company_customer_stages.py": 6,
+        "src/sose/composition/trading_company_customer_support.py": 6,
+        "src/sose/composition/trading_company_delivery_intent.py": 1,
+        "src/sose/composition/trading_company_finance_intents.py": 3,
+        "src/sose/composition/trading_company_fulfillment_egress.py": 1,
+        "src/sose/composition/trading_company_fulfillment_intents.py": 2,
+        "src/sose/composition/trading_company_replenishment.py": 3,
+        "src/sose/composition/trading_company_replenishment_effects.py": 3,
+        "src/sose/composition/trading_company_settlement_egress.py": 1
+      },
+      "core -> backends": {
+        "src/sose/core/containers.py": 1,
+        "src/sose/core/preemption.py": 1,
+        "src/sose/core/preemption_handshake.py": 1,
+        "src/sose/core/stores.py": 1,
+        "src/sose/core/stores_queries.py": 1
+      },
+      "core -> domain": {
+        "src/sose/core/attestation_chain.py": 1,
+        "src/sose/core/engine.py": 5,
+        "src/sose/core/receipt_claims.py": 1,
+        "src/sose/core/transition_authority.py": 1
+      },
+      "core -> factories": {
+        "src/sose/core/context.py": 5
+      },
+      "core -> persistence": {
+        "src/sose/core/containers.py": 1,
+        "src/sose/core/diagnostics.py": 1,
+        "src/sose/core/durable.py": 1,
+        "src/sose/core/engine.py": 1,
+        "src/sose/core/preemption.py": 1,
+        "src/sose/core/receipt_claims.py": 1,
+        "src/sose/core/resources.py": 1,
+        "src/sose/core/stores.py": 1
+      },
+      "core -> probability": {
+        "src/sose/core/context.py": 1
+      },
+      "core -> scenarios": {
+        "src/sose/core/context.py": 1,
+        "src/sose/core/engine.py": 1
+      },
+      "domain -> persistence": {
+        "src/sose/domain/config.py": 1,
+        "src/sose/domain/entity_store.py": 1,
+        "src/sose/domain/outbox.py": 1,
+        "src/sose/domain/postgres.py": 1,
+        "src/sose/domain/projector.py": 1,
+        "src/sose/domain/sqlite.py": 1,
+        "src/sose/domain/storage.py": 1
+      },
+      "forecast -> organizational": {
+        "src/sose/forecast/evaluation.py": 1
+      },
+      "jobs -> examples": {
+        "src/sose/jobs/config_edit.py": 2,
+        "src/sose/jobs/doctor.py": 1,
+        "src/sose/jobs/factory.py": 1,
+        "src/sose/jobs/plan.py": 1
+      },
+      "organizational -> examples": {
+        "src/sose/organizational/heldout_prediction.py": 1,
+        "src/sose/organizational/manufacturing_reference.py": 3,
+        "src/sose/organizational/mro_reference.py": 2,
+        "src/sose/organizational/o2c_reference.py": 2
+      },
+      "persistence -> composition": {
+        "src/sose/persistence/base.py": 3,
+        "src/sose/persistence/memory.py": 3,
+        "src/sose/persistence/memory_reads.py": 1,
+        "src/sose/persistence/memory_uow_boundary.py": 3
+      },
+      "persistence -> jobs": {
+        "src/sose/persistence/base.py": 1,
+        "src/sose/persistence/memory.py": 1,
+        "src/sose/persistence/memory_reads.py": 1,
+        "src/sose/persistence/memory_uow_boundary.py": 1
+      },
+      "persistence -> sinks": {
+        "src/sose/persistence/base.py": 1,
+        "src/sose/persistence/memory.py": 1,
+        "src/sose/persistence/memory_reads.py": 1,
+        "src/sose/persistence/memory_uow_boundary.py": 1
+      },
+      "sinks -> jobs": {
+        "src/sose/sinks/canonical_export/producer.py": 1,
+        "src/sose/sinks/canonical_export/run.py": 1,
+        "src/sose/sinks/canonical_export/source.py": 1,
+        "src/sose/sinks/outbox.py": 1
+      },
+      "statecharts -> factories": {
+        "src/sose/statecharts/base.py": 1
+      },
+      "unit_economics -> examples": {
+        "src/sose/unit_economics/sources.py": 6
+      },
+      "workload -> organizational": {
+        "src/sose/workload/forecast.py": 1,
+        "src/sose/workload/ground_truth.py": 1
+      }
     }
-  }
+  },
+  "baseline_counts_rule": "For runtime pairs that go against the target layer order only: import statements per pair and file. More fails (new debt), fewer fails until the count is lowered, so it only shrinks. Pairs that follow the target are tracked as pairs only."
 }
