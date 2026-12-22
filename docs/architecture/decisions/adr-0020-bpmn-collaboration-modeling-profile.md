@@ -30,9 +30,18 @@ intact, and remain schema-valid.
 
 ## Decision
 
-Accepted on 2026-12-19 by the maintainer. The profile's open questions Q1–Q3
-(`bpmn-sose-modeling-profile-v1.md` §6) were not part of the acceptance: until they are
-answered, v1 applies the table as written.
+Accepted on 2026-12-19 by the maintainer, together with the review resolutions B1–B5 and
+S1–S5 of the profile (§5), as written. The profile's open questions Q1–Q3
+(`bpmn-sose-modeling-profile-v1.md` §6) were not part of the acceptance; the maintainer
+answered them on 2026-12-22 (#911, recorded by #940): **v1 keeps the construct table as
+written.**
+
+- **Q1:** embedded subprocesses stay C (conditionally mappable).
+- **Q2:** the logical/wall-clock timer discriminator is enough for v1.
+- **Q3:** message start/catch events stay S, citing the same contract as their message
+  flow.
+
+All three are revisited in v1.1 with pilot evidence.
 
 1. **BPMN 2.0.2 Collaboration is adopted as a modelling and interoperability layer only.**
    No `.bpmn` file is executed, interpreted at runtime, or converted into a handler,

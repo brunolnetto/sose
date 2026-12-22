@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import replace
+from types import MappingProxyType
 
 import pytest
 
@@ -49,6 +50,7 @@ from tests.unit.sose.bpmn.test_registry_resolution import (
     replenishment_pilot,
 )
 
+NO_ALIASES = MappingProxyType({})
 CYCLE = "cyclic organizational boundary requires liveness admission"
 RESERVED = "warehouse.inventory_reserved"
 PAIR = [_participant("P_WF", "fulfillment"), _participant("P_WM", "warehouse")]
@@ -83,7 +85,7 @@ def _both_ways() -> BoundaryConsumerRegistry:
 
 
 def _validate(document: bytes, *, components=COMPONENTS, catalog=None, manifests=None,
-              consumers=None, wire_aliases=None):
+              consumers=None, wire_aliases=NO_ALIASES):
     return validate_collaboration(
         document, components=components,
         catalog=builtin_catalog() if catalog is None else catalog,
@@ -229,13 +231,72 @@ def test_flow_resolution_error_does_not_hide_admission_refusal() -> None:
     assert result.verdict == INVALID
 
 
-def test_participant_resolution_error_keeps_it_out_of_the_candidate() -> None:
+def test_participant_claim_error_keeps_it_in_the_candidate() -> None:
+    # #940: a disagreeing claim on a resolved component hides none of admission's findings.
     participants = [_participant("P_WF", "fulfillment"),
                     _participant("P_WM", "warehouse", attributes=' ownerId="owner:someone"')]
     result = _validate(_doc([_flow("MF", "P_WF", "P_WM")], participants=participants),
                        components=(WF, replace(WM, process_version=2)))
     assert {(d.code, d.element_id) for d in result.diagnostics} == {
-        ("OWNERSHIP_VIOLATION", "P_WM")}
+        ("OWNERSHIP_VIOLATION", "P_WM"), (NOT_ADMITTED, "P_WM"), (NOT_ADMITTED, "MF"),
+        (INCOMPLETE_EVIDENCE, "MF")}
+
+
+def test_claim_error_does_not_hide_the_cycle() -> None:
+    # #940: the WF <-> WM cycle fixture plus ownerId="nope" reports both findings.
+    participants = [_participant("P_WF", "fulfillment"),
+                    _participant("P_WM", "warehouse", attributes=' ownerId="nope"')]
+    flows = [_flow("MF", "P_WF", "P_WM", evidence="implemented_not_admitted"),
+             _flow("MF_back", "P_WM", "P_WF", contract=RESERVED,
+                   evidence="implemented_not_admitted")]
+    result = _validate(_doc(flows, participants), manifests=_cycle_manifests(),
+                       consumers=_both_ways())
+    assert {(d.code, d.element_id) for d in result.diagnostics} == {
+        ("OWNERSHIP_VIOLATION", "P_WM"), (NOT_ADMITTED, "MF"), (NOT_ADMITTED, "MF_back")}
+    assert {d.message for d in result.diagnostics if d.code == NOT_ADMITTED} == {
+        f"{CYCLE}: cycle fulfillment -> warehouse -> fulfillment (flows MF, MF_back)",
+        f"{CYCLE}: cycle warehouse -> fulfillment -> warehouse (flows MF, MF_back)"}
+    assert result.verdict == INVALID
+
+
+def test_shared_process_owner_is_reported_by_both_layers() -> None:
+    # #940 review: P4 (the diagram's ownership rule) and admission's own refusal of the
+    # same candidate are both reported, one per layer.
+    twin = replace(WM, component_id="warehouse_twin")
+    participants = [*PAIR, _participant("P_WM2", "warehouse_twin")]
+    result = _validate(_doc([], participants, [*PAIR_PROCESSES, _process("P_WM2")]),
+                       components=(*COMPONENTS, twin))
+    assert {(d.code, d.element_id) for d in result.diagnostics} == {
+        ("OWNERSHIP_VIOLATION", "P_WM"), ("OWNERSHIP_VIOLATION", "P_WM2"),
+        (NOT_ADMITTED, "C")}
+    assert [d.message for d in result.diagnostics if d.code == NOT_ADMITTED] == [
+        "duplicate durable process owner"]
+
+
+def test_unresolved_participant_stays_out_of_the_candidate() -> None:
+    # Its component cannot be admitted at all, so neither it nor its flows reach admission.
+    participants = [_participant("P_WF", "fulfillment"), _participant("P_WM", "nobody")]
+    flows = [_flow("MF", "P_WF", "P_WM", evidence="implemented_not_admitted")]
+    result = _validate(_doc(flows, participants), manifests=builtin_process_manifests())
+    assert NOT_ADMITTED not in {d.code for d in result.diagnostics}
+
+
+def test_stale_not_admitted_label_is_a_warning() -> None:
+    # #940: admission accepts the binding, so 'implemented_not_admitted' is out of date.
+    result = _validate(_doc([_flow("MF", "P_WF", "P_WM", evidence="implemented_not_admitted")]))
+    assert result.valid
+    assert [(d.code, d.severity, d.element_id, d.message) for d in result.diagnostics] == [
+        (INCOMPLETE_EVIDENCE, WARNING, "MF",
+         (f"evidence 'implemented_not_admitted' is stale: admission accepts the binding "
+          f"of {RESERVE}.v1"))]
+
+
+def test_not_admitted_label_admission_refuses_is_not_stale() -> None:
+    flows = [_flow("MF", "P_WF", "P_WM", evidence="implemented_not_admitted"),
+             _flow("MF_back", "P_WM", "P_WF", contract=RESERVED,
+                   evidence="implemented_not_admitted")]
+    result = _validate(_doc(flows), manifests=_cycle_manifests(), consumers=_both_ways())
+    assert WARNING not in {d.severity for d in result.diagnostics}
 
 
 def test_self_and_repeated_bindings_stay_out_of_the_candidate() -> None:

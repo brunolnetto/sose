@@ -127,12 +127,30 @@ def _cycle_edges(edges: list[dict]) -> set[tuple[str, str]]:
     return {(e["producer"], e["consumer"]) for e in edges if reaches(e["consumer"], e["producer"])}
 
 
-def mapping_diagnostics(flow: dict, edge: dict, manifests, registry) -> list[str]:
-    """Expected #917 mapping diagnostics of one pilot registration, in rule order."""
+def _shared_domains(matrix: dict, flow: dict) -> set[str]:
+    """Domains of more than one component of the flow's organization (M7)."""
+    organization = next(o for o in matrix["organizations"]
+                        if o["id"] == flow["organization_id"])
+    domains = [c["domain"] for c in organization["process_components"]]
+    return {d for d in domains if domains.count(d) > 1}
+
+
+def mapping_diagnostics(flow: dict, edge: dict, manifests, registry, *,
+                        admissible: dict[str, bool], shared: set[str]) -> list[str]:
+    """Expected #917 mapping diagnostics of one pilot registration, in rule order.
+
+    P6 is checked per domain, as ``isolated_admission`` does: the matrix names no
+    StateChart, so a domain is admissible when it has an audited manifest and a registered
+    chart. M7 uses the organization's ``process_components``. The wire alias (E1) is
+    reported as ``CONTRACT_MISMATCH``, the code the validator uses (#940).
+    """
     contract = f"{edge['contract_name']}.v{edge['contract_version']}"
+    ends = (edge["producer"], edge["consumer"])
     codes = []
-    if {edge["producer"], edge["consumer"]} & set(flow["boundary_domain_aliases"].values()):
-        codes.append("WIRE_DOMAIN_ALIAS")
+    if not all(admissible[domain] for domain in ends):
+        codes.append("COMPONENT_NOT_ADMISSIBLE")
+    if set(ends) & set(flow["boundary_domain_aliases"].values()):
+        codes.append("CONTRACT_MISMATCH")
     if not _attested(manifests[edge["producer"]], "egress", contract):
         codes.append("EGRESS_NOT_ATTESTED")
     if not _attested(manifests[edge["consumer"]], "ingress", contract):
@@ -141,20 +159,29 @@ def mapping_diagnostics(flow: dict, edge: dict, manifests, registry) -> list[str
         source_domain=edge["producer"], destination_domain=edge["consumer"])
     if (edge["contract_name"], edge["contract_version"]) not in registered:
         codes.append("CONSUMER_NOT_REGISTERED")
+    if set(ends) & shared:
+        codes.append("SHARED_BOUNDARY_DOMAIN")
     if (edge["producer"], edge["consumer"]) in _cycle_edges(flow["boundary_registrations"]):
         codes.append("NOT_ADMITTED")
     return codes
 
 
 def mapping_rows() -> list[str]:
-    manifests = builtin_process_manifests()
+    catalog, manifests = builtin_catalog(), builtin_process_manifests()
     matrix = json.loads(MATRIX_JSON.read_text(encoding="utf-8"))
     registries = _pilot_registries()
+    admissible = {
+        domain: isolated_admission(domain, catalog, manifests) == "admitido"
+        for flow in matrix["composed_flows"] for edge in flow["boundary_registrations"]
+        for domain in (edge["producer"], edge["consumer"])
+    }
     rows = []
     for flow in matrix["composed_flows"]:
+        shared = _shared_domains(matrix, flow)
         for edge in flow["boundary_registrations"]:
             contract = f"{edge['contract_name']}.v{edge['contract_version']}"
-            codes = mapping_diagnostics(flow, edge, manifests, registries[flow["id"]])
+            codes = mapping_diagnostics(flow, edge, manifests, registries[flow["id"]],
+                                        admissible=admissible, shared=shared)
             result = "mapped" if not codes else "unmapped"
             rows.append(
                 f"| `{flow['id']}` | `{edge['producer']}` | `{edge['consumer']}` | `{contract}` "

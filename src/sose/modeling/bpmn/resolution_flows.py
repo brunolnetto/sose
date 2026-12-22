@@ -8,8 +8,8 @@ own message: nothing here re-states ``_require_boundary_attested``.
 
 A handler registered under a *wire* domain that differs from the participant's catalog
 domain (mapping contract E1, ``procure_to_pay`` x ``p2p``, #784 D12) is reported as
-``CONTRACT_MISMATCH`` naming both domains, the fold of the contract's
-``WIRE_DOMAIN_ALIAS``. ``BoundaryConsumerRegistry`` is looked up by domain only, so a wire
+``CONTRACT_MISMATCH`` naming both domains, its message prefixed "wire domain alias (E1,
+WIRE_DOMAIN_ALIAS)"; there is no separate code (#940). ``BoundaryConsumerRegistry`` is looked up by domain only, so a wire
 domain is visible only when the caller declares it in ``wire_aliases`` (wire -> catalog
 domain, as the matrix's ``boundary_domain_aliases``). The alias is never accepted: the
 mapping renames neither side, and admission still looks the handler up under the catalog
