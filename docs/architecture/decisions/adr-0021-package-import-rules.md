@@ -5,6 +5,7 @@
 - **Decision owners:** SOSE maintainers
 - **Related PRD(s):** none
 - **Related TRD(s):** none
+- **Related issues:** #949
 - **Related ADRs:** [ADR-0010](adr-0010-codebase-quality-ratchet.md) (ratchet precedent), [ADR-0012](adr-0012-seeded-domain-workload-generation.md) (workload), [ADR-0020](adr-0020-bpmn-collaboration-modeling-profile.md) (BPMN modelling isolation)
 - **Supersedes:** none
 - **Superseded by:** none
@@ -57,7 +58,7 @@ it.
 | `nothing-imports-modeling` | No package imports `modeling`. | ADR-0020: a diagram is never an input of execution. This is the package-level twin of `tests/unit/sose/bpmn/test_bpmn_module_isolation.py`, which stays because it checks dotted names. |
 | `workload-stays-off-the-runtime` | `workload` does not import api, backends, composition, examples, jobs, persistence or any cli package. | ADR-0012: generation is pure and seeded. This is a superset of the #906 test, and compatible with it. |
 | `cli-is-an-entry-point` | Only `cli`, `cli_commands`, `cli_recovery` and `cli_validation` import one another. | Entry points sit on top. |
-| `testing-and-dsl-are-leaves` | No package imports `testing` or `dsl`. | They consume the library. |
+| `testing-and-dsl-are-leaves` | No package imports `testing` or `dsl`. | They consume the library. The rule also forbids `testing` → `dsl`, which does not exist today and would tie the conformance harness to one authoring front end. If a harness needs it, exempt that one pair in the rules file (`except_sources`, or a narrower contract) in a reviewed PR. |
 | `low-layers-stay-low` | `core`, `persistence`, `backends`, `probability`, `scenarios`, `statecharts` and `export` do not import api, examples, organizational, testing or any cli package. | Kernel and infrastructure never depend on examples, organization building blocks, the facade or tooling. |
 
 All six candidate contracts hold today, so none was demoted to debt.
@@ -74,12 +75,28 @@ direct edge. The test fails:
 So the baseline can only shrink. Removing an import and deleting its entry go in the
 same PR.
 
+Pairs alone would let debt grow silently: a second `core` → `persistence` import passes a
+pair check. So for the runtime pairs that go **against the target order** (§5, §6),
+`baseline.against_target_statements` also freezes the number of import statements per
+pair and file (distinct lines; 18 pairs, 119 statements). The test fails:
+
+- when a file has more statements than its count, or appears without one. The message
+  names the file and every line of that pair in it;
+- when a file has fewer statements than its count. The message says "lower the count to
+  N", or "delete the entry" at zero.
+
+So debt only shrinks too. Counting per file means moving lines within a file never
+churns. Pairs that follow the target order keep pair-only tracking, so ordinary
+refactors cause no churn. A test also checks that the counted pairs are exactly the
+runtime baseline pairs against the target. When the layer order changes, the counts
+change with it.
+
 ### 4. Adding a legitimate edge
 
 Change the rules file in the same PR that adds the import: add the pair to the baseline,
 or change a contract. The PR description says why the dependency is right, and a
 reviewer signs off on that hunk explicitly. An edge that goes against the target layer
-order (below) also needs a follow-up issue to remove it. A changed **contract** is an
+order (below) also needs its statement count, and a follow-up issue to remove it. A changed **contract** is an
 architectural change: it needs a new ADR, or this ADR's amendment while it is Proposed.
 
 ### 5. Target layer order
@@ -116,6 +133,19 @@ neutral, it follows the import-count majority on `main`: `persistence` → `core
 `persistence` → `domain` 9 vs 7, `jobs` → `persistence` 13 vs 4, `factories` →
 `statecharts` 2 vs 1.
 
+`core` is the exception. `core` → `domain` has 8 statements and `domain` → `core` only 4,
+so the import-count majority would put `domain` below `core`. We keep `core` at the bottom
+anyway, for three reasons:
+
+- `domain` also imports persistence and export;
+- every other package, `domain` included, imports `core`'s clock, identities, events and
+  resources;
+- most of `core`'s upward reach is wiring, not vocabulary. `core/context.py` and
+  `core/engine.py` are the points where the simulation is assembled: `context.py` pulls in
+  factories, probability and scenarios, and `engine.py` pulls in domain, persistence and
+  scenarios. Together they hold 14 of `core`'s 29 upward statements. That code belongs a
+  layer up, not the vocabulary below it.
+
 ### 6. Current debt: baseline edges against the target
 
 18 of the 126 runtime edges (119 import statements) and the single type_checking edge go
@@ -136,8 +166,22 @@ against the order. If all of them were removed, the graph would be acyclic.
 
 The usual fixes are to move a record or port down (`jobs.model`, `sinks.model`,
 `composition.model` beside the storage that persists them), to invert through a port the
-higher package implements, or to move a catalog out of `examples`. Each fix is a separate
-PR that also shrinks the baseline.
+higher package implements, or to move a catalog out of `examples`. Each fix shrinks the
+baseline in the same PR. Two items are larger pieces of work and should be planned as
+such:
+
+- **`core` wiring.** The realistic fix is to move the assembly in `core/context.py` and
+  `core/engine.py` up a layer, above factories, scenarios and persistence, behind a
+  context or engine builder. Six small PRs, one per `core` → X pair, would not do it,
+  because the six pairs share these two wiring points. The rest of `core`'s upward
+  statements (to `backends.base`, `persistence.base` and `domain.entity` from stores,
+  preemption and receipts) are mostly port references.
+- **`persistence` port.** `persistence`'s 18 upward statements (to composition 10, jobs 4,
+  sinks 4) come from the records that the `Persistence` port in `persistence/base.py`
+  declares. `base.py` imports `composition.bindings`, `composition.effects`,
+  `composition.model`, `jobs.model` and `sinks.model`, and the in-memory adapter
+  (`memory.py`, `memory_reads.py`, `memory_uow_boundary.py`) follows it. `persistence.base` is imported at 104 places outside `persistence`,
+  so moving those records down is a coordinated change, not a small PR.
 
 ## Decision drivers
 
@@ -168,5 +212,7 @@ PR that also shrinks the baseline.
 ## Verification
 
 `PYTHONPATH=src:. python -m pytest tests/unit/sose/architecture`. The report test prints
-the upward-edge count. The scanner is tested on synthetic trees: relative imports,
+the upward-edge and statement counts. Both failure modes of the debt-statement ratchet
+(a count goes up, naming the file and line; a count goes down, asking for the lower
+count) are tested on synthetic edges. The scanner is tested on synthetic trees: relative imports,
 function-level imports, `TYPE_CHECKING`, `import sose.x.y as z`, root and loose modules.
