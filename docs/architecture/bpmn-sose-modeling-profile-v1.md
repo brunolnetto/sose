@@ -1,6 +1,7 @@
-# BPMN-SOSE modelling profile v1 (draft for maintainer review, #916)
+# BPMN-SOSE modelling profile v1 (#916)
 
-Companion to `decisions/adr-0020-bpmn-collaboration-modeling-profile.md` (Proposed).
+Companion to `decisions/adr-0020-bpmn-collaboration-modeling-profile.md` (Accepted 2026-12-19;
+the open questions in §6 remain open).
 This document is the construct-by-construct contract. It is a *modelling* profile: no
 `.bpmn` file is executed, interpreted at runtime, or converted into a handler, capability,
 entity or StateChart, and no diagram promotes a process on the PC0–PC6 ladder.
