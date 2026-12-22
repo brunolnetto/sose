@@ -452,6 +452,73 @@ closed with one contact is resolved on first contact, and an incident with a
 follow-up contact is not even if it was never escalated or reopened. A reopened
 incident stays one incident in the denominator; its earlier contacts are kept.
 
+### 14.4 Multi-seed statistical characterization (#906)
+
+§14 makes per-run claims. `sose.examples.workload_characterization_runner.characterize`
+runs one configuration under a fixed seed list and reads back what the runs stored
+(`observe_job`); the pure `sose.workload.characterization` pools those observations
+and tests each quantity against the expectation derived from the configuration alone.
+It imports nothing from `sose.jobs`, `sose.backends` or `sose.persistence`. A
+mechanistic expectation is not empirical truth, and a sample is not the policy;
+the report shows both. Generator semantics and canonical mode are unchanged.
+
+| Quantity | Source (§14 claim) | Test |
+|---|---|---|
+| `arrivals.total` | `workload.mechanistic.arrival_count` | two-sided exact Poisson test of the pooled count, mean `Σ rate × span` (exact count for fixed arrivals) |
+| `arrivals.dispersion` | `workload.mechanistic.arrival_count` | two-sided index of dispersion `Σ(x−x̄)²/x̄ ~ χ²(k−1)` over equal intervals of every seed |
+| `decision.<point>.shares` | `workload.mechanistic.decision.<point>.<event>` | chi-square goodness of fit to the normalized weights, df = candidates − 1, every expected count ≥ 5; zero weights are exact |
+| `service.values` | `workload.mechanistic.offered_load` | one-sample KS against the declared uniform; a constant is exact |
+| `service.durations` | `workload.mechanistic.offered_load` | the same test on a declared `ServiceProbe` transition pair, kept only for rounds started at least the longest service before the window end (no censoring) |
+
+A quantity without a mechanistic expectation (contention-shaped waits, Fleet
+service) is reported `not_derivable` with its reason, never tested. Too little
+evidence is `insufficient`, never a pass: an expected count below 5 in any
+chi-square cell or dispersion interval, or fewer than 20 KS values.
+
+**Aggregate verdict.** `reject` if any quantity rejects (a statistical test or an
+exact check); otherwise `insufficient` if any statistical quantity is
+insufficient; otherwise `pass`. `not_derivable` quantities are listed but do not
+affect the aggregate, since they are out of scope by declaration. The default
+suite asserts `pass` for both domains at `CI_SEEDS`.
+
+Statistics are pure Python (no scipy): chi-square and Poisson tails through the
+regularized incomplete gamma function, and the KS tail through the
+Dvoretzky-Kiefer-Wolfowitz bound with Massart's constant, `P(D_n ≥ d) ≤ 2e^(−2nd²)`,
+which is conservative for every `n`. Each is pinned by unit tests against
+published tables (NIST chi-square, Poisson, Massey's KS critical values). The
+level is exact for the Poisson count test and conservative for KS (DKW), for any
+sample size; the chi-square goodness-of-fit and dispersion tests are asymptotic,
+so their level holds approximately under the expected-count floor of 5.
+
+**False alarms.** Each characterization has a family-wise budget α = 0.01, split
+by Bonferroni over the `m` statistical tests (ITSM `m = 7`, Fleet `m = 2`), so each
+test rejects at p ≤ 0.01/m. Whether a quantity is statistical, hence `m`, depends only on the
+configuration; an exact check that fails within a statistical quantity still
+rejects. Exact checks
+cannot reject a correct generator and spend no budget. The seed lists are fixed in
+`sose.examples.workload_characterization` before any run: `CI_SEEDS` (8 seeds) in
+the default suite, `SCALE_SEEDS` (200 seeds) under `slow`. The generator is
+deterministic for a seed, so CI cannot flake: α bounds the probability that a
+list chosen in advance rejects a correct configuration, and the same list gives
+the same report, byte for byte. A failure means the generator or its expectation
+changed; the seed list is never re-drawn to make it pass.
+
+**Power.** A planted bias, generated with other weights while the expectation keeps
+the reference (`characterize(..., generated=...)`), must be rejected: ITSM
+`outcome` 0.8/0.2 → 0.6/0.4 at the CI scale, and 0.75/0.25 at scale. Every
+passing test reports the smallest effect it detects with power 0.9.
+
+**Domains.** ITSM covers arrivals, the `outcome`, `closure` and `follow_up` shares,
+`handle_minutes` and the `start → work` transition, which the domain schedules
+exactly `handle_minutes` after `start`. Fleet declares no decision point and no
+service model: it contributes arrivals only, and its report says so.
+
+**Report.** `report` (and `characterize`) return plain data (`sose.workload.characterization.v1`);
+`render_json` and `render_markdown` render it. Per quantity: sources, test,
+expected value, observed distribution summary, statistic, p-value or bound (and
+its kind: exact, asymptotic or bound), verdict and power.
+`python -m sose.examples.workload_characterization OUT_DIR [--scale]` writes both.
+
 ## 15. Open questions
 
 | Question | Proposed answer |

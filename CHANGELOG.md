@@ -4,6 +4,19 @@
 
 ### Added
 
+- Workload statistical validation (#906): one workload configuration runs under a
+  fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
+  `sose.workload.characterization` tests each pooled quantity
+  against its mechanistic source (#699): an exact Poisson test of the arrival count,
+  an index-of-dispersion test of arrivals per interval, chi-square goodness of fit
+  of decision shares, and a KS test (with a conservative DKW bound) of the declared
+  service and of the transition it schedules. Contention-shaped quantities are
+  reported as not derivable. Statistics are pure Python, pinned to published
+  tables. Family-wise α = 0.01 per domain with Bonferroni; 8 seeds in CI and 200
+  under `slow`; a planted share bias must be rejected. ITSM and Fleet (arrivals
+  only) are declared in `sose.examples.workload_characterization`, whose command
+  writes the report as JSON and Markdown, byte-identical for the same seed list
+  (TRD-0007 §14.4). Generator semantics and canonical bytes are unchanged.
 - Persistence capability and conformance matrix (#907):
   `docs/architecture/persistence-capability-matrix.md` and its machine-readable
   `.v1.json` state, for each of the eight registered adapters, whether atomic commit,
