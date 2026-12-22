@@ -4,6 +4,14 @@
 
 ### Added
 
+- Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
+  holds six hard contracts that hold today, a baseline of every current direct edge
+  between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
+  order. A stdlib AST test in `tests/unit/sose/architecture` fails on a broken contract,
+  on a new edge and on a stale baseline entry, so the baseline only shrinks. For the 18
+  baseline edges that go against the target order, it also ratchets the 119 import
+  statements per file: more fails, and so does fewer until the count is lowered. No
+  runtime change.
 - BPMN conformance fixtures in CI (#924, #914). `tests/fixtures/bpmn/conformance/` holds
   one small `.bpmn` per diagnostic code and a `VALID` one; `expected.json` pins each
   file's verdict and findings (code, severity, element and a message fragment), including
