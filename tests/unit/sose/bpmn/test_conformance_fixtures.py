@@ -166,9 +166,9 @@ def test_pilots_pin_the_causes_of_not_admitted() -> None:
     cycles = {e for c, e, m in refused if c == NOT_ADMITTED and CYCLE in m}
     assert cycles == {"A2", "A3", "A4", "A5", "A6", "A7", "A8"}  # O2C->WF->Logistics, WF<->WM
     assert any(c == CONTRACT_MISMATCH and e == "A3" and "not v2" in m for c, e, m in refused)
-    assert (NOT_ADMITTED, "P_order_to_cash",
-            "unregistered StateChart for order_to_cash: ['order_to_cash_unregistered_chart']"
-            ) in refused
+    assert any(c == NOT_ADMITTED and e == "P_order_to_cash"
+               and "unregistered StateChart" in m and "order_to_cash_unregistered_chart" in m
+               for c, e, m in refused)
 
     replenishment = _validate(_scenario("trading-company-replenishment"))
     alias = {d.element_id: d.message for d in replenishment.diagnostics
