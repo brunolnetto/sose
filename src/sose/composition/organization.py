@@ -273,5 +273,6 @@ def _validate_operational_configs(
 
 # Admission lives in organization_admission; keep its historical import path.
 from .organization_admission import (  # noqa: F401
+    boundary_cycle,
     validate_organization_admission,
 )

@@ -123,6 +123,7 @@ def _resolve(model, *, components=COMPONENTS, catalog=None, manifests=None, cons
         catalog=builtin_catalog() if catalog is None else catalog,
         manifests=_audited_manifests() if manifests is None else manifests,
         consumers=_consumers() if consumers is None else consumers,
+        wire_aliases={},
     )
 
 
@@ -461,13 +462,21 @@ def test_an_undeclared_wire_domain_is_not_called_unknown() -> None:
     document, components, consumers, _ = replenishment_pilot()
     diagnostics = resolve_collaboration(
         parse_collaboration(document).model, components=components,
-        catalog=builtin_catalog(), manifests=builtin_process_manifests(), consumers=consumers)
+        catalog=builtin_catalog(), manifests=builtin_process_manifests(), consumers=consumers,
+        wire_aliases={})
     by_flow = {(d.element_id, d.code): d.message for d in diagnostics}
     assert by_flow[("MF_out", UNRESOLVED_CONTRACT)] == (
         "no manifest, and no handler registered under p2p (the declared wire domains), "
         "knows warehouse.replenishment_requested at any version")
     assert "only for another or no source domain, not p2p" in by_flow[
         ("MF_in", CONTRACT_MISMATCH)]
+
+
+def test_wire_aliases_is_a_required_keyword() -> None:
+    # #940: a forgotten alias map would silently turn E1 into "no handler registered".
+    with pytest.raises(TypeError, match="wire_aliases"):
+        resolve_collaboration(_model(), components=COMPONENTS, catalog=builtin_catalog(),
+                              manifests=_audited_manifests(), consumers=_consumers())
 
 
 def test_a_declared_alias_never_makes_the_handler_count() -> None:

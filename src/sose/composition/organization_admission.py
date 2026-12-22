@@ -10,32 +10,54 @@ if TYPE_CHECKING:
     from .organization import BoundaryBinding, OrganizationDefinition, ProcessComponent
 
 
+CYCLIC_BOUNDARY_REFUSAL = "cyclic organizational boundary requires liveness admission"
+
+
+def boundary_cycle(boundaries: tuple[BoundaryBinding, ...]) -> tuple[str, ...] | None:
+    """The first boundary cycle as component ids, closed on its first id, or ``None``.
+
+    Deterministic: components and destinations are visited in sorted order. This is the
+    check ``validate_organization_admission`` applies (it refuses with
+    ``CYCLIC_BOUNDARY_REFUSAL`` whenever a cycle exists); it is public so that readers
+    such as the BPMN admission bridge (#923) ask the same question without importing a
+    private function.
+    """
+    edges: dict[str, set[str]] = {}
+    for edge in boundaries:
+        edges.setdefault(edge.producer_id, set()).add(edge.consumer_id)
+
+    path: list[str] = []
+    visited: set[str] = set()
+
+    def visit(node: str) -> tuple[str, ...] | None:
+        if node in path:
+            return (*path[path.index(node):], node)
+        if node in visited:
+            return None
+        path.append(node)
+        for destination in sorted(edges.get(node, ())):
+            cycle = visit(destination)
+            if cycle is not None:
+                return cycle
+        path.pop()
+        visited.add(node)
+        return None
+
+    for component in sorted(edges):
+        cycle = visit(component)
+        if cycle is not None:
+            return cycle
+    return None
+
+
 def _reject_unadmitted_cycles(boundaries: tuple[BoundaryBinding, ...]) -> None:
     """Fail closed on feedback until a typed liveness policy is certified.
 
     Asynchronous business feedback can be legal, but a mere topology edge
     cannot claim a bounded/recoverable cycle without that separate contract.
     """
-    edges: dict[str, set[str]] = {}
-    for edge in boundaries:
-        edges.setdefault(edge.producer_id, set()).add(edge.consumer_id)
-
-    active: set[str] = set()
-    visited: set[str] = set()
-
-    def visit(node: str) -> None:
-        if node in active:
-            raise ValueError("cyclic organizational boundary requires liveness admission")
-        if node in visited:
-            return
-        active.add(node)
-        for destination in sorted(edges.get(node, ())):
-            visit(destination)
-        active.remove(node)
-        visited.add(node)
-
-    for component in sorted(edges):
-        visit(component)
+    if boundary_cycle(boundaries) is not None:
+        raise ValueError(CYCLIC_BOUNDARY_REFUSAL)
 
 
 def validate_organization_admission(

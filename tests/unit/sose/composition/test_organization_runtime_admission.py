@@ -165,6 +165,20 @@ def test_feedback_cycle_requires_explicit_liveness_contract_and_is_not_admitted(
     )
 
 
+def test_boundary_cycle_is_the_public_seam_admission_uses():
+    # #940: the BPMN bridge asks this question instead of importing a private function.
+    from sose.composition.organization import boundary_cycle
+
+    assert boundary_cycle((BoundaryBinding("first", "second", "first.done", 1),)) is None
+    assert boundary_cycle(
+        (
+            BoundaryBinding("first", "second", "first.done", 1),
+            BoundaryBinding("second", "third", "second.done", 1),
+            BoundaryBinding("third", "second", "third.done", 1),
+        )
+    ) == ("second", "third", "second")
+
+
 
 def test_process_version_is_matched_against_static_domain_registration():
     spec = _real_definition()
