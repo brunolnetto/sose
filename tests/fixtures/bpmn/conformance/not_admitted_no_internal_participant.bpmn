@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:sose="https://github.com/brunolnetto/sose/spec/bpmn-ext/v1" id="Definitions_not_admitted_no_internal_participant" targetNamespace="https://github.com/brunolnetto/sose/collaborations/org">
+  <bpmn:collaboration id="C">
+    <bpmn:documentation>#924 conformance fixture: a collaboration with no internal participant</bpmn:documentation>
+    <bpmn:extensionElements>
+      <sose:profile extensionVersion="1.0" organizationId="org" modelVersion="1" />
+    </bpmn:extensionElements>
+    <bpmn:participant id="P_X" name="External party" sose:external="true" />
+  </bpmn:collaboration>
+</bpmn:definitions>
