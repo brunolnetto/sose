@@ -96,6 +96,25 @@ Required evidence:
 A specific throughput number is not a 1.0 gate unless the project publishes it
 as an SLA.
 
+### §6 status (#973, assessed 2026-12-23)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Benchmark workloads are reproducible and versioned | met | Every workload is a pytest-benchmark test in `benchmarks/pytest_benchmarks`, versioned with the code. Cardinalities are fixed per `SOSE_BENCHMARK_MODE` (`quick` or `full`). Workloads assert their result (equivalent paths, untouched foreign state, final versions) before they are timed ([benchmarks README](../../benchmarks/README.md)). `benchmark smoke` (quick) is a required CI check. The weekly full `Runtime benchmarks` run has passed on `main` every week since 2026-11-23 (latest run 50806497473, 2026-12-21). Its report is kept for 90 days. |
+| Performance reports record environment metadata | met | pytest-benchmark writes `commit_info` (SHA, dirty flag) and `machine_info` (interpreter, CPU, platform); checked on the PR #959 smoke report. Since #973, `benchmarks/pytest_benchmarks/conftest.py` adds `machine_info.sose`: the mode, SOSE version, PostgreSQL opt-in, SQLite library and backend package versions. The #842 numbers name their VM, Python version, base commit and commands. |
+| The key persistence and runtime cost centres are understood | met | [Persistence scaling](../benchmarks/persistence-scaling.md) covers cost against durable-state size and command-existence lookup. [Runtime performance](../benchmarks/runtime-performance.md) covers the #842 triage: eight findings from the #610 families (scheduler, recovery charging, boundary scans, trigger history, read caches, JSONL replay, PostgreSQL reload and writer contention). Each finding is fixed with before and after numbers, or accepted with a cause and a follow-up design. The follow-ups have no issues yet (see below). |
+| Any claimed performance target is measured on controlled runners, or no target is claimed | met (no target) | [Runtime performance § no performance targets](../benchmarks/runtime-performance.md#no-performance-targets), added by #973, states that SOSE claims no target and that every runner is shared. Each place a number is quoted calls it an indication. #973 reworded the one unqualified throughput figure, in the fleet telemetry doc, as an uncontrolled indication. |
+| Optimizations do not weaken deterministic or restart semantics | met | The #702 canonical byte-identity guard (`tests/unit/sose/examples/test_canonical_byte_identity.py`, run in the required pytest matrix) rejects any change to persisted bytes. Each #842 fix has its own guard (`test_durable_scheduler_sequence.py`, `test_recovery_charging_index.py`, `test_boundary_records_immutable.py`, `test_sqlite_snapshot_read_cache.py`). |
+
+The accepted #842 follow-ups are optimizations, not 1.0 gates, and they have no
+issues yet. Proposed issues:
+- "DuckDB: revision column in `sose_record_meta` to skip reloads (#842 finding 5)";
+- "JSONL: verified suffix-only journal replay (#842 findings 5–6)";
+- "PostgreSQL: per-record revision and incremental refresh (#842 finding 7)";
+- "PostgreSQL: per-scope revisions instead of the singleton revision row, plus a process-based writer benchmark (#842 finding 8)";
+- "ADR: opt-in retention for completed batch triggers (#842 finding 4)";
+- "Correlation-scoped `boundary_deliveries` read with a store-wide audit (#842 finding 3)".
+
 ## 7. Documentation/adoption
 
 Required evidence:
