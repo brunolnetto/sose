@@ -4,6 +4,16 @@
 
 ### Added
 
+- Executable getting-started path (#974, 1.0 readiness §7).
+  `tests/unit/sose/examples/tutorial_job/test_first_domain_guide.py` runs the Python
+  blocks of `docs/getting-started/first-domain.md` and fails if they import anything
+  but `sose.api` and `sose.backends.simpy`; `tests/unit/sose/cli/test_readme_quickstart.py`
+  runs the README quickstart commands; `tests/unit/sose/architecture/test_public_api_tiers_doc.py`
+  checks that the advanced modules named in `public-api.md` exist. The guide now
+  passes the required `owner_id` to `Engine` and shows a restart built from public
+  APIs instead of the `sose.testing` helper. The §7 status table in
+  `docs/architecture/version-1-readiness.md` records each criterion. Runtime
+  behaviour is unchanged.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root

@@ -43,10 +43,10 @@ def _sections() -> dict[int, list[str]]:
 def _run(section_numbers: list[int]) -> dict:
     sections = _sections()
     namespace: dict = {}
-    exec(PRELUDE, namespace)  # noqa: S102 - executes the repository's own guide
+    exec(PRELUDE, namespace)
     for number in section_numbers:
         for block in sections[number]:
-            exec(block, namespace)  # noqa: S102
+            exec(block, namespace)
     return namespace
 
 
@@ -88,7 +88,7 @@ def test_guide_restart_rebuilds_the_pending_completion_from_persistence():
     assert len(namespace["persistence"].scheduled_work()) == 1
 
     for block in _sections()[8]:
-        exec(block, namespace)  # noqa: S102
+        exec(block, namespace)
 
     assert _state(namespace) == "completed"
     assert namespace["persistence"].scheduled_work() == ()
