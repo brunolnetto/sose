@@ -1469,6 +1469,10 @@
           "kind": "method",
           "signature": "(self, registry) -> None"
         },
+        "commands": {
+          "annotation": "CommandFactory",
+          "kind": "attribute"
+        },
         "drain_events": {
           "kind": "method",
           "signature": "(self) -> list[DomainEvent]"
@@ -1476,6 +1480,30 @@
         "emit": {
           "kind": "method",
           "signature": "(self, event: DomainEvent) -> None"
+        },
+        "entities": {
+          "annotation": "EntityFactory",
+          "kind": "attribute"
+        },
+        "events": {
+          "annotation": "EventFactory",
+          "kind": "attribute"
+        },
+        "scenarios": {
+          "annotation": "ScenarioEngine",
+          "kind": "attribute"
+        },
+        "schedules": {
+          "annotation": "ScheduleFactory",
+          "kind": "attribute"
+        },
+        "statecharts": {
+          "annotation": "StateChartFactory | None",
+          "kind": "attribute"
+        },
+        "transitions": {
+          "annotation": "ProbabilisticTransitionRuntime",
+          "kind": "attribute"
         }
       },
       "signature": "(clock: SimulationClock, random: AnyRandomSource, scheduler: Scheduler, pending_events: list[DomainEvent] = <factory>) -> None"

@@ -6,6 +6,9 @@ a class it also records the constructor signature and every public member that a
 ``sose`` class in its MRO defines (methods, properties, attributes), and the
 members of an enum. Members inherited from third-party bases (``pydantic.BaseModel``,
 ``typing.Protocol``, ``object``) are not SOSE's contract and are left out.
+Dataclass fields with ``init=False`` are recorded as attributes with their annotation.
+A class attribute records its kind (and annotation, when it has one), never its
+value: a changed constant value does not trip the snapshot.
 
 Signatures are rendered by this module rather than by ``str(inspect.Signature)``,
 so the text is the same on every supported Python (3.12–3.15): string annotations
@@ -137,6 +140,8 @@ def _is_sose(klass: type) -> bool:
 def _excluded_member_names(cls: type) -> set[str]:
     names: set[str] = set()
     if dataclasses.is_dataclass(cls):
+        # init=True fields are frozen by the constructor signature; init=False ones
+        # are recorded as members by ``_init_false_fields``.
         names |= {field.name for field in dataclasses.fields(cls)}
     model_fields = getattr(cls, "model_fields", None)
     if isinstance(model_fields, dict):
@@ -170,9 +175,18 @@ def _class_annotations(klass: type) -> dict[str, object]:
         return {}
 
 
+def _init_false_fields(cls: type) -> dict[str, dict]:
+    """Dataclass fields set by the class itself (``init=False``): not in the signature."""
+    if not dataclasses.is_dataclass(cls):
+        return {}
+    return {field.name: {"kind": "attribute", "annotation": type_text(field.type)}
+            for field in dataclasses.fields(cls)
+            if not field.init and not field.name.startswith("_")}
+
+
 def _members(cls: type) -> dict[str, dict]:
     excluded = _excluded_member_names(cls)
-    members: dict[str, dict] = {}
+    members: dict[str, dict] = _init_false_fields(cls)
     seen: set[str] = set()
     for klass in cls.__mro__:
         if not _is_sose(klass):
@@ -275,21 +289,131 @@ def drift(expected: dict, actual: dict) -> tuple[list[str], list[str], list[str]
     return additions, removals, changes
 
 
+# --- compatible-extension detection --------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class _Param:
+    text: str
+    name: str
+    kind: str  # positional | var-positional | keyword-only | var-keyword
+    has_default: bool
+
+
+def _split_top_level(text: str, separator: str = ",") -> list[str]:
+    parts, depth, current = [], 0, []
+    quote: str | None = None
+    for char in text:
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == separator and depth == 0:
+            parts.append("".join(current).strip())
+            current = []
+            continue
+        current.append(char)
+    tail = "".join(current).strip()
+    return [*parts, tail] if tail else parts
+
+
+def _parse_signature(text: str) -> tuple[list[_Param], str]:
+    """The parameters of a rendered signature, and its return annotation text."""
+    depth, end = 0, 0
+    for index, char in enumerate(text):
+        depth += char == "("
+        depth -= char == ")"
+        if depth == 0:
+            end = index
+            break
+    params: list[_Param] = []
+    kind = "positional"
+    for token in _split_top_level(text[1:end]):
+        if token == "/":
+            continue
+        if token == "*":
+            kind = "keyword-only"
+            continue
+        if token.startswith("**"):
+            params.append(_Param(token, token[2:].split(":")[0], "var-keyword", False))
+            continue
+        if token.startswith("*"):
+            params.append(_Param(token, token[1:].split(":")[0], "var-positional", False))
+            kind = "keyword-only"
+            continue
+        name = re.split(r"[:=]", token, maxsplit=1)[0].strip()
+        has_default = len(_split_top_level(token, "=")) > 1
+        params.append(_Param(token, name, kind, has_default))
+    return params, text[end + 1:].strip()
+
+
+def is_compatible_extension(old: str, new: str) -> bool:
+    """``new`` keeps every parameter of ``old`` unchanged and in order, and only adds
+    parameters that have defaults: keyword-only ones, or positional ones after every
+    existing positional parameter. The return annotation must be unchanged."""
+    old_params, old_returns = _parse_signature(old)
+    new_params, new_returns = _parse_signature(new)
+    if old_returns != new_returns:
+        return False
+    old_names = {param.name for param in old_params}
+    if [param for param in new_params if param.name in old_names] != old_params:
+        return False
+    last_old_positional = max(
+        (index for index, param in enumerate(new_params)
+         if param.name in old_names and param.kind == "positional"), default=-1)
+    for index, param in enumerate(new_params):
+        if param.name in old_names:
+            continue
+        if not param.has_default:
+            return False
+        if param.kind == "keyword-only":
+            continue
+        if param.kind != "positional" or index < last_old_positional:
+            return False
+    return True
+
+
+def _is_compatible_change(old_json: str, new_json: str) -> bool:
+    old, new = json.loads(old_json), json.loads(new_json)
+    if old.keys() != new.keys() or not old.get("signature") or not new.get("signature"):
+        return False
+    if any(old[key] != new[key] for key in old if key != "signature"):
+        return False
+    return is_compatible_extension(old["signature"], new["signature"])
+
+
+def classify_changes(expected: dict, actual: dict,
+                     changes: list[str]) -> tuple[list[str], list[str]]:
+    """Split changed keys into (compatible extensions, incompatible changes)."""
+    old, new = _flatten(expected), _flatten(actual)
+    compatible = [key for key in changes if _is_compatible_change(old[key], new[key])]
+    return compatible, [key for key in changes if key not in compatible]
+
+
 def stale_message(expected: dict, actual: dict) -> str:
     additions, removals, changes = drift(expected, actual)
+    extended, breaking = classify_changes(expected, actual, changes)
     header = (f"{SNAPSHOT_JSON.relative_to(ROOT)} differs from the live public surface of "
               f"{MODULE}: an unreviewed public API change.")
     lines = [header]
-    if removals or changes:
+    if removals or breaking:
         lines.append(
-            "Removals and signature/kind changes are BREAKING: they need a documented "
-            "deprecation cycle (docs/releases/release-policy.md, ADR-0011) and "
+            "Removals and incompatible signature/kind changes are BREAKING: they need a "
+            "documented deprecation cycle (docs/releases/release-policy.md, ADR-0011) and "
             "release-note migration guidance before the old form disappears.")
-    if additions:
+    if additions or extended:
         lines.append(
-            "Additions are compatible, but they extend the public contract and must be "
-            "reviewed as compatibility changes (docs/architecture/public-api.md).")
-    for label, keys in (("removed", removals), ("changed", changes), ("added", additions)):
+            "Additions and compatible extensions (new parameters with defaults) are "
+            "compatible, but they extend the public contract and must be reviewed as "
+            "compatibility changes (docs/architecture/public-api.md).")
+    for label, keys in (("removed (needs deprecation cycle)", removals),
+                        ("changed (needs deprecation cycle)", breaking),
+                        ("changed (compatible extension: review)", extended),
+                        ("added (compatible: review)", additions)):
         lines += [f"  {label}: {key}" for key in keys]
     lines.append(f"\nOnce the change is reviewed, regenerate the snapshot with:\n    {REGENERATE}\n")
     diff = difflib.unified_diff(dumps(expected).splitlines(), dumps(actual).splitlines(),

@@ -96,9 +96,65 @@ def test_stale_message_classifies_and_points_at_policy_and_regeneration(live):
     assert "release-policy.md" in message
     assert "compatible" in message and "reviewed" in message
     assert surface.REGENERATE in message
-    assert f"removed: {first}" in message
-    assert f"changed: {second}" in message
-    assert "added: NewPublicThing" in message
+    assert f"removed (needs deprecation cycle): {first}" in message
+    assert f"changed (needs deprecation cycle): {second}" in message
+    assert "added (compatible: review): NewPublicThing" in message
+
+
+def _with_signature(live: dict, signature: str) -> dict:
+    changed = json.loads(json.dumps(live))
+    changed["names"]["scheduled_trigger_id"]["signature"] = signature
+    return changed
+
+
+def test_appended_defaulted_parameters_are_a_compatible_extension(live):
+    old = live["names"]["scheduled_trigger_id"]["signature"]
+    assert old == "(job_id: str, scheduled_for: datetime) -> str"
+    for extended in ("(job_id: str, scheduled_for: datetime, salt: str = '') -> str",
+                     "(job_id: str, scheduled_for: datetime, *, salt: str = 'a,b') -> str"):
+        changed = _with_signature(live, extended)
+        _, _, changes = surface.drift(live, changed)
+        assert surface.classify_changes(live, changed, changes) == (["scheduled_trigger_id"], [])
+        message = surface.stale_message(live, changed)
+        assert "changed (compatible extension: review): scheduled_trigger_id" in message
+        assert "needs deprecation cycle" not in message
+
+
+def test_incompatible_signature_changes_need_a_deprecation_cycle(live):
+    for broken in (
+        "(job_id: str, scheduled_for: datetime, salt: str) -> str",  # new required
+        "(job_id: str, salt: str = '', scheduled_for: datetime = None) -> str",  # inserted
+        "(job_id: str, *, scheduled_for: datetime) -> str",  # kind changed
+        "(job_id: str, scheduled_for: datetime = None) -> str",  # default changed
+        "(job_id: int, scheduled_for: datetime) -> str",  # retyped
+        "(job_id: str) -> str",  # removed
+        "(job_id: str, scheduled_for: datetime) -> bytes",  # return changed
+    ):
+        changed = _with_signature(live, broken)
+        _, _, changes = surface.drift(live, changed)
+        assert surface.classify_changes(live, changed, changes) == ([], ["scheduled_trigger_id"]), broken
+        assert ("changed (needs deprecation cycle): scheduled_trigger_id"
+                in surface.stale_message(live, changed))
+
+
+def test_init_false_dataclass_fields_are_frozen(live):
+    members = live["names"]["SimulationContext"]["members"]
+    for name in ("entities", "commands", "events", "schedules", "transitions", "scenarios",
+                 "statecharts"):
+        assert members[name]["kind"] == "attribute"
+        assert members[name]["annotation"]
+    assert members["statecharts"]["annotation"] == "StateChartFactory | None"
+    assert "clock" not in members  # init=True: frozen by the constructor signature
+
+    removed = json.loads(json.dumps(live))
+    del removed["names"]["SimulationContext"]["members"]["schedules"]
+    assert surface.drift(live, removed) == ([], ["SimulationContext.schedules"], [])
+
+    retyped = json.loads(json.dumps(live))
+    retyped["names"]["SimulationContext"]["members"]["schedules"]["annotation"] = "object"
+    _, _, changes = surface.drift(live, retyped)
+    assert changes == ["SimulationContext.schedules"]
+    assert surface.classify_changes(live, retyped, changes) == ([], changes)
 
 
 def test_member_level_drift_is_reported_by_qualified_name(live):
@@ -140,3 +196,21 @@ def test_importing_the_facade_does_not_import_optional_backends():
     assert loaded == [], (
         f"`import sose.api` imported optional backend modules {loaded}; optional "
         "backends must stay opt-in (pyproject extras) and load only when selected.")
+
+
+def test_generator_records_init_false_fields_of_a_dataclass():
+    from dataclasses import dataclass, field
+
+    def build(annotation: type, keep: bool) -> type:
+        namespace = {"__module__": "sose.api", "__annotations__": {"clock": int},
+                     "clock": field()}
+        if keep:
+            namespace["__annotations__"]["entities"] = annotation
+            namespace["entities"] = field(init=False)
+        return dataclass(type("Context", (), namespace))
+
+    base = surface.describe(build(int, keep=True))
+    assert base["signature"] == "(clock: int) -> None"
+    assert base["members"] == {"entities": {"kind": "attribute", "annotation": "int"}}
+    assert surface.describe(build(str, keep=True))["members"]["entities"]["annotation"] == "str"
+    assert surface.describe(build(int, keep=False))["members"] == {}
