@@ -4,17 +4,16 @@
 
 ### Added
 
-- Marketing-to-sales lead bridge with cohort-matched attribution (#962, part of
-  #941): a `sales_pipeline` case may name its `marketing_funnel` lead
-  (`SalesCase.marketing_lead`, a `MarketingLeadLink` with lead id, owner and
-  provenance), stored on the sales lead as `marketing_lead`; unset, it is omitted, so
-  canonical bytes are unchanged. `sose.unit_economics.bridge` adapts the links and
-  marketing leads, and `sose.unit_economics.attribution.attribute_cohorts` reports CAC
-  and payback per campaign cohort of the window, with `unbridged` and `unresolved`
-  buckets that are never attributed by guess. A campaign without a cost item has a
-  `not_calculable` CAC, never 0. Attribution is `derived` when every acquired account
-  is bridged; the per-cohort CAC and payback stay proxies (marketing-only cost,
-  contract value rather than margin). See `docs/architecture/unit-economics.md`.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -629,6 +628,18 @@
   Limitations:
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.
+
+- Marketing-to-sales lead bridge with cohort-matched attribution (#962, part of
+  #941): a `sales_pipeline` case may name its `marketing_funnel` lead
+  (`SalesCase.marketing_lead`, a `MarketingLeadLink` with lead id, owner and
+  provenance), stored on the sales lead as `marketing_lead`; unset, it is omitted, so
+  canonical bytes are unchanged. `sose.unit_economics.bridge` adapts the links and
+  marketing leads, and `sose.unit_economics.attribution.attribute_cohorts` reports CAC
+  and payback per campaign cohort of the window, with `unbridged` and `unresolved`
+  buckets that are never attributed by guess. A campaign without a cost item has a
+  `not_calculable` CAC, never 0. Attribution is `derived` when every acquired account
+  is bridged; the per-cohort CAC and payback stay proxies (marketing-only cost,
+  contract value rather than margin). See `docs/architecture/unit-economics.md`.
 
 - ITSM customer contacts and exact first-contact resolution (#709).
   - Contact records:

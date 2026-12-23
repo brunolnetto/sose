@@ -68,8 +68,11 @@ BOOKINGS = ("contract value signed (bookings), not recognized revenue: revenue r
 NO_RETENTION = ("no churn or renewal of sales accounts is modelled and subscription_saas "
                 "carries no price or account link: nothing is projected beyond the horizon")
 HORIZON = "observation horizon [window start, horizon end), horizon end >= window end"
-FTE_MISSING = ("workforce_recruiting records no contracted hours or FTE: every employee is a "
-               "headcount of 1 and never an FTE")
+HEADCOUNT_BASIS = ("headcount basis: every employee is a headcount of 1 and never an FTE; "
+                   "hr.revenue_per_fte weighs employees by FTE")
+FTE_TERMS = ("FTE = contracted weekly hours / standard weekly hours of the effective-dated "
+             "contract terms workforce_recruiting records when contract_terms is configured "
+             "(#960, opt-in: the canonical run records none); a missing FTE is never taken as 1")
 
 METRICS: tuple[UnitEconomicsMetric, ...] = (
     UnitEconomicsMetric(
@@ -115,7 +118,7 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "none (a period ratio)", "revenue of the owner in the window; employees of the "
                                  "workforce source",
         "revenue in the window / time-weighted mean headcount in the window",
-        Derivability.PROXY, (FTE_MISSING,),
+        Derivability.PROXY, (HEADCOUNT_BASIS,),
         proxy_for="with bookings as revenue; derived when revenue is recognized revenue from "
                   "the #740 financial report",
         missing="recognized revenue of the same owner as the workforce (no SOSE domain "
@@ -124,6 +127,10 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "hr.revenue_per_fte", "minor currency units per FTE", WINDOW,
         "as hr.revenue_per_employee, each weighted by its FTE", "none (a period ratio)",
         "as hr.revenue_per_employee", "revenue in the window / time-weighted mean FTE",
-        Derivability.NOT_DERIVABLE, missing=FTE_MISSING, catalog=False),
+        Derivability.PROXY, (FTE_TERMS,),
+        proxy_for="with bookings as revenue; derived when revenue is recognized revenue from "
+                  "the #740 financial report and every employee of the window has FTE terms",
+        missing="recognized revenue of the same owner as the workforce, and contract terms "
+                "recorded by the workforce run", catalog=False),
 )
 BY_ID: Mapping[str, UnitEconomicsMetric] = {metric.metric_id: metric for metric in METRICS}
