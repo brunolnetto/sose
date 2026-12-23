@@ -29,7 +29,8 @@ def test_every_metric_is_fully_specified() -> None:
 def test_nothing_is_claimed_derived_on_main() -> None:
     assert {metric.metric_id: metric.on_main for metric in METRICS} == {
         **dict.fromkeys(CATALOG_IDS, Derivability.PROXY),
-        "hr.revenue_per_fte": Derivability.NOT_DERIVABLE}
+        "hr.revenue_per_fte": Derivability.NOT_DERIVABLE,
+        "finance.ltv_projected": Derivability.NOT_DERIVABLE}
     for metric in METRICS:
         if metric.on_main is Derivability.PROXY:
             assert metric.assumptions and metric.proxy_for

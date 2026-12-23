@@ -65,8 +65,12 @@ SALES_COST = ("sales cost is not modelled: sales_pipeline has no rep compensatio
               "expense, and the reference chart sose.reference 1.0 maps no expense account")
 BOOKINGS = ("contract value signed (bookings), not recognized revenue: revenue recognition "
             "and cost of revenue are not modelled for sales contracts")
-NO_RETENTION = ("no churn or renewal of sales accounts is modelled and subscription_saas "
-                "carries no price or account link: nothing is projected beyond the horizon")
+NO_RETENTION = ("no domain persists churn or renewal of sales accounts (subscription_saas "
+                "carries no price or account link); the subscription lifecycle source contract "
+                "(#963) makes it observed when supplied: nothing is projected beyond the horizon")
+SUBSCRIPTION_SOURCE = ("a domain that persists the subscription lifecycle (start, renewal, "
+                       "expansion, contraction, churn, MRR) and cost of revenue of the sales "
+                       "accounts; the source contract and projector exist (#963)")
 HORIZON = "observation horizon [window start, horizon end), horizon end >= window end"
 FTE_MISSING = ("workforce_recruiting records no contracted hours or FTE: every employee is a "
                "headcount of 1 and never an FTE")
@@ -89,8 +93,7 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         Derivability.PROXY, (BOOKINGS, NO_RETENTION, "no gross margin is applied"),
         proxy_for="realized booked value per acquired customer to the horizon, not a "
                   "projected lifetime value",
-        missing="recurring revenue and cost of revenue per customer, and a churn or retention "
-                "model of the same accounts"),
+        missing=SUBSCRIPTION_SOURCE),
     UnitEconomicsMetric(
         "finance.cac_payback_months", "months", f"{WINDOW}; contracts signed by the horizon",
         "the cohort of finance.cac", COHORT, BLENDED,
@@ -99,13 +102,24 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
                              "acquiring contract value is spread evenly over its term"),
         proxy_for="months of straight-line contract value (not gross margin) to repay "
                   "marketing-only CAC",
-        missing="monthly recurring gross margin per acquired customer and full CAC"),
+        missing=f"full CAC, and {SUBSCRIPTION_SOURCE}"),
     UnitEconomicsMetric(
         "finance.ltv_cac_ratio", "ratio", f"{WINDOW}; {HORIZON}",
         "the cohort of finance.cac", COHORT, BLENDED, "finance.ltv / finance.cac",
         Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS, NO_RETENTION),
         proxy_for="booked value to the horizon over marketing-only CAC",
         missing="the inputs missing for finance.ltv and finance.cac"),
+    UnitEconomicsMetric(
+        "finance.ltv_projected", "minor currency units per acquired customer",
+        f"{HORIZON}, then projected without end",
+        "the cohort of finance.ltv", COHORT, "subscriptions and cost of revenue of the cohort's "
+                                             "own accounts only",
+        "observed finance.ltv + sum(MRR at horizon end x observed gross margin / observed "
+        "monthly churn rate) / count(cohort)",
+        Derivability.NOT_DERIVABLE,
+        ("constant monthly churn after the horizon", "gross margin of the horizon persists",
+         "a projection, never observed revenue"),
+        missing=SUBSCRIPTION_SOURCE, catalog=False),
     UnitEconomicsMetric(
         "hr.revenue_per_employee", "minor currency units per employee",
         f"{WINDOW}; the revenue period must equal the window",
