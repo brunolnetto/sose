@@ -136,3 +136,21 @@ def test_root_seed_manifest_needs_attested_jobs() -> None:
     job.initialize({})
     with pytest.raises(ValueError, match="no organization attestation"):
         composition_seed_manifest(ORG, [job], root_seed=7)
+
+
+def test_derived_seed_passes_a_capped_config_and_initializes() -> None:
+    # Fleet caps random_seed at 2**63 - 1; the unmasked derivation of this
+    # component would exceed it.
+    from sose.backends.simpy import SimPyBackend
+    from sose.core.randomness import scoped_seed
+    from sose.examples.fleet_management.definition import definition as fleet
+    from sose.examples.fleet_management.domain_config import MAX_SEED, FleetDomainConfig
+    from sose.jobs.runner import SimulationJob
+
+    assert scoped_seed(7, "org", "a") > MAX_SEED
+    seed = organization_component_seed(7, "org", "a")
+    assert FleetDomainConfig.model_validate({"random_seed": seed}).random_seed == seed
+    job = SimulationJob(job_id="org:fleet", definition=fleet, persistence=MemoryPersistence(),
+                        backend_factory=lambda at: SimPyBackend(origin=at))
+    state = job.initialize({"random_seed": seed})
+    assert fleet.config_model.model_validate_json(state.config_json).random_seed == seed

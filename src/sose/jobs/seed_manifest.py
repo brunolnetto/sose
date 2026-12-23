@@ -30,7 +30,9 @@ def config_seed_manifest(
     The source is ``derived`` when ``derived_seed`` (the seed an organization root
     seed gave this component, #943 part 2) is the seed the run used,
     ``domain_default`` when ``random_seed`` equals the config model's default and
-    ``explicit`` otherwise.
+    ``explicit`` otherwise. The source is read from the value, not from how it was
+    set: the checkpointed config stores every field, so an explicit ``random_seed``
+    equal to the domain default is recorded as ``domain_default``.
     """
 
     return ComponentSeedManifest(

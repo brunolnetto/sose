@@ -72,7 +72,9 @@ report.
   composes a parent, and `write_seed_manifest(manifest, directory)` writes
   `seed-manifest.json` next to other run outputs.
 - `source` is `domain_default` when `random_seed` equals the config model's default,
-  `explicit` when the configuration set another value, and `derived` for a seed
+  `explicit` when the configuration set another value (the source is read from
+  the value: an explicit `random_seed` equal to the default is recorded as
+  `domain_default`, because the checkpointed config stores every field), and `derived` for a seed
   derived from a parent root seed (part 2, below): a child is `derived` when it ran
   on the seed its organization root derived for it. A parent built with a root seed
   records it as `root_seed` with `root_source` `explicit`; without one both stay
@@ -103,8 +105,13 @@ each component derives its own:
 
 ```python
 organization_component_seed(root_seed, organization_id, component_id)
-    == scoped_seed(root_seed, organization_id, component_id)
+    == scoped_seed(root_seed, organization_id, component_id) & (2**63 - 1)
 ```
+
+The mask (`MAX_DERIVED_SEED`) keeps every derived seed within the tightest
+`random_seed` bound of any domain config, Fleet's `0 <= random_seed <= 2**63 - 1`;
+no other domain config bounds it more tightly. `scoped_seed` and its other uses are
+unchanged.
 
 - `build_attested_component_jobs(..., root_seed=None)` stores the derived seed on
   each `AttestedComponentJob` (`seed`), and `AttestedComponentJob.initialize(config)`

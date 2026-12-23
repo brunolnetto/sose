@@ -120,9 +120,9 @@ a domain starts or stops consuming one of them.
 ### Organization root seed
 
 Opt-in (#965, #943 part 2). A composition given a root seed runs each component on
-`scoped_seed(root_seed, organization_id, component_id)`
-(`sose.core.randomness.organization_component_seed`), so a replication varies the
-whole organization coherently and a component's seed does not depend on its
+`scoped_seed(root_seed, organization_id, component_id)` masked to 63 bits
+(`sose.core.randomness.organization_component_seed`; Fleet caps seeds at
+`2**63 - 1`), so a replication varies the whole organization coherently and a component's seed does not depend on its
 siblings. Without a root seed each component keeps its domain's default
 `random_seed` and no byte changes. The owner is not part of any draw identity
 (#966): two owners with the same domain and seed draw alike. See the
