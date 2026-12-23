@@ -5,8 +5,7 @@ import re
 import psycopg
 from psycopg import sql
 
-from sose.persistence.codec import dumps, loads
-from sose.persistence.record_versions import expected_versions, missing_versions
+from sose.persistence import codec, record_versions
 
 from .entity import Entity
 from .warehouse import DomainApplyResult, DomainMutation
@@ -53,8 +52,8 @@ class PostgresDomainWarehouse:
         rows = self._connection.execute(
             sql.SQL("SELECT component, version FROM {}").format(self._version_table)
         ).fetchall()
-        expected = expected_versions("domain_store")
-        for component, version in missing_versions("PostgresDomainWarehouse", rows, expected):
+        expected = record_versions.expected_versions("domain_store")
+        for component, version in record_versions.missing_versions("PostgresDomainWarehouse", rows, expected):
             self._connection.execute(
                 sql.SQL("INSERT INTO {}(component, version) VALUES (%s, %s)").format(
                     self._version_table
@@ -70,7 +69,7 @@ class PostgresDomainWarehouse:
             sql.SQL("SELECT payload FROM {} WHERE entity_type=%s AND entity_id=%s").format(self._entity_table),
             (entity_type, entity_id),
         ).fetchone()
-        return None if row is None else loads(str(row[0]))
+        return None if row is None else codec.loads(str(row[0]))
 
     def entities(self, entity_type: str | None = None) -> tuple[Entity, ...]:
         if entity_type is None:
@@ -81,7 +80,7 @@ class PostgresDomainWarehouse:
             rows = self._connection.execute(sql.SQL(
                 "SELECT payload FROM {} WHERE entity_type=%s ORDER BY entity_id"
             ).format(self._entity_table), (entity_type,)).fetchall()
-        return tuple(loads(str(row[0])) for row in rows)
+        return tuple(codec.loads(str(row[0])) for row in rows)
 
     def apply(self, mutation: DomainMutation) -> DomainApplyResult:
         with self._connection.transaction():
@@ -94,7 +93,7 @@ class PostgresDomainWarehouse:
                 (mutation.mutation_id,),
             ).fetchone()
             if replay is not None:
-                if loads(str(replay[0])) != mutation:
+                if codec.loads(str(replay[0])) != mutation:
                     raise ValueError(f"domain mutation identity conflict: {mutation.mutation_id}")
                 return DomainApplyResult.REPLAYED
 
@@ -106,7 +105,7 @@ class PostgresDomainWarehouse:
                 sql.SQL("SELECT payload FROM {} WHERE entity_type=%s AND entity_id=%s FOR UPDATE").format(self._entity_table),
                 (mutation.entity.entity_type, mutation.entity.id),
             ).fetchone()
-            current = None if row is None else loads(str(row[0]))
+            current = None if row is None else codec.loads(str(row[0]))
             if current is not None and mutation.entity.version < current.version:
                 result = DomainApplyResult.SUPERSEDED
             elif current is not None and mutation.entity.version == current.version:
@@ -127,10 +126,10 @@ class PostgresDomainWarehouse:
                          version=EXCLUDED.version, payload=EXCLUDED.payload"""
                 ).format(self._entity_table), (
                     mutation.entity.entity_type, mutation.entity.id,
-                    mutation.entity.version, dumps(mutation.entity),
+                    mutation.entity.version, codec.dumps(mutation.entity),
                 ))
             self._connection.execute(
                 sql.SQL("INSERT INTO {}(mutation_id,payload) VALUES (%s,%s)").format(self._mutation_table),
-                (mutation.mutation_id, dumps(mutation)),
+                (mutation.mutation_id, codec.dumps(mutation)),
             )
             return result
