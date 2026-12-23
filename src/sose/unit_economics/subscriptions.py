@@ -150,10 +150,13 @@ def churns(timeline: tuple[SubscriptionEvent, ...], window: Window) -> int:
     return sum(1 for event in timeline if event.kind == "churn" and window.contains(event.at))
 
 
-def last_before(timeline: tuple[SubscriptionEvent, ...], at: datetime) -> SubscriptionEvent | None:
-    """The account's state just before ``at``: the last event strictly earlier."""
+def subscribed_before(timeline: tuple[SubscriptionEvent, ...], at: datetime
+                      ) -> SubscriptionEvent | None:
+    """The event that set the account's active subscription just before ``at``, if any."""
     earlier = [event for event in timeline if event.at < at]
-    return earlier[-1] if earlier else None
+    if not earlier or earlier[-1].kind == "churn":
+        return None
+    return earlier[-1]
 
 
 @dataclass(frozen=True, slots=True)

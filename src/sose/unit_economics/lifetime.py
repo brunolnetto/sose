@@ -45,12 +45,13 @@ from .results import (
 )
 from .subscriptions import (
     CostOfRevenue,
+    SubscriptionEvent,
     SubscriptionFacts,
     accrued_minor,
     active_months,
     churns,
-    last_before,
     pooled_by_period,
+    subscribed_before,
 )
 
 OBSERVED = "observed accrual margin to the horizon; nothing is projected"
@@ -147,21 +148,33 @@ def _relevant_costs(inputs: LifetimeInputs, span: Window, owner_id: str
     return tuple(item for item in items if span.overlap(item.window.start, item.window.end))
 
 
-def _check_cost_periods(items: tuple[CostOfRevenue, ...], span: Window) -> None:
+def _check_amounts(items: tuple[CostOfRevenue, ...]) -> None:
     missing = [f"{item.cost_id} ({item.reason})" for item in items if item.amount_minor is None]
     if missing:
         raise NotCalculable(f"cost of revenue is missing: {missing}")
+
+
+def _check_tiling(items: tuple[CostOfRevenue, ...], span: Window) -> None:
     periods = sorted({item.window for item in items}, key=lambda period: period.start)
     edges = [span.start, *(edge for period in periods for edge in (period.start, period.end)),
              span.end]
     if not periods or any(edges[index] != edges[index + 1] for index in range(0, len(edges), 2)):
         raise NotCalculable("the cost of revenue periods do not tile the horizon: a period "
                             "without a cost record is missing, not 0")
-    for period, group in pooled_by_period(items).items():
-        if len({item.account_id is None for item in group}) > 1:
-            raise NotCalculable(f"cost of revenue of the period starting "
-                                f"{period.start.isoformat()} is supplied both per account and "
-                                "as a pool")
+
+
+def _check_attribution(items: tuple[CostOfRevenue, ...]) -> None:
+    mixed = sorted(period.start.isoformat() for period, group in pooled_by_period(items).items()
+                   if len({item.account_id is None for item in group}) > 1)
+    if mixed:
+        raise NotCalculable(f"cost of revenue of the periods starting {mixed} is supplied both "
+                            "per account and as a pool")
+
+
+def _check_cost_periods(items: tuple[CostOfRevenue, ...], span: Window) -> None:
+    _check_amounts(items)
+    _check_tiling(items, span)
+    _check_attribution(items)
 
 
 def _pool_share(subscriptions: SubscriptionFacts, members: tuple[str, ...], period: Window,
@@ -185,19 +198,21 @@ def _attributed(subscriptions: SubscriptionFacts, members: tuple[str, ...],
     return direct + pooled
 
 
+def _events_in(timelines: list[tuple[SubscriptionEvent, ...]], span: Window) -> int:
+    return sum(1 for timeline in timelines for event in timeline if span.contains(event.at))
+
+
 def _coverage(subscriptions: SubscriptionFacts, members: tuple[str, ...], span: Window,
               items: tuple[CostOfRevenue, ...]) -> dict[str, int]:
     timelines = [subscriptions.timeline(account) for account in members]
-    ended = [last_before(timeline, span.end) for timeline in timelines]
     return {
         "acquisition_cohort": len(members),
-        "subscription_events": sum(1 for timeline in timelines for event in timeline
-                                   if span.contains(event.at)),
+        "subscription_events": _events_in(timelines, span),
         "churned_in_horizon": sum(churns(timeline, span) for timeline in timelines),
-        "subscribed_at_horizon_end": sum(1 for event in ended
-                                         if event is not None and event.kind != "churn"),
+        "subscribed_at_horizon_end": sum(subscribed_before(timeline, span.end) is not None
+                                         for timeline in timelines),
         "cost_items": len(items),
-        "pooled_cost_items": sum(1 for item in items if item.account_id is None),
+        "pooled_cost_items": sum(item.account_id is None for item in items),
     }
 
 
@@ -260,8 +275,8 @@ def _tail(inputs: LifetimeInputs, found: CohortMargin, span: Window) -> Fraction
         raise Undefined("no churn was observed in the cohort: a constant-churn lifetime "
                         "cannot be projected")
     monthly_churn = ratio(churned, exposure, "the cohort was not subscribed in the horizon")
-    ended = (last_before(timeline, span.end) for timeline in timelines)
-    mrr = sum(event.mrr_minor for event in ended if event is not None and event.kind != "churn")
+    ended = (subscribed_before(timeline, span.end) for timeline in timelines)
+    mrr = sum(event.mrr_minor for event in ended if event is not None)
     return mrr * found.gross_margin / monthly_churn
 
 
