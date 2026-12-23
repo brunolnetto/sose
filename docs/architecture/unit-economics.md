@@ -8,7 +8,8 @@
   composition), source domains #732 (sales pipeline), #733 (marketing funnel),
   #734 (workforce and recruiting)
 - **Code:** `src/sose/unit_economics/` (`catalog.py`, `facts.py`, `sources.py`,
-  `postings.py`, `acquisition.py`, `productivity.py`, `results.py`)
+  `postings.py`, `acquisition.py`, `productivity.py`, `results.py`; subscription lifecycle (#963):
+  `subscriptions.py`, `lifetime.py`)
 
 ## Decision record impact
 
@@ -215,6 +216,44 @@ The revenue period must be
 the window: with recognized revenue from the #740 report, the window is the calendar
 month of the accounting period.
 
+## Subscription lifecycle source (#963)
+
+`measure_unit_economics(..., subscriptions=SubscriptionFacts(...), cost_of_revenue=(...))`
+replaces the bookings proxies of LTV, payback and LTV/CAC with figures from observed
+recurring margin. The source is a **contract**, not a domain: no SOSE domain persists
+a priced subscription of the sales accounts yet (see below), so today only a test or
+an external adapter can supply it. `on_main` stays `proxy` for LTV, payback and LTV/CAC, and is `not_derivable` for `finance.ltv_projected`.
+
+| Fact | Fields | Rules |
+|---|---|---|
+| `SubscriptionEvent` | `event_id`, `account_id`, `kind` (`start`, `renewal`, `expansion`, `contraction`, `churn`), `at`, `mrr_minor` (MRR after the event), `currency`, `owner_id`, `source` (`SourceRef`), `reason` | Owner, currency and provenance are required on every event. A churn leaves MRR 0 and only a churn does; an unknown price is `None` with a reason, never 0. `SubscriptionFacts` checks each account's timeline: a start only without an active subscription, every other kind only with one, an expansion raises and a contraction lowers MRR, one owner per source |
+| `CostOfRevenue` | `cost_id`, `account_id` (`None`: a pool of the owner for the period), `window`, `basis` (`accrual` or `cash`), `currency`, `amount_minor`, `owner_id`, `source`, `reason` | A missing amount is `None` with a reason, never 0. `cost_of_revenue_from_report(report, owner_id=, period=, currency=)` reads cost of goods sold of the #740 report (`finance.revenue - finance.gross_profit`) as an accrual pool |
+
+Revenue is **accrued** ratably: `mrr_minor` x time at that rate, in months of
+`AVERAGE_MONTH` (365.2425 / 12 days). It is never cash, and cash-basis cost of revenue
+is refused rather than netted against it.
+
+| Metric | With a subscription source | Derivability |
+|---|---|---|
+| `finance.ltv` (observed) | (accrued recurring revenue - attributed cost of revenue) of the cohort in `[window start, horizon end)` / cohort size | `derived`; `proxy` when a period pool had to be allocated |
+| `finance.ltv_projected` (SOSE variant, not a catalog metric) | observed LTV + sum(MRR at the horizon end x observed gross margin / observed monthly churn rate) / cohort size | always `proxy`, evidence `assumed`; `not_derivable` on main |
+| `finance.cac_payback_months` | CAC / (mean acquiring MRR x observed gross margin of the horizon) | `derived` only with a `derived` CAC (marketing and sales cost) and unallocated cost |
+| `finance.ltv_cac_ratio` | observed LTV / CAC of the same cohort and currency | `derived` only when both are |
+
+Projected LTV is a separate metric and is never reported as `finance.ltv`; without
+an observed churn it is `undefined`. The cohort is the CAC cohort, and every cohort
+account must have a subscription (else the sources do not describe the same accounts:
+`not_calculable`); churned accounts stay in the denominator. Cost of revenue is
+attributed per account or per period: the distinct cost periods that touch the
+horizon must tile it exactly (a period without a cost record is missing, not 0; a
+recorded 0 is a genuine 0), a period may not be both per account and pooled, and a
+pool is allocated by the cohort's share of the period's accrued recurring revenue of
+all the source's accounts (assumed: all pooled cost serves subscriptions). Missing
+MRR in the horizon, other owners, mixed currencies, duplicated cost ids and sources
+not observed through the horizon end are `not_calculable`. The `coverage` of each
+result counts the cohort, subscription events, churns, accounts subscribed at the
+horizon end, cost items and pooled cost items.
+
 ## What remains blocked, and on what
 
 - **Full CAC on main:** the adapter for posted sales cost exists (#961), but no SOSE
@@ -224,11 +263,14 @@ month of the accounting period.
 - **Cohort-matched attribution on main:** the bridge and the projector exist (#962),
   but canonical `sales_pipeline` runs set no `marketing_lead`, so no canonical run is
   attributed; a composed run must create sales leads from `marketing_funnel` SQLs.
-- **LTV as a lifetime value, and payback on margin:** recurring revenue and cost of
-  revenue per customer, and a churn or retention model of the same accounts.
-  `subscription_saas` has lifecycle and cancellations but no price and no link to a
-  sales account; `product_usage` has signup cohorts and retention curves but no
-  revenue.
+- **LTV as a lifetime value, and payback on margin:** the projector and source
+  contract exist (#963), but no domain persists the facts: recurring revenue and cost
+  of revenue per customer, and churn of the same accounts. `subscription_saas` has one
+  subscription with plan changes and cancellations but no price, no renewal, no cost
+  of revenue and no link to a sales account; `product_usage` has signup cohorts and
+  retention curves but no revenue. Feeding it needs a domain decision (extend
+  `subscription_saas` opt-in, or a new domain) and, if canonical runs change, an
+  explicit canonical-bytes decision (#702).
 - **Revenue per employee as `derived` for one business:** recognized revenue and
   workforce of the same owner. Today recognized revenue comes only from
   `order_to_cash` postings, and no composition (#496) joins it with a workforce. The
@@ -245,6 +287,10 @@ month of the accounting period.
   different value from the pinned correct one; missing, duplicated, misdated and
   mixed-currency costs; empty cohorts and zero denominators; real runs of the three
   domains in one store, checked against each domain's own metrics.
+- `tests/unit/sose/unit_economics/test_unit_economics_lifetime.py`: synthetic
+  subscription and cost-of-revenue sources where survivorship, a non-cohort account,
+  ignored cost of revenue or projection into the observed value each give a different
+  number; every missing, misattributed or mis-based source is `not_calculable`.
 - `tests/integration/sose/unit_economics/test_unit_economics_durable.py`: the same
   results after restarts on SQLite and PostgreSQL, and reading writes nothing.
   Cohort attribution of a bridged run is the same after restarts on SQLite, and the
