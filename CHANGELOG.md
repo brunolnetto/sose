@@ -15,6 +15,17 @@
   `not_calculable` CAC, never 0. Attribution is `derived` when every acquired account
   is bridged; the per-cohort CAC and payback stay proxies (marketing-only cost,
   contract value rather than margin). See `docs/architecture/unit-economics.md`.
+- Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
+  records every `sose.api` name with its kind and signature, plus the signatures of
+  its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
+  regenerates it and fails on any unreviewed addition, removal or signature change.
+  The failure message labels removals and incompatible changes "needs deprecation
+  cycle", and additions and compatible extensions (new parameters with defaults)
+  "review". Dataclass fields with `init=False` are frozen as attributes. An
+  attribute records its kind, never its value. Signatures render identically
+  on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
+  backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root
@@ -38,6 +49,18 @@
   in canonical mode; workload runs draw only from `workload/arrivals`; default seed 42
   is shared by `mro`, `p2p` and `sales_pipeline`, and 1701 by `tutorial_job` and the
   five canonical problems.
+- 1.0 readiness §3, persistence compatibility (#970): a §3 status table in
+  `docs/architecture/version-1-readiness.md` gives each criterion a status and its
+  evidence. The new `docs/architecture/persistence-compatibility.md` covers each
+  adapter, from its code. It gives the schema and codec versions, what opening a store
+  does, backup and restore, and how to detect and recover from a failed migration.
+  Migrations are atomic in `sqlite`, `sqlite_incremental` and `postgres`, and there is
+  no downgrade. DuckDB and DuckLake create their tables before refusing an unsupported
+  schema version, a finding recorded as a gap. The new
+  `tests/unit/sose/persistence/test_codec_class_path_pins.py` checks that every class
+  moved with a pinned codec path still encodes and resolves under it, and fails if a
+  recorded pin is dropped. `docs/architecture/sqlite-migrations.md` now gives the
+  current codec version, 2. Runtime behaviour is unchanged.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
@@ -1470,6 +1493,17 @@
   and the superseded A1 v1 result. They expire on 2027-01-04/05 and were not
   otherwise in the repository. A test pins each zip to GitHub's digest and checks
   both links into main's existing evidence.
+- 1.0 readiness §2, durable semantic compatibility (#969): a §2 status table in
+  `docs/architecture/version-1-readiness.md` gives each criterion a status and its
+  evidence. Three criteria are met. Three are gaps: no test reopens Resource, Store,
+  Container or preemption records written by a released wheel; Engine restart
+  equivalence does not yet run on every supported adapter; and three legacy
+  read-path windows are not recorded, which needs a maintainer decision. The new
+  `docs/architecture/legacy-read-paths.md` lists every legacy durable read path
+  (#633) with what the code does, its compatibility window and its guard test. Three
+  windows (`sose migrate-owners`, the SQLite codec 1 stamp and the schema migrations)
+  are not recorded; the page recommends keeping them for the whole 1.x line. Runtime
+  behaviour is unchanged.
 
 ### Changed
 
