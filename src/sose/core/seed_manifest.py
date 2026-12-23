@@ -21,7 +21,8 @@ from .encoding import encode_deterministic_parts
 SeedSource = Literal["domain_default", "explicit", "derived"]
 #: ``domain_default``: the domain config's ``random_seed`` default;
 #: ``explicit``: a seed the run's configuration set;
-#: ``derived``: a seed derived from a parent root seed (reserved for #943 part 2).
+#: ``derived``: a seed derived from a parent root seed (#943 part 2,
+#: ``sose.core.randomness.organization_component_seed``).
 SEED_SOURCES: tuple[str, ...] = ("domain_default", "explicit", "derived")
 
 COMPONENT_MANIFEST_TAG = "sose.seed-manifest.component"
@@ -102,7 +103,9 @@ class ParentSeedManifest:
     """A parent (organization or composition) over its children's manifests.
 
     ``children`` is stored sorted by ``component_id``. ``root_seed`` and
-    ``root_source`` stay ``None`` until a parent root seed exists (#943 part 2).
+    ``root_source`` are set when the composition ran with an organization root
+    seed (#943 part 2) and stay ``None`` otherwise, which keeps the digest of a
+    composition without one unchanged.
     """
 
     parent_id: str
@@ -157,6 +160,6 @@ class ParentSeedManifest:
 def parent_seed_manifest(
     parent_id: str, children: Iterable[ComponentSeedManifest],
 ) -> ParentSeedManifest:
-    """Compose today's parent manifest: no parent root seed exists yet."""
+    """Compose a parent manifest without a parent root seed."""
 
     return ParentSeedManifest(parent_id=parent_id, children=tuple(children))

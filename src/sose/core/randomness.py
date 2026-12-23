@@ -14,6 +14,18 @@ def scoped_seed(root_seed: int, *scope: object) -> int:
     return int.from_bytes(digest, "big", signed=False)
 
 
+def organization_component_seed(root_seed: int, organization_id: str, component_id: str) -> int:
+    """A component's seed derived from its organization's root seed (#943 part 2).
+
+    ``scoped_seed(root_seed, organization_id, component_id)``: deterministic, distinct
+    per component, and local, so adding or removing a sibling changes no other seed.
+    Opt-in: a composition without a root seed keeps each domain's default.
+    """
+    if type(root_seed) is not int:
+        raise TypeError("root_seed must be an int")
+    return scoped_seed(root_seed, organization_id, component_id)
+
+
 @dataclass(frozen=True, slots=True)
 class RandomSource:
     """Legacy scoped mutable RNG factory retained for compatibility."""
