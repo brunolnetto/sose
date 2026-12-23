@@ -194,6 +194,17 @@
   truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
   and canonical byte identity (#702) are unchanged.
 
+- Troubleshooting index and frozen diagnostic issue codes (#972, 1.0 readiness §5).
+  `docs/architecture/troubleshooting.md` lists the read-only commands and every issue
+  code with its meaning and diagnostic path. It also covers the common recovery
+  errors that carry no code. `docs/architecture/diagnostic-issue-codes.v1.json` is
+  generated from the source by `tests/support/diagnostic_issue_codes.py`.
+  `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
+  unreviewed added, renamed or removed code, and on a code with no troubleshooting
+  row; the scan fails loudly on a code it cannot read (a non-literal or
+  malformed code, or tuples wrapped from an unscanned module). The §5 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
+
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
   a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order

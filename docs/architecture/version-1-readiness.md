@@ -167,6 +167,20 @@ Required evidence:
 - common recovery failures have documented diagnostic paths;
 - telemetry integrations, if added, observe rather than own semantic truth.
 
+### §5 status (#972, assessed 2026-12-22)
+
+The entry point is the [troubleshooting index](troubleshooting.md). It lists the
+read-only commands, every issue code with its diagnostic path, and the common
+recovery errors.
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Users can inspect durable recovery position and subsystem ownership | met | `sose inspect` prints the job checkpoint and its `SimulationPosition`. `Engine.diagnostics()` and `collect_runtime_diagnostics(persistence, owner_id=...)` return the position, the owner's counts and issues, and the ownerless records under `unattributed` ([runtime diagnostics](runtime-diagnostics.md#owner-scope); `tests/unit/sose/core/test_owner_diagnostics_contract.py`). The recovery participants and their order are in [runtime recovery phases](runtime-recovery-phases.md). The writer-lease epoch is readable only from Python (`writer_epoch()`, `scoped_writer_epoch(scope)`); no command shows it. |
+| Consistency problems have stable, machine-readable issue codes | met | 18 codes across runtime diagnostics, `sose doctor` and the storage plan. Since #972 they are frozen in the generated [`diagnostic-issue-codes.v1.json`](diagnostic-issue-codes.v1.json). `test_committed_code_list_matches_the_codes_the_source_emits` fails on any added, renamed or removed code, and says that removals and renames need a deprecation cycle. `test_issue_types_are_only_built_by_the_scanned_emitters` fails if a new module starts building issues outside the scan. |
+| Support and debug guidance needs no backend-private state | met | Every path in the troubleshooting index uses a public command or `sose.api` function. [Runtime diagnostics](runtime-diagnostics.md) is defined as a read-only view over durable semantic truth that does not inspect backend-native state. The PC6 PostgreSQL forensics documents read backend tables, but they are research evidence, not support guidance. |
+| Common recovery failures have documented diagnostic paths | met | [Troubleshooting index](troubleshooting.md), added by #972. `test_every_code_has_a_troubleshooting_entry` fails when a code has no row. It also covers the errors that carry no code: missing required capabilities, `StaleWriterError`, a recovery job still on the namespace-wide lease, and a refused owner migration. |
+| Telemetry, if added, observes rather than owns semantic truth | met: no telemetry integration exists; boundary documented | The criterion is conditional: it applies once a telemetry integration exists, and none does (no telemetry SDK in `pyproject.toml` or `src/sose`), so it holds today. The rule an integration must follow is written down in [runtime diagnostics § observability boundary](runtime-diagnostics.md#observability-boundary): it adapts the pull-based diagnostics surface and never owns semantic truth. Reassess when an integration is proposed. |
+
 ## 6. Performance characterization
 
 Required evidence:
