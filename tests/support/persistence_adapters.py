@@ -135,7 +135,9 @@ ALL = (MEMORY, SQLITE, SQLITE_INCREMENTAL, JSONL, DUCKDB, DUCKLAKE, POSTGRES)
 DURABLE = tuple(spec for spec in ALL if spec.durable)
 NAMESPACED = tuple(spec for spec in ALL if spec.namespaced)
 NOT_RUNNABLE_OFFLINE = {
-    "clickhouse": "needs a ClickHouse server; CI provides only PostgreSQL",
+    "clickhouse": ("needs a ClickHouse server; its concurrent writers test runs in the "
+                   "clickhouse CI job (tests/e2e/sose/persistence/"
+                   "test_clickhouse_concurrent_writers.py)"),
 }
 
 

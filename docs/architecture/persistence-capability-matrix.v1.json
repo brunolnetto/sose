@@ -482,8 +482,14 @@
         "reason": "concurrent_writers is False."
       },
       "clickhouse": {
-        "status": "untested",
-        "reason": "Declared (concurrent_writers is True) but untested. It means concurrent append-only snapshot inserts, not transactional writers: each process keeps its own in-memory state."
+        "status": "tested",
+        "tests": [
+          "tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py::test_concurrent_writers_append_every_snapshot_whole_and_unmixed"
+        ],
+        "mutations": [
+          "C-clickhouse"
+        ],
+        "note": "Concurrent append-only snapshot inserts, not transactional writers: each handle keeps its own in-memory state, and six writers committing at once must store every snapshot whole, once and unmixed. Needs a ClickHouse server: the clickhouse concurrent writers CI job provides one."
       }
     },
     "migration": {
@@ -964,6 +970,16 @@
       "guarantee": "export_byte_identity",
       "file": "src/sose/persistence/ducklake.py",
       "change": "the preemptive grant history is never written; the reopened export refuses the run",
+      "tests_run": 1,
+      "result": "killed",
+      "run_on": "2026-12-22",
+      "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
+    },
+    {
+      "id": "C-clickhouse",
+      "guarantee": "concurrent_writers",
+      "file": "src/sose/persistence/clickhouse.py",
+      "change": "snapshot ids are a per-handle commit counter, so concurrent writers' snapshots share ids and mix",
       "tests_run": 1,
       "result": "killed",
       "run_on": "2026-12-22",

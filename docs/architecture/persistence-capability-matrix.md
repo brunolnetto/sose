@@ -45,7 +45,12 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
   skipping (#951).
 
 `ducklake` and `clickhouse` are adapters, not sinks, and stay in the matrix.
-ClickHouse needs a server, so its declared capabilities are G cells.
+
+ClickHouse's one declared guarantee, concurrent writers, is tested against a real
+server by `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py`, which
+skips without `SOSE_TEST_CLICKHOUSE_HOST`. The `clickhouse concurrent writers` CI job
+(not yet a required check) runs it against a pinned `clickhouse/clickhouse-server`
+service container (#952).
 
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
 
@@ -60,7 +65,7 @@ T: guaranteed and tested. G: guaranteed but untested. N: not provided. —: not 
 | Crash recovery (durable replay) | — | **T** | **T** | **T** | **T** | **T** | **T** | N |
 | Namespace / organization isolation | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
 | Ordering of events and schedules | **T** | **T** | **T** | **T** | **T** | **T** | **T** | — |
-| Concurrent writers / workers | N | N | N | N | **T** | N | N | **G** |
+| Concurrent writers / workers | N | N | N | N | **T** | N | N | **T** |
 | Migration and legacy read | — | **T** | **T** | N | **T** | N | N | N |
 | Export byte identity | — | **T** | **T** | **T** | **T** | **T** | **T** | — |
 
@@ -154,7 +159,7 @@ Registry flags: `concurrent_writers`.
 - `postgres` (T): `tests/e2e/sose/persistence/test_postgres_persistence.py::test_postgres_independent_connections_commit_disjoint_records_concurrently` (mutations: C-postgres). Disjoint records only: stale same-record writes are last-writer-wins (persistence-adapter-roadmap.md).
 - `duckdb` (N): concurrent_writers is False: one local DuckDB file and connection.
 - `ducklake` (N): concurrent_writers is False.
-- `clickhouse` (G): Declared (concurrent_writers is True) but untested. It means concurrent append-only snapshot inserts, not transactional writers: each process keeps its own in-memory state.
+- `clickhouse` (T): `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py::test_concurrent_writers_append_every_snapshot_whole_and_unmixed` (mutations: C-clickhouse). Concurrent append-only snapshot inserts, not transactional writers: each handle keeps its own in-memory state, and six writers committing at once must store every snapshot whole, once and unmixed. Needs a ClickHouse server: the clickhouse concurrent writers CI job provides one.
 
 ### Migration and legacy read
 
@@ -235,6 +240,7 @@ A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`, unless the
 | O-ducklake | ordering | `src/sose/persistence/ducklake.py` | record positions are written negated (reversed order) | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 | S-ducklake | isolation | `src/sose/persistence/ducklake.py` | owner-scoped positions and committed ticks are written under one shared key | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 | E-ducklake | export_byte_identity | `src/sose/persistence/ducklake.py` | the preemptive grant history is never written; the reopened export refuses the run | 1 | killed | 2026-12-22 `52d82bfe0b86` |
+| C-clickhouse | concurrent_writers | `src/sose/persistence/clickhouse.py` | snapshot ids are a per-handle commit counter, so concurrent writers' snapshots share ids and mix | 1 | killed | 2026-12-22 `52d82bfe0b86` |
 
 ## Known limitations
 
