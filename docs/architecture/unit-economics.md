@@ -102,7 +102,15 @@ postings gives no item: a posted amount is always positive, so no posting means 
 cost is missing, never 0. A period that Record to Report has not closed (pass the
 states from `read_books` or `read_period_states`) may still receive postings, so its
 costs are not observed through the period end and CAC is `not_calculable`. The metric
-window is the calendar month of the period (`Window.month`). A source that records campaigns but none
+window is the calendar month of the period (`Window.month`). Postings on a mapped account of the owner's period
+in another currency or value status, or a net credit after reversals, are returned as
+unusable items (`amount_minor=None` with a reason), and CAC is `not_calculable`
+naming them, never an under-reported value; a net zero after a reversal gives no item.
+
+Owners are not compared across sources: the accounting owner of posted costs, the
+`marketing_funnel` run and the `sales_pipeline` run are different identifiers, and
+SOSE has no cross-domain identity that joins them. As for revenue per employee, the
+caller asserts that the cost and customer sources describe one business. A source that records campaigns but none
 live in the window yields a genuine 0 spend; a missing source yields no value.
 
 LTV uses an observation horizon that starts at the window start and ends at or after

@@ -12,6 +12,11 @@ component: its net debit over the period. An account without postings gives no c
 so a missing sales cost stays missing and CAC stays a proxy; it is never 0 (a posted
 amount is always positive, so there is no posted zero).
 
+Postings on a mapped account of the owner's period in another currency or value
+status, or a net credit (a reversal larger than the cost), are returned as unusable
+items (``amount_minor=None`` with a reason), so CAC is not calculable instead of
+under-reported. A net zero after a reversal gives no item.
+
 A period that Record to Report has not closed may still receive postings: its costs
 are not observed through the period end, and a metric that reads them is not
 calculable.
@@ -26,6 +31,7 @@ from fractions import Fraction
 from sose.accounting import (
     AccountingContractError,
     AccountType,
+    BalanceKey,
     ChartOfAccounts,
     PostingLedger,
     ValueStatus,
@@ -54,7 +60,7 @@ class AcquisitionAccounts:
         if (chart.chart_id, chart.major) != (self.chart_id, self.chart_major):
             raise AccountingContractError(
                 f"acquisition accounts are for {self.chart_id} {self.chart_major}, "
-                f"the ledger uses {chart.chart_id} {chart.version}")
+                f"the ledger uses {chart.chart_id} {chart.major}")
         for key in sorted(self.accounts):
             if chart.account(key).type is not AccountType.EXPENSE:
                 raise AccountingContractError(
@@ -79,12 +85,35 @@ def posted_acquisition_costs(
                     f"{period_states.get(period, 'unbound')}")
     costs = []
     for key, balances in ledger.balances().items():
-        if (key.owner_id, key.period, key.currency, key.value_status) != (
-                owner_id, period, currency, value_status):
+        if (key.owner_id, key.period) != (owner_id, period):
             continue
-        costs.extend(
-            AcquisitionCost(f"accounting:{owner_id}:{key.component_id}:{period}:{account}",
-                            category, currency, Fraction(balances[account].net_debit_minor),
-                            window, ref)
-            for account, category in sorted(accounts.accounts.items()) if account in balances)
+        mismatch = _mismatch(key, currency, value_status)
+        for account, category in sorted(accounts.accounts.items()):
+            if account in balances:
+                costs.extend(_cost(key, account, category, balances[account].net_debit_minor,
+                                   mismatch, window, ref))
     return tuple(costs)
+
+
+def _mismatch(key: BalanceKey, currency: str, value_status: ValueStatus) -> str:
+    found = []
+    if key.currency != currency:
+        found.append(f"posted in {key.currency}, not {currency}")
+    if key.value_status is not value_status:
+        found.append(f"value status {key.value_status.value}, not {value_status.value}")
+    return "; ".join(found)
+
+
+def _cost(key: BalanceKey, account: str, category: CostCategory, net_debit: int,
+          mismatch: str, window: Window, ref: SourceRef) -> tuple[AcquisitionCost, ...]:
+    """One cost item, an unusable item naming why, or none for a net zero."""
+    cost_id = f"accounting:{key.owner_id}:{key.component_id}:{key.period}:{account}"
+    if mismatch:
+        cost_id = f"{cost_id}:{key.currency}:{key.value_status.value}"
+        return (AcquisitionCost(cost_id, category, key.currency, None, window, ref, mismatch),)
+    if net_debit < 0:
+        return (AcquisitionCost(cost_id, category, key.currency, None, window, ref,
+                                f"net credit of {-net_debit} (a reversal larger than the cost)"),)
+    if net_debit == 0:
+        return ()
+    return (AcquisitionCost(cost_id, category, key.currency, Fraction(net_debit), window, ref),)

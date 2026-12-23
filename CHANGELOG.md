@@ -12,7 +12,9 @@
   when sales and marketing cost of the window both exist; with either missing it stays
   a proxy whose reason names the missing category (a sales-only CAC is no longer
   described as marketing-only). An account without postings gives no cost, never 0;
-  an unclosed period makes CAC not calculable; one category from two source domains
+  an unclosed period makes CAC not calculable, and so do mapped postings of the owner's
+  period in another currency or value status or a net reversal (returned as unusable
+  cost items, `amount_minor=None` with a reason); one category from two source domains
   (funnel spend and posted marketing expense) is refused as possible double counting.
   CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
   canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on

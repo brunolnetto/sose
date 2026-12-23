@@ -60,6 +60,7 @@ _RULES = (
     ("sales_trip", "pay", "sales_expense", "cash"),
     ("campaign", "invoice", "marketing_expense", "cash"),
     ("lease", "pay", "rent", "cash"),
+    ("sales_rep", "reverse_commission", "accrued_compensation", "sales_compensation"),
 )
 CHART = ChartOfAccounts(
     chart_id="sose.test-acquisition", version="1.0", currencies={"USD": 2, "EUR": 2},
@@ -103,10 +104,10 @@ EFFECTS = (
     _effect("lease", "pay", 50_000, "l1"),                                     # not acquisition
     _effect("sales_rep", "accrue_commission", 7_000, "r3", owner_id="org-2"),  # another owner
     _effect("sales_rep", "accrue_commission", 9_000, "r4", period="2026-04"),  # another period
-    _effect("sales_rep", "accrue_commission", 4_000, "r5", currency="EUR"),    # another currency
-    _effect("sales_rep", "accrue_commission", 5_000, "r6",
-            value_status=ValueStatus.ASSUMED),                                  # an assumption
 )
+EURO = _effect("sales_rep", "accrue_commission", 4_000, "r5", currency="EUR")
+ASSUMED = _effect("sales_rep", "accrue_commission", 5_000, "r6",
+                  value_status=ValueStatus.ASSUMED)
 
 
 def _durable(store, effects=EFFECTS) -> DurablePostingLedger:
@@ -136,11 +137,52 @@ def test_sales_cost_is_read_per_account_component_owner_and_period(ledger) -> No
     assert (source.domain, source.source_id, source.evidence, source.observed_until) == (
         "accounting", "org-1:2026-03", EvidenceClass.OBSERVED, MARCH.end)
     assert "sose.test-acquisition 1.0" in source.note and "closed" in source.note
-    assumed = posted_acquisition_costs(ledger, CLOSED, SALES_ONLY, owner_id="org-1",
+    only_assumed = _durable(MemoryPersistence(), (ASSUMED,)).replay()
+    assumed = posted_acquisition_costs(only_assumed, CLOSED, SALES_ONLY, owner_id="org-1",
                                        period=PERIOD, currency="USD",
                                        value_status=ValueStatus.ASSUMED)
     assert [(cost.amount_minor, cost.source.evidence) for cost in assumed] == [
         (5_000, EvidenceClass.ASSUMED)]
+
+
+@pytest.mark.parametrize(("extra", "named"), [
+    (EURO, "posted in EUR, not USD"),
+    (ASSUMED, "value status assumed, not observed"),
+])
+def test_mapped_postings_in_another_currency_or_status_make_cac_not_calculable(
+        extra, named) -> None:
+    books = _durable(MemoryPersistence(), (*EFFECTS, extra)).replay()
+    costs = posted_acquisition_costs(books, CLOSED, FULL, owner_id="org-1", period=PERIOD,
+                                     currency="USD")
+    (unusable,) = [cost for cost in costs if cost.amount_minor is None]
+    assert (unusable.category, unusable.reason) == ("sales", named)
+    result = _cac(costs)
+    assert (result.status, result.value) == (Status.NOT_CALCULABLE, None)
+    assert "recorded but unusable" in result.reason and named in result.reason
+    # Dropped, the posting would leave a derived 60 000 / 2: the clean fixture's value.
+    clean = posted_acquisition_costs(_durable(MemoryPersistence()).replay(), CLOSED, FULL,
+                                     owner_id="org-1", period=PERIOD, currency="USD")
+    assert _cac(clean).value == Fraction(60_000, 2)
+
+
+def test_a_net_reversal_is_not_calculable_and_a_net_zero_is_no_cost() -> None:
+    over = _effect("sales_rep", "reverse_commission", 31_000, "x1")
+    books = _durable(MemoryPersistence(), (*EFFECTS, over)).replay()
+    costs = posted_acquisition_costs(books, CLOSED, FULL, owner_id="org-1", period=PERIOD,
+                                     currency="USD")
+    (reversed_cost,) = [cost for cost in costs if cost.amount_minor is None]
+    assert "net credit of 1000" in reversed_cost.reason
+    result = _cac(costs)
+    assert result.status is Status.NOT_CALCULABLE and "net credit" in result.reason
+    # Only sales compensation of the sales component, reversed to exactly zero.
+    zeroed = (EFFECTS[0], EFFECTS[3], _effect("sales_rep", "reverse_commission", 30_000, "x2"))
+    books = _durable(MemoryPersistence(), zeroed).replay()
+    costs = posted_acquisition_costs(books, CLOSED, FULL, owner_id="org-1", period=PERIOD,
+                                     currency="USD")
+    assert [cost.category for cost in costs] == ["marketing"]  # the zero is no sales item
+    result = _cac(costs)
+    assert (result.derivability, result.coverage["sales_cost_items"]) == (Derivability.PROXY, 0)
+    assert "no sales cost source" in result.reason
 
 
 def test_cac_with_posted_sales_and_marketing_cost_is_derived(ledger) -> None:
@@ -232,6 +274,7 @@ def test_posted_costs_survive_a_restart(tmp_path) -> None:
     finally:
         reopened.close()
     assert after == before and len(after) == 4
+    assert all(cost.amount_minor is not None for cost in after)
 
 
 @pytest.mark.parametrize(("accounts", "message"), [
@@ -251,3 +294,7 @@ def test_the_reference_chart_maps_no_acquisition_expense() -> None:
                 if account.type is AccountType.EXPENSE]
     with pytest.raises(ValueError, match="at least one account"):
         AcquisitionAccounts(CHART.chart_id, 1, {})
+    with pytest.raises(ValueError, match="amount or a reason"):
+        AcquisitionCost("x", "sales", "USD", None, MARCH, FUNNEL)
+    with pytest.raises(ValueError, match="amount or a reason"):
+        AcquisitionCost("x", "sales", "USD", Fraction(1), MARCH, FUNNEL, "why")

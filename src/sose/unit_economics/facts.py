@@ -80,17 +80,25 @@ class SourceRef:
 
 @dataclass(frozen=True, slots=True)
 class AcquisitionCost:
-    """Acquisition spend of one cost object (a campaign, a sales team) over ``window``."""
+    """Acquisition spend of one cost object (a campaign, a sales team) over ``window``.
+
+    ``amount_minor=None`` marks a cost the source recorded but that cannot be used
+    (another currency or value status, a net reversal); ``reason`` says why, and any
+    such item makes the cost total not calculable.
+    """
 
     cost_id: str
     category: CostCategory
     currency: str
-    amount_minor: Fraction
+    amount_minor: Fraction | None
     window: Window
     source: SourceRef
+    reason: str = ""
 
     def __post_init__(self) -> None:
-        if self.amount_minor < 0:
+        if (self.amount_minor is None) != bool(self.reason):
+            raise ValueError(f"{self.cost_id}: a cost has an amount or a reason it is unusable")
+        if self.amount_minor is not None and self.amount_minor < 0:
             raise ValueError(f"{self.cost_id}: a cost is not negative")
 
 

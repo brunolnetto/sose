@@ -80,15 +80,24 @@ def _one_source_per_category(costs: tuple[AcquisitionCost, ...]) -> None:
                             f"domain may count the same spend twice: {doubled}")
 
 
+def _usable(costs: tuple[AcquisitionCost, ...], window: Window) -> None:
+    """Refuse unusable, duplicated or misdated cost items, each named."""
+    checks = (
+        ("acquisition cost recorded but unusable",
+         [f"{cost.cost_id} ({cost.reason})" for cost in costs if cost.amount_minor is None]),
+        ("acquisition cost supplied more than once", _duplicated([c.cost_id for c in costs])),
+        ("acquisition cost for another period than the window",
+         [cost.cost_id for cost in costs if cost.window != window]),
+    )
+    for message, found in checks:
+        if found:
+            raise NotCalculable(f"{message}: {sorted(found)}")
+
+
 def _cost_total(costs: tuple[AcquisitionCost, ...], window: Window) -> tuple[str, Fraction]:
     if not costs:
         raise NotCalculable("no acquisition cost source was supplied; a missing cost is never 0")
-    duplicated = _duplicated([cost.cost_id for cost in costs])
-    if duplicated:
-        raise NotCalculable(f"acquisition cost supplied more than once: {duplicated}")
-    other_period = sorted(cost.cost_id for cost in costs if cost.window != window)
-    if other_period:
-        raise NotCalculable(f"acquisition cost for another period than the window: {other_period}")
+    _usable(costs, window)
     _one_source_per_category(costs)
     currency = single_currency((cost.currency for cost in costs), "acquisition cost")
     return currency, sum((cost.amount_minor for cost in costs), Fraction(0))
