@@ -45,12 +45,15 @@ def written(tmp_path_factory):
 def test_previous_run_leaves_every_record_kind_in_a_terminal_state(written):
     _, _, payload = written
     records = payload["records"]
-    for name in ("resource_reservations", "store_items", "store_get_results",
-                 "container_states", "container_operation_results",
-                 "preemptive_resource_reservations", "resource_preemption_results"):
+    for name in ("resource_reservations", "resource_demands", "store_items",
+                 "store_get_requests", "store_get_results", "container_states",
+                 "container_operation_results", "preemptive_resource_reservations",
+                 "preemptive_resource_demands", "resource_preemption_results"):
         assert len(records[name]) == 1, name
-    assert records["resource_release_intents"] == []
-    assert records["resource_demands"] == []
+    # The released grant leaves no durable record; intents are transient.
+    for name in ("resource_release_intents", "store_put_intents",
+                 "container_operation_intents"):
+        assert records[name] == [], name
 
 
 def test_a_changed_record_is_refused(written, tmp_path):
@@ -71,4 +74,5 @@ def test_current_runtime_reopens_the_records_unchanged_and_finishes_them(written
     copy.write_bytes(database.read_bytes())
     result = _run(gate.VERIFY_CURRENT_RECORDS, str(copy), json.dumps(payload))
     assert result.returncode == 0, result.stderr
-    assert "11 resource, store, container and preemption records" in result.stdout
+    assert ("15 resource, store, container and preemption records across 14 of 17 "
+            "collections") in result.stdout
