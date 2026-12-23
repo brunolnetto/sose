@@ -38,6 +38,18 @@
   in canonical mode; workload runs draw only from `workload/arrivals`; default seed 42
   is shared by `mro`, `p2p` and `sales_pipeline`, and 1701 by `tutorial_job` and the
   five canonical problems.
+- 1.0 readiness §3, persistence compatibility (#970): a §3 status table in
+  `docs/architecture/version-1-readiness.md` gives each criterion a status and its
+  evidence. The new `docs/architecture/persistence-compatibility.md` covers each
+  adapter, from its code. It gives the schema and codec versions, what opening a store
+  does, backup and restore, and how to detect and recover from a failed migration.
+  Migrations are atomic in `sqlite`, `sqlite_incremental` and `postgres`, and there is
+  no downgrade. DuckDB and DuckLake create their tables before refusing an unsupported
+  schema version, a finding recorded as a gap. The new
+  `tests/unit/sose/persistence/test_codec_class_path_pins.py` checks that every class
+  moved with a pinned codec path still encodes and resolves under it, and fails if a
+  recorded pin is dropped. `docs/architecture/sqlite-migrations.md` now gives the
+  current codec version, 2. Runtime behaviour is unchanged.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
