@@ -181,6 +181,14 @@
   change against it that is not listed under `breaking_changes` with a reason. The
   1.0 readiness §1 row moves from gap to "decided; evidence pending" until 0.14 has
   run its full minor. No runtime change.
+- Unpromoted abstractions decided for 1.0 (#999, maintainer decision 2026-12-23).
+  TemporalCapacity, QualifiedResource and the inventory ledger stay out of core.
+  Money stays out of core too, and its two representations stay separate, with no
+  unification before 1.0: `sose.accounting`'s `amount_minor: int` plus `currency` is
+  an exact ledger value, and `CustomerSettlementBinding`'s `amount: float` plus
+  `currency` is recorded identity evidence that is compared, never computed with.
+  `docs/architecture/reference-money-semantics.md` documents both. The four 1.0
+  readiness §8 abstraction rows move from gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
