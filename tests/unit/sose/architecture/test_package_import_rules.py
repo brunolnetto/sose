@@ -6,6 +6,9 @@
 * For the pairs that go against the target layer order (debt), the baseline also freezes
   the number of import statements per file: more fails, fewer fails until it is lowered.
 * The target layer order is reported, never enforced beyond the baseline.
+* ADR-0021 is accepted (#1000): the baseline is frozen under the ceiling in
+  ``docs/architecture/import-rules-ceiling.v1.json``. Adding an edge to the baseline, or
+  raising a debt pair's statement total, fails; only shrinking passes.
 """
 from __future__ import annotations
 
@@ -20,6 +23,9 @@ SRC = REPO / "src"
 RULES_PATH = REPO / "docs" / "architecture" / "import-rules.v1.json"
 RULES_REL = RULES_PATH.relative_to(REPO).as_posix()
 RULES = json.loads(RULES_PATH.read_text(encoding="utf-8"))
+CEILING_PATH = REPO / "docs" / "architecture" / "import-rules-ceiling.v1.json"
+CEILING_REL = CEILING_PATH.relative_to(REPO).as_posix()
+CEILING = json.loads(CEILING_PATH.read_text(encoding="utf-8"))
 EDGES = scan(SRC)
 PACKAGES = top_level_names(SRC / "sose") | {"sose"}
 Pair = tuple[str, str]
@@ -61,7 +67,7 @@ def test_contracts_hold() -> None:
                 + "\n".join(f"  {e.source} -> {e.target}: {e.where()}" for e in offending))
     assert not failures, (
         "Import contract broken. Contracts are hard rules: remove the import, or change the "
-        f"contract in {RULES_REL} with an ADR-0021 sign-off.\n" + "\n".join(failures))
+        f"contract in {RULES_REL} through a new ADR (ADR-0021 is accepted).\n" + "\n".join(failures))
 
 
 def _check_baseline(kind: str, current: set[Pair], type_checking: bool) -> None:
@@ -72,8 +78,8 @@ def _check_baseline(kind: str, current: set[Pair], type_checking: bool) -> None:
         message.append(
             f"New {kind} package edge(s), not in baseline.{kind} of {RULES_REL}:\n"
             + "\n".join(_sites(new, type_checking))
-            + "\nRemove the import, or add the edge to the baseline in this PR with a "
-            "reviewer's sign-off (ADR-0021).")
+            + "\nRemove the import. The baseline is frozen (ADR-0021, accepted in #1000) "
+            f"and may only shrink below {CEILING_REL}.")
     if stale:
         message.append(
             f"Stale baseline.{kind} entr(ies) in {RULES_REL}; the edge is gone, delete the "
@@ -129,8 +135,9 @@ def debt_statement_problems(
             problems.append(
                 f"  {pair}: {path} has {len(found)} import statement(s) at line(s) "
                 f"{', '.join(map(str, found))}; the baseline allows {allowed}. This adds debt "
-                "against the target layer order: remove the import, or raise the count in "
-                "this PR with a reviewer's sign-off.")
+                "against the target layer order: remove the import. A count may move between "
+                "files of one pair, but the pair's total may not exceed its frozen ceiling "
+                f"in {CEILING_REL} (ADR-0021, #1000).")
         elif len(found) < allowed:
             target = f"lower the count to {len(found)}" if found else "delete the entry"
             problems.append(
@@ -158,6 +165,54 @@ def test_debt_counts_cover_exactly_the_runtime_pairs_against_the_target() -> Non
         f"extra {sorted(set(counted) - upward)}")
     assert counted == {k: dict(sorted(v.items())) for k, v in sorted(counted.items())}, \
         "against_target_statements must be sorted"
+
+
+def baseline_growth(baseline: dict, ceiling: dict) -> list[str]:
+    """Where ``baseline`` exceeds the frozen ceiling: new pairs, or more debt statements."""
+    problems = [
+        f"  {kind}: {source} -> {target} is not in the ceiling"
+        for kind in ("runtime", "type_checking")
+        for source, target in sorted(_pairs(baseline[kind]) - _pairs(ceiling[kind]))]
+    for pair, files in sorted(baseline["against_target_statements"].items()):
+        total, allowed = sum(files.values()), ceiling["against_target_statements"].get(pair, 0)
+        if total > allowed:
+            problems.append(
+                f"  against_target_statements: {pair} totals {total} statement(s), the "
+                f"ceiling is {allowed}")
+    return problems
+
+
+def test_baseline_only_shrinks_below_the_frozen_ceiling() -> None:
+    problems = baseline_growth(RULES["baseline"], CEILING)
+    assert not problems, (
+        f"The baseline in {RULES_REL} grew past {CEILING_REL}. ADR-0021 is accepted (#1000): "
+        "the baseline is frozen and may only shrink. Remove the import instead; raising "
+        "the ceiling amends ADR-0021 and needs a recorded maintainer decision.\n"
+        + "\n".join(problems))
+
+
+def test_ceiling_records_the_acceptance_decision() -> None:
+    assert CEILING["decision"] == "#1000"
+    assert CEILING["accepted"] == "2026-12-23"
+    text = CEILING_PATH.read_text(encoding="utf-8")
+    assert text == json.dumps(CEILING, indent=2, sort_keys=True) + "\n"
+
+
+def test_baseline_growth_detects_new_pairs_and_higher_debt_totals() -> None:
+    ceiling = {"runtime": {"low": ["high"]}, "type_checking": {},
+               "against_target_statements": {"low -> high": 3}}
+    moved = {"runtime": {"low": ["high"]}, "type_checking": {},
+             "against_target_statements": {"low -> high": {"a.py": 1, "b.py": 2}}}
+    assert baseline_growth(moved, ceiling) == []
+    shrunk = {"runtime": {}, "type_checking": {}, "against_target_statements": {}}
+    assert baseline_growth(shrunk, ceiling) == []
+    grown = {"runtime": {"low": ["high", "mid"]}, "type_checking": {"mid": ["high"]},
+             "against_target_statements": {"low -> high": {"a.py": 4}}}
+    assert baseline_growth(grown, ceiling) == [
+        "  runtime: low -> mid is not in the ceiling",
+        "  type_checking: mid -> high is not in the ceiling",
+        "  against_target_statements: low -> high totals 4 statement(s), the ceiling is 3",
+    ]
 
 
 def _edge(path: str, line: int, source: str = "low", target: str = "high") -> ImportEdge:

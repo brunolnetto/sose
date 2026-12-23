@@ -189,6 +189,16 @@
   `currency` is recorded identity evidence that is compared, never computed with.
   `docs/architecture/reference-money-semantics.md` documents both. The four 1.0
   readiness §8 abstraction rows move from gap to met. No runtime change.
+- ADR-0021 (package import rules) accepted (#1000, maintainer decision 2026-12-23). No
+  debt edge must be removed before 1.0. The baseline in
+  `docs/architecture/import-rules.v1.json` is frozen and may only shrink:
+  `docs/architecture/import-rules-ceiling.v1.json` records it at acceptance (126
+  runtime pairs, 1 `TYPE_CHECKING` pair, 18 debt pairs with 119 statements), and
+  `test_package_import_rules.py` now fails when the baseline holds a pair outside that
+  ceiling or a debt pair with more statements in total than its ceiling. Before, a PR
+  could add an edge by adding it to the baseline. The `persistence` →
+  composition/jobs/sinks edges are revisited with #978. The 1.0 readiness §8 import-rules
+  row moves from gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer

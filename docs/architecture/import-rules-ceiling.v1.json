@@ -1,0 +1,212 @@
+{
+  "$comment": "Frozen ceiling of the baseline in import-rules.v1.json, taken when ADR-0021 was accepted (#1000, 2026-12-23). The baseline may only shrink below it: no runtime or type-checking pair outside the ceiling, and no pair against the target order with more import statements in total than its ceiling (moving statements between files of one pair is fine). Raising the ceiling amends ADR-0021 and needs a recorded maintainer decision.",
+  "accepted": "2026-12-23",
+  "against_target_statements": {
+    "composition -> examples": 38,
+    "core -> backends": 5,
+    "core -> domain": 8,
+    "core -> factories": 5,
+    "core -> persistence": 8,
+    "core -> probability": 1,
+    "core -> scenarios": 2,
+    "domain -> persistence": 7,
+    "forecast -> organizational": 1,
+    "jobs -> examples": 5,
+    "organizational -> examples": 8,
+    "persistence -> composition": 10,
+    "persistence -> jobs": 4,
+    "persistence -> sinks": 4,
+    "sinks -> jobs": 4,
+    "statecharts -> factories": 1,
+    "unit_economics -> examples": 6,
+    "workload -> organizational": 2
+  },
+  "decision": "#1000",
+  "runtime": {
+    "accounting": [
+      "core"
+    ],
+    "api": [
+      "backends",
+      "core",
+      "domain",
+      "jobs",
+      "persistence",
+      "probability",
+      "scenarios",
+      "sinks"
+    ],
+    "backends": [
+      "core"
+    ],
+    "cli": [
+      "cli_commands",
+      "cli_recovery",
+      "sinks"
+    ],
+    "cli_commands": [
+      "cli_recovery",
+      "cli_validation",
+      "composition",
+      "examples",
+      "jobs",
+      "persistence",
+      "sinks"
+    ],
+    "cli_recovery": [
+      "cli_validation",
+      "composition"
+    ],
+    "cli_validation": [
+      "core",
+      "examples",
+      "jobs",
+      "persistence",
+      "sinks",
+      "workload"
+    ],
+    "composition": [
+      "accounting",
+      "backends",
+      "core",
+      "domain",
+      "examples",
+      "jobs",
+      "persistence"
+    ],
+    "core": [
+      "backends",
+      "domain",
+      "factories",
+      "persistence",
+      "probability",
+      "scenarios"
+    ],
+    "domain": [
+      "core",
+      "export",
+      "persistence"
+    ],
+    "examples": [
+      "accounting",
+      "api",
+      "backends",
+      "core",
+      "domain",
+      "export",
+      "forecast",
+      "jobs",
+      "organizational",
+      "persistence",
+      "probability",
+      "scenarios",
+      "sinks",
+      "sose",
+      "survey",
+      "workload"
+    ],
+    "exogenous": [
+      "accounting",
+      "core",
+      "domain",
+      "export",
+      "probability"
+    ],
+    "export": [
+      "core"
+    ],
+    "factories": [
+      "core",
+      "domain",
+      "probability",
+      "statecharts"
+    ],
+    "forecast": [
+      "core",
+      "domain",
+      "organizational",
+      "probability"
+    ],
+    "jobs": [
+      "backends",
+      "core",
+      "domain",
+      "examples",
+      "forecast",
+      "persistence",
+      "sinks",
+      "workload"
+    ],
+    "modeling": [
+      "composition"
+    ],
+    "organizational": [
+      "_deprecation",
+      "backends",
+      "composition",
+      "core",
+      "domain",
+      "examples",
+      "jobs",
+      "persistence",
+      "probability"
+    ],
+    "persistence": [
+      "accounting",
+      "composition",
+      "core",
+      "domain",
+      "jobs",
+      "scenarios",
+      "sinks"
+    ],
+    "probability": [
+      "core",
+      "domain"
+    ],
+    "scenarios": [
+      "core"
+    ],
+    "sinks": [
+      "core",
+      "domain",
+      "export",
+      "jobs",
+      "persistence",
+      "sose"
+    ],
+    "statecharts": [
+      "core",
+      "domain",
+      "factories",
+      "probability"
+    ],
+    "survey": [
+      "core",
+      "organizational"
+    ],
+    "testing": [
+      "core",
+      "examples"
+    ],
+    "unit_economics": [
+      "accounting",
+      "examples",
+      "organizational"
+    ],
+    "workload": [
+      "core",
+      "domain",
+      "export",
+      "forecast",
+      "organizational",
+      "probability",
+      "statecharts"
+    ]
+  },
+  "type_checking": {
+    "domain": [
+      "workload"
+    ]
+  }
+}
