@@ -132,7 +132,10 @@ their cost is not attributable:
 - `unbridged`: acquired accounts whose sales lead stores no marketing lead id;
 - `unresolved`: acquired accounts whose link names a lead the marketing source does
   not hold, another owner than the marketing source, or a lead with no campaign for
-  the chosen touch.
+  the chosen touch; and every account whose marketing lead id is linked from more
+  than one sales lead (in any window). One marketing lead cannot source several
+  customers, and none of the accounts is chosen as the real one; `coverage` counts
+  them as `shared_marketing_lead`.
 
 A campaign with acquisitions but no cost item has a `not_calculable` CAC, never a 0; a
 campaign that spent but acquired nobody has an `undefined` CAC; a cost item supplied
@@ -140,13 +143,26 @@ twice, for another period or in another currency than the contracts makes the
 campaign's CAC or payback `not_calculable`. Sales cost items are counted as
 `unattributable_cost_items`: no sales cost is attributable to a campaign. A missing
 customer, bridge or marketing source, or one not observed through the window end,
-gives no cohorts at all.
+gives no cohorts at all (`status` `not_calculable`); a window in which no account was
+acquired is `undefined`, as for the blended metrics, never a `derived` attribution of
+nobody.
+
+**The cohort is defined by acquisition, not by lead origin.** Leads carry no creation
+time that the bridge reads, so a campaign cohort is the accounts acquired in the window
+whose lead came from that campaign, and its CAC sets them against that campaign's
+spend in the same window. A January win from a December lead is set against January
+spend; the lag between spend and the deal it sourced is not matched. This is one
+reason the per-campaign CAC stays a proxy.
 
 **Derivability.** The report's `attribution` is `derived` when every account of the
 cohort is bridged and resolved, `proxy` when some are unattributed (`reason` names how
-many), and `not_derivable` without the sources. The CAC and payback of each campaign
+many), and `not_derivable` without the sources or with an empty cohort. It describes
+bridge coverage only: it can be `derived` while a cohort's CAC or payback is
+`not_calculable` (for example when the campaign's cost item is missing) or
+`undefined`; read each cohort's own results for its values. The CAC and payback of each campaign
 cohort stay `proxy` metrics, as on main: the cost is marketing spend only (assumed
-pacing) and payback uses contract value rather than margin. The bridge replaces the
+pacing), it is matched by acquisition window rather than by lead origin, and payback
+uses contract value rather than margin. The bridge replaces the
 blended, period-matched attribution, not the missing sales cost (#961) or margin
 (#963). `measure_unit_economics` is unchanged and still reports the blended values.
 
@@ -194,7 +210,8 @@ month of the accounting period.
   Cohort attribution of a bridged run is the same after restarts on SQLite, and the
   canonical (unbridged) run records no bridge.
 - `tests/unit/sose/unit_economics/test_unit_economics_attribution.py`: a bridged win,
-  an unbridged win, a mixed cohort, an unresolved link, first-touch against converting
-  touch, and a missing campaign cost that stays `not_calculable`;
+  an unbridged win, a mixed cohort, an unresolved link, one marketing lead linked from
+  several sales leads, an empty cohort, first-touch against converting touch, and a
+  missing campaign cost that stays `not_calculable`;
   `tests/unit/sose/examples/sales_pipeline/test_sales_marketing_lead.py`: the link is
   omitted when unset and stored only on the linked lead.

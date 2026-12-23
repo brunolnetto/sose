@@ -99,7 +99,8 @@ def test_mixed_cohort_is_split_by_campaign_with_visible_unattributed_buckets() -
     assert report.attribution is Derivability.PROXY
     assert report.reason == "2 of 4 acquired accounts are not attributed to a campaign"
     assert report.coverage == {"acquisition_cohort": 4, "attributed": 2, UNBRIDGED: 1,
-                               UNRESOLVED: 1, "bridges_recorded": 4, "campaign_cost_items": 2,
+                               UNRESOLVED: 1, "bridges_recorded": 4, "shared_marketing_lead": 0,
+                               "campaign_cost_items": 2,
                                "unattributable_cost_items": 1}
 
 
@@ -171,6 +172,7 @@ def test_a_link_to_another_owner_is_unresolved() -> None:
 def test_a_missing_source_attributes_nothing(missing) -> None:
     report = attribute_cohorts(dataclasses.replace(INPUTS, **{missing: None}), JAN)
     assert report.attribution is Derivability.NOT_DERIVABLE and report.cohorts == ()
+    assert report.status is Status.NOT_CALCULABLE
     assert "never attributed by guess" in report.reason
 
 
@@ -196,3 +198,33 @@ def test_the_bridge_reads_the_domains_own_entity_types() -> None:
     assert (bridge.SALES_LEAD, bridge.SALES_OPPORTUNITY, bridge.SALES_CONTRACT) == (
         sales.LEAD, sales.OPPORTUNITY, sales.CONTRACT)
     assert bridge.MARKETING_LEAD == LEAD
+
+
+def test_one_marketing_lead_linked_from_several_sales_leads_is_never_split() -> None:
+    fan_out = tuple(LeadBridge(f"lead-{name}", "m1", "mkt-1", HANDOFF) for name in "abcd")
+    report = attribute_cohorts(dataclasses.replace(
+        INPUTS, bridge=dataclasses.replace(BRIDGE, bridges=fan_out)), JAN)
+    assert report.cohort(UNRESOLVED).accounts == ("a", "b", "c", "d")
+    assert report.cohort("c1").accounts == ()
+    assert report.cohort("c1").cac.status is Status.UNDEFINED
+    assert report.coverage["shared_marketing_lead"] == 4
+    assert report.coverage["attributed"] == 0
+    assert report.attribution is Derivability.PROXY
+    assert "more than one sales lead" in report.cohort(UNRESOLVED).cac.reason
+
+
+def test_a_shared_link_outside_the_window_still_blocks_attribution() -> None:
+    bridges = (*BRIDGES, LeadBridge("lead-late", "m1", "mkt-1", HANDOFF))
+    report = attribute_cohorts(dataclasses.replace(
+        INPUTS, bridge=dataclasses.replace(BRIDGE, bridges=bridges)), JAN)
+    assert report.cohort(UNRESOLVED).accounts == ("a", "d")
+    assert report.cohort("c1").accounts == ("b",)
+    assert report.coverage["shared_marketing_lead"] == 1
+
+
+def test_an_empty_cohort_is_undefined_not_derived() -> None:
+    customers = dataclasses.replace(CUSTOMERS, accounts=CUSTOMERS.accounts[4:])
+    report = attribute_cohorts(dataclasses.replace(INPUTS, customers=customers), JAN)
+    assert report.status is Status.UNDEFINED
+    assert report.attribution is Derivability.NOT_DERIVABLE and report.cohorts == ()
+    assert "cohort is empty" in report.reason

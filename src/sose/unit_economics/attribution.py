@@ -10,13 +10,18 @@ Nothing is guessed. An acquired account whose sales lead stores no marketing lea
 (or that has no lead) is in the ``unbridged`` bucket; one whose link names a
 marketing lead absent from the marketing source, or another owner, is in the
 ``unresolved`` bucket, as is one whose marketing lead recorded no campaign for the
-chosen touch (a funnel lead may have no converting campaign). Both buckets are always reported, with their accounts, and
+chosen touch (a funnel lead may have no converting campaign), and so is every account
+whose marketing lead id is linked from more than one sales lead: one marketing lead
+cannot source several customers, and none of them is chosen. Both buckets are always reported, with their accounts, and
 get no CAC: their cost is not attributable. A campaign without a cost item has a
 ``not_calculable`` CAC, never a 0; a campaign that cost money but acquired nobody
 has an ``undefined`` CAC.
 
-Attribution is ``derived`` when every account of the cohort is bridged and
-resolved, else a ``proxy`` (part of the cohort is unattributed). The CAC and payback
+An empty cohort is ``undefined`` (as in ``acquisition``), a missing source
+``not_calculable``. Attribution is ``derived`` when every account of the cohort is
+bridged and resolved, else a ``proxy`` (part of the cohort is unattributed). It
+describes bridge coverage only: it can be ``derived`` while a cohort's CAC is
+``not_calculable``, for example when the campaign's cost is missing. The CAC and payback
 of each campaign cohort stay ``proxy`` metrics: only campaign spend is attributable
 to a campaign (no sales cost), and payback uses straight-line contract value.
 """
@@ -28,7 +33,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from .acquisition import cohort
+from .acquisition import EMPTY_COHORT, cohort
 from .bridge import BridgeFacts, LeadBridge, MarketingLead, MarketingLeads, Touch
 from .catalog import BY_ID, Derivability
 from .facts import Account, AcquisitionCost, CustomerFacts, SourceRef, Window
@@ -54,8 +59,9 @@ COHORT_CAC = ("cohort-matched: campaign spend in the window / accounts of the wi
 UNBRIDGED_REASON = ("acquired accounts whose sales lead stores no marketing lead id: "
                     "unattributed, never guessed")
 UNRESOLVED_REASON = ("acquired accounts whose marketing lead id is not a lead of the "
-                     "marketing source, names another owner, or whose lead recorded no "
-                     "campaign for the chosen touch: unattributed, never guessed")
+                     "marketing source, names another owner, is linked from more than one "
+                     "sales lead, or whose lead recorded no campaign for the chosen touch: "
+                     "unattributed, never guessed")
 
 Member = tuple[Account, LeadBridge | None]
 
@@ -94,6 +100,7 @@ class AttributionReport:
     sources: tuple[SourceRef, ...]
     coverage: Mapping[str, int] = field(default_factory=dict)
     reason: str = ""
+    status: Status = Status.VALUE
 
     def cohort(self, key: str) -> CohortAttribution:
         return next(item for item in self.cohorts if item.cohort == key)
@@ -115,15 +122,27 @@ def _members(inputs: AttributionInputs, window: Window,
     if missing:
         raise NotCalculable(f"no {missing} source: a win is never attributed by guess")
     require_coverage(refs, window.end)
-    return cohort(inputs.customers, window)
+    members = cohort(inputs.customers, window)
+    if not members:
+        raise Undefined(EMPTY_COHORT)
+    return members
+
+
+def _shared(bridge: BridgeFacts) -> frozenset[str]:
+    """Marketing lead ids linked from more than one sales lead: none of them is chosen."""
+    ids = [link.marketing_lead_id for link in bridge.bridges]
+    return frozenset(lead_id for lead_id in ids if ids.count(lead_id) > 1)
 
 
 def _key(inputs: AttributionInputs, account: Account, links: Mapping[str, LeadBridge],
-         leads: Mapping[str, MarketingLead]) -> tuple[str, LeadBridge | None]:
+         leads: Mapping[str, MarketingLead], shared: frozenset[str]
+         ) -> tuple[str, LeadBridge | None]:
     contract = account.acquiring_contract
     link = links.get(inputs.bridge.contract_leads.get(contract.contract_id) or "")
     if link is None:
         return UNBRIDGED, None
+    if link.marketing_lead_id in shared:
+        return UNRESOLVED, link
     lead = leads.get(link.marketing_lead_id)
     campaign = None if lead is None else lead.campaign(inputs.touch)
     if campaign is None or link.owner != inputs.marketing.source.source_id:
@@ -131,12 +150,13 @@ def _key(inputs: AttributionInputs, account: Account, links: Mapping[str, LeadBr
     return campaign, link
 
 
-def _group(inputs: AttributionInputs, members: tuple[Account, ...]) -> dict[str, list[Member]]:
+def _group(inputs: AttributionInputs, members: tuple[Account, ...],
+           shared: frozenset[str]) -> dict[str, list[Member]]:
     links = {link.sales_lead_id: link for link in inputs.bridge.bridges}
     leads = {lead.lead_id: lead for lead in inputs.marketing.leads}
     groups: dict[str, list[Member]] = defaultdict(list)
     for account in members:
-        key, link = _key(inputs, account, links, leads)
+        key, link = _key(inputs, account, links, leads, shared)
         groups[key].append((account, link))
     return groups
 
@@ -223,12 +243,15 @@ def _bucket(key: str, members: list[Member], window: Window, refs: tuple[SourceR
 
 
 def _coverage(inputs: AttributionInputs, groups: Mapping[str, list[Member]],
-              costs: Mapping[str, list[AcquisitionCost]]) -> dict[str, int]:
+              costs: Mapping[str, list[AcquisitionCost]], shared: frozenset[str]
+              ) -> dict[str, int]:
     acquired = sum(len(members) for members in groups.values())
     unattributed = len(groups.get(UNBRIDGED, ())) + len(groups.get(UNRESOLVED, ()))
     return {"acquisition_cohort": acquired, "attributed": acquired - unattributed,
             UNBRIDGED: len(groups.get(UNBRIDGED, ())), UNRESOLVED: len(groups.get(UNRESOLVED, ())),
             "bridges_recorded": len(inputs.bridge.bridges),
+            "shared_marketing_lead": sum(1 for _, link in groups.get(UNRESOLVED, ())
+                                         if link is not None and link.marketing_lead_id in shared),
             "campaign_cost_items": sum(len(items) for items in costs.values()),
             "unattributable_cost_items": len(inputs.costs) - sum(len(items)
                                                                  for items in costs.values())}
@@ -239,15 +262,18 @@ def attribute_cohorts(inputs: AttributionInputs, window: Window) -> AttributionR
     refs = _refs(inputs)
     try:
         members = _members(inputs, window, refs)
-    except NotCalculable as error:
-        return AttributionReport(window, Derivability.NOT_DERIVABLE, (), refs, {}, str(error))
-    groups, costs = _group(inputs, members), _campaign_costs(inputs.costs)
+    except (Undefined, NotCalculable) as error:
+        status = Status.UNDEFINED if isinstance(error, Undefined) else Status.NOT_CALCULABLE
+        return AttributionReport(window, Derivability.NOT_DERIVABLE, (), refs, {}, str(error),
+                                 status)
+    shared = _shared(inputs.bridge)
+    groups, costs = _group(inputs, members, shared), _campaign_costs(inputs.costs)
     campaigns = sorted((set(groups) | set(costs)) - {UNBRIDGED, UNRESOLVED})
     cohorts = (*(_campaign(key, groups.get(key, []), costs.get(key, []), window, refs)
                  for key in campaigns),
                _bucket(UNBRIDGED, groups.get(UNBRIDGED, []), window, refs, UNBRIDGED_REASON),
                _bucket(UNRESOLVED, groups.get(UNRESOLVED, []), window, refs, UNRESOLVED_REASON))
-    coverage = _coverage(inputs, groups, costs)
+    coverage = _coverage(inputs, groups, costs, shared)
     unattributed = coverage[UNBRIDGED] + coverage[UNRESOLVED]
     attribution = Derivability.PROXY if unattributed else Derivability.DERIVED
     reason = (f"{unattributed} of {coverage['acquisition_cohort']} acquired accounts are not "
