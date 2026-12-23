@@ -13,6 +13,7 @@ from .memory import (
     fork_state,
     tracked_transaction_depth,
 )
+from .record_versions import CODEC_VERSION, JOURNAL_SCHEMA_VERSION, check_journal_entry
 from .records import (
     StateRecord,
     StateRecordChange,
@@ -20,7 +21,7 @@ from .records import (
     records_to_state,
 )
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = JOURNAL_SCHEMA_VERSION
 
 
 def _parses(raw_line: bytes) -> bool:
@@ -106,11 +107,7 @@ class JSONLJournalPersistence(MemoryPersistence):
                     break
                 raise RuntimeError(f"corrupt JSONL journal at line {index + 1}") from exc
 
-            if int(entry.get("schema_version", -1)) != _SCHEMA_VERSION:
-                raise RuntimeError(
-                    "unsupported JSONLJournalPersistence schema version: "
-                    f"{entry.get('schema_version')}"
-                )
+            check_journal_entry(entry)
 
             transaction_count = max(
                 transaction_count,
@@ -139,6 +136,7 @@ class JSONLJournalPersistence(MemoryPersistence):
         transaction = self._transaction_count + 1
         entry = {
             "schema_version": _SCHEMA_VERSION,
+            "codec_version": CODEC_VERSION,
             "transaction": transaction,
             "changes": [
                 {

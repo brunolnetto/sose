@@ -9,6 +9,7 @@ import duckdb
 
 from .duckdb_schema import SCHEMA_VERSION as _SCHEMA_VERSION
 from .duckdb_schema import checked_schema_row_exists, refuse_unsupported_file
+from .duckdb_versions import stamp_record_versions
 from .memory import (
     MemoryPersistence,
     MemoryUnitOfWork,
@@ -59,6 +60,8 @@ class DuckDBPersistence(MemoryPersistence):
                 "INSERT INTO sose_record_meta VALUES (1, ?)",
                 [_SCHEMA_VERSION],
             )
+        # After the read-only checks above: stamps the codec row and schema 2 (#993).
+        stamp_record_versions(self._connection, "DuckDBPersistence")
         self._refresh_from_db()
 
     def close(self) -> None:

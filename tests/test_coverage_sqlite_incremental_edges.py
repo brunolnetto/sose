@@ -89,7 +89,7 @@ def test_legacy_schema_migration_accepts_columns_already_present(
             WHERE singleton = 1
             """
         ).fetchone()
-    assert row == (3, 0, None, 0)
+    assert row == (4, 0, None, 0)
 
 
 def test_future_schema_is_rejected_and_constructor_rolls_back(tmp_path):

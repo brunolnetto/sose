@@ -1,4 +1,4 @@
-"""Schema-version check shared by the DuckDB and DuckLake adapters (#994).
+"""Schema- and codec-version checks shared by the DuckDB and DuckLake adapters (#994, #993).
 
 Split from ``duckdb.py`` (``DuckDBPersistence``).
 """
@@ -9,18 +9,37 @@ from pathlib import Path
 
 import duckdb
 
-SCHEMA_VERSION = 1
+from .duckdb_versions import OPENABLE_SCHEMA_VERSIONS, SCHEMA_VERSION
+from .record_versions import expected_versions, missing_versions
 
-_META_TABLE_PRESENT = """
+__all__ = [
+    "SCHEMA_VERSION", "checked_schema_row_exists", "refuse_unsupported_catalog",
+    "refuse_unsupported_file",
+]
+
+_TABLE_PRESENT = """
     SELECT count(*) FROM information_schema.tables
     WHERE table_catalog = current_database()
       AND table_schema = current_schema()
-      AND table_name = 'sose_record_meta'
+      AND table_name = ?
 """
 
 
+def _table_present(connection: duckdb.DuckDBPyConnection, table: str) -> bool:
+    (present,) = connection.execute(_TABLE_PRESENT, [table]).fetchone()
+    return bool(present)
+
+
+def _refuse_unsupported_versions(connection: duckdb.DuckDBPyConnection, adapter: str) -> None:
+    """Refuse a newer codec or an unknown component row (#993); only reads."""
+    if not _table_present(connection, "sose_record_version"):
+        return
+    rows = connection.execute("SELECT component, version FROM sose_record_version").fetchall()
+    missing_versions(adapter, rows, expected_versions())
+
+
 def checked_schema_row_exists(connection: duckdb.DuckDBPyConnection, adapter: str) -> bool:
-    """Refuse an unsupported stored schema version before any DDL runs (#994).
+    """Refuse an unsupported stored schema, codec or component version before any DDL.
 
     Only reads, through whatever connection it is given. Returns whether the version
     row exists, so the caller knows whether to stamp a new store. A read-write
@@ -28,16 +47,16 @@ def checked_schema_row_exists(connection: duckdb.DuckDBPyConnection, adapter: st
     WAL: check an existing store first with ``refuse_unsupported_file`` or
     ``refuse_unsupported_catalog``, which open it read-only.
     """
-    (present,) = connection.execute(_META_TABLE_PRESENT).fetchone()
-    if not present:
+    if not _table_present(connection, "sose_record_meta"):
         return False
     row = connection.execute(
         "SELECT schema_version FROM sose_record_meta WHERE singleton = 1"
     ).fetchone()
     if row is None:
         return False
-    if int(row[0]) != SCHEMA_VERSION:
+    if int(row[0]) not in OPENABLE_SCHEMA_VERSIONS:
         raise RuntimeError(f"unsupported {adapter} schema version: {row[0]}")
+    _refuse_unsupported_versions(connection, adapter)
     return True
 
 

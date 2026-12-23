@@ -5,7 +5,8 @@ from pathlib import Path
 import duckdb
 
 from .duckdb import DuckDBPersistence
-from .duckdb_schema import checked_schema_row_exists, refuse_unsupported_catalog
+from .duckdb_schema import SCHEMA_VERSION, checked_schema_row_exists, refuse_unsupported_catalog
+from .duckdb_versions import stamp_record_versions
 from .memory import MemoryPersistence
 from .records import changes_for_dirty_records
 
@@ -91,4 +92,6 @@ class DuckLakePersistence(DuckDBPersistence):
             """
         )
         if not stamped:
-            self._connection.execute("INSERT INTO sose_record_meta VALUES (1, 1)")
+            self._connection.execute("INSERT INTO sose_record_meta VALUES (1, ?)", [SCHEMA_VERSION])
+        # After checked_schema_row_exists: stamps the codec row and schema 2 (#993).
+        stamp_record_versions(self._connection, "DuckLakePersistence")

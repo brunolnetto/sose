@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from psycopg import sql
 
+from .postgres_schema import stamp_versions
+
 
 def bootstrap_schema(
     db, store, *, pools: sql.Identifier, reservations: sql.Identifier,
@@ -102,3 +104,4 @@ def bootstrap_schema(
                     causation_event_id TEXT
                 )
             """).format(events))
+        stamp_versions(db, store.namespace, "resource_ledger")

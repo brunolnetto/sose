@@ -312,7 +312,7 @@ def test_sqlite_incremental_bootstrap_rollback_and_metadata_guards(monkeypatch):
         1,
         {"revision", "owner_id", "owner_epoch"},
     )
-    assert any("SET schema_version = 3" in statement for statement in statements)
+    assert any("SET schema_version = ?" in statement for statement in statements)
     assert not any("ADD COLUMN owner_id" in statement for statement in statements)
     assert not any("ADD COLUMN owner_epoch" in statement for statement in statements)
 

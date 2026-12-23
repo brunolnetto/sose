@@ -6,7 +6,7 @@ from pathlib import Path
 from time import monotonic, sleep
 from typing import Self
 
-from sose.persistence.codec import dumps, loads
+from sose.persistence import codec, record_versions
 
 from .entity import Entity
 from .warehouse import DomainApplyResult, DomainMutation
@@ -27,6 +27,17 @@ class SQLiteDomainWarehouse:
         )
         self._closed = False
         self._ensure_wal()
+        self._connection.execute("BEGIN IMMEDIATE")
+        try:
+            self._create_tables()
+            self._stamp_versions()
+            self._connection.execute("COMMIT")
+        except BaseException:
+            self._connection.execute("ROLLBACK")
+            self.close()
+            raise
+
+    def _create_tables(self) -> None:
         self._connection.execute(
             """CREATE TABLE IF NOT EXISTS domain_entity (
                 entity_type TEXT NOT NULL,
@@ -41,6 +52,21 @@ class SQLiteDomainWarehouse:
                 mutation_id TEXT PRIMARY KEY,
                 payload TEXT NOT NULL
             )"""
+        )
+        self._connection.execute(
+            """CREATE TABLE IF NOT EXISTS domain_version (
+                component TEXT PRIMARY KEY,
+                version INTEGER NOT NULL
+            )"""
+        )
+
+    def _stamp_versions(self) -> None:
+        # A warehouse that predates domain_version is stamped with the current
+        # versions; a newer or unknown one is refused and rolled back (#993).
+        rows = self._connection.execute("SELECT component, version FROM domain_version").fetchall()
+        self._connection.executemany(
+            "INSERT INTO domain_version(component, version) VALUES (?, ?)",
+            record_versions.missing_versions("SQLiteDomainWarehouse", rows, record_versions.expected_versions("domain_store")),
         )
 
     def _ensure_wal(self) -> None:
@@ -81,7 +107,7 @@ class SQLiteDomainWarehouse:
             "SELECT payload FROM domain_entity WHERE entity_type=? AND entity_id=?",
             (entity_type, entity_id),
         ).fetchone()
-        return None if row is None else loads(str(row[0]))
+        return None if row is None else codec.loads(str(row[0]))
 
     def entities(self, entity_type: str | None = None) -> tuple[Entity, ...]:
         if entity_type is None:
@@ -93,7 +119,7 @@ class SQLiteDomainWarehouse:
                 "SELECT payload FROM domain_entity WHERE entity_type=? ORDER BY entity_id",
                 (entity_type,),
             ).fetchall()
-        return tuple(loads(str(row[0])) for row in rows)
+        return tuple(codec.loads(str(row[0])) for row in rows)
 
     def apply(self, mutation: DomainMutation) -> DomainApplyResult:
         self._connection.execute("BEGIN IMMEDIATE")
@@ -103,7 +129,7 @@ class SQLiteDomainWarehouse:
                 (mutation.mutation_id,),
             ).fetchone()
             if replay is not None:
-                if loads(str(replay[0])) != mutation:
+                if codec.loads(str(replay[0])) != mutation:
                     raise ValueError(
                         f"domain mutation identity conflict: {mutation.mutation_id}"
                     )
@@ -137,12 +163,12 @@ class SQLiteDomainWarehouse:
                         mutation.entity.entity_type,
                         mutation.entity.id,
                         mutation.entity.version,
-                        dumps(mutation.entity),
+                        codec.dumps(mutation.entity),
                     ),
                 )
             self._connection.execute(
                 "INSERT INTO domain_mutation(mutation_id, payload) VALUES (?, ?)",
-                (mutation.mutation_id, dumps(mutation)),
+                (mutation.mutation_id, codec.dumps(mutation)),
             )
             self._connection.commit()
             return result

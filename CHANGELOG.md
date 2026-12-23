@@ -117,6 +117,19 @@
     handle, including a crash after the durable write and the canonical export bytes.
   - `ducklake` and `clickhouse` cannot run offline; their declared capabilities are
     listed as guaranteed but untested.
+- Codec and auxiliary-table versions for every record store (#993). Each store now
+  records `codec.CODEC_VERSION` (2) and one version per auxiliary table group in a
+  version table: `<namespace>_record_version` (`sqlite_incremental`, `postgres`),
+  `sose_record_version` (`duckdb`, `ducklake`), `domain_version` and
+  `<namespace>_version` (domain warehouses). The JSONL journal writes `codec_version`
+  on every line. A newer or unknown codec or table version is refused when the store
+  is opened, before anything is written. Schema bumps: `sqlite_incremental` 3 → 4,
+  `postgres` 2 → 3, `duckdb` and `ducklake` 1 → 2, `jsonl` 1 → 2. Existing stores keep
+  opening: the first open with this release creates the version table and stamps the
+  current versions in the same transaction as the check, and a journal keeps its
+  schema 1 lines. There is no downgrade: an older release refuses a record store once
+  this release has opened it, or a journal once this release has appended to it. See [Persistence compatibility § Version
+  tables](docs/architecture/persistence-compatibility.md#version-tables-993).
 - ClickHouse concurrent writers against a real server (#952).
   `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py` has six
   `ClickHousePersistence` handles commit at once and checks that the table holds every
@@ -1642,6 +1655,13 @@
 
 ### Changed
 
+- **Upgrade note: back up record stores first (#993).** The first open of a
+  `sqlite_incremental`, `postgres`, `duckdb` or `ducklake` store with this release
+  migrates it permanently, even a read-only use or `sose inspect`, `sose doctor` or
+  `sose storage`. Older releases then refuse the store, and there is no downgrade.
+  A JSONL journal is refused by older releases once this release appends to it.
+  Back up every store before the first open
+  ([Persistence compatibility § Backup and restore](docs/architecture/persistence-compatibility.md#backup-and-restore)).
 - CI: the `ducklake conformance` (#951) and `clickhouse concurrent writers` (#952)
   jobs are required checks now; the workflow comments and the capability matrix say
   so.

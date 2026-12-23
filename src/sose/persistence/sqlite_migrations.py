@@ -5,10 +5,12 @@ import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .codec import CODEC_VERSION
+
 CURRENT_SCHEMA_VERSION = 2
 # Codec 2: the owner-qualified durable snapshot (ADR-0009). Codec 1 covers both the
 # unowned SOSE <= 0.8 snapshot and owner-qualified snapshots written before this bump.
-CURRENT_CODEC_VERSION = 2
+CURRENT_CODEC_VERSION = CODEC_VERSION
 OWNER_QUALIFIED_CODEC_VERSION = 2
 # Scalar runtime fields of the unowned snapshot; their presence identifies SOSE <= 0.8 data.
 LEGACY_UNOWNED_SNAPSHOT_FIELDS = frozenset(

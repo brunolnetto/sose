@@ -37,19 +37,19 @@ them would require invalidating an already-tested stronger contract.
 | `backends/simpy_containers.py:119` | SimPy container event callback lifecycle |
 | `backends/simpy_resources.py:93` | SimPy resource-request callback lifecycle |
 | `backends/simpy_preemptive.py:83` | Preemptive resource lifecycle executes inside an active SimPy process |
-| `persistence/postgres_schema.py:114` | Metadata singleton cannot disappear after transactional bootstrap |
+| `persistence/postgres_schema.py:165` | Metadata singleton cannot disappear after transactional bootstrap |
 | `persistence/postgres_writes.py:114` | Record changes have a closed internal operation set |
 | `persistence/postgres.py:328` | Metadata singleton cannot disappear during revision update |
-| `persistence/sqlite_incremental_schema.py:91` | Metadata singleton cannot disappear after transactional bootstrap |
-| `persistence/sqlite_incremental.py:202` | Record changes have a closed internal operation set |
-| `persistence/sqlite_incremental.py:237` | Writer metadata cannot disappear after a successful compare-and-swap update |
+| `persistence/sqlite_incremental_schema.py:118` | Metadata singleton cannot disappear after transactional bootstrap |
+| `persistence/sqlite_incremental.py:203` | Record changes have a closed internal operation set |
+| `persistence/sqlite_incremental.py:238` | Writer metadata cannot disappear after a successful compare-and-swap update |
 | `core/stores_queries.py:46` | Store-item consume helper is only called after caller-level presence checks |
 | `core/engine.py:136` | Engine construction requires a statechart factory |
 | `core/engine.py:181` | Engine construction requires a statechart factory |
 | `core/engine.py:279` | Engine construction requires a statechart factory |
 | `core/durable.py:84` | Attached durable scheduler requires its due callback |
 | `core/durable.py:266` | Recovery participants are validated for `rebuild_backend()` before reconstruction |
-| `persistence/duckdb.py:145` | Record changes have a closed internal operation set |
+| `persistence/duckdb.py:148` | Record changes have a closed internal operation set |
 | `jobs/config.py:23` | Namespace construction normalizes to a lowercase SQL-safe stem, prefixes digit/empty starts, truncates length, and appends an 8-hex digest; the final regex rejection cannot be reached through any `job_id` input |
 
 These are still defensive guards. The exclusion says the failure branch is not
