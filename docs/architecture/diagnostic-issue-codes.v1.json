@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "generated_by": "tests/support/diagnostic_issue_codes.py",
+  "codes": [
+    {
+      "code": "container.definition_missing",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics_references.py"
+      ]
+    },
+    {
+      "code": "job.batch_trigger_unresolved",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.config_drift",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.config_invalid",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.domain_mismatch",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.failed",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.position_missing",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.tick_mismatch",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.time_mismatch",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "job.trigger_unresolved",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "preemptive.definition_missing",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics_references.py"
+      ]
+    },
+    {
+      "code": "resource.definition_missing",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics_references.py"
+      ]
+    },
+    {
+      "code": "scheduled.command_missing",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics.py"
+      ]
+    },
+    {
+      "code": "sink.delivery_failed",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics.py"
+      ]
+    },
+    {
+      "code": "sink.delivery_pending",
+      "reports": [
+        "job_doctor"
+      ],
+      "modules": [
+        "src/sose/jobs/doctor.py"
+      ]
+    },
+    {
+      "code": "storage.authoritative_append_only",
+      "reports": [
+        "storage_plan"
+      ],
+      "modules": [
+        "src/sose/jobs/storage.py"
+      ]
+    },
+    {
+      "code": "storage.authoritative_not_process_durable",
+      "reports": [
+        "storage_plan"
+      ],
+      "modules": [
+        "src/sose/jobs/storage.py"
+      ]
+    },
+    {
+      "code": "store.definition_missing",
+      "reports": [
+        "runtime_diagnostics"
+      ],
+      "modules": [
+        "src/sose/core/diagnostics_references.py"
+      ]
+    }
+  ]
+}

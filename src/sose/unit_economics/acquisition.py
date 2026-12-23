@@ -31,6 +31,10 @@ from .results import (
 )
 
 EMPTY_COHORT = "no account was acquired in the window: the cohort is empty"
+PARTIAL_CAC = {
+    "sales": "marketing-only CAC: understates CAC by the sales cost",
+    "marketing": "sales-only CAC: understates CAC by the marketing cost",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,15 +68,37 @@ def _duplicated(ids: list[str]) -> list[str]:
     return sorted({cost_id for cost_id in ids if ids.count(cost_id) > 1})
 
 
+def _one_source_per_category(costs: tuple[AcquisitionCost, ...]) -> None:
+    """A category from two source domains (funnel spend and posted expense) may double count."""
+    domains: dict[str, set[str]] = {}
+    for cost in costs:
+        domains.setdefault(cost.category, set()).add(cost.source.domain)
+    doubled = {category: sorted(found) for category, found in sorted(domains.items())
+               if len(found) > 1}
+    if doubled:
+        raise NotCalculable(f"acquisition cost of one category from more than one source "
+                            f"domain may count the same spend twice: {doubled}")
+
+
+def _usable(costs: tuple[AcquisitionCost, ...], window: Window) -> None:
+    """Refuse unusable, duplicated or misdated cost items, each named."""
+    checks = (
+        ("acquisition cost recorded but unusable",
+         [f"{cost.cost_id} ({cost.reason})" for cost in costs if cost.amount_minor is None]),
+        ("acquisition cost supplied more than once", _duplicated([c.cost_id for c in costs])),
+        ("acquisition cost for another period than the window",
+         [cost.cost_id for cost in costs if cost.window != window]),
+    )
+    for message, found in checks:
+        if found:
+            raise NotCalculable(f"{message}: {sorted(found)}")
+
+
 def _cost_total(costs: tuple[AcquisitionCost, ...], window: Window) -> tuple[str, Fraction]:
     if not costs:
         raise NotCalculable("no acquisition cost source was supplied; a missing cost is never 0")
-    duplicated = _duplicated([cost.cost_id for cost in costs])
-    if duplicated:
-        raise NotCalculable(f"acquisition cost supplied more than once: {duplicated}")
-    other_period = sorted(cost.cost_id for cost in costs if cost.window != window)
-    if other_period:
-        raise NotCalculable(f"acquisition cost for another period than the window: {other_period}")
+    _usable(costs, window)
+    _one_source_per_category(costs)
     currency = single_currency((cost.currency for cost in costs), "acquisition cost")
     return currency, sum((cost.amount_minor for cost in costs), Fraction(0))
 
@@ -107,12 +133,17 @@ def cac(inputs: AcquisitionInputs, window: Window) -> UnitEconomicsResult:
         _customers(inputs)
         require_coverage(refs, window.end)
         members = _members(inputs, window)
-        missing = {"marketing", "sales"} - {cost.category for cost in inputs.costs}
+        categories = [cost.category for cost in inputs.costs]
+        missing = sorted(set(PARTIAL_CAC) - set(categories))
         derivability = Derivability.PROXY if missing else Derivability.DERIVED
-        reason = f"no {sorted(missing)} cost: {BY_ID['finance.cac'].proxy_for}" if missing else ""
+        reason = "; ".join(f"no {category} cost source for the window: {PARTIAL_CAC[category]}"
+                           for category in missing)
+        coverage = {**_coverage(inputs, members),
+                    **{f"{category}_cost_items": categories.count(category)
+                       for category in sorted(PARTIAL_CAC)}}
         return UnitEconomicsResult(
             "finance.cac", Status.VALUE, total / len(members), derivability, weakest(refs),
-            window, currency, len(members), refs, _coverage(inputs, members), reason)
+            window, currency, len(members), refs, coverage, reason)
 
     return _guard("finance.cac", window, refs, compute)
 

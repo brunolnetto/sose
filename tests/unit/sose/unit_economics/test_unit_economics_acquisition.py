@@ -92,9 +92,11 @@ def test_cac_divides_window_cost_by_the_acquired_cohort() -> None:
         Status.VALUE, Fraction(3_000), "USD", 3)
     assert result.derivability is Derivability.PROXY
     assert result.evidence is EvidenceClass.ASSUMED
-    assert "sales" in result.reason
+    assert result.reason == ("no sales cost source for the window: marketing-only CAC: "
+                             "understates CAC by the sales cost")
     assert result.coverage == {"acquisition_cohort": 3, "cost_items": 1,
-                               "won_opportunities_seen": 7, "open_opportunities_seen": 2}
+                               "won_opportunities_seen": 7, "open_opportunities_seen": 2,
+                               "marketing_cost_items": 1, "sales_cost_items": 0}
     assert result.sources == (MARKETING, SALES)
     # Plausible wrong formulas give other values.
     customer_base = sum(1 for account in ACCOUNTS
@@ -111,6 +113,7 @@ def test_cac_with_marketing_and_sales_cost_is_derived() -> None:
     result = _measure(costs=(None, sales))["finance.cac"]
     assert (result.value, result.derivability, result.reason) == (
         Fraction(4_000), Derivability.DERIVED, "")
+    assert (result.coverage["marketing_cost_items"], result.coverage["sales_cost_items"]) == (1, 1)
     assert result.evidence is EvidenceClass.ASSUMED  # the weakest part decides
     observed = _cost(source=dataclasses.replace(MARKETING, evidence=EvidenceClass.OBSERVED))
     assert _measure(costs=(observed, sales))["finance.cac"].evidence is EvidenceClass.INFERABLE
