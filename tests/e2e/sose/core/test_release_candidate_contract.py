@@ -1,3 +1,5 @@
+import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -30,12 +32,14 @@ def test_manual_candidate_validation_does_not_require_completed_release_note(tmp
     validate(root, tag=None)
 
 
+def _completed_release(root: Path, *, changelog: str = "## 1.2.3 — 2026-01-01\n") -> None:
+    (root / "docs" / "releases" / "v1.2.3.md").write_text("# release\n", encoding="utf-8")
+    (root / "CHANGELOG.md").write_text(f"# Changelog\n\n## Unreleased\n\n{changelog}", encoding="utf-8")
+
+
 def test_tagged_candidate_requires_matching_version_and_completed_note(tmp_path):
     root = _fixture(tmp_path)
-    (root / "docs" / "releases" / "v1.2.3.md").write_text(
-        "# release\n",
-        encoding="utf-8",
-    )
+    _completed_release(root)
     validate(root, tag="v1.2.3")
 
 
@@ -49,6 +53,48 @@ def test_tagged_candidate_rejects_missing_completed_release_note(tmp_path):
     root = _fixture(tmp_path)
     with pytest.raises(SystemExit, match="missing completed release note"):
         validate(root, tag="v1.2.3")
+
+
+@pytest.mark.parametrize("changelog", ["", "## 1.2.30 — 2026-01-01\n", "### 1.2.3\n"])
+def test_tagged_candidate_rejects_missing_changelog_section(tmp_path, changelog):
+    root = _fixture(tmp_path)
+    _completed_release(root, changelog=changelog)
+    with pytest.raises(SystemExit, match="missing CHANGELOG.md section: ## 1.2.3"):
+        validate(root, tag="v1.2.3")
+
+
+def test_release_workflow_upgrade_gate_targets_the_previous_minor():
+    """The upgrade gate's ref is bumped with the version, or it tests a stale upgrade path."""
+    root = repo_root_from(__file__)
+    major, minor, _ = (int(part) for part in project_version(root).split("."))
+    workflow = (root / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    match = re.search(r"PREVIOUS_MINOR_REF: (v\d+\.\d+\.\d+)", workflow)
+    assert match, "release.yml no longer pins PREVIOUS_MINOR_REF"
+    ref_major, ref_minor, _ = (int(part) for part in match.group(1)[1:].split("."))
+    if minor:
+        assert (ref_major, ref_minor) == (major, minor - 1), (
+            f"release.yml upgrade gate starts from {match.group(1)}; "
+            f"sose {major}.{minor} must upgrade from v{major}.{minor - 1}.0"
+        )
+    else:
+        assert ref_major == major - 1, f"{major}.0 must upgrade from the last {major - 1}.x minor"
+
+
+def test_supported_python_versions_are_explicit_and_tested():
+    """Every classifier version runs in the CI pytest matrix, starting at requires-python."""
+    root = repo_root_from(__file__)
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    supported = [
+        c.rsplit(" :: ", 1)[1]
+        for c in project["classifiers"]
+        if re.fullmatch(r"Programming Language :: Python :: 3\.\d+", c)
+    ]
+    assert supported, "pyproject.toml lists no supported Python version classifiers"
+    assert project["requires-python"] == f">={supported[0]}"
+    ci = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    matrix = ci.split("python-version:\n", 1)[1].split("steps:", 1)[0]
+    tested = re.findall(r'^\s+- "(3\.\d+)"', matrix, re.MULTILINE)
+    assert set(supported) <= set(tested), f"supported {supported} but CI tests {tested}"
 
 
 def test_repository_is_self_consistent_release_candidate():

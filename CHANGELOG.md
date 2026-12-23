@@ -127,6 +127,15 @@
   - The tests never write a file; a test checks the documents and the git working tree
     are unchanged. No CI workflow changed.
 
+- 1.0 readiness §4 assessment (#971). The §4 status table in
+  `docs/architecture/version-1-readiness.md` gives each release and distribution
+  criterion a status and evidence. One gap remains: published tags are not protected
+  by a tag ruleset. The release-candidate check now also requires a `## <version>`
+  section in `CHANGELOG.md` for a tagged release. New tests fail when the release
+  workflow's upgrade gate still starts from an older minor after a version bump, and
+  when the new Python classifiers in `pyproject.toml` (3.12, 3.13, 3.14) drift from
+  `requires-python` or the CI matrix. Runtime behaviour is unchanged.
+
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
     an optional `owner_id`, which the codec omits when `None`. Jobs stamp it on the
