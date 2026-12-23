@@ -6,7 +6,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from .codec import CODEC_VERSION
 from .memory import (
     MemoryPersistence,
     MemoryUnitOfWork,
@@ -14,6 +13,7 @@ from .memory import (
     fork_state,
     tracked_transaction_depth,
 )
+from .record_versions import CODEC_VERSION, JOURNAL_SCHEMA_VERSION, check_journal_entry
 from .records import (
     StateRecord,
     StateRecordChange,
@@ -21,28 +21,7 @@ from .records import (
     records_to_state,
 )
 
-# 2 adds ``codec_version`` to every line (#993). A journal may mix 1 and 2 lines:
-# a schema 1 line was written with codec 2, the only codec record stores have used.
-_SCHEMA_VERSION = 2
-_CODEC_VERSION_OF_SCHEMA_1 = 2
-
-
-def _check_entry_versions(entry: dict) -> None:
-    """Refuse a line from a newer or unknown schema, or with a newer codec."""
-    schema_version = int(entry.get("schema_version", -1))
-    if schema_version == 1:
-        return
-    if schema_version != _SCHEMA_VERSION:
-        raise RuntimeError(
-            f"unsupported JSONLJournalPersistence schema version: {entry.get('schema_version')}"
-        )
-    codec_version = entry.get("codec_version")
-    if not isinstance(codec_version, int) or not (
-        _CODEC_VERSION_OF_SCHEMA_1 <= codec_version <= CODEC_VERSION
-    ):
-        raise RuntimeError(
-            f"unsupported JSONLJournalPersistence codec version: {entry.get('codec_version')}"
-        )
+_SCHEMA_VERSION = JOURNAL_SCHEMA_VERSION
 
 
 def _parses(raw_line: bytes) -> bool:
@@ -128,7 +107,7 @@ class JSONLJournalPersistence(MemoryPersistence):
                     break
                 raise RuntimeError(f"corrupt JSONL journal at line {index + 1}") from exc
 
-            _check_entry_versions(entry)
+            check_journal_entry(entry)
 
             transaction_count = max(
                 transaction_count,

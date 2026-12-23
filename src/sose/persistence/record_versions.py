@@ -66,3 +66,28 @@ def missing_versions(
                 f"store={version}, runtime={supported}"
             )
     return [(name, version) for name, version in expected.items() if name not in recorded]
+
+
+# The JSONL journal has no tables: each line carries its versions.
+# 2 adds ``codec_version`` to every line (#993). A journal may mix 1 and 2 lines:
+# a schema 1 line was written with codec 2, the only codec record stores have used.
+JOURNAL_SCHEMA_VERSION = 2
+_CODEC_VERSION_OF_SCHEMA_1 = 2
+
+
+def check_journal_entry(entry: dict) -> None:
+    """Refuse a JSONL journal line from a newer or unknown schema, or with a newer codec."""
+    schema_version = int(entry.get("schema_version", -1))
+    if schema_version == 1:
+        return
+    if schema_version != JOURNAL_SCHEMA_VERSION:
+        raise RuntimeError(
+            f"unsupported JSONLJournalPersistence schema version: {entry.get('schema_version')}"
+        )
+    codec_version = entry.get("codec_version")
+    if not isinstance(codec_version, int) or not (
+        _CODEC_VERSION_OF_SCHEMA_1 <= codec_version <= CODEC_VERSION
+    ):
+        raise RuntimeError(
+            f"unsupported JSONLJournalPersistence codec version: {entry.get('codec_version')}"
+        )
