@@ -157,6 +157,23 @@ Required evidence:
 - changelog and release closure documents describe actual behavior;
 - at least two consecutive release cycles use the same release discipline.
 
+### §4 status (#971, assessed 2026-12-22)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Wheel and sdist build on every change | met | The `distribution` job in `.github/workflows/ci.yml` runs `python -m build` on every pull request and every push to `main`, and is a required check in the `main: CI required` ruleset. |
+| The built wheel installs in a clean environment | met | The same job installs `dist/*.whl` into a fresh venv, runs `pip check`, checks `importlib.metadata.version("sose") == sose.__version__` from outside the checkout and runs `sose --help`. `.github/workflows/release.yml` repeats this on every `v*` tag. |
+| Supported Python versions are explicit | met | `requires-python = ">=3.12"` plus 3.12, 3.13 and 3.14 classifiers in `pyproject.toml` (added by #971). Each is a required `pytest (Python X.Y)` check. 3.15 runs in the matrix but is not required yet (#942). `test_supported_python_versions_are_explicit_and_tested` fails if a classifier is not in the CI matrix or the floor drifts from `requires-python`. |
+| Release-candidate metadata, tag and release-note checks are automated | met | `release.yml` runs `scripts/check_release_candidate.py --tag` (version consistency, tag = `v<version>`, `docs/releases/v<version>.md` present and, since #971, a `## <version>` CHANGELOG section), then the clean-install smoke and the upgrade gate `scripts/check_release_upgrade.py` from the previous minor. Tests: `tests/e2e/sose/core/test_release_candidate_contract.py`. `test_release_workflow_upgrade_gate_targets_the_previous_minor` fails a version bump that leaves `PREVIOUS_MINOR_REF` stale. |
+| Published tags and artifacts are immutable | **gap** | Policy only: [release policy](../releases/release-policy.md) says "Published release artifacts and release tags are immutable". Nothing enforces it. The only ruleset (`main: CI required`) targets the default branch; no tag ruleset protects `v*`. The repository's immutable-releases setting is disabled. Tags v0.9.0–v0.13.0 have no GitHub Release; release artifacts exist only as 30-day workflow artifacts, and nothing is published to a package index. |
+| Changelog and release closure documents describe actual behaviour | met | `docs/releases/v0.9.0.md`–`v0.13.0.md` and the matching `CHANGELOG.md` sections, reviewed in each release PR (#648, #653, #660, #664, #674). Deviations were recorded rather than hidden, e.g. the #634 removal deferred from 0.10 to 0.11. Accuracy is a review property; only presence is checked mechanically. |
+| Two consecutive release cycles used the same discipline | met | Five consecutive minors (0.9.0–0.13.0, 2026-11-18 to 2026-11-21) each went through a `release/X.Y.0` PR and a green `Release candidate` run on the tag (runs 44424238313, 44505358654, 44744694679, 44795460190, 44938514417). |
+
+Gap issue [#984](https://github.com/brunolnetto/sose/issues/984): "Enforce immutable release tags: add a `v*` tag ruleset (no update or
+deletion) and enable immutable releases". Until a release publishes wheels to an index
+or a GitHub Release, the artifact half of this criterion can be waived. The tag half
+cannot.
+
 ## 5. Diagnostics and operability
 
 Required evidence:
@@ -166,6 +183,20 @@ Required evidence:
 - support/debug guidance does not require backend-private state;
 - common recovery failures have documented diagnostic paths;
 - telemetry integrations, if added, observe rather than own semantic truth.
+
+### §5 status (#972, assessed 2026-12-22)
+
+The entry point is the [troubleshooting index](troubleshooting.md). It lists the
+read-only commands, every issue code with its diagnostic path, and the common
+recovery errors.
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Users can inspect durable recovery position and subsystem ownership | met | `sose inspect` prints the job checkpoint and its `SimulationPosition`. `Engine.diagnostics()` and `collect_runtime_diagnostics(persistence, owner_id=...)` return the position, the owner's counts and issues, and the ownerless records under `unattributed` ([runtime diagnostics](runtime-diagnostics.md#owner-scope); `tests/unit/sose/core/test_owner_diagnostics_contract.py`). The recovery participants and their order are in [runtime recovery phases](runtime-recovery-phases.md). The writer-lease epoch is readable only from Python (`writer_epoch()`, `scoped_writer_epoch(scope)`); no command shows it. |
+| Consistency problems have stable, machine-readable issue codes | met | 18 codes across runtime diagnostics, `sose doctor` and the storage plan. Since #972 they are frozen in the generated [`diagnostic-issue-codes.v1.json`](diagnostic-issue-codes.v1.json). `test_committed_code_list_matches_the_codes_the_source_emits` fails on any added, renamed or removed code, and says that removals and renames need a deprecation cycle. `test_issue_types_are_only_built_by_the_scanned_emitters` fails if a new module starts building issues outside the scan. |
+| Support and debug guidance needs no backend-private state | met | Every path in the troubleshooting index uses a public command or `sose.api` function. [Runtime diagnostics](runtime-diagnostics.md) is defined as a read-only view over durable semantic truth that does not inspect backend-native state. The PC6 PostgreSQL forensics documents read backend tables, but they are research evidence, not support guidance. |
+| Common recovery failures have documented diagnostic paths | met | [Troubleshooting index](troubleshooting.md), added by #972. `test_every_code_has_a_troubleshooting_entry` fails when a code has no row. It also covers the errors that carry no code: missing required capabilities, `StaleWriterError`, a recovery job still on the namespace-wide lease, and a refused owner migration. |
+| Telemetry, if added, observes rather than owns semantic truth | met: no telemetry integration exists; boundary documented | The criterion is conditional: it applies once a telemetry integration exists, and none does (no telemetry SDK in `pyproject.toml` or `src/sose`), so it holds today. The rule an integration must follow is written down in [runtime diagnostics § observability boundary](runtime-diagnostics.md#observability-boundary): it adapts the pull-based diagnostics surface and never owns semantic truth. Reassess when an integration is proposed. |
 
 ## 6. Performance characterization
 
@@ -179,6 +210,25 @@ Required evidence:
 
 A specific throughput number is not a 1.0 gate unless the project publishes it
 as an SLA.
+
+### §6 status (#973, assessed 2026-12-23)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Benchmark workloads are reproducible and versioned | met | Every workload is a pytest-benchmark test in `benchmarks/pytest_benchmarks`, versioned with the code. Cardinalities are fixed per `SOSE_BENCHMARK_MODE` (`quick` or `full`). Workloads assert their result (equivalent paths, untouched foreign state, final versions) before they are timed ([benchmarks README](../../benchmarks/README.md)). `benchmark smoke` (quick) is a required CI check. The weekly full `Runtime benchmarks` run has passed on `main` every week since 2026-11-23 (latest run 50806497473, 2026-12-21). Its report is kept for 90 days. |
+| Performance reports record environment metadata | met | pytest-benchmark writes `commit_info` (SHA, dirty flag) and `machine_info` (interpreter, CPU, platform); checked on the PR #959 smoke report. Since #973, `benchmarks/pytest_benchmarks/conftest.py` adds `machine_info.sose`: the mode, SOSE version, PostgreSQL opt-in, SQLite library and backend package versions. The #842 numbers name their VM, Python version, base commit and commands. |
+| The key persistence and runtime cost centres are understood | met | [Persistence scaling](../benchmarks/persistence-scaling.md) covers cost against durable-state size and command-existence lookup. [Runtime performance](../benchmarks/runtime-performance.md) covers the #842 triage: eight findings from the #610 families (scheduler, recovery charging, boundary scans, trigger history, read caches, JSONL replay, PostgreSQL reload and writer contention). Each finding is fixed with before and after numbers, or accepted with a cause and a follow-up design. The follow-ups have no issues yet (see below). |
+| Any claimed performance target is measured on controlled runners, or no target is claimed | met (no target) | [Runtime performance § no performance targets](../benchmarks/runtime-performance.md#no-performance-targets), added by #973, states that SOSE claims no target and that every runner is shared. Each place a number is quoted calls it an indication. #973 reworded the one unqualified throughput figure, in the fleet telemetry doc, as an uncontrolled indication. |
+| Optimizations do not weaken deterministic or restart semantics | met | The #702 canonical byte-identity guard (`tests/unit/sose/examples/test_canonical_byte_identity.py`, run in the required pytest matrix) rejects any change to persisted bytes. Each #842 fix has its own guard (`test_durable_scheduler_sequence.py`, `test_recovery_charging_index.py`, `test_boundary_records_immutable.py`, `test_sqlite_snapshot_read_cache.py`). |
+
+The accepted #842 follow-ups are optimizations, not 1.0 gates, and they have no
+issues yet. Proposed issues:
+- "DuckDB: revision column in `sose_record_meta` to skip reloads (#842 finding 5)";
+- "JSONL: verified suffix-only journal replay (#842 findings 5–6)";
+- "PostgreSQL: per-record revision and incremental refresh (#842 finding 7)";
+- "PostgreSQL: per-scope revisions instead of the singleton revision row, plus a process-based writer benchmark (#842 finding 8)";
+- "ADR: opt-in retention for completed batch triggers (#842 finding 4)";
+- "Correlation-scoped `boundary_deliveries` read with a store-wide audit (#842 finding 3)".
 
 ## 7. Documentation/adoption
 
@@ -205,6 +255,29 @@ They should enter core only if repeated independent domain/adoption evidence
 shows a stable shared contract.
 
 Absence of these abstractions is not a 1.0 blocker.
+
+### §8 status (#975, assessed 2026-12-23)
+
+The standing decision for the four abstractions is the one recorded in
+[v0.8.0 § cross-domain abstractions deliberately not promoted](../releases/v0.8.0.md#cross-domain-abstractions-deliberately-not-promoted).
+This re-evaluation lists what has changed since, so maintainers can confirm or
+revise it; the recommendations below are the assessor's, not decisions.
+`tests/unit/sose/architecture/test_unpromoted_abstractions.py` fails if any of the
+four appears as a class in `sose.core` or a name in `sose.api.__all__`, so a
+promotion has to come back to this table.
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Money: re-evaluated, decision recorded | **gap** (decision not recorded; [#999](https://github.com/brunolnetto/sose/issues/999)) | v0.8 reopens Money when independent domains repeat a contract such as "immutable ledger posting". Since then `sose.accounting` posts immutable ledger lines as integer `amount_minor` plus `currency` (`accounting/posting.py`, `accounting/ledger.py`), while `composition/bindings.py` carries `amount: float` plus `currency`, and `unit_economics/results.py` an optional `currency`. Two representations of money now live outside the References. Recommendation: decide before 1.0 whether the accounting pair becomes a shared value type or stays package-local. |
+| TemporalCapacity: re-evaluated, decision recorded | **gap** (decision not recorded; [#999](https://github.com/brunolnetto/sose/issues/999)) | v0.8 found two domains (Field Service, Hospitality) with different ownership lifecycles. Since then Fleet has its own half-open `Interval` for driver–vehicle assignments (`examples/fleet_management/assignment.py`, #764), and PostgreSQL has an opt-in temporal resource ledger ([PC6](pc6-authoritative-temporal-resource-ledger.md)). Each still owns a different lifecycle. Recommendation: keep it unpromoted for 1.0. |
+| QualifiedResource: re-evaluated, decision recorded | **gap** (decision not recorded; [#999](https://github.com/brunolnetto/sose/issues/999)) | v0.8 had one domain (Field Service skill, territory and window eligibility). Fleet records a driver's `licence_class` and a vehicle's `required_licence_class` (`examples/fleet_management/entities.py`), but no assignment rule checks them yet, so there is still only one executable eligibility contract. Recommendation: keep it unpromoted. |
+| Generic inventory ledger: re-evaluated, decision recorded | **gap** (decision not recorded; [#999](https://github.com/brunolnetto/sose/issues/999)) | v0.8: Warehouse separates allocation, physical projection and movement evidence. Since then the Warehouse Fulfillment workload keeps its own stock ledger (`examples/warehouse_fulfillment/workload_stock.py`, #744) and the Trading Company composition its replenishment (`composition/trading_company_replenishment.py`). Recommendation: keep it unpromoted. |
+| ADR-0021 debt edges that must go before 1.0 | **gap** (decision not recorded; [#1000](https://github.com/brunolnetto/sose/issues/1000)) | [ADR-0021](decisions/adr-0021-package-import-rules.md) is Proposed. Its baseline in [`import-rules.v1.json`](import-rules.v1.json) holds 126 runtime edges, 18 of them against the target order (119 statements), and one type-checking edge (`domain` → `workload`). `tests/unit/sose/architecture/test_package_import_rules.py` fails on any new edge or extra statement, so the debt cannot grow. The edges are internal, so none breaks the public contract by itself, with one exception: `persistence/base.py` declares the `Persistence` port with records from `composition`, `jobs` and `sinks`. If [#978](https://github.com/brunolnetto/sose/issues/978) makes that port public, those three edges become part of the 1.0 contract. Recommendation: accept ADR-0021, tie the `persistence` → composition/jobs/sinks edges to the #978 outcome, and leave the `core` wiring and the `examples` edges for after 1.0. |
+
+Gap issues: [#999](https://github.com/brunolnetto/sose/issues/999) (promotion
+decisions for the four abstractions) and
+[#1000](https://github.com/brunolnetto/sose/issues/1000) (ADR-0021 acceptance and the
+debt edges to remove before 1.0, after #978).
 
 ## 9. Proposed 1.0 release gate
 

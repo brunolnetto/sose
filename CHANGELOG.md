@@ -60,6 +60,22 @@
   moved with a pinned codec path still encodes and resolves under it, and fails if a
   recorded pin is dropped. `docs/architecture/sqlite-migrations.md` now gives the
   current codec version, 2. Runtime behaviour is unchanged.
+- Posted sales cost for unit economics (#961, sub-issue of #941):
+  `sose.unit_economics.posted_acquisition_costs` reads sales and marketing cost from a
+  replayed #739 posting ledger (durable through `DurablePostingLedger`) for one owner,
+  period, currency and value status, through `AcquisitionAccounts`, which maps named
+  expense accounts of one chart major to a cost category. `finance.cac` is `derived`
+  when sales and marketing cost of the window both exist; with either missing it stays
+  a proxy whose reason names the missing category (a sales-only CAC is no longer
+  described as marketing-only). An account without postings gives no cost, never 0;
+  an unclosed period makes CAC not calculable, and so do mapped postings of the owner's
+  period in another currency or value status or a net reversal (returned as unusable
+  cost items, `amount_minor=None` with a reason); one category from two source domains
+  (funnel spend and posted marketing expense) is refused as possible double counting.
+  CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
+  canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
+  main.
+
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
@@ -126,6 +142,15 @@
     The scenario documents' expected-result tables now match the validator.
   - The tests never write a file; a test checks the documents and the git working tree
     are unchanged. No CI workflow changed.
+
+- 1.0 readiness §4 assessment (#971). The §4 status table in
+  `docs/architecture/version-1-readiness.md` gives each release and distribution
+  criterion a status and evidence. One gap remains: published tags are not protected
+  by a tag ruleset. The release-candidate check now also requires a `## <version>`
+  section in `CHANGELOG.md` for a tagged release. New tests fail when the release
+  workflow's upgrade gate still starts from an older minor after a version bump, and
+  when the new Python classifiers in `pyproject.toml` (3.12, 3.13, 3.14) drift from
+  `requires-python` or the CI matrix. Runtime behaviour is unchanged.
 
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
@@ -194,6 +219,17 @@
   truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
   and canonical byte identity (#702) are unchanged.
 
+- Troubleshooting index and frozen diagnostic issue codes (#972, 1.0 readiness §5).
+  `docs/architecture/troubleshooting.md` lists the read-only commands and every issue
+  code with its meaning and diagnostic path. It also covers the common recovery
+  errors that carry no code. `docs/architecture/diagnostic-issue-codes.v1.json` is
+  generated from the source by `tests/support/diagnostic_issue_codes.py`.
+  `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
+  unreviewed added, renamed or removed code, and on a code with no troubleshooting
+  row; the scan fails loudly on a code it cannot read (a non-literal or
+  malformed code, or tuples wrapped from an unscanned module). The §5 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
+
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
   a `period`, pre-declared policies and `min_pairs`. The demand series is the customer order
@@ -256,6 +292,16 @@
   - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
     is unchanged. A `slow` stress test generates over a million records with an exact count.
   - See `docs/examples/fleet-management/telemetry.md`.
+- 1.0 readiness §6 assessment (#973). The §6 status table in
+  `docs/architecture/version-1-readiness.md` records every performance criterion as
+  met. SOSE claims no performance target. `docs/benchmarks/runtime-performance.md`
+  now says so and explains why: every benchmark runner is shared. Benchmark reports
+  now record `machine_info.sose` (benchmark mode, SOSE version, PostgreSQL opt-in,
+  SQLite library and backend package versions), through
+  `benchmarks/pytest_benchmarks/conftest.py`. The fleet telemetry doc's throughput
+  figure is now labelled as an uncontrolled indication. Runtime behaviour is
+  unchanged.
+
 - Benchmarks: opt-in PostgreSQL benchmarks for PC6 recovery (#728, PR 2).
   - `test_composition_work_loop_postgres.py` times four cases: `_pending_effects()`; one
     bounded recovery pass by backlog; a restarted worker's occurrence after the previous worker
@@ -441,6 +487,14 @@
   a single terminal state, work and part conservation, release on close-out
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
+
+- 1.0 readiness §8 assessment (#975). The §8 status table in
+  `docs/architecture/version-1-readiness.md` re-evaluates Money, TemporalCapacity,
+  QualifiedResource and the generic inventory ledger against the v0.8 decision, and
+  the ADR-0021 debt edges, each with a recommendation for a maintainer decision.
+  `tests/unit/sose/architecture/test_unpromoted_abstractions.py` fails if one of the
+  four abstractions appears in `sose.core` or `sose.api.__all__`. Runtime behaviour
+  is unchanged.
 
 - Fault injection at the export boundary (#707, PR 2). `sose inject-faults`
   (`sose.sinks.fault_export.inject_partition`) reads a published canonical export partition. It

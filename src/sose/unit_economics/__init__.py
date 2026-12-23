@@ -25,6 +25,7 @@ from .facts import (
     WorkforceFacts,
 )
 from .lifetime import LifetimeInputs, cohort_margin, measure_lifetime
+from .postings import AcquisitionAccounts, posted_acquisition_costs
 from .productivity import ProductivityInputs, mean_fte, mean_headcount, measure_productivity
 from .results import Status, UnitEconomicsResult
 from .subscriptions import CostOfRevenue, SubscriptionEvent, SubscriptionFacts
@@ -55,10 +56,10 @@ def measure_unit_economics(
 
 
 __all__ = [
-    "BY_ID", "METRICS", "Account", "AcquisitionCost", "AcquisitionInputs", "Contract",
-    "CostOfRevenue", "CustomerFacts", "Derivability", "EmployeeSpan", "FteTerm", "LifetimeInputs",
-    "ProductivityInputs", "RevenueFigure", "SourceRef", "Status", "SubscriptionEvent",
-    "SubscriptionFacts", "UnitEconomicsMetric", "UnitEconomicsResult", "Window",
+    "BY_ID", "METRICS", "Account", "AcquisitionAccounts", "AcquisitionCost", "AcquisitionInputs",
+    "Contract", "CostOfRevenue", "CustomerFacts", "Derivability", "EmployeeSpan", "FteTerm",
+    "LifetimeInputs", "ProductivityInputs", "RevenueFigure", "SourceRef", "Status",
+    "SubscriptionEvent", "SubscriptionFacts", "UnitEconomicsMetric", "UnitEconomicsResult", "Window",
     "WorkforceFacts", "cohort", "cohort_margin", "mean_fte", "mean_headcount", "measure_acquisition",
-    "measure_lifetime", "measure_productivity", "measure_unit_economics",
+    "measure_lifetime", "measure_productivity", "measure_unit_economics", "posted_acquisition_costs",
 ]

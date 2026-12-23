@@ -140,10 +140,12 @@ channel.
 `generate_telemetry` is a generator. In `vehicle` order it holds one vehicle's trips
 and state; in `ingested` order one pending stream per vehicle plus the records a
 delay holds back (bounded by `TelemetryPolicy.horizon`, not by the stream). It
-reads the histories lazily. Callers write in batches with `itertools.batched`. On the
-development container one process streams on the order of 10^5 records per second;
-the slow stress test generates more than a million records and checks the exact
-count.
+reads the histories lazily. Callers write in batches with `itertools.batched`. The
+slow stress test generates more than a million records and checks the exact count.
+In one uncontrolled run on a development container, one process streamed on the
+order of 10^5 records per second. That figure is an indication only. No benchmark
+tracks it, and it is not a performance target
+([runtime performance](../../benchmarks/runtime-performance.md#no-performance-targets)).
 
 ## 8. Entry points
 

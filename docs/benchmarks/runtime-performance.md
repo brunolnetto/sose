@@ -36,7 +36,22 @@ SOSE_BENCHMARK_MODE=quick uv run pytest -o addopts= benchmarks/pytest_benchmarks
 ```
 
 Set `SOSE_BENCHMARK_MODE=full` (or omit it) for full sizes. The JSON report
-contains pytest-benchmark timing distributions and environment metadata.
+contains pytest-benchmark timing distributions and environment metadata:
+`commit_info` (commit SHA, dirty flag), `machine_info` (interpreter, CPU, platform),
+and `machine_info.sose`, added by `benchmarks/pytest_benchmarks/conftest.py`. That
+block holds the benchmark mode (which selects the cardinalities), the SOSE version,
+whether the opt-in PostgreSQL cases ran, the SQLite library version and the
+installed backend package versions. Compare two reports only when their workload
+(commit and mode) and `machine_info` match.
+
+## No performance targets
+
+SOSE publishes no performance target, SLA or throughput guarantee. Every benchmark
+runs on shared GitHub-hosted runners (`benchmark smoke` in CI, and the weekly or
+manual `Runtime benchmarks` workflow), which are not controlled runners. Numbers in
+these documents, including the #842 before/after table, are indications from one
+named environment. A target would first need a controlled, pinned runner, and a
+decision recorded in the [1.0 readiness criteria](../architecture/version-1-readiness.md#6-performance-characterization).
 
 ## Performance findings triage (#842)
 

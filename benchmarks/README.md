@@ -65,7 +65,9 @@ start Docker or require a PostgreSQL service.
   organization alone.
 - Each of these benchmarks records its adapter, mode, cardinalities and timed region in
   `extra_info`. pytest-benchmark adds the commit SHA (`commit_info`) and the
-  interpreter and machine (`machine_info`) to the same JSON report.
+  interpreter and machine (`machine_info`) to the same JSON report;
+  `pytest_benchmarks/conftest.py` adds the benchmark mode, SOSE version, SQLite
+  library and backend package versions under `machine_info.sose`.
 
 ## Workload boundaries
 

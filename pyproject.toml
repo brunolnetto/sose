@@ -8,6 +8,16 @@ version = "0.13.0"
 description = "Synthetic Operational System Engine"
 readme = "README.md"
 requires-python = ">=3.12"
+# Supported versions: each is a required `pytest (Python X.Y)` check on main.
+# tests/e2e/sose/core/test_release_candidate_contract.py keeps this list, the
+# floor above and the CI matrix in step.
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
 dependencies = [
   "python-statemachine[io]>=3.2.2,<4",
   "pydantic>=2.10,<3",
