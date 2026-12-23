@@ -18,6 +18,25 @@
     "ducklake",
     "clickhouse"
   ],
+  "support_tiers": {
+    "decision": "Maintainer decision of 2026-12-23 (#996).",
+    "tiers": {
+      "supported": "Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md).",
+      "experimental": "No compatibility promise: the adapter may change its storage, or be removed, in any minor release.",
+      "experimental_mirror": "Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and carries no compatibility promise.",
+      "in_process": "Nothing outlives the process, so there is no durable format to keep compatible. The canonical reference backend."
+    },
+    "adapters": {
+      "memory": "in_process",
+      "sqlite": "supported",
+      "sqlite_incremental": "supported",
+      "jsonl": "experimental",
+      "postgres": "supported",
+      "duckdb": "experimental",
+      "ducklake": "experimental",
+      "clickhouse": "experimental_mirror"
+    }
+  },
   "guarantees": [
     {
       "id": "atomic_commit",

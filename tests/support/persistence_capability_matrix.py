@@ -35,6 +35,16 @@ def _table(matrix: dict) -> list[str]:
     return lines
 
 
+def _support_tiers(matrix: dict) -> list[str]:
+    tiers = matrix["support_tiers"]
+    lines = ["## 1.0 support tiers", "", tiers["decision"], "",
+             "| Adapter | Tier | Meaning |", "|---|---|---|"]
+    for name in matrix["adapters"]:
+        tier = tiers["adapters"][name]
+        lines.append(f"| `{name}` | {tier.replace('_', ' ')} | {tiers['tiers'][tier]} |")
+    return lines
+
+
 def _evidence(matrix: dict) -> list[str]:
     lines: list[str] = []
     for guarantee in matrix["guarantees"]:
@@ -77,7 +87,7 @@ def _mutations(matrix: dict) -> list[str]:
 
 
 def render(matrix: dict) -> str:
-    lines = [BEGIN, "", "## Matrix", "",
+    lines = [BEGIN, "", *_support_tiers(matrix), "", "## Matrix", "",
              ("T: guaranteed and tested. G: guaranteed but untested. N: not provided. "
              "—: not applicable."), "", *_table(matrix), "", "## Evidence by guarantee",
              *_evidence(matrix), *_mutations(matrix), "", "## Known limitations", ""]

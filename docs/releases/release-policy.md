@@ -59,6 +59,25 @@ Release notes must distinguish:
 The canonical classification is maintained in
 `docs/architecture/public-api.md` once that contract is introduced.
 
+## Persistence compatibility in 1.x
+
+### Supported persistence adapters
+
+Maintainer decision of 2026-12-23 (#996). From 1.0 the supported persistence
+adapters are `sqlite`, `sqlite_incremental` and `postgres`. A store that a supported
+adapter wrote under a 1.x release opens in every later 1.x release, migrated on open
+where its schema changed; breaking that needs a major version.
+
+- `duckdb`, `ducklake` and `jsonl` are **experimental**: no compatibility promise.
+  Their storage may change, or the adapter may be removed, in any minor release.
+- `clickhouse` is an **experimental write-only mirror**: committed state is appended
+  for analytics and never read back, so it is not a source of truth.
+- `memory` is **in-process only**: nothing outlives the process.
+
+The tier of each adapter is recorded in the
+[persistence capability matrix](../architecture/persistence-capability-matrix.md#support-tiers),
+whose test fails if a supported adapter has a guaranteed-but-untested cell.
+
 ## Tagging gate
 
 A release tag is created only after:

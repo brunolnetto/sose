@@ -52,7 +52,33 @@ skips without `SOSE_TEST_CLICKHOUSE_HOST`. The `clickhouse concurrent writers` C
 (a required check) runs it against a pinned `clickhouse/clickhouse-server`
 service container (#952).
 
+## Support tiers
+
+Since #996 each adapter has a 1.0 support tier, held in the JSON's `support_tiers`
+field and rendered below. Only the *supported* adapters (`sqlite`,
+`sqlite_incremental`, `postgres`) are covered by the persistence compatibility promise
+in the [release policy](../releases/release-policy.md#persistence-compatibility-in-1x).
+`test_every_adapter_has_a_support_tier_and_supported_ones_are_tested` fails if an
+adapter has no tier, or a supported adapter has a G cell or an untested migration
+row. Their N cells are the concurrent-writers row of `sqlite` and
+`sqlite_incremental`, which are single-writer by design.
+
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
+
+## 1.0 support tiers
+
+Maintainer decision of 2026-12-23 (#996).
+
+| Adapter | Tier | Meaning |
+|---|---|---|
+| `memory` | in process | Nothing outlives the process, so there is no durable format to keep compatible. The canonical reference backend. |
+| `sqlite` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
+| `sqlite_incremental` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
+| `jsonl` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
+| `postgres` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
+| `duckdb` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
+| `ducklake` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
+| `clickhouse` | experimental mirror | Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and carries no compatibility promise. |
 
 ## Matrix
 
