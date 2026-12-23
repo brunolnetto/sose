@@ -276,6 +276,16 @@
   - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
     is unchanged. A `slow` stress test generates over a million records with an exact count.
   - See `docs/examples/fleet-management/telemetry.md`.
+- 1.0 readiness §6 assessment (#973). The §6 status table in
+  `docs/architecture/version-1-readiness.md` records every performance criterion as
+  met. SOSE claims no performance target. `docs/benchmarks/runtime-performance.md`
+  now says so and explains why: every benchmark runner is shared. Benchmark reports
+  now record `machine_info.sose` (benchmark mode, SOSE version, PostgreSQL opt-in,
+  SQLite library and backend package versions), through
+  `benchmarks/pytest_benchmarks/conftest.py`. The fleet telemetry doc's throughput
+  figure is now labelled as an uncontrolled indication. Runtime behaviour is
+  unchanged.
+
 - Benchmarks: opt-in PostgreSQL benchmarks for PC6 recovery (#728, PR 2).
   - `test_composition_work_loop_postgres.py` times four cases: `_pending_effects()`; one
     bounded recovery pass by backlog; a restarted worker's occurrence after the previous worker
