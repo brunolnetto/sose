@@ -259,7 +259,7 @@ def _tail(inputs: LifetimeInputs, found: CohortMargin, span: Window) -> Fraction
     if not churned:
         raise Undefined("no churn was observed in the cohort: a constant-churn lifetime "
                         "cannot be projected")
-    monthly_churn = Fraction(churned) / exposure
+    monthly_churn = ratio(churned, exposure, "the cohort was not subscribed in the horizon")
     ended = (last_before(timeline, span.end) for timeline in timelines)
     mrr = sum(event.mrr_minor for event in ended if event is not None and event.kind != "churn")
     return mrr * found.gross_margin / monthly_churn
