@@ -8,7 +8,7 @@
   composition), source domains #732 (sales pipeline), #733 (marketing funnel),
   #734 (workforce and recruiting)
 - **Code:** `src/sose/unit_economics/` (`catalog.py`, `facts.py`, `sources.py`,
-  `acquisition.py`, `productivity.py`, `results.py`)
+  `postings.py`, `acquisition.py`, `productivity.py`, `results.py`)
 
 ## Decision record impact
 
@@ -43,6 +43,7 @@ never reads a store and never writes.
 | `workforce_employees(store, job_id)` | `workforce_recruiting` employees: hire (`created_at`), exit (`separate` transition) and, when the run records them, the effective-dated `contract_terms` (#960) as `FteTerm`s: FTE = `weekly_hours / standard_weekly_hours`, with the term's `owner` and `provenance` | `observed`; the canonical run records no contract terms, so no FTE |
 | `revenue_from_report(report, owner_id=, period=, currency=)` | `finance.revenue` of the owner statement of the #740 report, for one closed `YYYY-MM` period | `observed` (or `assumed` for an assumed-value statement) |
 | `bookings_revenue(customers, window, currency=)` | contract value signed in the window (every account and kind) | `observed`, but a proxy for revenue |
+| `posted_acquisition_costs(ledger, period_states, accounts, owner_id=, period=, currency=)` (`postings.py`, #961) | net debit of each expense account that `AcquisitionAccounts` maps to `sales` or `marketing`, in a replayed #739 posting ledger, for one owner, `YYYY-MM` period, currency and value status: one cost item per account and component | `observed` (or `assumed` for assumed-value postings); observed through the period end only when Record to Report closed the period |
 
 Each source records `observed_until`, the committed logical time of the job that wrote
 it. A metric is `not_calculable` when a source it reads was not observed through the
@@ -65,7 +66,7 @@ account becomes a customer). Therefore:
 
 | Metric | Unit | Formula | On main | Why not exact |
 |---|---|---|---|---|
-| `finance.cac` | minor units per acquired customer | acquisition cost of the window / cohort size | proxy (`assumed`) | Only marketing cost exists; sales cost is not modelled (no rep compensation or sales expense; the reference chart maps no expense account). Exact (`derived`) once sales and marketing cost items are both supplied |
+| `finance.cac` | minor units per acquired customer | acquisition cost of the window / cohort size | proxy (`assumed`) | No SOSE domain records sales cost (no rep compensation or sales expense; the reference chart maps no expense account). `derived` once sales and marketing cost items of the window are both supplied, for example sales expense posted under a chart that maps it (`posted_acquisition_costs`, #961); with either missing, a proxy whose `reason` names the missing category |
 | `finance.ltv` | minor units per acquired customer | contract value of the cohort's own contracts signed in `[window start, horizon end)` / cohort size | proxy (`inferable`) | Booked value realized to the horizon, not a projected lifetime value: no recurring revenue, no cost of revenue, no churn or renewal of sales accounts |
 | `finance.cac_payback_months` | months | CAC / (sum of acquiring contract amount / `term_months` over the cohort / cohort size) | proxy (`assumed`) | Straight-line contract value instead of monthly gross margin; marketing-only CAC |
 | `finance.ltv_cac_ratio` | ratio | LTV / CAC of the same cohort and currency | proxy (`assumed`) | Inherits both proxies |
@@ -82,8 +83,34 @@ over the window's cohort. There is no lead-level attribution, because a
 `sales_pipeline` lead carries no `marketing_funnel` lead id (the funnel's `BRIDGES`).
 The lag between a campaign and the deal it sourced is therefore not modelled; a
 cohort-matched CAC needs that bridge. Cost items must be for exactly the metric window;
-an item for another period, an item supplied twice (same `cost_id`) or costs in more
-than one currency make CAC `not_calculable`. A source that records campaigns but none
+an item for another period, an item supplied twice (same `cost_id`), costs in more
+than one currency, or one category from two source domains (for example funnel spend
+and posted marketing expense, which may be the same spend) make CAC `not_calculable`.
+The CAC `coverage` counts `marketing_cost_items` and `sales_cost_items`.
+
+### Posted acquisition cost (#961)
+
+Sales cost is durable once it is posted: entries recorded by a `DurablePostingLedger`
+are replayed after a restart, and `posted_acquisition_costs` reads the replayed
+ledger. `AcquisitionAccounts(chart_id, chart_major, accounts)` maps expense accounts
+of one chart major to `sales` or `marketing`; a mapped account that is missing from
+the chart or is not an expense account is refused. For the owner's period, each mapped
+account with postings gives one cost item per component (`cost_id`
+`accounting:<owner>:<component>:<period>:<account>`); its source is `accounting`,
+`<owner>:<period>`, with the chart and accounts in its note. An account without
+postings gives no item: a posted amount is always positive, so no posting means the
+cost is missing, never 0. A period that Record to Report has not closed (pass the
+states from `read_books` or `read_period_states`) may still receive postings, so its
+costs are not observed through the period end and CAC is `not_calculable`. The metric
+window is the calendar month of the period (`Window.month`). Postings on a mapped account of the owner's period
+in another currency or value status, or a net credit after reversals, are returned as
+unusable items (`amount_minor=None` with a reason), and CAC is `not_calculable`
+naming them, never an under-reported value; a net zero after a reversal gives no item.
+
+Owners are not compared across sources: the accounting owner of posted costs, the
+`marketing_funnel` run and the `sales_pipeline` run are different identifiers, and
+SOSE has no cross-domain identity that joins them. As for revenue per employee, the
+caller asserts that the cost and customer sources describe one business. A source that records campaigns but none
 live in the window yields a genuine 0 spend; a missing source yields no value.
 
 LTV uses an observation horizon that starts at the window start and ends at or after
@@ -116,9 +143,10 @@ month of the accounting period.
 
 ## What remains blocked, and on what
 
-- **Full CAC:** a sales cost source (rep compensation or sales expense as cost items,
-  or posted sales and marketing expense under a chart that maps an expense account,
-  #739). The projector already makes CAC `derived` when both categories are supplied.
+- **Full CAC on main:** the adapter for posted sales cost exists (#961), but no SOSE
+  domain records rep compensation or sales expense and the reference chart
+  `sose.reference` 1.0 maps no expense account, so CAC stays a proxy on main until a
+  domain posts sales cost under a chart that maps it.
 - **Cohort-matched attribution:** a `sales_pipeline` lead created from a
   `marketing_funnel` SQL with its lead id (#732/#733 bridge).
 - **LTV as a lifetime value, and payback on margin:** recurring revenue and cost of
