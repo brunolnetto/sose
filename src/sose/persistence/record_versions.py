@@ -32,6 +32,10 @@ AUXILIARY_TABLE_VERSIONS: Mapping[str, int] = {
     "resource_ledger": 1,
     # <namespace>_resource_intent_wait, _resource_intent_link, _resource_org_position
     "resource_intents": 1,
+    # domain_entity, domain_mutation (SQLite) and <namespace>_entity, _mutation
+    # (PostgreSQL) of the domain warehouses, versioned in domain_version and
+    # <namespace>_version
+    "domain_store": 1,
 }
 
 KNOWN_VERSIONS: Mapping[str, int] = {CODEC_COMPONENT: CODEC_VERSION, **AUXILIARY_TABLE_VERSIONS}
@@ -39,7 +43,10 @@ KNOWN_VERSIONS: Mapping[str, int] = {CODEC_COMPONENT: CODEC_VERSION, **AUXILIARY
 
 def expected_versions(*auxiliary: str) -> dict[str, int]:
     """The rows a store opened with ``auxiliary`` table groups must hold."""
-    return {CODEC_COMPONENT: CODEC_VERSION, **{name: AUXILIARY_TABLE_VERSIONS[name] for name in auxiliary}}
+    return {
+        CODEC_COMPONENT: CODEC_VERSION,
+        **{name: AUXILIARY_TABLE_VERSIONS[name] for name in auxiliary},
+    }
 
 
 def missing_versions(

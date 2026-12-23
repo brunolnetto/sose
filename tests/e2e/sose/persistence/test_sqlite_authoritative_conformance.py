@@ -253,7 +253,7 @@ class SQLiteIncrementalHarness:
             """
         ).fetchone()
         connection.close()
-        assert row == (3, 0, None, 0)
+        assert row == (4, 0, None, 0)
 
 
 def test_sqlite_incremental_earns_authoritative_single_writer_qualification(tmp_path):

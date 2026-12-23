@@ -9,6 +9,7 @@ from contextlib import closing
 import duckdb
 import pytest
 
+from sose.domain.sqlite import SQLiteDomainWarehouse
 from sose.persistence.codec import CODEC_VERSION
 from sose.persistence.duckdb import DuckDBPersistence
 from sose.persistence.ducklake import DuckLakePersistence
@@ -232,3 +233,27 @@ def test_jsonl_refuses_unsupported_codec_without_mutation(tmp_path, codec_versio
     with pytest.raises(RuntimeError, match="unsupported JSONLJournalPersistence codec version"):
         JSONLJournalPersistence(path)
     assert path.read_bytes() == before
+
+
+# --- SQLite domain warehouse ----------------------------------------------------------
+
+
+def test_sqlite_domain_warehouse_stamps_and_refuses_future_codec(tmp_path):
+    path = tmp_path / "domain.sqlite3"
+    SQLiteDomainWarehouse(path).close()
+    rows = 'SELECT component, version FROM domain_version ORDER BY component'
+    assert _sqlite_rows(path, rows) == [("codec", CODEC_VERSION), ("domain_store", 1)]
+
+    # A warehouse written before #993 has no domain_version: it is stamped.
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute("DROP TABLE domain_version")
+        connection.commit()
+    SQLiteDomainWarehouse(path).close()
+    assert _sqlite_rows(path, rows) == [("codec", CODEC_VERSION), ("domain_store", 1)]
+
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute("UPDATE domain_version SET version = 9 WHERE component = 'domain_store'")
+        connection.commit()
+    with pytest.raises(RuntimeError, match="SQLiteDomainWarehouse domain_store version is newer"):
+        SQLiteDomainWarehouse(path)
+    assert _sqlite_rows(path, rows) == [("codec", CODEC_VERSION), ("domain_store", 9)]

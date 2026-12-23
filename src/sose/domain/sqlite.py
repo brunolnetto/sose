@@ -7,6 +7,7 @@ from time import monotonic, sleep
 from typing import Self
 
 from sose.persistence.codec import dumps, loads
+from sose.persistence.record_versions import expected_versions, missing_versions
 
 from .entity import Entity
 from .warehouse import DomainApplyResult, DomainMutation
@@ -27,6 +28,17 @@ class SQLiteDomainWarehouse:
         )
         self._closed = False
         self._ensure_wal()
+        self._connection.execute("BEGIN IMMEDIATE")
+        try:
+            self._create_tables()
+            self._stamp_versions()
+            self._connection.execute("COMMIT")
+        except BaseException:
+            self._connection.execute("ROLLBACK")
+            self.close()
+            raise
+
+    def _create_tables(self) -> None:
         self._connection.execute(
             """CREATE TABLE IF NOT EXISTS domain_entity (
                 entity_type TEXT NOT NULL,
@@ -41,6 +53,21 @@ class SQLiteDomainWarehouse:
                 mutation_id TEXT PRIMARY KEY,
                 payload TEXT NOT NULL
             )"""
+        )
+        self._connection.execute(
+            """CREATE TABLE IF NOT EXISTS domain_version (
+                component TEXT PRIMARY KEY,
+                version INTEGER NOT NULL
+            )"""
+        )
+
+    def _stamp_versions(self) -> None:
+        # A warehouse that predates domain_version is stamped with the current
+        # versions; a newer or unknown one is refused and rolled back (#993).
+        rows = self._connection.execute("SELECT component, version FROM domain_version").fetchall()
+        self._connection.executemany(
+            "INSERT INTO domain_version(component, version) VALUES (?, ?)",
+            missing_versions("SQLiteDomainWarehouse", rows, expected_versions("domain_store")),
         )
 
     def _ensure_wal(self) -> None:

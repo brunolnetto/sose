@@ -6,6 +6,7 @@ import psycopg
 from psycopg import sql
 
 from sose.persistence.codec import dumps, loads
+from sose.persistence.record_versions import expected_versions, missing_versions
 
 from .entity import Entity
 from .warehouse import DomainApplyResult, DomainMutation
@@ -24,6 +25,7 @@ class PostgresDomainWarehouse:
         self.namespace = namespace
         self._entity_table = sql.Identifier(f"{namespace}_entity")
         self._mutation_table = sql.Identifier(f"{namespace}_mutation")
+        self._version_table = sql.Identifier(f"{namespace}_version")
         self._connection = psycopg.connect(dsn, autocommit=True)
         with self._connection.transaction():
             # PostgreSQL's CREATE TABLE IF NOT EXISTS is not sufficient to make
@@ -40,6 +42,25 @@ class PostgresDomainWarehouse:
             self._connection.execute(sql.SQL(
                 "CREATE TABLE IF NOT EXISTS {} (mutation_id TEXT PRIMARY KEY, payload TEXT NOT NULL)"
             ).format(self._mutation_table))
+            self._stamp_versions()
+
+    def _stamp_versions(self) -> None:
+        # Inside the bootstrap transaction: a newer or unknown version is
+        # refused and the DDL rolls back; a missing row is stamped (#993).
+        self._connection.execute(sql.SQL(
+            "CREATE TABLE IF NOT EXISTS {} (component TEXT PRIMARY KEY, version INTEGER NOT NULL)"
+        ).format(self._version_table))
+        rows = self._connection.execute(
+            sql.SQL("SELECT component, version FROM {}").format(self._version_table)
+        ).fetchall()
+        expected = expected_versions("domain_store")
+        for component, version in missing_versions("PostgresDomainWarehouse", rows, expected):
+            self._connection.execute(
+                sql.SQL("INSERT INTO {}(component, version) VALUES (%s, %s)").format(
+                    self._version_table
+                ),
+                (component, version),
+            )
 
     def close(self) -> None:
         self._connection.close()

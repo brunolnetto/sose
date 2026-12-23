@@ -11,6 +11,7 @@ import pytest
 
 from sose.composition.resource_intents import IntentResourceCoordinator
 from sose.core.resource_identity import ResourcePoolContract
+from sose.domain.postgres import PostgresDomainWarehouse
 from sose.persistence.codec import CODEC_VERSION
 from sose.persistence.postgres import PostgresPersistence
 
@@ -112,3 +113,20 @@ def test_resource_ledger_and_intents_stamp_their_versions():
             persistence, {"composition.deliver_shipment": pool}, slot_duration=slot, retry_delay=slot
         )
     assert len(_versions(ns)) == 5
+
+
+def test_postgres_domain_warehouse_stamps_and_refuses_future_codec():
+    ns = f"domain_{uuid4().hex[:12]}"
+    PostgresDomainWarehouse(DSN, namespace=ns).close()
+    expected = [("codec", CODEC_VERSION), ("domain_store", 1)]
+    rows = f'SELECT component, version FROM "{ns}_version" ORDER BY component'
+    assert _query(rows) == expected
+
+    _query(f'DROP TABLE "{ns}_version"')  # a warehouse written before #993
+    PostgresDomainWarehouse(DSN, namespace=ns).close()
+    assert _query(rows) == expected
+
+    _query(f"UPDATE \"{ns}_version\" SET version = 9 WHERE component = 'codec'")
+    with pytest.raises(RuntimeError, match="PostgresDomainWarehouse codec version is newer"):
+        PostgresDomainWarehouse(DSN, namespace=ns)
+    assert _query(rows) == [("codec", 9), ("domain_store", 1)]
