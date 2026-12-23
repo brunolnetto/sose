@@ -19,6 +19,27 @@
   CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
   canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
   main.
+- Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
+  records every `sose.api` name with its kind and signature, plus the signatures of
+  its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
+  regenerates it and fails on any unreviewed addition, removal or signature change.
+  The failure message labels removals and incompatible changes "needs deprecation
+  cycle", and additions and compatible extensions (new parameters with defaults)
+  "review". Dataclass fields with `init=False` are frozen as attributes. An
+  attribute records its kind, never its value. Signatures render identically
+  on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
+  backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
+- Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
+  `ComponentSeedManifest` records the seed a run actually used, its source
+  (`domain_default` or `explicit`; `derived` is reserved for an organization root
+  seed) and a config fingerprint, and a `ParentSeedManifest` digests its children
+  (`sose.core.seed_manifest`). `sose.jobs.seed_manifest` builds them from initialized
+  `SimulationJob`s (`job_seed_manifest`, `composition_seed_manifest`) and writes an
+  opt-in `seed-manifest.json` (`write_seed_manifest`). Digests are `sha256:` over
+  `encode_deterministic_parts`; the parent encodes its children as a mapping, so
+  child order does not matter. No draw, persisted row or canonical byte changes. The
+  encoding is documented in `docs/architecture/seed-map.md`.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,
@@ -32,6 +53,18 @@
   in canonical mode; workload runs draw only from `workload/arrivals`; default seed 42
   is shared by `mro`, `p2p` and `sales_pipeline`, and 1701 by `tutorial_job` and the
   five canonical problems.
+- 1.0 readiness §3, persistence compatibility (#970): a §3 status table in
+  `docs/architecture/version-1-readiness.md` gives each criterion a status and its
+  evidence. The new `docs/architecture/persistence-compatibility.md` covers each
+  adapter, from its code. It gives the schema and codec versions, what opening a store
+  does, backup and restore, and how to detect and recover from a failed migration.
+  Migrations are atomic in `sqlite`, `sqlite_incremental` and `postgres`, and there is
+  no downgrade. DuckDB and DuckLake create their tables before refusing an unsupported
+  schema version, a finding recorded as a gap. The new
+  `tests/unit/sose/persistence/test_codec_class_path_pins.py` checks that every class
+  moved with a pinned codec path still encodes and resolves under it, and fails if a
+  recorded pin is dropped. `docs/architecture/sqlite-migrations.md` now gives the
+  current codec version, 2. Runtime behaviour is unchanged.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
@@ -1464,8 +1497,23 @@
   and the superseded A1 v1 result. They expire on 2027-01-04/05 and were not
   otherwise in the repository. A test pins each zip to GitHub's digest and checks
   both links into main's existing evidence.
+- 1.0 readiness §2, durable semantic compatibility (#969): a §2 status table in
+  `docs/architecture/version-1-readiness.md` gives each criterion a status and its
+  evidence. Three criteria are met. Three are gaps: no test reopens Resource, Store,
+  Container or preemption records written by a released wheel; Engine restart
+  equivalence does not yet run on every supported adapter; and three legacy
+  read-path windows are not recorded, which needs a maintainer decision. The new
+  `docs/architecture/legacy-read-paths.md` lists every legacy durable read path
+  (#633) with what the code does, its compatibility window and its guard test. Three
+  windows (`sose migrate-owners`, the SQLite codec 1 stamp and the schema migrations)
+  are not recorded; the page recommends keeping them for the whole 1.x line. Runtime
+  behaviour is unchanged.
 
 ### Changed
+
+- CI: the `ducklake conformance` (#951) and `clickhouse concurrent writers` (#952)
+  jobs are required checks now; the workflow comments and the capability matrix say
+  so.
 
 - CI runs the `pytest` job on Python 3.15 as well as 3.12–3.14 (#942, step 1).
   `pytest (Python 3.15)` is not a required check yet; it becomes one after two weeks
@@ -1510,6 +1558,18 @@
     runtime change.
 
 ### Fixed
+
+- DuckDB and DuckLake: `Engine.advance_tick` failed with "cannot start a transaction
+  within a transaction" (#953). The tick reads the due schedule
+  (`DurableScheduler.pending`) through a nested `transaction()` inside its write
+  transaction; DuckDB refuses a nested `BEGIN` and has no savepoints. A nested
+  `DuckDBPersistence.transaction()` now joins the open SQL transaction as a read
+  scope over the state the outer transaction started from, which is what a nested
+  MemoryPersistence transaction observes; a write in that nested scope raises
+  `RuntimeError` instead of being merged. Other adapters are unchanged.
+  `tests/unit/sose/persistence/test_duckdb_engine_tick.py` runs six ticks on both
+  adapters and compares them with a MemoryPersistence run. The capability matrix and
+  adapter roadmap no longer list the limitation.
 
 - JSONL journal: a commit made after a torn (unterminated) last line was appended to
   that line, so it was silently lost and the next commit made the journal unreadable
