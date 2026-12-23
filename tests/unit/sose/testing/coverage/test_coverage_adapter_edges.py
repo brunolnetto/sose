@@ -79,14 +79,13 @@ def test_ducklake_initialization_builds_catalog_and_data_paths(tmp_path, monkeyp
 
 
 def test_ducklake_schema_bootstraps_and_accepts_current_version():
-    bootstrap = FakeConnection(rows=[None])
-    _uninitialized_ducklake(bootstrap)._initialize_schema()
-    assert any(
-        statement == "INSERT INTO sose_record_meta VALUES (1, 1)"
-        for statement, _ in bootstrap.executed
-    )
+    # Rows: whether sose_record_meta exists, then its version row.
+    for rows in ([(0,)], [(1,), None]):
+        bootstrap = FakeConnection(rows=rows)
+        _uninitialized_ducklake(bootstrap)._initialize_schema()
+        assert bootstrap.executed[-1] == ("INSERT INTO sose_record_meta VALUES (1, 1)", None)
 
-    current = FakeConnection(rows=[(1,)])
+    current = FakeConnection(rows=[(1,), (1,)])
     _uninitialized_ducklake(current)._initialize_schema()
     assert not any(
         statement.startswith("INSERT INTO sose_record_meta")
@@ -94,14 +93,26 @@ def test_ducklake_schema_bootstraps_and_accepts_current_version():
     )
 
 
-def test_ducklake_schema_rejects_unknown_version():
-    connection = FakeConnection(rows=[(2,)])
+def test_ducklake_schema_rejects_unknown_version_before_any_ddl():
+    connection = FakeConnection(rows=[(1,), (2,)])
 
     with pytest.raises(
         RuntimeError,
         match="unsupported DuckLakePersistence schema version: 2",
     ):
         _uninitialized_ducklake(connection)._initialize_schema()
+    assert not any(statement.startswith("CREATE") for statement, _ in connection.executed)
+
+
+def test_ducklake_closes_its_connection_when_the_schema_is_refused(tmp_path, monkeypatch):
+    closed: list[bool] = []
+    connection = FakeConnection(rows=[(1,), (2,)])
+    connection.close = lambda: closed.append(True)
+    monkeypatch.setattr(ducklake_module.duckdb, "connect", lambda path: connection)
+
+    with pytest.raises(RuntimeError, match="unsupported DuckLakePersistence schema"):
+        DuckLakePersistence(tmp_path / "sose.ducklake", data_path=tmp_path / "data")
+    assert closed == [True]
 
 
 def test_ducklake_applies_delete_and_upsert_changes(monkeypatch):
