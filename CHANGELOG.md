@@ -4,6 +4,16 @@
 
 ### Added
 
+- Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
+  `ComponentSeedManifest` records the seed a run actually used, its source
+  (`domain_default` or `explicit`; `derived` is reserved for an organization root
+  seed) and a config fingerprint, and a `ParentSeedManifest` digests its children
+  (`sose.core.seed_manifest`). `sose.jobs.seed_manifest` builds them from initialized
+  `SimulationJob`s (`job_seed_manifest`, `composition_seed_manifest`) and writes an
+  opt-in `seed-manifest.json` (`write_seed_manifest`). Digests are `sha256:` over
+  `encode_deterministic_parts`; the parent encodes its children as a mapping, so
+  child order does not matter. No draw, persisted row or canonical byte changes. The
+  encoding is documented in `docs/architecture/seed-map.md`.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,
