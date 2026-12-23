@@ -122,6 +122,31 @@ shows a stable shared contract.
 
 Absence of these abstractions is not a 1.0 blocker.
 
+### §8 status (#975, assessed 2026-12-23)
+
+The standing decision for the four abstractions is the one recorded in
+[v0.8.0 § cross-domain abstractions deliberately not promoted](../releases/v0.8.0.md#cross-domain-abstractions-deliberately-not-promoted).
+This re-evaluation lists what has changed since, so maintainers can confirm or
+revise it; the recommendations below are the assessor's, not decisions.
+`tests/unit/sose/architecture/test_unpromoted_abstractions.py` fails if any of the
+four appears as a class in `sose.core` or a name in `sose.api.__all__`, so a
+promotion has to come back to this table.
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Money: re-evaluated, decision recorded | **gap** (decision not recorded) | v0.8 reopens Money when independent domains repeat a contract such as "immutable ledger posting". Since then `sose.accounting` posts immutable ledger lines as integer `amount_minor` plus `currency` (`accounting/posting.py`, `accounting/ledger.py`), while `composition/bindings.py` carries `amount: float` plus `currency`, and `unit_economics/results.py` an optional `currency`. Two representations of money now live outside the References. Recommendation: decide before 1.0 whether the accounting pair becomes a shared value type or stays package-local. |
+| TemporalCapacity: re-evaluated, decision recorded | **gap** (decision not recorded) | v0.8 found two domains (Field Service, Hospitality) with different ownership lifecycles. Since then Fleet has its own half-open `Interval` for driver–vehicle assignments (`examples/fleet_management/assignment.py`, #764), and PostgreSQL has an opt-in temporal resource ledger ([PC6](pc6-authoritative-temporal-resource-ledger.md)). Each still owns a different lifecycle. Recommendation: keep it unpromoted for 1.0. |
+| QualifiedResource: re-evaluated, decision recorded | **gap** (decision not recorded) | v0.8 had one domain (Field Service skill, territory and window eligibility). Fleet records a driver's `licence_class` and a vehicle's `required_licence_class` (`examples/fleet_management/entities.py`), but no assignment rule checks them yet, so there is still only one executable eligibility contract. Recommendation: keep it unpromoted. |
+| Generic inventory ledger: re-evaluated, decision recorded | **gap** (decision not recorded) | v0.8: Warehouse separates allocation, physical projection and movement evidence. Since then the Warehouse Fulfillment workload keeps its own stock ledger (`examples/warehouse_fulfillment/workload_stock.py`, #744) and the Trading Company composition its replenishment (`composition/trading_company_replenishment.py`). Recommendation: keep it unpromoted. |
+| ADR-0021 debt edges that must go before 1.0 | **gap** (decision not recorded) | [ADR-0021](decisions/adr-0021-package-import-rules.md) is Proposed. Its baseline in [`import-rules.v1.json`](import-rules.v1.json) holds 126 runtime edges, 18 of them against the target order (119 statements), and one type-checking edge (`domain` → `workload`). `tests/unit/sose/architecture/test_package_import_rules.py` fails on any new edge or extra statement, so the debt cannot grow. The edges are internal, so none breaks the public contract by itself, with one exception: `persistence/base.py` declares the `Persistence` port with records from `composition`, `jobs` and `sinks`. If [#978](https://github.com/brunolnetto/sose/issues/978) makes that port public, those three edges become part of the 1.0 contract. Recommendation: accept ADR-0021, tie the `persistence` → composition/jobs/sinks edges to the #978 outcome, and leave the `core` wiring and the `examples` edges for after 1.0. |
+
+Proposed gap issues:
+
+- "1.0 readiness §8: record promotion decisions for Money, TemporalCapacity,
+  QualifiedResource and the inventory ledger" (the four abstraction rows);
+- "1.0 readiness §8: accept ADR-0021 and decide which debt edges must be removed
+  before 1.0" (the last row, after #978).
+
 ## 9. Proposed 1.0 release gate
 
 A 1.0 release candidate should require:

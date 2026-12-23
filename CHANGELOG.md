@@ -4,6 +4,13 @@
 
 ### Added
 
+- 1.0 readiness §8 assessment (#975). The §8 status table in
+  `docs/architecture/version-1-readiness.md` re-evaluates Money, TemporalCapacity,
+  QualifiedResource and the generic inventory ledger against the v0.8 decision, and
+  the ADR-0021 debt edges, each with a recommendation for a maintainer decision.
+  `tests/unit/sose/architecture/test_unpromoted_abstractions.py` fails if one of the
+  four abstractions appears in `sose.core` or `sose.api.__all__`. Runtime behaviour
+  is unchanged.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root
