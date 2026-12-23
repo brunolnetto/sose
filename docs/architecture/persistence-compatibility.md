@@ -74,6 +74,19 @@ These tables are created with `CREATE TABLE IF NOT EXISTS` and carry no version:
   diagnostics (`owner_migration.py`). See *Recovering* for the state each failure
   leaves.
 
+The release upgrade gate (`scripts/check_release_upgrade.py`, run by `release.yml`)
+opens stores written by a released wheel. The previous minor's wheel writes a mid-flight
+tutorial job, and this release reopens the store and finishes the job. It runs for two
+adapters:
+
+- **`sqlite`** (`--adapter sqlite`, the default): a database file. An unowned ≤ 0.8
+  file goes through `sose migrate-owners` first.
+- **`postgres`** (`--adapter postgres`, #995): a fresh namespace, `upgrade_<hex>`, on
+  the server named by `SOSE_UPGRADE_POSTGRES_DSN`. In `release.yml` this is a
+  `postgres:19` service container. The namespace's tables are dropped when the check
+  ends, whether it passes or fails. There is no owner migration for PostgreSQL: the
+  record adapters refuse unowned records.
+
 There is no downgrade. After a migration, the previous release refuses the store as
 newer than it supports. The only way back is a backup taken before the first open
 with the new release.
