@@ -11,8 +11,8 @@ SOSE registers eight persistence adapters (`sose.persistence.registry`):
 | `sqlite_incremental` | `SQLiteIncrementalPersistence` | File-backed, transactional dirty-record store; single writer, with multi-connection reads and lock contention tested ([semantics](sqlite-concurrency.md)) |
 | `jsonl` | `JSONLJournalPersistence` | Append-only journal |
 | `postgres` | `PostgresPersistence` | Remote transactional store, conformance-tested on a PostgreSQL CI service ([PostgreSQL persistence](postgres-persistence.md)) |
-| `duckdb` | `DuckDBPersistence` | Embedded analytical store; cannot yet drive `Engine.advance_tick` (#953) |
-| `ducklake` | `DuckLakePersistence` | DuckDB plus the DuckLake catalog extension; candidate: six guaranteed capabilities untested in CI (#951), and the same Engine tick limitation (#953) |
+| `duckdb` | `DuckDBPersistence` | Embedded analytical store |
+| `ducklake` | `DuckLakePersistence` | DuckDB plus the DuckLake catalog extension; candidate: six guaranteed capabilities untested in CI (#951) |
 | `clickhouse` | `ClickHousePersistence` | In-memory runtime that appends committed snapshots to ClickHouse for analytics; not a source of truth |
 
 The [persistence capability and conformance matrix](persistence-capability-matrix.md) says which of them guarantee, test or do not provide each capability: atomic commit, idempotent retry, crash recovery, isolation, ordering, concurrent writers, migration and export byte identity. Use it as the source of truth, not this page.
