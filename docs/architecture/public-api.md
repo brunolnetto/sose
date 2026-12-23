@@ -53,7 +53,12 @@ Before 1.0, public symbols may still evolve at a minor release, but:
 2. the public import must not disappear silently;
 3. patch releases should preserve the public contract.
 
-`tests/unit/sose/cli/test_public_api_contract.py` is the executable anti-drift gate.
+`tests/unit/sose/cli/test_public_api_contract.py` gates the exported names.
+`tests/unit/sose/architecture/test_public_api_surface.py` gates the kinds,
+signatures and public members recorded in [`public-api.v1.json`](public-api.v1.json).
+Class attributes record their kind (and annotation) only, not their value.
+After a reviewed change, regenerate the snapshot with
+`python -c "from tests.support.public_api_surface import write; write()"`.
 
 ## Advanced supported surfaces
 

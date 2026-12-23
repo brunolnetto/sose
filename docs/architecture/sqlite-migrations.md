@@ -13,7 +13,12 @@ silently open a database created by a newer schema or newer codec.
 ## Current versions
 
 - schema: 2
-- codec: 1
+- codec: 2, the owner-qualified snapshot (ADR-0009). Opening a codec 1 database
+  stamps it codec 2 in the same transaction, unless it holds an unowned SOSE ≤ 0.8
+  snapshot: that is refused with `LegacyUnownedSnapshotError` and left unchanged.
+
+Backup, restore and migration-failure recovery for every adapter are in
+[Persistence compatibility](persistence-compatibility.md).
 
 ## Migration rule
 
