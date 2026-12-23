@@ -7,9 +7,12 @@ issue) and the storage plan (``sose storage``, ``StorageIssue``). Callers match 
 these codes, so a renamed or removed code is a breaking change.
 
 The list is derived from the source, never maintained by hand. Every string literal
-shaped like ``family.name`` that ``EMITTERS`` passes as the code of an issue type
-(its first positional argument or ``code=``), or as the ``code=`` of a helper that
-builds one, is recorded with the report it belongs to.
+that ``EMITTERS`` passes as the code of an issue type (its first positional argument
+or ``code=``), or as the ``code=`` of a helper that builds one, is recorded with the
+report it belongs to. A code that is not a literal ``family.name`` string, or a
+``_wrap`` of tuples from a source outside ``EMITTERS``, fails the scan loudly
+(``IssueCodeScanError``) instead of being skipped; ``PASS_THROUGH`` names the only
+functions that re-wrap an already scanned issue.
 ``test_issue_types_are_only_built_by_the_scanned_emitters`` fails when another module
 starts building an issue, so the scan cannot silently miss one.
 
@@ -27,7 +30,6 @@ import ast
 import difflib
 import json
 import re
-from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +46,21 @@ EMITTERS = {
     "sose/jobs/doctor.py": "job_doctor",
     "sose/jobs/storage.py": "storage_plan",
 }
-CODE = re.compile(r"[a-z]+\.[a-z_]+")
+CODE = re.compile(r"[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*")
+# Functions that re-wrap an issue whose code was already scanned where it was built:
+# ``_wrap`` turns the ``(code, message)`` tuples of a TUPLE_SOURCES function into
+# DiagnosticIssue, and the doctor copies every runtime issue into a JobDoctorIssue.
+PASS_THROUGH = frozenset({
+    ("sose/core/diagnostics.py", "_wrap"),
+    ("sose/jobs/doctor.py", "inspect_open_job_health"),
+})
+# Functions whose ``(code, message)`` tuples ``_wrap`` may receive; their module
+# must be an emitter, so the codes they build are scanned.
+TUPLE_SOURCES = {"reference_issues": "sose/core/diagnostics_references.py"}
+
+
+class IssueCodeScanError(AssertionError):
+    """An emitter builds an issue whose code the scan cannot read."""
 
 
 def _callee(call: ast.Call) -> str | None:
@@ -55,29 +71,61 @@ def _callee(call: ast.Call) -> str | None:
     return None
 
 
-def _literal(node: ast.expr | None) -> str | None:
-    if isinstance(node, ast.Constant) and isinstance(node.value, str) and CODE.fullmatch(node.value):
-        return node.value
-    return None
+class _Scanner(ast.NodeVisitor):
+    """Collect the codes of one emitter module; fail on any code it cannot read."""
+
+    def __init__(self, module: str) -> None:
+        self.module = module
+        self.function: str | None = None
+        self.codes: list[str] = []
+
+    def _fail(self, node: ast.AST, problem: str) -> None:
+        raise IssueCodeScanError(f"src/{self.module}:{node.lineno}: {problem}")
+
+    def _literal(self, expr: ast.expr, call: ast.Call) -> None:
+        if isinstance(expr, ast.Constant) and isinstance(expr.value, str) and CODE.fullmatch(expr.value):
+            self.codes.append(expr.value)
+        else:
+            self._fail(call, "an issue code must be a literal 'family.name' string "
+                             f"(lowercase, digits, underscores), got {ast.unparse(expr)}")
+
+    def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+        outer, self.function = self.function, node.name
+        self.generic_visit(node)
+        self.function = outer
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_Call(self, node: ast.Call) -> None:
+        callee = _callee(node)
+        keyword = next((kw.value for kw in node.keywords if kw.arg == "code"), None)
+        if keyword is not None:
+            self._literal(keyword, node)
+        elif callee in ISSUE_TYPES and (self.module, self.function) not in PASS_THROUGH:
+            if not node.args:
+                self._fail(node, f"{callee}(...) has no code argument")
+            self._literal(node.args[0], node)
+        if callee == "_wrap":
+            source = node.args[0] if node.args else None
+            name = _callee(source) if isinstance(source, ast.Call) else None
+            if TUPLE_SOURCES.get(name) not in EMITTERS:
+                self._fail(node, "_wrap() takes (code, message) tuples only from a "
+                                 f"TUPLE_SOURCES function in EMITTERS, got {ast.unparse(source) if source else 'nothing'}")
+        self.generic_visit(node)
 
 
-def _codes_in(tree: ast.AST) -> Iterator[str]:
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        candidate = next((kw.value for kw in node.keywords if kw.arg == "code"), None)
-        if candidate is None and _callee(node) in ISSUE_TYPES and node.args:
-            candidate = node.args[0]
-        if (code := _literal(candidate)) is not None:
-            yield code
+def scan_source(text: str, module: str) -> list[str]:
+    """The issue codes one emitter module builds; IssueCodeScanError if one is unreadable."""
+    scanner = _Scanner(module)
+    scanner.visit(ast.parse(text, filename=module))
+    return scanner.codes
 
 
 def scan() -> dict:
     """A fresh snapshot: every issue code, the report that emits it, and where."""
     found: dict[str, dict[str, set[str]]] = {}
     for module, report in EMITTERS.items():
-        tree = ast.parse((SOURCE / module).read_text(encoding="utf-8"), filename=module)
-        for code in _codes_in(tree):
+        for code in scan_source((SOURCE / module).read_text(encoding="utf-8"), module):
             entry = found.setdefault(code, {"reports": set(), "modules": set()})
             entry["reports"].add(report)
             entry["modules"].add(f"src/{module}")

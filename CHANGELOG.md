@@ -11,7 +11,8 @@
   generated from the source by `tests/support/diagnostic_issue_codes.py`.
   `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
   unreviewed added, renamed or removed code, and on a code with no troubleshooting
-  row. The §5 status table in `docs/architecture/version-1-readiness.md` records
+  row; the scan fails loudly on a code it cannot read (a non-literal or
+  malformed code, or tuples wrapped from an unscanned module). The §5 status table in `docs/architecture/version-1-readiness.md` records
   each criterion. Runtime behaviour is unchanged.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
