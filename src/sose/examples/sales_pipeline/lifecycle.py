@@ -62,13 +62,18 @@ def _save_once(engine: Any, entity: Entity, configured: tuple[str, ...]) -> Enti
 
 
 def create_lead(engine: Any, *, pipeline: str, ordinal: int, account_id: str,
-                rep_id: str) -> Entity:
-    """Record a ``new`` lead at the engine's logical ``now``; idempotent."""
-    lead = new_entity(v.LEAD, identity.lead_id(pipeline, ordinal), {
-        "pipeline_id": pipeline, "ordinal": ordinal, "account_id": account_id,
-        "rep_id": rep_id,
-    }, _now(engine))
-    return _save_once(engine, lead, ("account_id", "rep_id"))
+                rep_id: str, marketing_lead: dict[str, str] | None = None) -> Entity:
+    """Record a ``new`` lead at the engine's logical ``now``; idempotent.
+
+    ``marketing_lead`` (#962) is stored only when the case names one, so a lead
+    without a marketing lead id has no such attribute and is never attributed.
+    """
+    attributes: dict[str, object] = {"pipeline_id": pipeline, "ordinal": ordinal,
+                                     "account_id": account_id, "rep_id": rep_id}
+    if marketing_lead is not None:
+        attributes["marketing_lead"] = dict(marketing_lead)
+    lead = new_entity(v.LEAD, identity.lead_id(pipeline, ordinal), attributes, _now(engine))
+    return _save_once(engine, lead, ("account_id", "rep_id", "marketing_lead"))
 
 
 def is_customer(persistence: Any, account_id: str) -> bool:

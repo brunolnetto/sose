@@ -50,6 +50,20 @@ events are excluded from stochastic selection and are dispatched explicitly.
 
 ## 3. Build the runtime from the public API
 
+Pick a fixed logical origin and a persistence. The in-memory adapter keeps the
+example self-contained; step 9 swaps it for a file:
+
+```python
+from datetime import UTC, datetime
+
+from sose.api import MemoryPersistence
+
+ORIGIN = datetime(2027, 4, 1, 9, tzinfo=UTC)
+persistence = MemoryPersistence()
+```
+
+Then assemble the context, the registry and the engine over that persistence:
+
 ```python
 from datetime import timedelta
 
@@ -76,8 +90,12 @@ engine = Engine(
     context=context,
     registry=registry,
     persistence=persistence,
+    owner_id="tutorial",
 )
 ```
+
+`owner_id` names the durable owner of this runtime's records. A restarted
+runtime must use the same owner to resume them.
 
 Domain authors should prefer `sose.api` for compatibility-relevant concepts.
 A concrete optional backend is imported explicitly because it is an execution
@@ -128,6 +146,8 @@ Create a command for the future and submit it through
 `context.schedules`:
 
 ```python
+complete_at = ORIGIN + timedelta(hours=2)
+
 finish = engine.context.commands.create(
     "finish",
     target=job,
@@ -149,26 +169,50 @@ domain code.
 ```python
 backend = SimPyBackend(origin=ORIGIN)
 engine.rebuild_backend(backend)
-backend.run_until(complete_at)
+backend.run_until(ORIGIN + timedelta(hours=1))
 ```
 
-After the boundary, the durable entity is `completed` and the ScheduledWork is
-consumed.
+The backend receives the pending `finish` from the durable ScheduledWork and
+advances one hour. The job is still `running`: its completion is due at
+`complete_at`, an hour later. Suppose the process stops here.
 
 ## 8. Prove restart semantics
 
-The important test is not only that the happy path works. Rebuild the backend
-*after* scheduling but *before* completion:
+The important test is not only that the happy path works. A restart discards the
+context, the engine and the backend, and builds new ones over the same persistence
+and owner. The backend's clock is ephemeral; the durable truth knows only the last
+committed simulation position. The new runtime therefore starts at that position,
+or at the origin when nothing has committed yet, and `rebuild_backend` refuses a
+backend whose clock disagrees with it:
 
 ```python
-rebuilt = restart_reference_runtime(
-    persistence,
-    build_runtime,
-    backend,
-    backend_factory=SimPyBackend,
+position = persistence.simulation_position(owner_id="tutorial")
+restart_at = position.logical_time if position is not None else ORIGIN
+restart_tick = position.logical_tick if position is not None else 0
+
+restarted_context = SimulationContext(
+    clock=SimulationClock(now=restart_at, step=timedelta(hours=1), tick=restart_tick),
+    random=RandomSource(root_seed=1701),
+    scheduler=Scheduler(),
 )
-rebuilt.backend.run_until(complete_at)
+restarted_engine = Engine(
+    context=restarted_context,
+    registry=registry,
+    persistence=persistence,
+    owner_id="tutorial",
+)
+restarted_backend = SimPyBackend(origin=restart_at)
+restarted_engine.rebuild_backend(restarted_backend)
+restarted_backend.run_until(complete_at)
 ```
+
+Nothing in memory survives: the pending `finish` is rebuilt from the durable
+ScheduledWork and fires at `complete_at`. The job is now `completed` and the
+ScheduledWork is consumed. Here no scheduled work had committed before the stop, so
+the restart starts at `ORIGIN`; the hour the old backend advanced is lost, which is
+correct, because it changed no durable truth. Tests can do the same with the
+helper `sose.testing.restart.restart_reference_runtime`, as
+`tests/unit/sose/examples/tutorial_job/test_tutorial_job.py` does.
 
 The result must be the same durable truth.
 
@@ -192,7 +236,8 @@ from sose.api import SQLitePersistence
 persistence = SQLitePersistence("simulation.sqlite3")
 ```
 
-The domain and engine code do not change.
+The domain and engine code do not change. Run the second block of step 3 and steps
+4 to 8 again, and the job completes in `simulation.sqlite3`.
 
 ## What to learn next
 
