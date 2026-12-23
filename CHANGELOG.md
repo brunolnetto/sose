@@ -129,6 +129,12 @@
   baseline edges that go against the target order, it also ratchets the 119 import
   statements per file: more fails, and so does fewer until the count is lowered. No
   runtime change.
+- PostgreSQL release upgrade gate (#995). `scripts/check_release_upgrade.py` takes
+  `--adapter sqlite|postgres` (default `sqlite`). With `postgres`, the previous minor's
+  wheel writes the mid-flight tutorial job into a fresh `upgrade_<hex>` namespace on the
+  server in `SOSE_UPGRADE_POSTGRES_DSN`; this release reopens it, finishes the job, and
+  the namespace's tables are dropped. `release.yml` now runs the gate for both adapters,
+  PostgreSQL against a `postgres:19` service container. No runtime change.
 - BPMN conformance fixtures in CI (#924, #914). `tests/fixtures/bpmn/conformance/` holds
   one small `.bpmn` per diagnostic code and a `VALID` one; `expected.json` pins each
   file's verdict and findings (code, severity, element and a message fragment), including

@@ -14,6 +14,27 @@ jobs:
     name: build and validate release candidate
     runs-on: ubuntu-latest
 
+    # The PostgreSQL upgrade gate (#995) writes and reopens a namespace here; same
+    # service as ci.yml's postgres jobs.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sose
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sose"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Previous minor's release tag, for both upgrade gates.
+      PREVIOUS_MINOR_REF: v0.12.0
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -60,11 +81,15 @@ jobs:
           PY
 
       - name: Upgrade gate from the previous minor
-        env:
-          # Previous minor's release tag.
-          PREVIOUS_MINOR_REF: v0.12.0
         run: |
           python scripts/check_release_upgrade.py \
+            --previous-ref "$PREVIOUS_MINOR_REF" --wheel dist/*.whl
+
+      - name: Upgrade gate from the previous minor (PostgreSQL)
+        env:
+          SOSE_UPGRADE_POSTGRES_DSN: postgresql://postgres:postgres@127.0.0.1:5432/sose
+        run: |
+          python scripts/check_release_upgrade.py --adapter postgres \
             --previous-ref "$PREVIOUS_MINOR_REF" --wheel dist/*.whl
 
       - name: Upload release candidate artifacts
