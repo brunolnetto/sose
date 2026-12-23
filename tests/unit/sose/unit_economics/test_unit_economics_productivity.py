@@ -18,6 +18,7 @@ from sose.organizational.model_spec import EvidenceClass
 from sose.unit_economics import (
     Derivability,
     EmployeeSpan,
+    FteTerm,
     RevenueFigure,
     SourceRef,
     Status,
@@ -38,12 +39,16 @@ def _day(day: int, month: int = 4) -> datetime:
     return datetime(2026, month, day, tzinfo=UTC)
 
 
+def _fte(fte: Fraction, since: datetime = datetime(2025, 1, 1, tzinfo=UTC)) -> tuple[FteTerm]:
+    return (FteTerm(since, fte, "hr-system", "contract register"),)
+
+
 STAFF = (
-    EmployeeSpan("full", datetime(2025, 1, 1, tzinfo=UTC), None, Fraction(1)),
-    EmployeeSpan("part", _day(11), None, Fraction(1, 2)),  # 20 of 30 days
-    EmployeeSpan("leaver", datetime(2025, 6, 1, tzinfo=UTC), _day(16), Fraction(1)),  # 15 days
-    EmployeeSpan("later", _day(5, 5), None, Fraction(1)),
-    EmployeeSpan("gone", datetime(2025, 3, 1, tzinfo=UTC), _day(20, 3), Fraction(1)),
+    EmployeeSpan("full", datetime(2025, 1, 1, tzinfo=UTC), None, _fte(Fraction(1))),
+    EmployeeSpan("part", _day(11), None, _fte(Fraction(1, 2), _day(11))),  # 20 of 30 days
+    EmployeeSpan("leaver", datetime(2025, 6, 1, tzinfo=UTC), _day(16), _fte(Fraction(1))),  # 15 days
+    EmployeeSpan("later", _day(5, 5), None, _fte(Fraction(1), _day(5, 5))),
+    EmployeeSpan("gone", datetime(2025, 3, 1, tzinfo=UTC), _day(20, 3), _fte(Fraction(1))),
 )
 WORKFORCE = WorkforceFacts(PEOPLE, STAFF)
 REVENUE = RevenueFigure("recognized", "USD", WINDOW, 13_000, BOOKS)
@@ -75,26 +80,63 @@ def test_revenue_per_fte_weights_each_employee_by_its_fte() -> None:
     assert result.value == Fraction(13_000 * 6, 11)
     assert result.value != _measure()["hr.revenue_per_employee"].value  # FTE is not headcount
     assert (result.derivability, result.reason) == (Derivability.DERIVED, "")
+    assert result.coverage == {"employees_in_window": 3, "fte_terms_in_window": 3}
+
+
+def test_effective_dated_terms_weigh_their_share_of_the_window() -> None:
+    # Full time until 16 April, then 3/4 (15 + 15 days): 7/8 FTE over the window.
+    changed = EmployeeSpan("full", datetime(2025, 1, 1, tzinfo=UTC), None, (
+        FteTerm(datetime(2025, 1, 1, tzinfo=UTC), Fraction(1), "hr-system", "contract"),
+        FteTerm(_day(16), Fraction(3, 4), "hr-system", "amendment"),
+        FteTerm(_day(10, 5), Fraction(1, 2), "hr-system", "after the window"),
+    ))
+    workforce = WorkforceFacts(PEOPLE, (changed,))
+    assert mean_fte(workforce, WINDOW) == Fraction(7, 8)
+    result = _measure(workforce=workforce)["hr.revenue_per_fte"]
+    assert (result.status, result.value) == (Status.VALUE, Fraction(13_000 * 8, 7))
+    assert result.coverage["fte_terms_in_window"] == 2
+    # Wrong: the latest term over the whole window, or the first one.
+    assert result.value not in (Fraction(13_000 * 4, 3), Fraction(13_000), Fraction(26_000))
+
+
+def test_employed_time_before_the_first_term_has_no_fte() -> None:
+    late = dataclasses.replace(STAFF[0], terms=_fte(Fraction(1), _day(10)))
+    results = _measure(workforce=WorkforceFacts(PEOPLE, (late, *STAFF[1:])))
+    fte = results["hr.revenue_per_fte"]
+    assert (fte.status, fte.value) == (Status.NOT_CALCULABLE, None)
+    assert "['full']" in fte.reason and "never taken as 1" in fte.reason
+    # The uncovered days are not zero-filled: a zero FTE would give a value.
+    assert results["hr.revenue_per_employee"].status is Status.VALUE
+
+
+def test_a_workforce_without_terms_is_not_calculable_per_fte() -> None:
+    bare = WorkforceFacts(PEOPLE, tuple(dataclasses.replace(item, terms=()) for item in STAFF))
+    fte = _measure(workforce=bare)["hr.revenue_per_fte"]
+    assert (fte.status, fte.value) == (Status.NOT_CALCULABLE, None)
+    assert "3 employee(s)" in fte.reason and "['full', 'leaver', 'part']" in fte.reason
 
 
 def test_a_missing_fte_is_never_taken_as_one() -> None:
-    unknown = WorkforceFacts(PEOPLE, (*STAFF[:2], dataclasses.replace(STAFF[2], fte=None)))
+    unknown = WorkforceFacts(PEOPLE, (*STAFF[:2], dataclasses.replace(STAFF[2], terms=())))
     results = _measure(workforce=unknown)
     fte = results["hr.revenue_per_fte"]
     assert (fte.status, fte.value) == (Status.NOT_CALCULABLE, None)
     assert "never taken as 1" in fte.reason
-    assert fte.derivability is Derivability.NOT_DERIVABLE
+    assert fte.derivability is Derivability.PROXY  # the metric's state on main, never a value
     assert results["hr.revenue_per_employee"].value == 6_000  # headcount is unaffected
     # An employee outside the window needs no FTE.
-    outside = WorkforceFacts(PEOPLE, (*STAFF[:3], dataclasses.replace(STAFF[3], fte=None)))
+    outside = WorkforceFacts(PEOPLE, (*STAFF[:3], dataclasses.replace(STAFF[3], terms=())))
     assert _measure(workforce=outside)["hr.revenue_per_fte"].status is Status.VALUE
 
 
 def test_bookings_as_revenue_is_a_proxy() -> None:
     bookings = RevenueFigure("bookings", "USD", WINDOW, 13_000, PEOPLE)
-    result = _measure(revenue=bookings)["hr.revenue_per_employee"]
+    results = _measure(revenue=bookings)
+    result = results["hr.revenue_per_employee"]
     assert (result.value, result.derivability) == (6_000, Derivability.PROXY)
     assert "bookings" in result.reason
+    per_fte = results["hr.revenue_per_fte"]
+    assert (per_fte.value, per_fte.derivability) == (Fraction(13_000 * 6, 11), Derivability.PROXY)
 
 
 def test_assumed_revenue_keeps_the_assumed_evidence() -> None:
@@ -130,6 +172,12 @@ def test_employee_validation() -> None:
     with pytest.raises(ValueError, match="exits before"):
         EmployeeSpan("x", _day(2), _day(1))
     with pytest.raises(ValueError, match="FTE"):
-        EmployeeSpan("x", _day(1), None, Fraction(3, 2))
+        FteTerm(_day(1), Fraction(3, 2), "hr", "register")
+    with pytest.raises(ValueError, match="FTE"):
+        FteTerm(_day(1), Fraction(0), "hr", "register")
+    with pytest.raises(ValueError, match="owner and its provenance"):
+        FteTerm(_day(1), Fraction(1), "", "register")
+    with pytest.raises(ValueError, match="effective order"):
+        EmployeeSpan("x", _day(1), None, (*_fte(Fraction(1), _day(2)), *_fte(Fraction(1), _day(2))))
     with pytest.raises(ValueError, match="amount or a reason"):
         RevenueFigure("recognized", "USD", WINDOW, None, BOOKS)
