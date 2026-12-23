@@ -1612,6 +1612,13 @@
 
 ### Changed
 
+- **Upgrade note: back up record stores first (#993).** The first open of a
+  `sqlite_incremental`, `postgres`, `duckdb` or `ducklake` store with this release
+  migrates it permanently, even a read-only use or `sose inspect`, `sose doctor` or
+  `sose storage`. Older releases then refuse the store, and there is no downgrade.
+  A JSONL journal is refused by older releases once this release appends to it.
+  Back up every store before the first open
+  ([Persistence compatibility § Backup and restore](docs/architecture/persistence-compatibility.md#backup-and-restore)).
 - CI: the `ducklake conformance` (#951) and `clickhouse concurrent writers` (#952)
   jobs are required checks now; the workflow comments and the capability matrix say
   so.

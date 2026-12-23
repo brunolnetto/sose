@@ -15,8 +15,8 @@ snapshot adapter's own migration rules are in [SQLite migrations](sqlite-migrati
 | `sqlite` (`SQLitePersistence`) | `sose_state.schema_version`, `sose_state.codec_version` | 2 | 2, stored | schema 1 → 2; a codec 1 owner-qualified snapshot is stamped codec 2 | A newer schema or codec is refused. An unowned ≤ 0.8 snapshot is refused with `LegacyUnownedSnapshotError` |
 | `sqlite_incremental` | `<namespace>_record_meta.schema_version`; codec and tables in `<namespace>_record_version` | 4 | 2, stored | 1, 2 and 3 → 4 | refused, as is a newer or unknown codec or table version |
 | `postgres` | `<namespace>_record_meta.schema_version`; codec and tables in `<namespace>_record_version` | 3 | 2, stored | 1 and 2 → 3 | refused, as is a newer or unknown codec or table version |
-| `duckdb` | `sose_record_meta.schema_version`; codec in `sose_record_version` | 2 | 2, stored | 1 → 2 | refused, as is a newer codec |
-| `ducklake` | `sose_record_meta.schema_version` and `sose_record_version` in the catalog | 2 | 2, stored | 1 → 2 | refused, as is a newer codec |
+| `duckdb` | `sose_record_meta.schema_version`; codec in `sose_record_version` | 2 | 2, stored | 1 → 2 | refused, as is a newer codec or an unknown component |
+| `ducklake` | `sose_record_meta.schema_version` and `sose_record_version` in the catalog | 2 | 2, stored | 1 → 2 | refused, as is a newer codec or an unknown component |
 | `jsonl` | `schema_version` and `codec_version` on every journal line | 2 | 2, on every schema 2 line | none needed: schema 1 lines are read as codec 2, and new lines are schema 2 | refused, on any line |
 | `clickhouse` | none | — | — | none (`CREATE TABLE IF NOT EXISTS`) | not checked: the adapter only writes |
 | `memory` | nothing persisted | — | — | — | — |
