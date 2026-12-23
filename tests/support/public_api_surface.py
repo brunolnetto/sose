@@ -22,6 +22,14 @@ set defaults are rendered sorted (string hashing is salted per process).
 from a fresh snapshot. Regenerate it after a **reviewed** change with::
 
     python -c "from tests.support.public_api_surface import write; write()"
+
+Adoption freeze (#983): 0.14 is the adoption-oriented minor. From the v0.14.0 tag
+until 1.0 the snapshot may gain names and compatible extensions, but a removal or
+an incompatible change against the v0.14.0 surface fails unless it is recorded,
+with its reason, in ``docs/architecture/public-api-adoption.v1.json``. That file
+holds the frozen baseline. While ``sose.__version__`` is below 0.14, ``write()``
+refreshes the baseline with the snapshot, so it equals the v0.14.0 surface at the
+tag; from 0.14 on it is frozen and ``write()`` leaves it alone.
 """
 
 from __future__ import annotations
@@ -40,6 +48,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT_JSON = ROOT / "docs/architecture/public-api.v1.json"
+ADOPTION_JSON = ROOT / "docs/architecture/public-api-adoption.v1.json"
+ADOPTION_MINOR = (0, 14)
+ADOPTION_UNTIL = (1, 0)
 REGENERATE = 'python -c "from tests.support.public_api_surface import write; write()"'
 MODULE = "sose.api"
 SCHEMA_VERSION = 1
@@ -266,6 +277,50 @@ def write(document: dict | None = None) -> None:
     """Regenerate the committed snapshot from the live ``sose.api``."""
     document = collect() if document is None else document
     SNAPSHOT_JSON.write_text(dumps(document), encoding="utf-8")
+    if not adoption_freeze_active(_package_version()):
+        ledger = load_adoption()
+        ledger["baseline"] = document
+        ADOPTION_JSON.write_text(dumps(ledger), encoding="utf-8")
+
+
+# --- adoption freeze (#983) ----------------------------------------------------------
+
+
+def _package_version() -> str:
+    from sose import __version__
+
+    return __version__
+
+
+def minor_of(version: str) -> tuple[int, int]:
+    major, minor = version.split(".")[:2]
+    return int(major), int(re.match(r"\d+", minor).group())
+
+
+def adoption_freeze_active(version: str) -> bool:
+    """True from the adoption-oriented minor (0.14) until 1.0."""
+    return ADOPTION_MINOR <= minor_of(version) < ADOPTION_UNTIL
+
+
+def load_adoption() -> dict:
+    return json.loads(ADOPTION_JSON.read_text(encoding="utf-8"))
+
+
+def adoption_breaks(baseline: dict, snapshot: dict) -> list[str]:
+    """Removals and incompatible changes from the frozen baseline to ``snapshot``."""
+    _, removals, changes = drift(baseline, snapshot)
+    _, breaking = classify_changes(baseline, snapshot, changes)
+    return sorted(removals + breaking)
+
+
+def adoption_violations(ledger: dict, snapshot: dict) -> tuple[list[str], list[str]]:
+    """(unrecorded breaks, recorded entries that are not breaks or lack a reason)."""
+    recorded = ledger.get("breaking_changes", {})
+    breaks = adoption_breaks(ledger["baseline"], snapshot)
+    unrecorded = [key for key in breaks if key not in recorded]
+    invalid = sorted(key for key, reason in recorded.items()
+                     if key not in breaks or not str(reason).strip())
+    return unrecorded, invalid
 
 
 def _flatten(document: dict) -> dict[str, str]:

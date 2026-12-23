@@ -171,6 +171,16 @@
   container from its reopened level. The previous minor writes these records without
   an owner, so this covers unstamped records. A unit test runs both fixture scripts on
   the current tree. The 1.0 readiness §2 row moves from gap to met. No runtime change.
+- 0.14 is the adoption-oriented minor (#983, maintainer decision 2026-12-23). From
+  the v0.14.0 tag until 1.0, the public-API snapshot takes no removal and no
+  incompatible signature change; additions and compatible extensions are reviewed.
+  Recorded in `docs/releases/release-policy.md` and `docs/releases/v0.14.0-plan.md`.
+  `docs/architecture/public-api-adoption.v1.json` holds the adoption baseline: while
+  `sose.__version__` is below 0.14, regenerating the snapshot refreshes it; from 0.14
+  it is frozen, and `test_public_api_surface.py` fails on any removal or incompatible
+  change against it that is not listed under `breaking_changes` with a reason. The
+  1.0 readiness §1 row moves from gap to "decided; evidence pending" until 0.14 has
+  run its full minor. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
