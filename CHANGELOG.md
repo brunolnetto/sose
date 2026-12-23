@@ -585,6 +585,22 @@
   configuration default and a failed run are each detected. See
   `docs/testing/canonical-byte-identity.md`.
 
+- Subscription lifecycle source for unit economics (#963, part of #941). A new
+  source contract in `sose.unit_economics` (`SubscriptionEvent`, `SubscriptionFacts`,
+  `CostOfRevenue`; `cost_of_revenue_from_report` in `sose.unit_economics.subscriptions`) carries start, renewal, expansion,
+  contraction and churn events per account with owner, currency and provenance, and
+  cost of revenue per account or per period (cost of goods sold from the #740 report).
+  `measure_unit_economics(..., subscriptions=, cost_of_revenue=)` then derives
+  `finance.ltv` from observed accrued margin, margin-based `finance.cac_payback_months`
+  and `finance.ltv_cac_ratio`, and a separate `finance.ltv_projected` (always a proxy,
+  `assumed`, never reported as observed). Cash cost is never netted against accrued
+  revenue, and a missing price, cost period or currency is `not_calculable`, never 0.
+  No domain feeds the contract yet, so LTV, payback and LTV/CAC stay proxies on main and
+  `finance.ltv_projected` is `not_derivable` there; without the
+  new arguments results are unchanged apart from the new `finance.ltv_projected`
+  (`not_calculable`). No domain, persisted row or canonical byte changes. See
+  `docs/architecture/unit-economics.md`.
+
 - Behavioral response contract v1 (#745, ADR-0014 Accepted). The new
   `sose.survey` package has typed, validated models for synthetic survey
   responses driven by simulated operational experience:

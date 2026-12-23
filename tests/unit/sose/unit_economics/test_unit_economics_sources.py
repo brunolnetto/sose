@@ -177,7 +177,11 @@ def test_unit_economics_of_the_combined_run(store) -> None:
     assert per_employee.derivability is Derivability.PROXY
     assert results["hr.revenue_per_fte"].status is Status.NOT_CALCULABLE  # no contract terms
     assert "never taken as 1" in results["hr.revenue_per_fte"].reason
-    assert {result.derivability for result in results.values()} == {Derivability.PROXY}
+    # Projected LTV has no observed source on main (#963); every other metric is a proxy.
+    assert results["finance.ltv_projected"].derivability is Derivability.NOT_DERIVABLE
+    assert {
+        result.derivability for metric_id, result in results.items() if metric_id != "finance.ltv_projected"
+    } == {Derivability.PROXY}
 
 
 def test_a_window_beyond_the_runs_is_not_calculable(store) -> None:
