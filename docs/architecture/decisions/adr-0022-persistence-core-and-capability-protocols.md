@@ -38,7 +38,12 @@ Option (c) of #978, a capability split. The following is mandatory.
    without a major version. A third-party adapter implements the core.
 2. **Capability protocols.** The 13 newer methods move to `runtime_checkable`
    capability protocols. Each is promised by one registry flag on
-   `PersistenceCapabilities`; `CAPABILITY_PROTOCOLS` in `registry.py` is the mapping.
+   `PersistenceCapabilities`; `sose/persistence/capabilities.py` holds the flags and
+   the mapping (`PERSISTENCE_PROTOCOLS`, `UNIT_OF_WORK_PROTOCOLS`, their union
+   `CAPABILITY_PROTOCOLS`), re-exported by `registry.py`. `entity` and `entities`
+   were offered by every adapter and called across the code base (the domain
+   projector, the examples), but the v0.13.0 protocol never declared them. They are
+   not core, which stays exactly v0.13.0, but the `entity_reads` capability.
 
    | Registry flag | `Persistence` side | `UnitOfWork` side |
    |---|---|---|
@@ -46,34 +51,63 @@ Option (c) of #978, a capability split. The following is mandatory.
    | `occupancy_history` | `OccupancyHistoryReads` (`resource_occupancies`, `preemptive_occupancies`) | `OccupancyHistoryUnitOfWork` (`get_resource_occupancy`, `save_resource_occupancy`, `get_preemptive_occupancy`, `save_preemptive_occupancy`) |
    | `shared_entity_reads` | — | `SharedEntityReads` (`get_entity_for_share`) |
    | `scheduled_sequence_query` | — | `ScheduledSequenceQuery` (`max_scheduled_sequence`) |
+   | `entity_reads` | `EntityReads` (`entity`, `entities`) | — |
 
    Each flag defaults to `False`, so a third-party `PersistenceCapabilities(...)` that
-   never heard of it stays valid and honest. Every built-in adapter sets all four.
-3. **Composites stay.** `Persistence` is `PersistenceCore` plus the two read
+   never heard of it stays valid and honest. Every built-in adapter sets all five.
+3. **Composites stay.** `Persistence` is `PersistenceCore` plus the three read
    capabilities, and its `transaction()` yields a `UnitOfWork`, which is
    `UnitOfWorkCore` plus the four unit-of-work capabilities. They describe the
-   built-in adapters and keep every existing annotation valid. They are frozen with
+   built-in adapters and keep every existing annotation valid. Entry points that need
+   only the core accept the core: `Engine`, the durable resource, preemptive, store
+   and container managers, `DurableScheduler`, `collect_runtime_diagnostics`, the
+   domain storage, entity store, outbox and projector, and the sink outbox. A
+   `PersistenceFactory` may return a `PersistenceCore`. `PersistenceRegistry.create()`
+   keeps its `Persistence` return annotation, since narrowing a return type is
+   breaking; for a third-party adapter that value may be core-only, so callers still
+   check capabilities. `DomainDefinition` callbacks keep `Persistence`: changing a
+   callback parameter type would break callbacks written against it. They are frozen with
    the core: a capability added later is its own protocol and is **not** composed into
    them.
-4. **Callers check the capability.** Code that calls a capability method checks the
-   protocol (`isinstance`) or the registry flag first, and either degrades or refuses
-   with an error that names the flag:
+4. **Callers check the capability; absence is visible, never silent.** Code that
+   calls a capability method checks the protocol (`isinstance`) first, then uses an
+   equivalent fallback or refuses with an error that names the flag:
    - `DurableScheduler._max_sequence` (`core/durable.py`) uses `max_scheduled_sequence`
-     only on a `ScheduledSequenceQuery`, else scans the backlog (unchanged fallback).
-   - `core/resource_history.py` and `core/preemption_history.py` record grant history
-     only in a unit of work with `occupancy_history`; without it they write nothing,
-     like an unstamped queue.
-   - The canonical export (`occupancy_datasets.py`, `preemption_datasets.py`) has no
-     occupancy rows for a persistence without `occupancy_history`.
+     only on a `ScheduledSequenceQuery`, else scans the backlog (same result).
+   - `core/resource_history.py` and `core/preemption_history.py` refuse an
+     owner-stamped grant in a unit of work without `occupancy_history`
+     (`OccupancyHistoryUnavailable`, a `TypeError`), so the grant's transaction rolls
+     back. Unstamped grants never had a history and are unaffected. Skipping the write
+     would lose the history the canonical export relies on (#705).
+   - The canonical export (`occupancy_datasets.py`, `preemption_datasets.py`) on a
+     persistence without `occupancy_history` raises `ExportContractError` when the run
+     holds stamped reservations, and has no occupancy rows otherwise. The manifest has
+     no "dataset not available" notion, and the export convention is to refuse what it
+     cannot produce faithfully. A store without the capability cannot have recorded
+     stamped grants, because the writers refuse them.
    - `DurablePostingLedger` refuses a store or unit of work without `posting_ledger`
      (`TypeError`): postings are its whole purpose.
    - `R2RPeriodGate.check` refuses a unit of work without `shared_entity_reads`: a
      plain read could miss a concurrent period close (#869).
+   - `DomainWarehouseProjector` reads through `entity_reads` when present, else reads
+     the entities through one core unit of work (`get_entity`), with the same result.
 5. **Structural twins below `persistence`.** `core` and `accounting` sit below
    `persistence` and may not gain imports of it (ADR-0021). They check through
    module-local structural twins (`OccupancyHistoryWriter`, `PostingStore`,
-   `PostingUnitOfWork`, `SharedEntityReader`). A test keeps each twin's method set
-   equal to the canonical protocol.
+   `PostingUnitOfWork`, `SharedEntityReader`). A test keeps each twin's signatures
+   (parameter names, kinds, defaults and annotations) equal to the canonical protocol.
+   One annotation difference is allowed: `SharedEntityReader.get_entity_for_share`
+   returns `Any`, because `accounting` may not import `domain.entity`. `PostingStore`
+   is exactly `PostingLedgerReads`; `transaction` is core, and
+   `DurablePostingLedger.record` forwards adapter-specific keywords to it.
+6. **Flags are verified.** `PersistenceRegistry.create()` refuses, with a `TypeError`
+   naming the flag and protocol, an adapter whose True flag promises a
+   `Persistence`-side protocol it lacks, and closes the adapter it created.
+   Unit-of-work-side protocols cannot be checked without opening a transaction;
+   `verify_unit_of_work()` checks them wherever a unit of work is at hand, and the
+   conformance tests do so for every built-in adapter. A capability's methods present
+   while its flag is False is allowed: callers branch on `isinstance`, never on the
+   flag alone, so the flag is a promise, not a gate.
 
 `BatchCommandExistence`, `OwnerEventCount` and `ReadSnapshot` predate this ADR. They
 are optimizations whose callers always keep a fallback, so no registry flag promises
@@ -86,10 +120,10 @@ A new persistence method is added in one of these ways, and only these:
 1. **A new capability protocol** (the default). Declare a `runtime_checkable`
    protocol in `persistence/base.py`, add a `PersistenceCapabilities` flag that
    defaults to `False` (append it, and to `names()`), map the flag in
-   `CAPABILITY_PROTOCOLS`, set it on the built-in adapters that implement it, and make
-   every caller check the protocol or the flag. The protocol is not composed into
-   `Persistence`, `UnitOfWork` or the core. The public API snapshot records it as an
-   addition and the flag as a compatible extension.
+   `PERSISTENCE_PROTOCOLS` and `UNIT_OF_WORK_PROTOCOLS` (`persistence/capabilities.py`), set it on the built-in adapters that implement it, and make
+   every caller check the protocol and fall back equivalently or refuse visibly. The
+   protocol is not composed into `Persistence`, `UnitOfWork` or the core. The public
+   API snapshot records it as an addition and the flag as a compatible extension.
 2. **An existing capability protocol** may gain a method only in a major version, or
    in the minor that introduces the protocol, before any release ships it.
 3. **A default implementation**: a caller-side helper that uses the method when
@@ -118,8 +152,10 @@ follows ADR-0011 (deprecation in one minor, removal in the next major).
 
 ### Negative / trade-offs
 
-- Eight more public names, and four structural twins that must track their canonical
+- Nine more public names, and four structural twins that must track their canonical
   protocols (a test enforces it).
+- A core-only adapter cannot run owner-stamped (organization-attested) resource
+  queues: the grant is refused, not recorded without history.
 - `Persistence`/`UnitOfWork` are now composites; an adapter that implements only the
   core does not satisfy them for a static type checker, and should be typed as
   `PersistenceCore`.
@@ -150,9 +186,13 @@ calls a newer method through `Persistence`.
 ## Compatibility and migration
 
 No persisted data changes. `sose.api` gains `PersistenceCore`, `UnitOfWorkCore` and the
-six capability protocols; `PersistenceCapabilities` gains four defaulted fields.
-`Persistence` and `UnitOfWork` keep their exact member sets. `PersistenceCapabilities.names()`
-of built-in adapters now lists the four new flags (visible in `sose` CLI adapter
+seven capability protocols; `PersistenceCapabilities` gains five defaulted fields.
+`Persistence` gains the declared `entity` and `entities` (an addition) and
+`UnitOfWork` keeps its exact member set. `Engine` and `collect_runtime_diagnostics`
+widen their `persistence` parameter from `Persistence` to `PersistenceCore`; the
+snapshot classifier (`tests/support/public_api_surface.py`, `PARAMETER_WIDENINGS`)
+labels exactly that widening, and `UnitOfWork` to `UnitOfWorkCore`, as compatible. `PersistenceCapabilities.names()`
+of built-in adapters now lists the five new flags (visible in `sose` CLI adapter
 listings). An adapter written against v0.13.0 that implements only the core keeps
 working: the callers above degrade or refuse with a clear error instead of an
 `AttributeError`.
@@ -163,8 +203,13 @@ working: the callers above degrade or refuse with a clear error instead of an
   at the v0.13.0 method sets; composites are core plus exactly the mapped capabilities;
   each capability maps to its flag; built-in adapters satisfy what their flags promise;
   twins match; callers check the capability.
+- `tests/unit/sose/persistence/test_persistence_core_only_adapter.py`: a core-only
+  adapter (`tests/support/core_only_persistence.py`) satisfies no capability; stamped
+  grants are refused and leave no reservation; the export refuses stamped grants it
+  has no history for; the projector falls back; the registry refuses unbacked flags.
 - `tests/unit/sose/architecture/test_public_api_surface.py` and
-  `docs/architecture/public-api.v1.json`: only additions and a compatible extension.
+  `docs/architecture/public-api.v1.json`: only additions, compatible extensions and
+  the listed parameter widenings.
 - `tests/unit/sose/architecture/test_package_import_rules.py`: no new package edge.
 
 ## References

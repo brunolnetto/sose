@@ -21,12 +21,17 @@
   built-in adapter): `posting_ledger` (`PostingLedgerReads`, `PostingLedgerUnitOfWork`),
   `occupancy_history` (`OccupancyHistoryReads`, `OccupancyHistoryUnitOfWork`),
   `shared_entity_reads` (`SharedEntityReads`) and `scheduled_sequence_query`
-  (`ScheduledSequenceQuery`); `CAPABILITY_PROTOCOLS` in `sose.persistence.registry` maps
-  them. `Persistence` and `UnitOfWork` keep their member sets as the composites of the
-  built-in adapters. Callers now check the capability: grant history and its export
-  datasets are skipped without `occupancy_history`, `DurablePostingLedger` and
-  `R2RPeriodGate` refuse a store without theirs with a `TypeError` naming the flag.
-  Compatible: the public snapshot only gains names and four defaulted fields.
+  (`ScheduledSequenceQuery`). `entity`/`entities`, used everywhere but never declared,
+  become `entity_reads` (`EntityReads`). Flags and mappings live in
+  `sose.persistence.capabilities`; `PersistenceRegistry.create()` refuses a flag the
+  adapter does not back. `Persistence` and `UnitOfWork` stay the composites of the
+  built-in adapters; `Engine`, the durable managers, `collect_runtime_diagnostics`
+  and domain storage accept `PersistenceCore`. Callers check the capability: an
+  owner-stamped grant without `occupancy_history` is refused
+  (`OccupancyHistoryUnavailable`), the canonical export refuses stamped grants it has
+  no history for, and `DurablePostingLedger` and `R2RPeriodGate` refuse a store
+  without theirs, each naming the flag. Compatible: the public snapshot only gains
+  names, defaulted fields and `Persistence` → `PersistenceCore` parameter widenings.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
