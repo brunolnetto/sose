@@ -250,6 +250,10 @@ def test_public_api_has_no_unrecorded_break_against_the_adoption_baseline():
             f"with:\n    {surface.REGENERATE}")
         assert ledger["breaking_changes"] == {}
         return
+    assert surface.ADOPTION_BASELINE_SHA256 == surface.baseline_digest(ledger["baseline"]), (
+        "From 0.14 the adoption baseline is frozen (#983): pin ADOPTION_BASELINE_SHA256 in "
+        "tests/support/public_api_surface.py to the v0.14.0 baseline at the release, and "
+        "never edit the baseline after it; record a break under breaking_changes instead.")
     unrecorded, invalid = surface.adoption_violations(ledger, snapshot)
     assert unrecorded == [], (
         "0.14 is the adoption-oriented minor (#983, release-policy.md): from v0.14.0 "
@@ -292,3 +296,12 @@ def test_write_refreshes_the_baseline_only_before_the_adoption_minor(live, tmp_p
     surface.write({"names": {}})
     assert surface.load() == {"names": {}}
     assert surface.load_adoption()["baseline"] == live
+
+
+def test_baseline_digest_pins_the_frozen_baseline(live):
+    digest = surface.baseline_digest(live)
+    assert len(digest) == 64 and digest == surface.baseline_digest(json.loads(json.dumps(live)))
+    edited = _with_signature(live, "(job_id: str) -> str")
+    assert surface.baseline_digest(edited) != digest
+    assert surface.ADOPTION_BASELINE_SHA256 is None or surface.adoption_freeze_active(
+        surface._package_version()), "pin the digest only in the release PR that bumps to 0.14"

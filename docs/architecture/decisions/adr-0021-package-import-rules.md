@@ -93,12 +93,13 @@ change with it.
 
 ### 4. Adding a legitimate edge
 
-While this ADR was Proposed, a PR could add a pair to the baseline, with a reviewer's
-explicit sign-off, in the same PR as the import. Since acceptance the baseline is frozen
-(§7): no pair is added, and no debt pair's statement total rises. A new dependency that a
-change truly needs is a maintainer decision that amends this ADR and raises the ceiling
+A pair that **follows** the target layer order (below) is added to the baseline in the
+same PR as the import. The PR description says why the dependency is right, and a
+reviewer signs off on that hunk explicitly. A pair **against** the target order is debt,
+and debt is frozen since acceptance (§7): such a pair, or a higher statement total for an
+existing debt pair, is a maintainer decision that amends this ADR and raises the ceiling
 in [`import-rules-ceiling.v1.json`](../import-rules-ceiling.v1.json), with a follow-up
-issue to remove it if it goes against the target order. A changed **contract** is an
+issue to remove it. A changed **contract** is an
 architectural change: it needs a new ADR or an amendment of this one.
 
 ### 5. Target layer order
@@ -193,11 +194,13 @@ Maintainer decision, 2026-12-23 (#1000):
 - No debt edge (§6) must be removed before 1.0. Removing debt stays welcome, and each
   removal shrinks the baseline in the same PR.
 - The baseline in `import-rules.v1.json` is frozen and may only shrink. Any new edge
-  fails the gate, as before. In addition, the baseline itself can no longer grow:
-  [`import-rules-ceiling.v1.json`](../import-rules-ceiling.v1.json) records the baseline at
-  acceptance (126 runtime pairs, 1 `TYPE_CHECKING` pair, and the 18 debt pairs with 119
-  statements in total), and `test_baseline_only_shrinks_below_the_frozen_ceiling` fails
-  when the baseline holds a pair outside it, or a debt pair with more statements in total
+  fails the gate, as before. A pair that follows the target order can still enter the
+  baseline through the reviewer sign-off of §4. Debt cannot grow:
+  [`import-rules-ceiling.v1.json`](../import-rules-ceiling.v1.json) records the debt at
+  acceptance (the 18 runtime pairs against the target order with 119 statements in total,
+  and the one `TYPE_CHECKING` pair `domain` → `workload`), and
+  `test_baseline_only_shrinks_below_the_frozen_ceiling` fails when the baseline holds a
+  pair against the target order outside it, or a debt pair with more statements in total
   than its ceiling. Statements may move between files of one pair.
 - The `persistence` → composition, jobs and sinks edges are revisited with the #978
   capability split. If #978 makes the `Persistence` port public, those edges become part of
@@ -235,5 +238,5 @@ Maintainer decision, 2026-12-23 (#1000):
 the upward-edge and statement counts. Both failure modes of the debt-statement ratchet
 (a count goes up, naming the file and line; a count goes down, asking for the lower
 count) are tested on synthetic edges, and so is the frozen ceiling (a new pair or a higher
-debt total fails, a move between files of one pair passes). The scanner is tested on synthetic trees: relative imports,
+debt total fails; an allowed-direction pair and a move between files of one pair pass). The scanner is tested on synthetic trees: relative imports,
 function-level imports, `TYPE_CHECKING`, `import sose.x.y as z`, root and loose modules.

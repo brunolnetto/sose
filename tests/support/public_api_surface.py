@@ -29,7 +29,8 @@ an incompatible change against the v0.14.0 surface fails unless it is recorded,
 with its reason, in ``docs/architecture/public-api-adoption.v1.json``. That file
 holds the frozen baseline. While ``sose.__version__`` is below 0.14, ``write()``
 refreshes the baseline with the snapshot, so it equals the v0.14.0 surface at the
-tag; from 0.14 on it is frozen and ``write()`` leaves it alone.
+tag; from 0.14 on it is frozen, ``write()`` leaves it alone, and its digest is pinned
+in ``ADOPTION_BASELINE_SHA256`` so a hand edit of the baseline fails.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ import dataclasses
 import difflib
 import enum
 import functools
+import hashlib
 import importlib
 import inspect
 import json
@@ -51,6 +53,10 @@ SNAPSHOT_JSON = ROOT / "docs/architecture/public-api.v1.json"
 ADOPTION_JSON = ROOT / "docs/architecture/public-api-adoption.v1.json"
 ADOPTION_MINOR = (0, 14)
 ADOPTION_UNTIL = (1, 0)
+# sha256 of dumps(baseline) of the frozen v0.14.0 baseline. Set it in the release PR
+# that bumps __version__ to 0.14.0 (print it with baseline_digest()); from 0.14 on the
+# adoption test fails until it is set and while the baseline does not match it.
+ADOPTION_BASELINE_SHA256: str | None = None
 REGENERATE = 'python -c "from tests.support.public_api_surface import write; write()"'
 MODULE = "sose.api"
 SCHEMA_VERSION = 1
@@ -304,6 +310,11 @@ def adoption_freeze_active(version: str) -> bool:
 
 def load_adoption() -> dict:
     return json.loads(ADOPTION_JSON.read_text(encoding="utf-8"))
+
+
+def baseline_digest(baseline: dict | None = None) -> str:
+    baseline = load_adoption()["baseline"] if baseline is None else baseline
+    return hashlib.sha256(dumps(baseline).encode("utf-8")).hexdigest()
 
 
 def adoption_breaks(baseline: dict, snapshot: dict) -> list[str]:

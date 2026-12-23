@@ -38,7 +38,9 @@ surface is the `baseline` in `docs/architecture/public-api-adoption.v1.json`.
 While `sose.__version__` is below 0.14, regenerating the snapshot also refreshes
 that baseline, so at the tag it equals the v0.14.0 surface. From 0.14 on it is
 frozen, and a removal or incompatible change fails unless it is listed under
-`breaking_changes` with its reason. Such an entry is an exception to this
+`breaking_changes` with its reason. The release PR that bumps the version to
+0.14.0 pins the baseline's sha256 in `ADOPTION_BASELINE_SHA256`
+(`tests/support/public_api_surface.py`); from then on an edited baseline fails. Such an entry is an exception to this
 decision: it needs the maintainer's sign-off and release-note migration guidance.
 The deprecation rules above still apply on top.
 

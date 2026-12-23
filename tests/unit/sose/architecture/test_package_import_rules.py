@@ -6,9 +6,10 @@
 * For the pairs that go against the target layer order (debt), the baseline also freezes
   the number of import statements per file: more fails, fewer fails until it is lowered.
 * The target layer order is reported, never enforced beyond the baseline.
-* ADR-0021 is accepted (#1000): the baseline is frozen under the ceiling in
-  ``docs/architecture/import-rules-ceiling.v1.json``. Adding an edge to the baseline, or
-  raising a debt pair's statement total, fails; only shrinking passes.
+* ADR-0021 is accepted (#1000): debt is frozen under the ceiling in
+  ``docs/architecture/import-rules-ceiling.v1.json``. A new pair against the target
+  order, or a higher debt statement total, fails; pairs that follow the target order
+  keep the reviewer sign-off of ADR-0021 §4.
 """
 from __future__ import annotations
 
@@ -78,8 +79,9 @@ def _check_baseline(kind: str, current: set[Pair], type_checking: bool) -> None:
         message.append(
             f"New {kind} package edge(s), not in baseline.{kind} of {RULES_REL}:\n"
             + "\n".join(_sites(new, type_checking))
-            + "\nRemove the import. The baseline is frozen (ADR-0021, accepted in #1000) "
-            f"and may only shrink below {CEILING_REL}.")
+            + "\nRemove the import. A pair that follows the target layer order may be "
+            "added to the baseline in this PR with a reviewer's sign-off (ADR-0021 §4); "
+            f"a pair against it may not: debt is frozen under {CEILING_REL} (#1000).")
     if stale:
         message.append(
             f"Stale baseline.{kind} entr(ies) in {RULES_REL}; the edge is gone, delete the "
@@ -167,12 +169,21 @@ def test_debt_counts_cover_exactly_the_runtime_pairs_against_the_target() -> Non
         "against_target_statements must be sorted"
 
 
-def baseline_growth(baseline: dict, ceiling: dict) -> list[str]:
-    """Where ``baseline`` exceeds the frozen ceiling: new pairs, or more debt statements."""
+def baseline_growth(baseline: dict, ceiling: dict, layer: dict[str, int]) -> list[str]:
+    """Where the debt in ``baseline`` exceeds the frozen ceiling.
+
+    Only pairs against the target order (debt) are capped: a new debt pair, runtime or
+    ``TYPE_CHECKING``, or more debt statements in total for a pair. Pairs that follow
+    the target order keep the reviewer sign-off of ADR-0021 §4.
+    """
+    capped = {"runtime": set(ceiling["against_target_statements"]),
+              "type_checking": {f"{s} -> {t}" for s, t in
+                                _pairs(ceiling["type_checking_against_target"])}}
     problems = [
-        f"  {kind}: {source} -> {target} is not in the ceiling"
+        f"  {kind}: {source} -> {target} is a new pair against the target order"
         for kind in ("runtime", "type_checking")
-        for source, target in sorted(_pairs(baseline[kind]) - _pairs(ceiling[kind]))]
+        for source, target in sorted(_pairs(baseline[kind]))
+        if layer[target] >= layer[source] and f"{source} -> {target}" not in capped[kind]]
     for pair, files in sorted(baseline["against_target_statements"].items()):
         total, allowed = sum(files.values()), ceiling["against_target_statements"].get(pair, 0)
         if total > allowed:
@@ -183,12 +194,12 @@ def baseline_growth(baseline: dict, ceiling: dict) -> list[str]:
 
 
 def test_baseline_only_shrinks_below_the_frozen_ceiling() -> None:
-    problems = baseline_growth(RULES["baseline"], CEILING)
+    problems = baseline_growth(RULES["baseline"], CEILING, _layer_of())
     assert not problems, (
-        f"The baseline in {RULES_REL} grew past {CEILING_REL}. ADR-0021 is accepted (#1000): "
-        "the baseline is frozen and may only shrink. Remove the import instead; raising "
-        "the ceiling amends ADR-0021 and needs a recorded maintainer decision.\n"
-        + "\n".join(problems))
+        f"The debt in {RULES_REL} grew past {CEILING_REL}. ADR-0021 is accepted (#1000): "
+        "debt against the target order is frozen and may only shrink. Remove the import "
+        "instead; raising the ceiling amends ADR-0021 and needs a recorded maintainer "
+        "decision.\n" + "\n".join(problems))
 
 
 def test_ceiling_records_the_acceptance_decision() -> None:
@@ -198,20 +209,31 @@ def test_ceiling_records_the_acceptance_decision() -> None:
     assert text == json.dumps(CEILING, indent=2, sort_keys=True) + "\n"
 
 
-def test_baseline_growth_detects_new_pairs_and_higher_debt_totals() -> None:
-    ceiling = {"runtime": {"low": ["high"]}, "type_checking": {},
+CEILING_LAYERS = {"low": 0, "mid": 1, "high": 2}
+
+
+def _baseline(runtime: dict, statements: dict, type_checking: dict | None = None) -> dict:
+    return {"runtime": runtime, "type_checking": type_checking or {},
+            "against_target_statements": statements}
+
+
+def test_ceiling_lets_allowed_direction_pairs_through_and_caps_debt() -> None:
+    ceiling = {"type_checking_against_target": {},
                "against_target_statements": {"low -> high": 3}}
-    moved = {"runtime": {"low": ["high"]}, "type_checking": {},
-             "against_target_statements": {"low -> high": {"a.py": 1, "b.py": 2}}}
-    assert baseline_growth(moved, ceiling) == []
-    shrunk = {"runtime": {}, "type_checking": {}, "against_target_statements": {}}
-    assert baseline_growth(shrunk, ceiling) == []
-    grown = {"runtime": {"low": ["high", "mid"]}, "type_checking": {"mid": ["high"]},
-             "against_target_statements": {"low -> high": {"a.py": 4}}}
-    assert baseline_growth(grown, ceiling) == [
-        "  runtime: low -> mid is not in the ceiling",
-        "  type_checking: mid -> high is not in the ceiling",
+    debt = {"low -> high": {"a.py": 1, "b.py": 2}}
+    assert baseline_growth(_baseline({"low": ["high"]}, debt), ceiling, CEILING_LAYERS) == []
+    assert baseline_growth(_baseline({}, {}), ceiling, CEILING_LAYERS) == []
+    allowed = _baseline({"high": ["low", "mid"], "low": ["high"], "mid": ["low"]}, debt,
+                        {"high": ["mid"]})
+    assert baseline_growth(allowed, ceiling, CEILING_LAYERS) == []
+    grown = _baseline({"low": ["high", "mid"]}, {"low -> high": {"a.py": 4},
+                                                 "low -> mid": {"c.py": 1}},
+                      {"mid": ["high"]})
+    assert baseline_growth(grown, ceiling, CEILING_LAYERS) == [
+        "  runtime: low -> mid is a new pair against the target order",
+        "  type_checking: mid -> high is a new pair against the target order",
         "  against_target_statements: low -> high totals 4 statement(s), the ceiling is 3",
+        "  against_target_statements: low -> mid totals 1 statement(s), the ceiling is 0",
     ]
 
 
