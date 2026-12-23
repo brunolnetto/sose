@@ -158,7 +158,7 @@ def close(store) -> None:
 
 @contextmanager
 def crash_after_durable_write(spec: AdapterSpec, store) -> Iterator[None]:
-    """Make the next commit of ``store`` die after its durable write.
+    """Make the next commit of ``store`` that writes records die after its durable write.
 
     A database adapter has written every record inside its open transaction; a
     journal has written all but the end of its line. Either way the process dies
@@ -179,7 +179,11 @@ def crash_after_durable_write(spec: AdapterSpec, store) -> Iterator[None]:
                 return
             path.write_bytes(data[: len(data) - 7])      # the last bytes never hit the disk
             raise SimulatedCrash("process died before the commit was acknowledged")
-        original(*args, **kwargs)
+        written = original(*args, **kwargs)
+        if written == 0:
+            # ``_apply_changes`` reports how many records it wrote: a scope with no
+            # changes (a tick's nested read) is not the write the crash targets.
+            return written
         raise SimulatedCrash("process died before the commit was acknowledged")
 
     setattr(store, spec.commit_write, crashing)

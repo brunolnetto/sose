@@ -236,9 +236,22 @@ def test_crash_before_commit_mid_tick_recovers_to_an_uninterrupted_run(
     try:
         _context, engine = _runtime(store, now=committed["position"].logical_time,
                                     tick=STOP_TICK)
+        dispatched = []
+        dispatch = engine._dispatch_scheduled_in_uow
+
+        def counting(item, uow):
+            executed = dispatch(item, uow)
+            if executed:
+                dispatched.append(item.work.work_id)
+            return executed
+
+        engine._dispatch_scheduled_in_uow = counting
         with adapters.crash_after_durable_write(spec, store), \
                 pytest.raises(adapters.SimulatedCrash):
             engine.advance_tick()       # due work at this tick: the crash loses it
+        # The crash hit the tick's own write, after it applied due work: an empty
+        # commit earlier in the tick would have crashed with nothing dispatched.
+        assert dispatched
     finally:
         try:
             adapters.close(store)
