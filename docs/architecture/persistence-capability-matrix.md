@@ -38,7 +38,7 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
   provides it.
 - The `ducklake` parameters run where the DuckLake extension is already installed and
   skip elsewhere: DuckDB downloads it at first use, and the tests never do. The
-  `ducklake conformance` CI job (not yet a required check) installs one pinned build:
+  `ducklake conformance` CI job (a required check) installs one pinned build:
   it caches the artifact by DuckDB version, extension version and SHA-256, downloads
   it only on a cache miss, checks the SHA-256 on every run, and sets
   `SOSE_TEST_DUCKLAKE_REQUIRED=1` so that a missing extension fails instead of
@@ -49,7 +49,7 @@ flag set to True must be a T or G cell, and a T or G cell needs the flag set to 
 ClickHouse's one declared guarantee, concurrent writers, is tested against a real
 server by `tests/e2e/sose/persistence/test_clickhouse_concurrent_writers.py`, which
 skips without `SOSE_TEST_CLICKHOUSE_HOST`. The `clickhouse concurrent writers` CI job
-(not yet a required check) runs it against a pinned `clickhouse/clickhouse-server`
+(a required check) runs it against a pinned `clickhouse/clickhouse-server`
 service container (#952).
 
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
@@ -244,6 +244,6 @@ A recorded audit, run by hand on 2026-12-22 at commit `d67d353ee74a`, unless the
 
 ## Known limitations
 
-- DuckDB and DuckLake cannot run the Engine tick: Engine.advance_tick reads the schedule (DurableScheduler.pending) in a nested transaction inside its write transaction, and DuckDB refuses a nested BEGIN. Their cells cover the Persistence contract, not a SimulationJob run.
+None recorded.
 
 <!-- END GENERATED -->
