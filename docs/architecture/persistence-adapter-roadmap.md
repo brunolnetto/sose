@@ -12,7 +12,7 @@ SOSE registers eight persistence adapters (`sose.persistence.registry`):
 | `jsonl` | `JSONLJournalPersistence` | Append-only journal |
 | `postgres` | `PostgresPersistence` | Remote transactional store, conformance-tested on a PostgreSQL CI service ([PostgreSQL persistence](postgres-persistence.md)) |
 | `duckdb` | `DuckDBPersistence` | Embedded analytical store |
-| `ducklake` | `DuckLakePersistence` | DuckDB plus the DuckLake catalog extension; candidate: six guaranteed capabilities untested in CI (#951) |
+| `ducklake` | `DuckLakePersistence` | DuckDB plus the DuckLake catalog extension; conformance-tested in CI by the required `ducklake conformance` job (#951) |
 | `clickhouse` | `ClickHousePersistence` | In-memory runtime that appends committed snapshots to ClickHouse for analytics; not a source of truth |
 
 The [persistence capability and conformance matrix](persistence-capability-matrix.md) says which of them guarantee, test or do not provide each capability: atomic commit, idempotent retry, crash recovery, isolation, ordering, concurrent writers, migration and export byte identity. Use it as the source of truth, not this page.
