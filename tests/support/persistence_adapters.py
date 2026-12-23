@@ -168,11 +168,18 @@ def crash_after_durable_write(spec: AdapterSpec, store) -> Iterator[None]:
     original = getattr(store, spec.commit_write)
 
     def crashing(*args, **kwargs):
-        original(*args, **kwargs)
         if spec.torn_tail:
             path = Path(store.path)
+            size_before = path.stat().st_size if path.exists() else 0
+            original(*args, **kwargs)
             data = path.read_bytes()
+            if len(data) == size_before:
+                # A scope with no changes (an Engine tick's nested read of the due
+                # schedule) appends nothing: tearing now would cut a committed line.
+                return
             path.write_bytes(data[: len(data) - 7])      # the last bytes never hit the disk
+            raise SimulatedCrash("process died before the commit was acknowledged")
+        original(*args, **kwargs)
         raise SimulatedCrash("process died before the commit was acknowledged")
 
     setattr(store, spec.commit_write, crashing)
