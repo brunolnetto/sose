@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from sose.core.identity import deterministic_id
 from sose.domain.outbox import DomainMutationOutbox
 from sose.domain.warehouse import DomainMutation, DomainWarehouse
-from sose.persistence.base import Persistence
+from sose.persistence.base import EntityReads, PersistenceCore
 
 
 class DomainWarehouseProjector:
@@ -19,14 +19,13 @@ class DomainWarehouseProjector:
     truth for consumers.
     """
 
-    def __init__(self, persistence: Persistence, warehouse: DomainWarehouse) -> None:
+    def __init__(self, persistence: PersistenceCore, warehouse: DomainWarehouse) -> None:
         self.persistence = persistence
         self.outbox = DomainMutationOutbox(persistence, warehouse)
 
     def prepare_entities(self, identities: Iterable[tuple[str, str]]) -> int:
         prepared = 0
-        for entity_type, entity_id in identities:
-            entity = self.persistence.entity(entity_type, entity_id)
+        for entity in self._committed(tuple(identities)):
             if entity is None:
                 continue
             mutation = DomainMutation(
@@ -41,6 +40,17 @@ class DomainWarehouseProjector:
             self.outbox.prepare(mutation)
             prepared += 1
         return prepared
+
+    def _committed(self, identities: tuple[tuple[str, str], ...]) -> list:
+        """Committed entities, through ``entity_reads`` when the store has it.
+
+        A core-only store (ADR-0022) is read through one unit of work instead.
+        """
+        persistence = self.persistence
+        if isinstance(persistence, EntityReads):
+            return [persistence.entity(kind, entity_id) for kind, entity_id in identities]
+        with persistence.transaction() as uow:
+            return [uow.get_entity(kind, entity_id) for kind, entity_id in identities]
 
     def sync_entities(self, identities: Iterable[tuple[str, str]]) -> int:
         self.prepare_entities(identities)

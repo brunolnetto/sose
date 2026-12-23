@@ -9,7 +9,7 @@ from typing import Protocol
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.core.runtime import ScheduledWork
-from sose.persistence.base import Persistence, ScheduledSequenceQuery
+from sose.persistence.base import PersistenceCore, ScheduledSequenceQuery
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +35,7 @@ class RebuildBackend(Protocol):
 class DurableScheduler:
     """Persist future execution intent independently from any backend queue."""
 
-    def __init__(self, persistence: Persistence, *, owner_id: str) -> None:
+    def __init__(self, persistence: PersistenceCore, *, owner_id: str) -> None:
         if not isinstance(owner_id, str) or not owner_id.strip():
             raise ValueError("owner_id must not be empty")
         self._persistence = persistence
@@ -276,7 +276,7 @@ class RuntimeRebuilder:
 
     def __init__(
         self,
-        persistence: Persistence,
+        persistence: PersistenceCore,
         *,
         context=None,
         participants: tuple[RecoveryParticipant, ...] = (),

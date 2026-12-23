@@ -214,3 +214,21 @@ def test_generator_records_init_false_fields_of_a_dataclass():
     assert base["members"] == {"entities": {"kind": "attribute", "annotation": "int"}}
     assert surface.describe(build(str, keep=True))["members"]["entities"]["annotation"] == "str"
     assert surface.describe(build(int, keep=False))["members"] == {}
+
+
+def test_widening_a_persistence_parameter_to_its_core_is_a_compatible_change() -> None:
+    old = "(*, persistence: Persistence, owner_id: str) -> None"
+    assert surface.is_compatible_extension(
+        old, "(*, persistence: PersistenceCore, owner_id: str) -> None")
+    assert surface.is_compatible_extension(
+        "(uow: UnitOfWork = None) -> int", "(uow: UnitOfWorkCore = None) -> int")
+    for broken in (
+        "(*, persistence: MemoryPersistence, owner_id: str) -> None",  # not a widening
+        "(*, persistence: PersistenceCore = None, owner_id: str) -> None",  # default added
+        "(*, owner: PersistenceCore, owner_id: str) -> None",  # renamed
+    ):
+        assert not surface.is_compatible_extension(old, broken), broken
+    # Narrowing, and any return change, stay incompatible.
+    assert not surface.is_compatible_extension(
+        "(p: PersistenceCore) -> None", "(p: Persistence) -> None")
+    assert not surface.is_compatible_extension("() -> Persistence", "() -> PersistenceCore")

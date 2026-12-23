@@ -6,7 +6,7 @@ from copy import deepcopy
 
 from sose.domain.entity import Entity
 from sose.domain.warehouse import DomainWarehouse
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 
 class WarehouseBackedEntityStore:
@@ -16,7 +16,7 @@ class WarehouseBackedEntityStore:
     override an older warehouse version until the outbox is delivered.
     """
 
-    def __init__(self, persistence: Persistence, warehouse: DomainWarehouse) -> None:
+    def __init__(self, persistence: PersistenceCore, warehouse: DomainWarehouse) -> None:
         self.persistence = persistence
         self.warehouse = warehouse
 

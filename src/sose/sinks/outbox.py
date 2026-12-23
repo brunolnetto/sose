@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from sose.core.identity import deterministic_id
 from sose.jobs.model import SimulationJobState
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 from .base import SinkBinding
 from .model import AnalyticalBatch, SinkCheckpoint, SinkDelivery
@@ -18,7 +18,7 @@ class SinkOutbox:
     delivery_id; concrete sinks must publish idempotently by batch_id.
     """
 
-    def __init__(self, persistence: Persistence) -> None:
+    def __init__(self, persistence: PersistenceCore) -> None:
         self.persistence = persistence
 
     def pending(

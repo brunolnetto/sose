@@ -59,6 +59,7 @@ EXPECTED_PUBLIC_API = {
     "OccupancyHistoryUnitOfWork",
     "SharedEntityReads",
     "ScheduledSequenceQuery",
+    "EntityReads",
     "probabilistic",
     "build_job_catalog_from_config",
     "build_job_catalog_from_file",

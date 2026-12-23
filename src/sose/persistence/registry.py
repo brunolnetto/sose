@@ -3,80 +3,21 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
-from sose.persistence.base import (
-    OccupancyHistoryReads,
-    OccupancyHistoryUnitOfWork,
-    Persistence,
-    PostingLedgerReads,
-    PostingLedgerUnitOfWork,
-    ScheduledSequenceQuery,
-    SharedEntityReads,
+from sose.persistence.base import Persistence, PersistenceCore
+from sose.persistence.capabilities import (
+    CAPABILITY_PROTOCOLS,
+    PersistenceCapabilities,
+    verify_capabilities,
 )
 from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-PersistenceFactory = Callable[[dict[str, object], Path], Persistence]
-
-
-@dataclass(frozen=True, slots=True)
-class PersistenceCapabilities:
-    process_durable: bool
-    transactional_commits: bool
-    incremental_updates: bool
-    concurrent_writers: bool
-    remote: bool
-    analytical_reads: bool
-    append_only: bool
-    schema_migrations: bool
-    authoritative_read_after_commit: bool = False
-    conditional_writes: bool = False
-    durable_job_leases: bool = False
-    fencing: bool = False
-    restart_reconstructible: bool = False
-    # Beyond the frozen core: each promises its CAPABILITY_PROTOCOLS (ADR-0022).
-    posting_ledger: bool = False
-    occupancy_history: bool = False
-    shared_entity_reads: bool = False
-    scheduled_sequence_query: bool = False
-
-    def names(self) -> tuple[str, ...]:
-        return tuple(
-            name
-            for name in (
-                "process_durable",
-                "transactional_commits",
-                "incremental_updates",
-                "concurrent_writers",
-                "remote",
-                "analytical_reads",
-                "append_only",
-                "schema_migrations",
-                "authoritative_read_after_commit",
-                "conditional_writes",
-                "durable_job_leases",
-                "fencing",
-                "restart_reconstructible",
-                "posting_ledger",
-                "occupancy_history",
-                "shared_entity_reads",
-                "scheduled_sequence_query",
-            )
-            if getattr(self, name)
-        )
-
-
-# The capability protocols each registry flag promises (#978, ADR-0022): the
-# persistence satisfies the ``Persistence``-side protocols and its units of work the
-# ``UnitOfWork``-side ones. Callers check the protocol, or the flag, before use.
-CAPABILITY_PROTOCOLS: dict[str, tuple[type, ...]] = {
-    "posting_ledger": (PostingLedgerReads, PostingLedgerUnitOfWork),
-    "occupancy_history": (OccupancyHistoryReads, OccupancyHistoryUnitOfWork),
-    "shared_entity_reads": (SharedEntityReads,),
-    "scheduled_sequence_query": (ScheduledSequenceQuery,),
-}
+# A factory may return a core-only adapter; its flags say which capabilities it adds.
+PersistenceFactory = Callable[[dict[str, object], Path], PersistenceCore]
 _BUILTIN_CAPABILITY_FLAGS = dict.fromkeys(CAPABILITY_PROTOCOLS, True)  # all built-ins
 
 
@@ -136,7 +77,7 @@ class PersistenceRegistry:
     ) -> Persistence:
         adapter = self.adapter(name)
         try:
-            return adapter.factory(options or {}, base_dir)
+            persistence = adapter.factory(options or {}, base_dir)
         except ModuleNotFoundError as exc:
             if adapter.optional_extra is None:
                 raise
@@ -144,6 +85,14 @@ class PersistenceRegistry:
                 f"persistence adapter {name!r} requires optional extra "
                 f"{adapter.optional_extra!r}"
             ) from exc
+        try:
+            verify_capabilities(name, persistence, adapter.capabilities)
+        except TypeError:
+            getattr(persistence, "close", lambda: None)()
+            raise
+        # Typed as the built-in composite for compatibility (ADR-0022): a third-party
+        # adapter may be core-only, so callers still check capabilities before use.
+        return cast(Persistence, persistence)
 
 
 def _resolve_path(options: dict[str, object], base_dir: Path, *, default: str) -> Path:

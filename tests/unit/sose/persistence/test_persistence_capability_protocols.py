@@ -23,13 +23,16 @@ from sose.accounting import durable as accounting_durable
 from sose.accounting import r2r
 from sose.core import preemption_history, resource_history
 from sose.persistence import base
+from sose.persistence.capabilities import (
+    PERSISTENCE_PROTOCOLS,
+    UNIT_OF_WORK_PROTOCOLS,
+    verify_unit_of_work,
+)
 from sose.persistence.registry import (
     CAPABILITY_PROTOCOLS,
     PersistenceCapabilities,
     builtin_persistence_registry,
 )
-from sose.sinks.canonical_export.occupancy_datasets import occupancy_rows
-from sose.sinks.canonical_export.preemption_datasets import preemption_rows
 
 FROZEN_PERSISTENCE_CORE = frozenset({
     "business_effect", "business_effects", "command", "committed_tick", "container_definitions",
@@ -82,6 +85,7 @@ EXPECTED_FLAGS = {
     "occupancy_history": ((base.OccupancyHistoryReads,), (base.OccupancyHistoryUnitOfWork,)),
     "shared_entity_reads": ((), (base.SharedEntityReads,)),
     "scheduled_sequence_query": ((), (base.ScheduledSequenceQuery,)),
+    "entity_reads": ((base.EntityReads,), ()),
 }
 
 # Optional capabilities older than the split: pure optimizations whose callers keep a
@@ -127,7 +131,14 @@ def test_each_capability_protocol_maps_to_its_registry_flag() -> None:
         assert fields[flag].default is False, flag
         for protocol in protocols:
             assert vars(protocol).get("_is_runtime_protocol"), protocol
-            assert not methods(protocol) & (FROZEN_PERSISTENCE_CORE | FROZEN_UNIT_OF_WORK_CORE)
+    # A capability never redeclares a core method of its own side.
+    for flag, (persistence_side, uow_side) in EXPECTED_FLAGS.items():
+        assert PERSISTENCE_PROTOCOLS[flag] == persistence_side
+        assert UNIT_OF_WORK_PROTOCOLS[flag] == uow_side
+        for protocol in persistence_side:
+            assert not methods(protocol) & FROZEN_PERSISTENCE_CORE, protocol
+        for protocol in uow_side:
+            assert not methods(protocol) & FROZEN_UNIT_OF_WORK_CORE, protocol
     assert "posting_ledger" in PersistenceCapabilities(*[True] * 8, posting_ledger=True).names()
 
 
@@ -152,7 +163,8 @@ def test_registry_flags_and_capability_protocols_agree_for_every_builtin_adapter
 
 @pytest.mark.parametrize("name", OFFLINE_ADAPTERS)
 def test_builtin_adapters_satisfy_the_protocols_their_flags_promise(name, tmp_path) -> None:
-    persistence = builtin_persistence_registry().create(name, base_dir=tmp_path)
+    registry = builtin_persistence_registry()
+    persistence = registry.create(name, base_dir=tmp_path)
     try:
         with persistence.transaction() as uow:
             for persistence_side, uow_side in EXPECTED_FLAGS.values():
@@ -160,28 +172,58 @@ def test_builtin_adapters_satisfy_the_protocols_their_flags_promise(name, tmp_pa
                     assert isinstance(persistence, protocol), (name, protocol)
                 for protocol in uow_side:
                     assert isinstance(uow, protocol), (name, protocol)
+            verify_unit_of_work(name, uow, registry.capabilities(name))
     finally:
         getattr(persistence, "close", lambda: None)()
+
+
+# Annotation differences a twin cannot avoid: ``accounting`` may not import
+# ``domain.entity`` (ADR-0021), so its twin returns ``Any``.
+ALLOWED_ANNOTATION_DIFFERENCES = {
+    ("get_entity_for_share", "return"): ("Any", "Entity | None"),
+}
+
+
+def assert_same_signatures(twin: type, canonical: type) -> None:
+    assert methods(twin) == methods(canonical)
+    for name in methods(canonical):
+        mine = inspect.signature(getattr(twin, name))
+        theirs = inspect.signature(getattr(canonical, name))
+        assert [(p.name, p.kind, p.default) for p in mine.parameters.values()] == [
+            (p.name, p.kind, p.default) for p in theirs.parameters.values()
+        ], name
+        pairs = [(p.name, p.annotation, q.annotation) for p, q in
+                 zip(mine.parameters.values(), theirs.parameters.values(), strict=True)]
+        pairs.append(("return", mine.return_annotation, theirs.return_annotation))
+        for where, ours, canon in pairs:
+            if ours != canon:
+                assert ALLOWED_ANNOTATION_DIFFERENCES.get((name, where)) == (ours, canon), (
+                    name, where, ours, canon)
 
 
 @pytest.mark.parametrize(
     ("twin", "canonical"),
     [
+        (accounting_durable.PostingStore, base.PostingLedgerReads),
         (accounting_durable.PostingUnitOfWork, base.PostingLedgerUnitOfWork),
         (r2r.SharedEntityReader, base.SharedEntityReads),
         (resource_history.OccupancyHistoryWriter, base.OccupancyHistoryUnitOfWork),
     ],
 )
-def test_structural_twins_below_persistence_match_the_canonical_protocols(
+def test_structural_twins_below_persistence_match_the_canonical_signatures(
     twin, canonical
 ) -> None:
-    assert methods(twin) == methods(canonical)
+    assert_same_signatures(twin, canonical)
 
 
-def test_the_posting_store_twin_is_the_read_capability_plus_the_core_transaction() -> None:
-    assert methods(accounting_durable.PostingStore) == (
-        methods(base.PostingLedgerReads) | {"transaction"}
-    )
+def test_the_signature_check_catches_a_drifted_twin() -> None:
+    class Drifted(Protocol):
+        def get_posting_entry(self, entry_id: str, *, extra: int = 0) -> None: ...
+        def posting_entries(self) -> tuple: ...
+        def save_posting_entry(self, record: int) -> None: ...
+
+    with pytest.raises(AssertionError):
+        assert_same_signatures(Drifted, base.PostingLedgerUnitOfWork)
 
 
 class _CoreOnly:
@@ -204,21 +246,24 @@ def test_the_period_gate_refuses_a_unit_of_work_without_shared_reads() -> None:
         gate.check(_CoreOnly(), _Entry())
 
 
-def test_occupancy_history_is_skipped_without_the_capability() -> None:
+def test_stamped_occupancy_history_is_refused_without_the_capability() -> None:
     stamped = type("Reservation", (), {"owner_id": "org"})()
-    assert resource_history.records_history(_CoreOnly(), "org") is False
+    unstamped = type("Reservation", (), {"owner_id": None})()
     assert resource_history.records_history(_CoreOnly(), None) is False
-    # Each writer returns before touching the unit of work.
-    resource_history.record_grant(_CoreOnly(), None, stamped)
-    resource_history.record_release(_CoreOnly(), stamped, datetime(2026, 1, 1, tzinfo=UTC))
-    preemption_history.record_grant(_CoreOnly(), None, stamped)
-    preemption_history.record_preemption(_CoreOnly(), stamped, None)
-    preemption_history.record_release(_CoreOnly(), stamped, datetime(2026, 1, 1, tzinfo=UTC))
-
-
-def test_export_has_no_occupancy_rows_without_the_capability() -> None:
-    assert occupancy_rows(_CoreOnly(), "org") == {}
-    assert preemption_rows(_CoreOnly(), "org") == {}
+    at = datetime(2026, 1, 1, tzinfo=UTC)
+    for write in (
+        lambda: resource_history.record_grant(_CoreOnly(), None, stamped),
+        lambda: resource_history.record_release(_CoreOnly(), stamped, at),
+        lambda: preemption_history.record_grant(_CoreOnly(), None, stamped),
+        lambda: preemption_history.record_preemption(_CoreOnly(), stamped, None),
+        lambda: preemption_history.record_release(_CoreOnly(), stamped, at),
+    ):
+        with pytest.raises(resource_history.OccupancyHistoryUnavailable,
+                           match="occupancy_history"):
+            write()
+    # Unstamped grants never had a history: nothing to refuse.
+    resource_history.record_grant(_CoreOnly(), None, unstamped)
+    preemption_history.record_release(_CoreOnly(), unstamped, at)
 
 
 def test_record_in_refuses_a_unit_of_work_without_the_capability(tmp_path: Path) -> None:

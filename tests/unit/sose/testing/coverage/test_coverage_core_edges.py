@@ -398,10 +398,10 @@ def test_builtin_persistence_registry_validates_adapter_options(tmp_path, monkey
             registry.create("postgres", options, base_dir=tmp_path)
 
     monkeypatch.setenv("CUSTOM_DSN", "postgresql://from-env")
-    assert registry.create(
-        "postgres",
-        {"dsn_env": "CUSTOM_DSN", "namespace": "ns"},
-        base_dir=tmp_path,
+    # The stubs return tuples, which back no capability: call the factories directly,
+    # since create() refuses flags an adapter does not back (ADR-0022).
+    assert registry.adapter("postgres").factory(
+        {"dsn_env": "CUSTOM_DSN", "namespace": "ns"}, tmp_path,
     ) == ("postgres", "postgresql://from-env", "ns")
 
 
@@ -423,10 +423,8 @@ def test_builtin_persistence_registry_covers_clickhouse_and_ducklake_factories(
     ]:
         with pytest.raises(ValueError, match=message):
             registry.create("clickhouse", options, base_dir=tmp_path)
-    assert registry.create(
-        "clickhouse",
-        {"host": "db", "database": "analytics", "table": "sose_records"},
-        base_dir=tmp_path,
+    assert registry.adapter("clickhouse").factory(
+        {"host": "db", "database": "analytics", "table": "sose_records"}, tmp_path,
     )[0] == "clickhouse"
 
     _fake_persistence_module(
@@ -442,10 +440,8 @@ def test_builtin_persistence_registry_covers_clickhouse_and_ducklake_factories(
         with pytest.raises(ValueError, match=message):
             registry.create("ducklake", options, base_dir=tmp_path)
 
-    result = registry.create(
-        "ducklake",
-        {"path": "catalog.ducklake", "data_path": "data", "alias": "lake"},
-        base_dir=tmp_path,
+    result = registry.adapter("ducklake").factory(
+        {"path": "catalog.ducklake", "data_path": "data", "alias": "lake"}, tmp_path,
     )
     assert result == (
         "ducklake",
@@ -455,11 +451,7 @@ def test_builtin_persistence_registry_covers_clickhouse_and_ducklake_factories(
     )
 
     absolute_data = tmp_path / "absolute-data"
-    result = registry.create(
-        "ducklake",
-        {"data_path": str(absolute_data)},
-        base_dir=tmp_path,
-    )
+    result = registry.adapter("ducklake").factory({"data_path": str(absolute_data)}, tmp_path)
     assert result[2] == absolute_data
 
 

@@ -297,7 +297,21 @@ class OccupancyHistoryReads(Protocol):
     def preemptive_occupancies(self) -> tuple[PreemptiveOccupancy, ...]: ...
 
 
-class Persistence(PersistenceCore, PostingLedgerReads, OccupancyHistoryReads, Protocol):
+@runtime_checkable
+class EntityReads(Protocol):
+    """Capability ``entity_reads``: committed entity reads outside a unit of work.
+
+    Every built-in adapter has offered these since before v0.13.0, but the v0.13.0
+    protocol never declared them, so they are a capability, not core (ADR-0022).
+    """
+
+    def entity(self, entity_type: str, entity_id: str) -> Entity | None: ...
+    def entities(self) -> tuple[Entity, ...]: ...
+
+
+class Persistence(
+    PersistenceCore, PostingLedgerReads, OccupancyHistoryReads, EntityReads, Protocol
+):
     """The persistence of the built-in adapters: the core plus the read capabilities.
 
     Its units of work are full :class:`UnitOfWork` objects. Frozen with the core: a

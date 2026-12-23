@@ -15,11 +15,11 @@ from sose.domain.delivery import DomainDelivery
 from sose.domain.entity import Entity
 from sose.domain.entity_store import WarehouseBackedEntityStore
 from sose.domain.warehouse import DomainMutation, DomainWarehouse
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 
 class DomainUnitOfWork:
-    def __init__(self, inner, persistence: Persistence, warehouse: DomainWarehouse) -> None:
+    def __init__(self, inner, persistence: PersistenceCore, warehouse: DomainWarehouse) -> None:
         self._inner = inner
         self._persistence = persistence
         self._warehouse = warehouse
@@ -73,7 +73,7 @@ class DomainUnitOfWork:
 class DomainPersistence:
     """Domain-facing view over Engine Persistence and DomainWarehouse."""
 
-    def __init__(self, engine: Persistence, warehouse: DomainWarehouse) -> None:
+    def __init__(self, engine: PersistenceCore, warehouse: DomainWarehouse) -> None:
         self.engine = engine
         self.warehouse = warehouse
         self._entities = WarehouseBackedEntityStore(engine, warehouse)

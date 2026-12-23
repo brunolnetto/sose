@@ -65,16 +65,16 @@ class PostingRecord:
 
 @runtime_checkable
 class PostingStore(Protocol):
-    """The ``posting_ledger`` capability a store needs here (#978, ADR-0022).
+    """The read side of ``posting_ledger`` (#978, ADR-0022).
 
-    Structural twin of ``PostingLedgerReads`` plus the core ``transaction`` in
-    ``sose.persistence.base``, which ``accounting`` may not import (ADR-0021). A test
-    keeps the two method sets equal.
+    Structural twin of ``PostingLedgerReads`` in ``sose.persistence.base``, which
+    ``accounting`` may not import (ADR-0021); a test keeps their signatures equal.
+    ``transaction`` is core, not part of the capability: :meth:`DurablePostingLedger.record`
+    forwards adapter-specific keywords (``owner_id``, ``owner_epoch``, ...) to it.
     """
 
     def posting_entry(self, entry_id: str) -> PostingRecord | None: ...
     def posting_entries(self) -> tuple[PostingRecord, ...]: ...
-    def transaction(self, **kwargs: Any) -> Any: ...
 
 
 @runtime_checkable

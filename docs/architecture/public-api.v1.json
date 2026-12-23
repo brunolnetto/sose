@@ -158,7 +158,7 @@
           "signature": "(self, backend) -> int"
         }
       },
-      "signature": "(*, context: SimulationContext, registry: DomainRegistry, persistence: Persistence, scenarios: Iterable[Scenario] = (), store_filters=None, domain_warehouse: DomainWarehouse | None = None, owner_id: str, transition_authority: ReceiptAuthority | None = None) -> None"
+      "signature": "(*, context: SimulationContext, registry: DomainRegistry, persistence: PersistenceCore, scenarios: Iterable[Scenario] = (), store_filters=None, domain_warehouse: DomainWarehouse | None = None, owner_id: str, transition_authority: ReceiptAuthority | None = None) -> None"
     },
     "Entity": {
       "kind": "dataclass",
@@ -169,6 +169,19 @@
         }
       },
       "signature": "(id: str, entity_type: str, state: str = '', attributes: dict[str, Any] = <factory>, created_at: datetime | None = None, updated_at: datetime | None = None, version: int = 0, attribute_revision: int = 0) -> None"
+    },
+    "EntityReads": {
+      "kind": "protocol",
+      "members": {
+        "entities": {
+          "kind": "method",
+          "signature": "(self) -> tuple[Entity, ...]"
+        },
+        "entity": {
+          "kind": "method",
+          "signature": "(self, entity_type: str, entity_id: str) -> Entity | None"
+        }
+      }
     },
     "EntityType": {
       "kind": "frozen dataclass",
@@ -735,6 +748,14 @@
           "kind": "method",
           "signature": "(self, at: datetime) -> tuple[ScheduledWork, ...]"
         },
+        "entities": {
+          "kind": "method",
+          "signature": "(self) -> tuple[Entity, ...]"
+        },
+        "entity": {
+          "kind": "method",
+          "signature": "(self, entity_type: str, entity_id: str) -> Entity | None"
+        },
         "events": {
           "kind": "method",
           "signature": "(self) -> tuple[DomainEvent, ...]"
@@ -866,7 +887,7 @@
           "signature": "(self) -> tuple[str, ...]"
         }
       },
-      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False, posting_ledger: bool = False, occupancy_history: bool = False, shared_entity_reads: bool = False, scheduled_sequence_query: bool = False) -> None"
+      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False, posting_ledger: bool = False, occupancy_history: bool = False, shared_entity_reads: bool = False, scheduled_sequence_query: bool = False, entity_reads: bool = False) -> None"
     },
     "PersistenceCore": {
       "kind": "protocol",
@@ -2757,7 +2778,7 @@
     },
     "collect_runtime_diagnostics": {
       "kind": "function",
-      "signature": "(persistence: Persistence, *, owner_id: str) -> RuntimeDiagnostics"
+      "signature": "(persistence: PersistenceCore, *, owner_id: str) -> RuntimeDiagnostics"
     },
     "inspect_job_file_health": {
       "kind": "function",

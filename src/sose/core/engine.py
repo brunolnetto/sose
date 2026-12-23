@@ -8,7 +8,7 @@ from sose.domain.entity import Entity
 from sose.domain.entity_store import WarehouseBackedEntityStore
 from sose.domain.registry import DomainRegistry
 from sose.domain.warehouse import DomainMutation, DomainWarehouse
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 from sose.scenarios.model import Scenario
 
 from .consumed import consumed_marker, consumed_marker_id
@@ -37,7 +37,7 @@ class Engine:
         *,
         context: SimulationContext,
         registry: DomainRegistry,
-        persistence: Persistence,
+        persistence: PersistenceCore,
         scenarios: Iterable[Scenario] = (),
         store_filters=None,
         domain_warehouse: DomainWarehouse | None = None,

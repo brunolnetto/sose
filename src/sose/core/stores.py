@@ -13,7 +13,7 @@ from sose.core.runtime import (
 )
 from sose.core.stores_queries import StoreFilter, _StoreDurableQueries
 from sose.core.stores_rebuild import _StoreRebuild
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 
 class DurableStoreManager(_StoreRebuild, _StoreDurableQueries):
@@ -21,7 +21,7 @@ class DurableStoreManager(_StoreRebuild, _StoreDurableQueries):
 
     def __init__(
         self,
-        persistence: Persistence,
+        persistence: PersistenceCore,
         *,
         filters: Mapping[str, StoreFilter] | None = None,
     ) -> None:

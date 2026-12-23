@@ -30,10 +30,10 @@ from sose.core.runtime import (
 class OccupancyHistoryWriter(Protocol):
     """Twin of ``sose.persistence.base.OccupancyHistoryUnitOfWork`` (#978, ADR-0022).
 
-    The registry flag is ``occupancy_history``. A unit of work without it records no
-    grant history, as an unstamped queue does, and the canonical export then has no
-    occupancy datasets. ``core`` gains no import of ``persistence`` for this
-    (ADR-0021); a test keeps the two method sets equal.
+    The registry flag is ``occupancy_history``. An owner-stamped grant in a unit of
+    work without it is refused, never silently left out of the history that the
+    canonical export reads (#705). ``core`` gains no import of ``persistence`` for
+    this (ADR-0021); a test keeps the two protocols' signatures equal.
     """
 
     def get_resource_occupancy(self, occupancy_id: str) -> ResourceOccupancy | None: ...
@@ -42,9 +42,24 @@ class OccupancyHistoryWriter(Protocol):
     def save_preemptive_occupancy(self, occupancy: PreemptiveOccupancy) -> None: ...
 
 
+class OccupancyHistoryUnavailable(TypeError):
+    """An owner-stamped grant needs the ``occupancy_history`` capability."""
+
+
 def records_history(uow, owner_id: str | None) -> bool:
-    """Whether a grant of ``owner_id`` gets a history row in ``uow``."""
-    return owner_id is not None and isinstance(uow, OccupancyHistoryWriter)
+    """Whether a grant of ``owner_id`` gets a history row in ``uow``.
+
+    Unstamped grants never do. A stamped grant in a unit of work without the
+    capability raises :class:`OccupancyHistoryUnavailable`.
+    """
+    if owner_id is None:
+        return False
+    if not isinstance(uow, OccupancyHistoryWriter):
+        raise OccupancyHistoryUnavailable(
+            f"unit of work {type(uow).__name__} lacks the 'occupancy_history' "
+            f"persistence capability; owner {owner_id!r} grants need it"
+        )
+    return True
 
 
 def _latest(uow, reservation_id: str) -> tuple[ResourceOccupancy | None, int]:
