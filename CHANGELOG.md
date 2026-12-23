@@ -4,6 +4,16 @@
 
 ### Added
 
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`

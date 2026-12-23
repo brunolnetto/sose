@@ -10,7 +10,8 @@ Each adapter reads only what its domain persisted and labels it with a
   with the time each contract was signed. An account is acquired when its first
   signed contract is new business (sales-pipeline specification section 12).
 - ``workforce_employees``: hire and exit of each ``workforce_recruiting`` (#734)
-  employee. No FTE is recorded, so none is set.
+  employee, and its effective-dated FTE terms when the run recorded
+  ``contract_terms`` (#960; opt-in, the canonical run records none).
 - ``revenue_from_report``: recognized revenue of one owner and period from the
   #740 financial report; ``bookings_revenue``: signed contract value as a proxy.
 """
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import datetime, timedelta
+from fractions import Fraction
 from typing import Any
 
 from sose.accounting import FigureStatus, StatementKey, ValueStatus
@@ -36,6 +38,7 @@ from .facts import (
     Contract,
     CustomerFacts,
     EmployeeSpan,
+    FteTerm,
     RevenueFigure,
     SourceRef,
     Window,
@@ -104,13 +107,26 @@ def sales_customers(persistence: Any, pipeline_id: str) -> CustomerFacts:
                          open_opportunities=sum(1 for close in closes if close is None))
 
 
+def _fte_terms(attributes: dict) -> tuple[FteTerm, ...]:
+    """FTE = contracted weekly hours / standard weekly hours of each recorded term."""
+    return tuple(FteTerm(datetime.fromisoformat(item["effective_from"]),
+                         Fraction(item["weekly_hours"]) / Fraction(item["standard_weekly_hours"]),
+                         item["owner"], item["provenance"])
+                 for item in attributes.get("contract_terms", ()))
+
+
+WORKFORCE_NOTE = ("hire = employee created_at, exit = separate transition; FTE = weekly_hours / "
+                  "standard_weekly_hours of each contract term, when recorded")
+
+
 def workforce_employees(persistence: Any, job_id: str) -> WorkforceFacts:
     history = load_history(persistence, owner_id=job_id)
-    employees = tuple(EmployeeSpan(record.entity_id, record.created_at, record.first("separate"))
+    employees = tuple(EmployeeSpan(record.entity_id, record.created_at, record.first("separate"),
+                                   _fte_terms(record.attributes))
                       for record in history.of(EMPLOYEE))
     return WorkforceFacts(
         SourceRef("workforce_recruiting", job_id, EvidenceClass.OBSERVED,
-                  observed_until(persistence, job_id), "hire = employee created_at, exit = separate transition; no FTE recorded"),
+                  observed_until(persistence, job_id), WORKFORCE_NOTE),
         employees)
 
 
