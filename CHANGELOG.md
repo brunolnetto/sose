@@ -4,6 +4,17 @@
 
 ### Added
 
+- Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
+  records every `sose.api` name with its kind and signature, plus the signatures of
+  its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
+  regenerates it and fails on any unreviewed addition, removal or signature change.
+  The failure message labels removals and incompatible changes "needs deprecation
+  cycle", and additions and compatible extensions (new parameters with defaults)
+  "review". Dataclass fields with `init=False` are frozen as attributes. An
+  attribute records its kind, never its value. Signatures render identically
+  on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
+  backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root
