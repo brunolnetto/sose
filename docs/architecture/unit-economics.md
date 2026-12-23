@@ -41,7 +41,7 @@ never reads a store and never writes.
 |---|---|---|
 | `marketing_costs(store, window, currency=, job_id=)` | `marketing_funnel` campaigns: `daily_budget_minor` over the time between the `launch` and `end` transitions inside the window, one cost item per campaign | `assumed`: the budget is assumed to be paced exactly; no media invoice exists. The domain does not persist its currency, so the caller states it |
 | `sales_customers(store, pipeline_id)` | `sales_pipeline` contracts with their `sign` transition time, kind of the opportunity, amount and `term_months`, grouped by account | `observed` |
-| `workforce_employees(store, job_id)` | `workforce_recruiting` employees: hire (`created_at`) and exit (`separate` transition) | `observed`; no FTE is recorded |
+| `workforce_employees(store, job_id)` | `workforce_recruiting` employees: hire (`created_at`), exit (`separate` transition) and, when the run records them, the effective-dated `contract_terms` (#960) as `FteTerm`s: FTE = `weekly_hours / standard_weekly_hours`, with the term's `owner` and `provenance` | `observed`; the canonical run records no contract terms, so no FTE |
 | `revenue_from_report(report, owner_id=, period=, currency=)` | `finance.revenue` of the owner statement of the #740 report, for one closed `YYYY-MM` period | `observed` (or `assumed` for an assumed-value statement) |
 | `bookings_revenue(customers, window, currency=)` | contract value signed in the window (every account and kind) | `observed`, but a proxy for revenue |
 
@@ -71,7 +71,7 @@ account becomes a customer). Therefore:
 | `finance.cac_payback_months` | months | CAC / (sum of acquiring contract amount / `term_months` over the cohort / cohort size) | proxy (`assumed`) | Straight-line contract value instead of monthly gross margin; marketing-only CAC |
 | `finance.ltv_cac_ratio` | ratio | LTV / CAC of the same cohort and currency | proxy (`assumed`) | Inherits both proxies |
 | `hr.revenue_per_employee` | minor units per employee | revenue of the window / time-weighted mean headcount | proxy with bookings; `derived` with recognized revenue | No SOSE domain records recognized revenue of the same owner as the workforce |
-| `hr.revenue_per_fte` (SOSE variant, not a catalog metric) | minor units per FTE | revenue / time-weighted mean FTE | not derivable | `workforce_recruiting` records no contracted hours or FTE |
+| `hr.revenue_per_fte` (SOSE variant, not a catalog metric) | minor units per FTE | revenue / time-weighted mean FTE | proxy with bookings; `derived` with recognized revenue, when every employee of the window has FTE terms for all its employed time; `not_calculable` otherwise | FTE terms exist only when the workforce run configures `contract_terms` (#960, opt-in); recognized revenue of the same owner as the workforce, as for revenue per employee |
 
 Every definition in `catalog.py` states its unit, period, eligible population, cohort,
 attribution, formula and assumptions; the tests check that none is empty.
@@ -100,7 +100,18 @@ counts for the share of the window between its hire and its exit. A leaver count
 the time it was employed (no survivorship), a mid-window hire only from its hire, and
 an absence does not end employment. Headcount and FTE are never mixed: the headcount
 metric counts every employee as 1, and the FTE variant needs an FTE for every employee
-employed in the window (a missing FTE is never taken as 1). The revenue period must be
+employed in the window, covering all its employed time in the window (a missing FTE is
+never taken as 1, and an uncovered day is never an FTE of 0). FTE terms are
+effective-dated: each term holds from its `effective_from` until the next term or the
+exit, and weighs the share of the window it was in force. The result's `coverage` adds
+`fte_terms_in_window`; a `not_calculable` result names the employees without an FTE.
+
+`workforce_recruiting` records contract terms only when its configuration sets
+`contract_terms` (`weekly_hours`, `standard_weekly_hours` (default 40), `owner`,
+`provenance` and optionally `weekly_hours_after_role_change`). The employee then
+carries a `contract_terms` list: one term from the hire and, if set, one from the role
+change. The option is off by default, so the canonical run's records are unchanged.
+The revenue period must be
 the window: with recognized revenue from the #740 report, the window is the calendar
 month of the accounting period.
 
@@ -162,7 +173,8 @@ horizon end, cost items and pooled cost items.
   `order_to_cash` postings, and no composition (#496) joins it with a workforce. The
   caller asserts that the sources describe one business; SOSE has no cross-domain
   identity that proves it.
-- **Revenue per FTE:** contracted hours or an FTE attribute on `workforce_employee`.
+- **Revenue per FTE:** the FTE source exists (#960, opt-in `contract_terms`); the
+  metric is `derived` only with recognized revenue of the same owner, as above.
 
 ## Verification
 

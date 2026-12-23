@@ -4,20 +4,16 @@
 
 ### Added
 
-- Subscription lifecycle source for unit economics (#963, part of #941). A new
-  source contract in `sose.unit_economics` (`SubscriptionEvent`, `SubscriptionFacts`,
-  `CostOfRevenue`, `cost_of_revenue_from_report`) carries start, renewal, expansion,
-  contraction and churn events per account with owner, currency and provenance, and
-  cost of revenue per account or per period (cost of goods sold from the #740 report).
-  `measure_unit_economics(..., subscriptions=, cost_of_revenue=)` then derives
-  `finance.ltv` from observed accrued margin, margin-based `finance.cac_payback_months`
-  and `finance.ltv_cac_ratio`, and a separate `finance.ltv_projected` (always a proxy,
-  `assumed`, never reported as observed). Cash cost is never netted against accrued
-  revenue, and a missing price, cost period or currency is `not_calculable`, never 0.
-  No domain feeds the contract yet, so every metric stays a proxy on main; without the
-  new arguments results are unchanged apart from the new `finance.ltv_projected`
-  (`not_calculable`). No domain, persisted row or canonical byte changes. See
-  `docs/architecture/unit-economics.md`.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -523,6 +519,21 @@
   tests show that a changed attribute, a reordered event log, a changed
   configuration default and a failed run are each detected. See
   `docs/testing/canonical-byte-identity.md`.
+
+- Subscription lifecycle source for unit economics (#963, part of #941). A new
+  source contract in `sose.unit_economics` (`SubscriptionEvent`, `SubscriptionFacts`,
+  `CostOfRevenue`, `cost_of_revenue_from_report`) carries start, renewal, expansion,
+  contraction and churn events per account with owner, currency and provenance, and
+  cost of revenue per account or per period (cost of goods sold from the #740 report).
+  `measure_unit_economics(..., subscriptions=, cost_of_revenue=)` then derives
+  `finance.ltv` from observed accrued margin, margin-based `finance.cac_payback_months`
+  and `finance.ltv_cac_ratio`, and a separate `finance.ltv_projected` (always a proxy,
+  `assumed`, never reported as observed). Cash cost is never netted against accrued
+  revenue, and a missing price, cost period or currency is `not_calculable`, never 0.
+  No domain feeds the contract yet, so every metric stays a proxy on main; without the
+  new arguments results are unchanged apart from the new `finance.ltv_projected`
+  (`not_calculable`). No domain, persisted row or canonical byte changes. See
+  `docs/architecture/unit-economics.md`.
 
 - Behavioral response contract v1 (#745, ADR-0014 Accepted). The new
   `sose.survey` package has typed, validated models for synthetic survey

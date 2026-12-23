@@ -18,6 +18,7 @@ from .facts import (
     Contract,
     CustomerFacts,
     EmployeeSpan,
+    FteTerm,
     RevenueFigure,
     SourceRef,
     Window,
@@ -55,7 +56,7 @@ def measure_unit_economics(
 
 __all__ = [
     "BY_ID", "METRICS", "Account", "AcquisitionCost", "AcquisitionInputs", "Contract",
-    "CostOfRevenue", "CustomerFacts", "Derivability", "EmployeeSpan", "LifetimeInputs",
+    "CostOfRevenue", "CustomerFacts", "Derivability", "EmployeeSpan", "FteTerm", "LifetimeInputs",
     "ProductivityInputs", "RevenueFigure", "SourceRef", "Status", "SubscriptionEvent",
     "SubscriptionFacts", "UnitEconomicsMetric", "UnitEconomicsResult", "Window",
     "WorkforceFacts", "cohort", "cohort_margin", "mean_fte", "mean_headcount", "measure_acquisition",
