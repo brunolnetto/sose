@@ -18,14 +18,42 @@ SRC = Path(__file__).resolve().parents[4] / "src" / "sose"
 UNPROMOTED = frozenset({"Money", "TemporalCapacity", "QualifiedResource", "InventoryLedger"})
 
 
+def _defined_names(source: str) -> set[str]:
+    """Names a module defines: classes, plain, annotated and `type` aliases."""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            names.update(
+                target.id for target in node.targets if isinstance(target, ast.Name)
+            )
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+        elif isinstance(node, ast.TypeAlias) and isinstance(node.name, ast.Name):
+            names.add(node.name.id)
+    return names
+
+
+def test_scanner_catches_classes_newtypes_aliases_and_type_aliases():
+    source = """
+from typing import NewType, TypeAlias
+class Money: ...
+TemporalCapacity = NewType("TemporalCapacity", int)
+QualifiedResource: TypeAlias = tuple[str, str]
+type InventoryLedger = dict[str, int]
+Unrelated = 1
+"""
+    assert _defined_names(source) & UNPROMOTED == UNPROMOTED
+
+
 def test_kernel_defines_none_of_the_unpromoted_abstractions():
-    defined = {
-        (path.relative_to(SRC).as_posix(), node.name)
+    defined = sorted(
+        (path.relative_to(SRC).as_posix(), name)
         for path in sorted((SRC / "core").rglob("*.py"))
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.ClassDef) and node.name in UNPROMOTED
-    }
-    assert not defined, f"promote only with a recorded §8 decision: {sorted(defined)}"
+        for name in _defined_names(path.read_text(encoding="utf-8")) & UNPROMOTED
+    )
+    assert not defined, f"promote only with a recorded §8 decision: {defined}"
 
 
 def test_public_facade_exports_none_of_the_unpromoted_abstractions():

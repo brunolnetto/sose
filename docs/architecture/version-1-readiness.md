@@ -140,12 +140,10 @@ promotion has to come back to this table.
 | Generic inventory ledger: re-evaluated, decision recorded | **gap** (decision not recorded; [#999](https://github.com/brunolnetto/sose/issues/999)) | v0.8: Warehouse separates allocation, physical projection and movement evidence. Since then the Warehouse Fulfillment workload keeps its own stock ledger (`examples/warehouse_fulfillment/workload_stock.py`, #744) and the Trading Company composition its replenishment (`composition/trading_company_replenishment.py`). Recommendation: keep it unpromoted. |
 | ADR-0021 debt edges that must go before 1.0 | **gap** (decision not recorded; [#1000](https://github.com/brunolnetto/sose/issues/1000)) | [ADR-0021](decisions/adr-0021-package-import-rules.md) is Proposed. Its baseline in [`import-rules.v1.json`](import-rules.v1.json) holds 126 runtime edges, 18 of them against the target order (119 statements), and one type-checking edge (`domain` → `workload`). `tests/unit/sose/architecture/test_package_import_rules.py` fails on any new edge or extra statement, so the debt cannot grow. The edges are internal, so none breaks the public contract by itself, with one exception: `persistence/base.py` declares the `Persistence` port with records from `composition`, `jobs` and `sinks`. If [#978](https://github.com/brunolnetto/sose/issues/978) makes that port public, those three edges become part of the 1.0 contract. Recommendation: accept ADR-0021, tie the `persistence` → composition/jobs/sinks edges to the #978 outcome, and leave the `core` wiring and the `examples` edges for after 1.0. |
 
-Proposed gap issues:
-
-- "1.0 readiness §8: record promotion decisions for Money, TemporalCapacity,
-  QualifiedResource and the inventory ledger" (the four abstraction rows);
-- "1.0 readiness §8: accept ADR-0021 and decide which debt edges must be removed
-  before 1.0" (the last row, after #978).
+Gap issues: [#999](https://github.com/brunolnetto/sose/issues/999) (promotion
+decisions for the four abstractions) and
+[#1000](https://github.com/brunolnetto/sose/issues/1000) (ADR-0021 acceptance and the
+debt edges to remove before 1.0, after #978).
 
 ## 9. Proposed 1.0 release gate
 
