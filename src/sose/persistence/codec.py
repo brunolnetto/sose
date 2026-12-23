@@ -12,6 +12,11 @@ from uuid import UUID
 
 _TAG = "__sose_type__"
 
+# Version of the tagged payload format. Codec 2 is the owner-qualified durable state
+# (ADR-0009). SQLite snapshots store it in ``sose_state.codec_version``; record
+# stores store it in their version table (``record_versions``).
+CODEC_VERSION = 2
+
 
 def dumps(value: object) -> str:
     """Serialize trusted SOSE durable state into tagged JSON.

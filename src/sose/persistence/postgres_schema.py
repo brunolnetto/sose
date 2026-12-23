@@ -1,11 +1,44 @@
-"""Schema probe, bootstrap DDL and v1->v2 migration of PostgresPersistence (from postgres.py)."""
+"""Schema probe, bootstrap DDL and migrations of PostgresPersistence (from postgres.py)."""
 
 from __future__ import annotations
 
 import psycopg
 from psycopg import sql
 
-_SCHEMA_VERSION = 2
+from .record_versions import expected_versions, missing_versions
+
+# 3 adds <namespace>_record_version: the codec and auxiliary-table versions (#993).
+_SCHEMA_VERSION = 3
+_ADAPTER = "PostgresPersistence"
+_ADAPTER_TABLES = ("writer_scope", "recovery_owner")
+
+
+def version_table(namespace: str) -> sql.Identifier:
+    return sql.Identifier(f"{namespace}_record_version")
+
+
+def _version_rows(connection: psycopg.Connection, namespace: str) -> list[tuple[object, object]]:
+    return connection.execute(
+        sql.SQL("SELECT component, version FROM {}").format(version_table(namespace))
+    ).fetchall()
+
+
+def stamp_versions(connection: psycopg.Connection, namespace: str, *auxiliary: str) -> None:
+    """Refuse newer or unknown versions, then stamp the missing ones.
+
+    Call inside the transaction that holds the namespace's advisory lock and
+    creates the tables, so that a refusal rolls the DDL back.
+    """
+    missing = missing_versions(
+        _ADAPTER, _version_rows(connection, namespace), expected_versions(*auxiliary)
+    )
+    for component, version in missing:
+        connection.execute(
+            sql.SQL("INSERT INTO {}(component, version) VALUES (%s, %s)").format(
+                version_table(namespace)
+            ),
+            (component, version),
+        )
 
 
 def committed_schema_is_current(
@@ -15,12 +48,14 @@ def committed_schema_is_current(
 ) -> bool:
     """Probe, without DDL or advisory locks, for an already committed namespace."""
     relations = connection.execute(
-        "SELECT to_regclass(%s), to_regclass(%s), to_regclass(%s), to_regclass(%s)",
+        "SELECT to_regclass(%s), to_regclass(%s), to_regclass(%s), to_regclass(%s),"
+        " to_regclass(%s)",
         (
             f"{namespace}_record_meta",
             f"{namespace}_record",
             f"{namespace}_writer_scope",
             f"{namespace}_recovery_owner",
+            f"{namespace}_record_version",
         ),
     ).fetchone()
     if relations is not None and all(relation is not None for relation in relations):
@@ -28,7 +63,13 @@ def committed_schema_is_current(
             sql.SQL("SELECT schema_version FROM {} WHERE singleton = 1").format(meta_table)
         ).fetchone()
         if committed_meta is not None and int(committed_meta[0]) == _SCHEMA_VERSION:
-            return True
+            # Refuses a newer codec or table version here too; a missing row
+            # takes the locked bootstrap path, which stamps it.
+            return not missing_versions(
+                _ADAPTER,
+                _version_rows(connection, namespace),
+                expected_versions(*_ADAPTER_TABLES),
+            )
     return False
 
 
@@ -108,6 +149,16 @@ def bootstrap_schema(
                     """
             ).format(correlation_owners_table)
         )
+        connection.execute(
+            sql.SQL(
+                """
+                    CREATE TABLE IF NOT EXISTS {} (
+                        component TEXT PRIMARY KEY,
+                        version INTEGER NOT NULL
+                    )
+                    """
+            ).format(version_table(namespace))
+        )
         row = connection.execute(
             sql.SQL("SELECT schema_version FROM {} WHERE singleton = 1").format(meta_table)
         ).fetchone()
@@ -127,5 +178,13 @@ def bootstrap_schema(
                 sql.SQL("UPDATE {} SET schema_version = 2 WHERE singleton = 1").format(meta_table)
             )
             version = 2
+        if version == 2:
+            # The version table is created above; stamp_versions fills it.
+            connection.execute(
+                sql.SQL("UPDATE {} SET schema_version = %s WHERE singleton = 1").format(meta_table),
+                (_SCHEMA_VERSION,),
+            )
+            version = _SCHEMA_VERSION
         if version != _SCHEMA_VERSION:
             raise RuntimeError(f"unsupported PostgresPersistence schema version: {version}")
+        stamp_versions(connection, namespace, *_ADAPTER_TABLES)

@@ -22,6 +22,9 @@ class FakeConnection:
     def fetchone(self):
         return next(self.rows, None)
 
+    def fetchall(self):
+        return []
+
 
 def _uninitialized_ducklake(connection: FakeConnection) -> DuckLakePersistence:
     persistence = DuckLakePersistence.__new__(DuckLakePersistence)
@@ -82,8 +85,8 @@ def test_ducklake_schema_bootstraps_and_accepts_current_version():
     bootstrap = FakeConnection(rows=[None])
     _uninitialized_ducklake(bootstrap)._initialize_schema()
     assert any(
-        statement == "INSERT INTO sose_record_meta VALUES (1, 1)"
-        for statement, _ in bootstrap.executed
+        (statement, params) == ("INSERT INTO sose_record_meta VALUES (1, ?)", [2])
+        for statement, params in bootstrap.executed
     )
 
     current = FakeConnection(rows=[(1,)])
@@ -95,11 +98,11 @@ def test_ducklake_schema_bootstraps_and_accepts_current_version():
 
 
 def test_ducklake_schema_rejects_unknown_version():
-    connection = FakeConnection(rows=[(2,)])
+    connection = FakeConnection(rows=[(3,)])
 
     with pytest.raises(
         RuntimeError,
-        match="unsupported DuckLakePersistence schema version: 2",
+        match="unsupported DuckLakePersistence schema version: 3",
     ):
         _uninitialized_ducklake(connection)._initialize_schema()
 

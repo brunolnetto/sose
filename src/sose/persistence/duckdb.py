@@ -7,6 +7,7 @@ from typing import Self
 
 import duckdb
 
+from .duckdb_versions import OPENABLE_SCHEMA_VERSIONS, stamp_record_versions
 from .memory import (
     MemoryPersistence,
     MemoryUnitOfWork,
@@ -16,7 +17,7 @@ from .memory import (
 )
 from .records import StateRecord, changes_for_dirty_records, records_to_state
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 
 
 class DuckDBPersistence(MemoryPersistence):
@@ -56,8 +57,9 @@ class DuckDBPersistence(MemoryPersistence):
                 "INSERT INTO sose_record_meta VALUES (1, ?)",
                 [_SCHEMA_VERSION],
             )
-        elif int(row[0]) != _SCHEMA_VERSION:
+        elif int(row[0]) not in OPENABLE_SCHEMA_VERSIONS:
             raise RuntimeError(f"unsupported DuckDBPersistence schema version: {row[0]}")
+        stamp_record_versions(self._connection, "DuckDBPersistence")
         self._refresh_from_db()
 
     def close(self) -> None:

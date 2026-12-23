@@ -5,6 +5,7 @@ from pathlib import Path
 import duckdb
 
 from .duckdb import DuckDBPersistence
+from .duckdb_versions import OPENABLE_SCHEMA_VERSIONS, SCHEMA_VERSION, stamp_record_versions
 from .memory import MemoryPersistence
 from .records import changes_for_dirty_records
 
@@ -88,9 +89,10 @@ class DuckLakePersistence(DuckDBPersistence):
         ).fetchone()
         if row is None:
             self._connection.execute(
-                "INSERT INTO sose_record_meta VALUES (1, 1)"
+                "INSERT INTO sose_record_meta VALUES (1, ?)", [SCHEMA_VERSION]
             )
-        elif int(row[0]) != 1:
+        elif int(row[0]) not in OPENABLE_SCHEMA_VERSIONS:
             raise RuntimeError(
                 f"unsupported DuckLakePersistence schema version: {row[0]}"
             )
+        stamp_record_versions(self._connection, "DuckLakePersistence")

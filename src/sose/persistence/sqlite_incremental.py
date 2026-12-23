@@ -56,6 +56,7 @@ class SQLiteIncrementalPersistence(
         self.namespace = namespace
         self._meta_table = f'"{namespace}_record_meta"'
         self._record_table = f'"{namespace}_record"'
+        self._version_table = f'"{namespace}_record_version"'
         self._scoped_writers_table = f'"{namespace}_writer_scope"'
         self._correlation_owners_table = f'"{namespace}_recovery_owner"'
         self.path = str(path)

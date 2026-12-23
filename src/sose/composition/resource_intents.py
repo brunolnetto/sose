@@ -26,6 +26,7 @@ from sose.core.resource_reservations import (
     TemporalReservation,
     authoritative_effect_reservation_id,
 )
+from sose.persistence.postgres_schema import stamp_versions
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +116,7 @@ class IntentResourceCoordinator:
             self._db.execute(sql.SQL(
                 "ALTER TABLE {} ADD COLUMN IF NOT EXISTS admitted_trigger_id TEXT"
             ).format(self._links))
+            stamp_versions(self._db, persistence.namespace, "resource_intents")
         self._ledger = persistence.temporal_resources()
         for pool in self._policies.values():
             self._ledger.register_pool(pool)
