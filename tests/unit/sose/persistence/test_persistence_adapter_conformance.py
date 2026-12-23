@@ -193,3 +193,32 @@ def test_a_future_schema_is_refused_without_mutation(tmp_path, spec):
     finally:
         if spec is adapters.POSTGRES:
             future.drop_postgres(target)
+
+
+@pytest.mark.parametrize("spec", [adapters.DUCKDB.param(), adapters.DUCKLAKE.param()])
+def test_a_second_open_while_the_first_is_open_behaves_as_before(tmp_path, spec):
+    """The read-only schema check must not break an open store (#994).
+
+    DuckDB refuses a read-only connection to a file this process holds read-write;
+    a second ``DuckDBPersistence`` on that file still opens and sees the first's
+    commits. DuckLake allows one attach per catalog: the second open still fails on
+    the adapter's own ATTACH, not on the schema check.
+    """
+    opener = spec.open(tmp_path)
+    first = opener()
+    try:
+        with first.transaction() as uow:
+            uow.set_committed_tick(3, owner_id="organization-a")
+        if spec is adapters.DUCKDB:
+            second = opener()
+            try:
+                assert second.committed_tick(owner_id="organization-a") == 3
+            finally:
+                adapters.close(second)
+        else:
+            import duckdb
+
+            with pytest.raises(duckdb.Error, match="__ducklake_metadata_sose_ducklake"):
+                opener()
+    finally:
+        adapters.close(first)

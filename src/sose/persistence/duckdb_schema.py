@@ -45,23 +45,43 @@ def refuse_unsupported_file(path: str, adapter: str) -> None:
     """Check an existing DuckDB file through a read-only connection.
 
     A read-only open leaves the file and a pending ``.wal`` as they are, so a
-    refused file keeps its bytes. A new file or ``:memory:`` has nothing to check.
+    refused file keeps its bytes. A new file or ``:memory:`` has nothing to check,
+    and neither does a file this process already holds read-write: DuckDB refuses
+    the read-only connection then, and the caller's own check covers it.
     """
     if path == ":memory:" or not Path(path).exists():
         return
-    with duckdb.connect(path, read_only=True) as probe:
+    try:
+        probe = duckdb.connect(path, read_only=True)
+    except duckdb.ConnectionException as error:
+        if "different configuration" not in str(error):
+            raise
+        # This process already holds the file read-write, so its WAL is already
+        # replayed. The caller's read-write connection checks before any DDL.
+        return
+    with probe:
         checked_schema_row_exists(probe, adapter)
 
 
 def refuse_unsupported_catalog(catalog: Path, data_path: Path) -> None:
-    """Check an existing DuckLake catalog through a read-only attach."""
+    """Check an existing DuckLake catalog through a read-only attach.
+
+    A catalog already attached in this process is left to the caller's ATTACH.
+    """
     if not catalog.exists():
         return
     with duckdb.connect(":memory:") as probe:
         probe.execute("LOAD ducklake")
-        probe.execute(
-            "ATTACH ? AS sose_schema_probe (TYPE DUCKLAKE, DATA_PATH ?, READ_ONLY)",
-            [str(catalog), str(data_path)],
-        )
+        try:
+            probe.execute(
+                "ATTACH ? AS sose_schema_probe (TYPE DUCKLAKE, DATA_PATH ?, READ_ONLY)",
+                [str(catalog), str(data_path)],
+            )
+        except duckdb.Error as error:
+            if "already attached" not in str(error):
+                raise
+            # Attached elsewhere in this process: the adapter's own ATTACH then
+            # fails as it always has (DuckLake allows one attach per catalog).
+            return
         probe.execute("USE sose_schema_probe")
         checked_schema_row_exists(probe, "DuckLakePersistence")
