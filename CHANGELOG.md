@@ -25,6 +25,15 @@
   on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
   backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
   each criterion. Runtime behaviour is unchanged.
+- Organization root seed and cross-owner correlation (#965, #966; #943 parts 2
+  and 3 of 4). Opt-in: `build_attested_component_jobs(..., root_seed=...)` runs each
+  component job on `organization_component_seed(root, organization_id,
+  component_id)` (`scoped_seed` over that name path) unless its config sets
+  `random_seed`, and `composition_seed_manifest(..., root_seed=...)` records the root
+  and marks those children `derived`. Without a root seed, seeds, persisted bytes and
+  manifest digests are unchanged (#702); `MANIFEST_VERSION` stays 1. The owner stays
+  out of the draw identity: two owners with the same domain and seed draw identical
+  streams, as a new test shows and `docs/architecture/seed-map.md` documents.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root
