@@ -121,8 +121,7 @@ README quickstart. Both are now executed by tests.
 | At least one external-user feedback cycle has informed docs/API decisions | **gap** ([#998](https://github.com/brunolnetto/sose/issues/998)) | The 2026-12 outside contributions (PRs #928, #929, #931 and the design drafts on #906 and #907) fed the decisions recorded on 2026-12-22 for #906, #907 and #911. Those contributors worked from maintainer-written task prompts rather than adopting SOSE for their own use, so whether this counts as an external-user feedback cycle is a maintainer call that has not been recorded. |
 | References remain executable specifications rather than required reading for basic adoption | met | The getting-started README sends new users to the one-entity tutorial first and to the References only afterwards; first-domain.md uses no Reference. [Public API contract § Internal](public-api.md#internal) classifies `sose.examples` as executable specifications. The References are checked by [reference conformance](reference-conformance.md) (`tests/e2e/sose/testing/reference/test_reference_conformance.py`). |
 
-Proposed gap issue: "1.0 readiness §7: record an external-user feedback cycle (or a
-maintainer decision that the 2026-12 contributor cycle satisfies it)".
+Gap issue: [#998](https://github.com/brunolnetto/sose/issues/998) (external-user feedback cycle).
 
 ## 8. Architecture restraint
 

@@ -50,6 +50,20 @@ events are excluded from stochastic selection and are dispatched explicitly.
 
 ## 3. Build the runtime from the public API
 
+Pick a fixed logical origin and a persistence. The in-memory adapter keeps the
+example self-contained; step 9 swaps it for a file:
+
+```python
+from datetime import UTC, datetime
+
+from sose.api import MemoryPersistence
+
+ORIGIN = datetime(2027, 4, 1, 9, tzinfo=UTC)
+persistence = MemoryPersistence()
+```
+
+Then assemble the context, the registry and the engine over that persistence:
+
 ```python
 from datetime import timedelta
 
@@ -132,6 +146,8 @@ Create a command for the future and submit it through
 `context.schedules`:
 
 ```python
+complete_at = ORIGIN + timedelta(hours=2)
+
 finish = engine.context.commands.create(
     "finish",
     target=job,
@@ -162,7 +178,7 @@ consumed.
 ## 8. Prove restart semantics
 
 The important test is not only that the happy path works. Rebuild the backend
-*after* scheduling but *before* completion. A restart discards the context, the
+*after* scheduling but *before* completion, in place of step 7. A restart discards the context, the
 engine and the backend, and builds new ones over the same persistence and owner:
 
 ```python
@@ -209,7 +225,8 @@ from sose.api import SQLitePersistence
 persistence = SQLitePersistence("simulation.sqlite3")
 ```
 
-The domain and engine code do not change.
+The domain and engine code do not change. Run the second block of step 3 and steps
+4 to 7 again, and the job completes in `simulation.sqlite3`.
 
 ## What to learn next
 
