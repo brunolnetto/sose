@@ -121,7 +121,7 @@ month of the accounting period.
 replaces the bookings proxies of LTV, payback and LTV/CAC with figures from observed
 recurring margin. The source is a **contract**, not a domain: no SOSE domain persists
 a priced subscription of the sales accounts yet (see below), so today only a test or
-an external adapter can supply it, and `on_main` stays `proxy`.
+an external adapter can supply it. `on_main` stays `proxy` for LTV, payback and LTV/CAC, and is `not_derivable` for `finance.ltv_projected`.
 
 | Fact | Fields | Rules |
 |---|---|---|
