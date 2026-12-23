@@ -57,12 +57,17 @@ These tables are created with `CREATE TABLE IF NOT EXISTS` and carry no version:
   is detected without DDL or locks (`committed_schema_is_current`). The unversioned
   tables listed above are created by their own transactions when their owners first
   use them.
-- **`duckdb`, `ducklake`**: no migration exists. The constructor runs `CREATE TABLE IF
-  NOT EXISTS` for `sose_record_meta` and `sose_record` as separate autocommit
-  statements, then reads the version and refuses anything but 1. **Finding:** the
-  refusal happens after the table creation, so a refused file that lacked
-  `sose_record` gains an empty one. `ducklake` also runs `INSTALL ducklake` on every
-  open.
+- **`duckdb`, `ducklake`**: no migration exists. For an existing file or catalog, the
+  constructor first reads `sose_record_meta` through a read-only connection and
+  refuses any version but 1, so a pending `.wal` is neither replayed nor checkpointed
+  (`refuse_unsupported_file` and `refuse_unsupported_catalog` in `duckdb_schema.py`).
+  It checks again on its read-write connection before any DDL, and closes that
+  connection on refusal. Only
+  then does it run `CREATE TABLE IF NOT EXISTS` for `sose_record_meta` and
+  `sose_record` as separate autocommit statements, and stamp version 1 on a new store.
+  A refused file keeps its tables and its bytes (#994; until then the refusal came
+  after the table creation, and a refused file that lacked `sose_record` gained an
+  empty one). `ducklake` also runs `INSTALL ducklake` on every open.
 - **`jsonl`**: the constructor replays the whole journal before any write and refuses
   a line with another `schema_version`. A torn last line is ignored. The next commit
   truncates it before appending (`_end_torn_tail`).
@@ -118,7 +123,11 @@ process using the store has stopped.
 
 ## Detecting a failed or refused open
 
-Every check below runs in the constructor, before durable state is used.
+Every check below runs in the constructor, before durable state is used. A refused
+open changes nothing: `test_persistence_adapter_conformance.py::test_a_future_schema_is_refused_without_mutation`
+stamps a future schema version on a real store of every durable adapter and checks
+that the refusal leaves its tables, row counts and file bytes (for `postgres`, the
+version row) unchanged.
 
 | Message (exception) | Adapter | Meaning |
 |---|---|---|
@@ -168,6 +177,3 @@ reports job-level issues.
   release that wrote it. Records are not rewritten in place.
 - **A migration succeeded but the new release misbehaves**: there is no downgrade.
   Restore the backup taken before the upgrade, then run the previous release.
-- **`duckdb` or `ducklake` refused the version**: the file may now hold an empty
-  `sose_record` table (see the finding above). If the file must stay byte-identical,
-  restore it from the backup.

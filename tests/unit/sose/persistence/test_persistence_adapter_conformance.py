@@ -165,3 +165,31 @@ def test_a_populated_v1_schema_migrates_and_its_records_stay_readable(tmp_path, 
         assert reopened.entity("demo", "legacy") is not None
     finally:
         adapters.close(reopened)
+
+
+@pytest.mark.parametrize("spec", [spec.param() for spec in adapters.DURABLE])
+def test_a_future_schema_is_refused_without_mutation(tmp_path, spec):
+    """A store stamped by a newer release is refused, and the refusal changes nothing (#994).
+
+    Files keep their bytes and tables; a PostgreSQL namespace keeps its tables, row
+    counts and version row.
+    """
+    from tests.support import future_schema_stores as future
+
+    if spec is adapters.POSTGRES:
+        target = future.postgres_namespace()
+        opener = adapters.namespace_opener(spec, tmp_path, target)
+    else:
+        target = tmp_path
+        opener = spec.open(tmp_path)
+    try:
+        future.STAMP[spec.name](target)
+        before = future.OBSERVE[spec.name](target)
+        if spec is adapters.DUCKDB:
+            assert "sose.duckdb.wal" in before[1]      # the stamp is still in a pending WAL
+        with pytest.raises(RuntimeError, match="schema"):
+            opener()
+        assert future.OBSERVE[spec.name](target) == before
+    finally:
+        if spec is adapters.POSTGRES:
+            future.drop_postgres(target)

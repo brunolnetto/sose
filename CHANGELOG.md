@@ -112,6 +112,17 @@
   `clickhouse/clickhouse-server:26.8.73.10` service. The capability matrix cell moves
   from guaranteed-but-untested to tested, with a hand-run mutation recorded in the
   audit; mutation rows now carry the date and commit of their run. No runtime change.
+- DuckDB and DuckLake refuse a future schema before creating tables (#994). Opening a
+  `duckdb` file or `ducklake` catalog stamped with an unsupported schema version used
+  to create `sose_record_meta` and `sose_record` first, so a refused file that lacked
+  `sose_record` gained an empty one. Both now read the version of an existing store
+  through a read-only connection, so a pending `.wal` survives the refusal, and
+  check again before any DDL, closing their connection on refusal. A new conformance test,
+  `test_a_future_schema_is_refused_without_mutation`, stamps a future version on a real
+  store of every durable adapter, including a live PostgreSQL namespace, and checks
+  that the refusal leaves tables, row counts, the version row and file bytes
+  unchanged. The 1.0 readiness §3 row "Future schemas and codecs rejected without
+  mutation" is now met.
 - DuckLake conformance in CI (#951). The shared and durable persistence conformance
   suites now run on `ducklake` wherever its DuckDB extension is installed, and a new
   `ducklake conformance` CI job (not yet a required check) installs one pinned build:
