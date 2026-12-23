@@ -61,8 +61,10 @@ BLENDED = ("blended, period-matched: all acquisition cost of the window is sprea
            "leads carry no marketing lead id (marketing_funnel BRIDGES)")
 SPEND = ("marketing spend = daily_budget_minor x live days of each campaign inside the "
          "window: budget pacing is assumed, no media invoice is modelled")
-SALES_COST = ("sales cost is not modelled: sales_pipeline has no rep compensation or sales "
-              "expense, and the reference chart sose.reference 1.0 maps no expense account")
+SALES_COST = ("no SOSE domain records sales cost: sales_pipeline has no rep compensation or "
+              "sales expense, and the reference chart sose.reference 1.0 maps no expense "
+              "account; sales expense posted under a chart that maps it "
+              "(posted_acquisition_costs, #961) makes CAC derived")
 BOOKINGS = ("contract value signed (bookings), not recognized revenue: revenue recognition "
             "and cost of revenue are not modelled for sales contracts")
 NO_RETENTION = ("no churn or renewal of sales accounts is modelled and subscription_saas "
@@ -79,7 +81,8 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "sum(acquisition cost in the window) / count(acquisition cohort)",
         Derivability.PROXY, (SPEND, SALES_COST),
         proxy_for="marketing-only CAC: understates CAC by the sales cost",
-        missing="sales and marketing expense as costs or postings (#739) for one owner"),
+        missing="sales cost of the same owner and period as the marketing cost: no SOSE "
+                "domain posts it (#739 postings read by posted_acquisition_costs, #961)"),
     UnitEconomicsMetric(
         "finance.ltv", "minor currency units per acquired customer", HORIZON,
         "every account of the cohort, including those that signed nothing after acquisition "
@@ -98,13 +101,14 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS,
                              "acquiring contract value is spread evenly over its term"),
         proxy_for="months of straight-line contract value (not gross margin) to repay "
-                  "marketing-only CAC",
+                  "CAC (marketing-only unless sales cost is supplied)",
         missing="monthly recurring gross margin per acquired customer and full CAC"),
     UnitEconomicsMetric(
         "finance.ltv_cac_ratio", "ratio", f"{WINDOW}; {HORIZON}",
         "the cohort of finance.cac", COHORT, BLENDED, "finance.ltv / finance.cac",
         Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS, NO_RETENTION),
-        proxy_for="booked value to the horizon over marketing-only CAC",
+        proxy_for="booked value to the horizon over CAC (marketing-only unless sales cost "
+                  "is supplied)",
         missing="the inputs missing for finance.ltv and finance.cac"),
     UnitEconomicsMetric(
         "hr.revenue_per_employee", "minor currency units per employee",

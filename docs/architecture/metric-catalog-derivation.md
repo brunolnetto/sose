@@ -306,7 +306,7 @@ stay with `itsm`.
 | `finance.arpu` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.arr` | 2 | subscription_saas + plan prices (MRR) |
 | `finance.burn_rate` | 2 | record_to_report ledger + cost and cash accounts |
-| `finance.cac` | 3 | proxy (#741, [unit-economics.md](unit-economics.md)): marketing_funnel spend / accounts acquired in sales_pipeline; sales cost not modelled |
+| `finance.cac` | 3 | proxy (#741, [unit-economics.md](unit-economics.md)): marketing_funnel spend / accounts acquired in sales_pipeline; no domain records sales cost (derived with posted sales cost, #961) |
 | `finance.cac_payback_months` | 3 | proxy (#741): CAC / straight-line contract value per acquired customer; no gross margin |
 | `finance.cash_balance` | 2 | record_to_report ledger + cost and cash accounts |
 | `finance.ebitda` | 2 | record_to_report ledger + cost and cash accounts |

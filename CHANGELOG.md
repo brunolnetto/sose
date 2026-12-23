@@ -4,6 +4,19 @@
 
 ### Added
 
+- Posted sales cost for unit economics (#961, sub-issue of #941):
+  `sose.unit_economics.posted_acquisition_costs` reads sales and marketing cost from a
+  replayed #739 posting ledger (durable through `DurablePostingLedger`) for one owner,
+  period, currency and value status, through `AcquisitionAccounts`, which maps named
+  expense accounts of one chart major to a cost category. `finance.cac` is `derived`
+  when sales and marketing cost of the window both exist; with either missing it stays
+  a proxy whose reason names the missing category (a sales-only CAC is no longer
+  described as marketing-only). An account without postings gives no cost, never 0;
+  an unclosed period makes CAC not calculable; one category from two source domains
+  (funnel spend and posted marketing expense) is refused as possible double counting.
+  CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
+  canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
+  main.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,

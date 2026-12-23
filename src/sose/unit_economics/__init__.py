@@ -22,6 +22,7 @@ from .facts import (
     Window,
     WorkforceFacts,
 )
+from .postings import AcquisitionAccounts, posted_acquisition_costs
 from .productivity import ProductivityInputs, mean_fte, mean_headcount, measure_productivity
 from .results import Status, UnitEconomicsResult
 
@@ -42,9 +43,9 @@ def measure_unit_economics(
 
 
 __all__ = [
-    "BY_ID", "METRICS", "Account", "AcquisitionCost", "AcquisitionInputs", "Contract",
+    "BY_ID", "METRICS", "Account", "AcquisitionAccounts", "AcquisitionCost", "AcquisitionInputs", "Contract",
     "CustomerFacts", "Derivability", "EmployeeSpan", "ProductivityInputs", "RevenueFigure",
     "SourceRef", "Status", "UnitEconomicsMetric", "UnitEconomicsResult", "Window",
     "WorkforceFacts", "cohort", "mean_fte", "mean_headcount", "measure_acquisition",
-    "measure_productivity", "measure_unit_economics",
+    "measure_productivity", "measure_unit_economics", "posted_acquisition_costs",
 ]
