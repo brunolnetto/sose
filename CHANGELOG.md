@@ -4,16 +4,16 @@
 
 ### Added
 
-- Troubleshooting index and frozen diagnostic issue codes (#972, 1.0 readiness §5).
-  `docs/architecture/troubleshooting.md` lists the read-only commands and every issue
-  code with its meaning and diagnostic path. It also covers the common recovery
-  errors that carry no code. `docs/architecture/diagnostic-issue-codes.v1.json` is
-  generated from the source by `tests/support/diagnostic_issue_codes.py`.
-  `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
-  unreviewed added, renamed or removed code, and on a code with no troubleshooting
-  row; the scan fails loudly on a code it cannot read (a non-literal or
-  malformed code, or tuples wrapped from an unscanned module). The §5 status table in `docs/architecture/version-1-readiness.md` records
-  each criterion. Runtime behaviour is unchanged.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -193,6 +193,17 @@
   employee experience events #748 will use, and has an opt-in, seeded workload mode with ground
   truth. It is admitted through `sose.examples.catalog.metric_domain_catalog()`; `builtin_catalog`
   and canonical byte identity (#702) are unchanged.
+
+- Troubleshooting index and frozen diagnostic issue codes (#972, 1.0 readiness §5).
+  `docs/architecture/troubleshooting.md` lists the read-only commands and every issue
+  code with its meaning and diagnostic path. It also covers the common recovery
+  errors that carry no code. `docs/architecture/diagnostic-issue-codes.v1.json` is
+  generated from the source by `tests/support/diagnostic_issue_codes.py`.
+  `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
+  unreviewed added, renamed or removed code, and on a code with no troubleshooting
+  row; the scan fails loudly on a code it cannot read (a non-literal or
+  malformed code, or tuples wrapped from an unscanned module). The §5 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
 
 - Supply Chain demand forecast (#755). Warehouse Fulfillment workload mode can issue demand
   forecasts under forecast contract v1 (ADR-0016) from a `[domain.workload.forecast]` block with
