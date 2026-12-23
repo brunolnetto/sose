@@ -206,7 +206,7 @@ class PostgresAuthoritativeHarness:
             row = c.execute(
                 f'SELECT schema_version,owner_id,owner_epoch FROM "{meta}" WHERE singleton=1'
             ).fetchone()
-        assert row == (2, None, 0)
+        assert row == (3, None, 0)
 
 
 def test_postgres_earns_authoritative_distributed_single_writer_qualification():
