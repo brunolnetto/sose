@@ -92,7 +92,8 @@ never summed or XOR-ed.
 The children enter the parent as a mapping, which the encoder sorts by encoded key,
 so the parent digest does not depend on child order; component ids must be unique.
 Changing any child's seed, source, domain or config changes its digest and therefore
-the parent's. `tests/unit/sose/core/test_seed_manifest_digest.py` pins this encoding.
+the parent's. `tests/unit/sose/core/test_seed_manifest_digest.py` pins this encoding with
+golden digests for fixed inputs.
 
 ## Remaining work in #943
 

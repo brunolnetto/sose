@@ -39,11 +39,22 @@ def test_changing_one_child_seed_changes_the_parent_digest() -> None:
         {"source": "explicit"},
         {"config_fingerprint": "sha256:00"},
         {"domain": "other"},
+        {"component_id": "b"},
     ],
 )
 def test_every_child_field_reaches_the_digest(change: dict) -> None:
     fields = {"component_id": "a", "domain": "d", "seed": 42, "source": "domain_default"}
     assert ComponentSeedManifest(**fields).digest() != ComponentSeedManifest(**{**fields, **change}).digest()
+
+
+def test_parent_id_reaches_the_digest() -> None:
+    assert parent_seed_manifest("org", [_child("a")]).digest() != parent_seed_manifest("org2", [_child("a")]).digest()
+
+
+def test_children_may_be_a_generator() -> None:
+    parent = ParentSeedManifest("org", (child for child in [_child("b"), _child("a")]))
+    assert [child.component_id for child in parent.children] == ["a", "b"]
+    assert parent.digest() == parent_seed_manifest("org", [_child("a"), _child("b")]).digest()
 
 
 def test_child_order_does_not_change_the_parent_digest() -> None:
@@ -66,6 +77,15 @@ def test_documented_encoding() -> None:
         "sose.seed-manifest.parent", 1, "org", None, None, {"a": child.digest()},
     )
     assert parent.digest() == "sha256:" + hashlib.sha256(parent_bytes).hexdigest()
+
+
+def test_golden_digests() -> None:
+    # Pinned literals: a change to the manifest encoding or to encoding.py must fail here.
+    child = _child("a", config_fingerprint="sha256:ab")
+    assert child.digest() == "sha256:baa1c91b63d3a8f367b7c375d807122c96e08f2d4ac7cbd404a5dac2d62c8209"
+    assert parent_seed_manifest("org", [child]).digest() == (
+        "sha256:19ec9641a790b706a890ab4d4567b475b32daf12b38c344b892b1d86ed653c4d"
+    )
 
 
 def test_parent_root_seed_reaches_the_digest() -> None:

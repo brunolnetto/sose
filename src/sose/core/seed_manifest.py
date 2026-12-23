@@ -112,9 +112,10 @@ class ParentSeedManifest:
 
     def __post_init__(self) -> None:
         _require_identity(self.parent_id, "parent_id")
-        if not all(isinstance(child, ComponentSeedManifest) for child in self.children):
+        given = tuple(self.children)  # a generator would be consumed by the checks
+        if not all(isinstance(child, ComponentSeedManifest) for child in given):
             raise TypeError("children must be ComponentSeedManifest instances")
-        children = tuple(sorted(self.children, key=lambda child: child.component_id))
+        children = tuple(sorted(given, key=lambda child: child.component_id))
         if not children:
             raise ValueError("a parent seed manifest needs at least one child")
         ids = [child.component_id for child in children]
