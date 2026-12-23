@@ -81,7 +81,7 @@ def render(matrix: dict) -> str:
              ("T: guaranteed and tested. G: guaranteed but untested. N: not provided. "
              "—: not applicable."), "", *_table(matrix), "", "## Evidence by guarantee",
              *_evidence(matrix), *_mutations(matrix), "", "## Known limitations", ""]
-    lines += [f"- {item}" for item in matrix["limitations"]]
+    lines += [f"- {item}" for item in matrix["limitations"]] or ["None recorded."]
     return "\n".join([*lines, "", END])
 
 
