@@ -22,8 +22,8 @@
     "decision": "Maintainer decision of 2026-12-23 (#996).",
     "tiers": {
       "supported": "Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md).",
-      "experimental": "No compatibility promise: the adapter may change its storage, or be removed, in any minor release.",
-      "experimental_mirror": "Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and carries no compatibility promise.",
+      "experimental": "No promise on the storage format or the conformance level: a minor release may change either, and a store it wrote need not open in a later release. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API.",
+      "experimental_mirror": "Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and has no storage-format promise. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API.",
       "in_process": "Nothing outlives the process, so there is no durable format to keep compatible. The canonical reference backend."
     },
     "adapters": {

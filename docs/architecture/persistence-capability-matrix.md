@@ -55,7 +55,7 @@ service container (#952).
 ## Support tiers
 
 Since #996 each adapter has a 1.0 support tier, held in the JSON's `support_tiers`
-field and rendered below. Only the *supported* adapters (`sqlite`,
+field and rendered below under *Tier by adapter*. Only the *supported* adapters (`sqlite`,
 `sqlite_incremental`, `postgres`) are covered by the persistence compatibility promise
 in the [release policy](../releases/release-policy.md#persistence-compatibility-in-1x).
 `test_every_adapter_has_a_support_tier_and_supported_ones_are_tested` fails if an
@@ -65,7 +65,7 @@ row. Their N cells are the concurrent-writers row of `sqlite` and
 
 <!-- BEGIN GENERATED from persistence-capability-matrix.v1.json -->
 
-## 1.0 support tiers
+## Tier by adapter
 
 Maintainer decision of 2026-12-23 (#996).
 
@@ -74,11 +74,11 @@ Maintainer decision of 2026-12-23 (#996).
 | `memory` | in process | Nothing outlives the process, so there is no durable format to keep compatible. The canonical reference backend. |
 | `sqlite` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
 | `sqlite_incremental` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
-| `jsonl` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
+| `jsonl` | experimental | No promise on the storage format or the conformance level: a minor release may change either, and a store it wrote need not open in a later release. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API. |
 | `postgres` | supported | Covered by the 1.0 persistence compatibility promise: a store written by a 1.x release opens in every later 1.x release (release-policy.md). |
-| `duckdb` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
-| `ducklake` | experimental | No compatibility promise: the adapter may change its storage, or be removed, in any minor release. |
-| `clickhouse` | experimental mirror | Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and carries no compatibility promise. |
+| `duckdb` | experimental | No promise on the storage format or the conformance level: a minor release may change either, and a store it wrote need not open in a later release. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API. |
+| `ducklake` | experimental | No promise on the storage format or the conformance level: a minor release may change either, and a store it wrote need not open in a later release. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API. |
+| `clickhouse` | experimental mirror | Experimental and write-only: a mirror of committed state for analytics, never read back, so it is no source of truth and has no storage-format promise. Removing or renaming the adapter class still follows the deprecation cycle wherever it is public API. |
 
 ## Matrix
 

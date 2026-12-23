@@ -68,11 +68,18 @@ adapters are `sqlite`, `sqlite_incremental` and `postgres`. A store that a suppo
 adapter wrote under a 1.x release opens in every later 1.x release, migrated on open
 where its schema changed; breaking that needs a major version.
 
-- `duckdb`, `ducklake` and `jsonl` are **experimental**: no compatibility promise.
-  Their storage may change, or the adapter may be removed, in any minor release.
+- `duckdb`, `ducklake` and `jsonl` are **experimental**: no promise on their storage
+  format or conformance level. A minor release may change either, and a store one
+  of them wrote need not open in a later release.
 - `clickhouse` is an **experimental write-only mirror**: committed state is appended
   for analytics and never read back, so it is not a source of truth.
 - `memory` is **in-process only**: nothing outlives the process.
+
+The experimental tiers waive only the storage and conformance promise. Removing or
+renaming an adapter class still follows the deprecation cycle
+([ADR-0011](../architecture/decisions/adr-0011-deprecation-policy.md)) wherever it
+is public API; `JSONLJournalPersistence`, for one, is
+in the frozen `sose.api` surface.
 
 The tier of each adapter is recorded in the
 [persistence capability matrix](../architecture/persistence-capability-matrix.md#support-tiers),

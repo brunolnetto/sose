@@ -37,7 +37,7 @@ def _table(matrix: dict) -> list[str]:
 
 def _support_tiers(matrix: dict) -> list[str]:
     tiers = matrix["support_tiers"]
-    lines = ["## 1.0 support tiers", "", tiers["decision"], "",
+    lines = ["## Tier by adapter", "", tiers["decision"], "",
              "| Adapter | Tier | Meaning |", "|---|---|---|"]
     for name in matrix["adapters"]:
         tier = tiers["adapters"][name]
