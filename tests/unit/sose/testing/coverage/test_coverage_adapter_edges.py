@@ -82,14 +82,18 @@ def test_ducklake_initialization_builds_catalog_and_data_paths(tmp_path, monkeyp
 
 
 def test_ducklake_schema_bootstraps_and_accepts_current_version():
-    bootstrap = FakeConnection(rows=[None])
-    _uninitialized_ducklake(bootstrap)._initialize_schema()
-    assert any(
-        (statement, params) == ("INSERT INTO sose_record_meta VALUES (1, ?)", [2])
-        for statement, params in bootstrap.executed
-    )
+    # Rows: whether sose_record_meta exists, then its version row (#994).
+    for rows in ([(0,)], [(1,), None, (0,)]):
+        bootstrap = FakeConnection(rows=rows)
+        _uninitialized_ducklake(bootstrap)._initialize_schema()
+        assert ("INSERT INTO sose_record_meta VALUES (1, ?)", [2]) in bootstrap.executed
+        # The codec row and schema 2 are stamped after the check (#993).
+        assert ("INSERT INTO sose_record_version VALUES (?, ?)", ["codec", 2]) in (
+            bootstrap.executed
+        )
 
-    current = FakeConnection(rows=[(1,)])
+    # Meta present, schema 1, no sose_record_version yet.
+    current = FakeConnection(rows=[(1,), (1,), (0,)])
     _uninitialized_ducklake(current)._initialize_schema()
     assert not any(
         statement.startswith("INSERT INTO sose_record_meta")
@@ -97,14 +101,26 @@ def test_ducklake_schema_bootstraps_and_accepts_current_version():
     )
 
 
-def test_ducklake_schema_rejects_unknown_version():
-    connection = FakeConnection(rows=[(3,)])
+def test_ducklake_schema_rejects_unknown_version_before_any_ddl():
+    connection = FakeConnection(rows=[(1,), (3,)])
 
     with pytest.raises(
         RuntimeError,
         match="unsupported DuckLakePersistence schema version: 3",
     ):
         _uninitialized_ducklake(connection)._initialize_schema()
+    assert not any(statement.startswith("CREATE") for statement, _ in connection.executed)
+
+
+def test_ducklake_closes_its_connection_when_the_schema_is_refused(tmp_path, monkeypatch):
+    closed: list[bool] = []
+    connection = FakeConnection(rows=[(1,), (3,)])
+    connection.close = lambda: closed.append(True)
+    monkeypatch.setattr(ducklake_module.duckdb, "connect", lambda path: connection)
+
+    with pytest.raises(RuntimeError, match="unsupported DuckLakePersistence schema"):
+        DuckLakePersistence(tmp_path / "sose.ducklake", data_path=tmp_path / "data")
+    assert closed == [True]
 
 
 def test_ducklake_applies_delete_and_upsert_changes(monkeypatch):

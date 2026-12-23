@@ -77,14 +77,19 @@ their next open, without a schema bump.
   a newer version row and sends a namespace with a missing row to the locked path.
   The resource ledger and intent tables are created, and their rows stamped, by their
   own transactions when their owners first use them.
-- **`duckdb`, `ducklake`**: the constructor runs `CREATE TABLE IF
-  NOT EXISTS` for `sose_record_meta` and `sose_record` as separate autocommit
-  statements, then reads the version and refuses anything but 1 or 2. Then one
-  transaction creates `sose_record_version`, refuses a newer codec, and stamps a missing
-  codec row and schema 2 (`duckdb_versions.py`); it writes nothing when the row is
-  there. **Finding:** the
-  refusal happens after the table creation, so a refused file that lacked
-  `sose_record` gains an empty one. `ducklake` also runs `INSTALL ducklake` on every
+- **`duckdb`, `ducklake`**: for an existing file or catalog, the constructor first
+  reads `sose_record_meta` and `sose_record_version` through a read-only connection
+  and refuses a schema other than 1 or 2, a newer codec or an unknown component, so a
+  pending `.wal` is neither replayed nor checkpointed (`refuse_unsupported_file` and
+  `refuse_unsupported_catalog` in `duckdb_schema.py`). It checks again on its
+  read-write connection before any DDL, and closes that connection on refusal. Only
+  then does it run `CREATE TABLE IF NOT EXISTS` for `sose_record_meta` and
+  `sose_record` as separate autocommit statements and stamp a new store. Last, one
+  transaction creates `sose_record_version` and stamps a missing codec row and schema 2:
+  this is the 1 → 2 migration (`duckdb_versions.py`, #993); it writes no row when the
+  codec row is there. A refused file keeps its tables and its bytes (#994; until then
+  the refusal came after the table creation, and a refused file that lacked
+  `sose_record` gained an empty one). `ducklake` also runs `INSTALL ducklake` on every
   open.
 - **`jsonl`**: the constructor replays the whole journal before any write and refuses
   a line with a `schema_version` other than 1 or 2, or a schema 2 line whose
@@ -97,6 +102,19 @@ their next open, without a schema bump.
   writes a new database at `--output`, and reopens that database to run the runtime
   diagnostics (`owner_migration.py`). See *Recovering* for the state each failure
   leaves.
+
+The release upgrade gate (`scripts/check_release_upgrade.py`, run by `release.yml`)
+opens stores written by a released wheel. The previous minor's wheel writes a mid-flight
+tutorial job, and this release reopens the store and finishes the job. It runs for two
+adapters:
+
+- **`sqlite`** (`--adapter sqlite`, the default): a database file. An unowned ≤ 0.8
+  file goes through `sose migrate-owners` first.
+- **`postgres`** (`--adapter postgres`, #995): a fresh namespace, `upgrade_<hex>`, on
+  the server named by `SOSE_UPGRADE_POSTGRES_DSN`. In `release.yml` this is a
+  `postgres:19` service container. The namespace's tables are dropped when the check
+  ends, whether it passes or fails. There is no owner migration for PostgreSQL: the
+  record adapters refuse unowned records.
 
 There is no downgrade. After a migration, the previous release refuses the store as
 newer than it supports. The only way back is a backup taken before the first open
@@ -142,7 +160,11 @@ process using the store has stopped.
 
 ## Detecting a failed or refused open
 
-Every check below runs in the constructor, before durable state is used.
+Every check below runs in the constructor, before durable state is used. A refused
+open changes nothing: `test_persistence_adapter_conformance.py::test_a_future_schema_is_refused_without_mutation`
+stamps a future schema version on a real store of every durable adapter and checks
+that the refusal leaves its tables, row counts and file bytes (for `postgres`, the
+version row) unchanged.
 
 | Message (exception) | Adapter | Meaning |
 |---|---|---|
@@ -195,6 +217,3 @@ reports job-level issues.
   release that wrote it. Records are not rewritten in place.
 - **A migration succeeded but the new release misbehaves**: there is no downgrade.
   Restore the backup taken before the upgrade, then run the previous release.
-- **`duckdb` or `ducklake` refused the version**: the file may now hold an empty
-  `sose_record` table (see the finding above). If the file must stay byte-identical,
-  restore it from the backup.

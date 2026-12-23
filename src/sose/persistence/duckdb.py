@@ -7,7 +7,9 @@ from typing import Self
 
 import duckdb
 
-from .duckdb_versions import OPENABLE_SCHEMA_VERSIONS, stamp_record_versions
+from .duckdb_schema import SCHEMA_VERSION as _SCHEMA_VERSION
+from .duckdb_schema import checked_schema_row_exists, refuse_unsupported_file
+from .duckdb_versions import stamp_record_versions
 from .memory import (
     MemoryPersistence,
     MemoryUnitOfWork,
@@ -16,8 +18,6 @@ from .memory import (
     tracked_transaction_depth,
 )
 from .records import StateRecord, changes_for_dirty_records, records_to_state
-
-_SCHEMA_VERSION = 2
 
 
 class DuckDBPersistence(MemoryPersistence):
@@ -29,7 +29,13 @@ class DuckDBPersistence(MemoryPersistence):
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
 
+        refuse_unsupported_file(self.path, "DuckDBPersistence")
         self._connection = duckdb.connect(self.path)
+        try:
+            stamped = checked_schema_row_exists(self._connection, "DuckDBPersistence")
+        except BaseException:
+            self._connection.close()
+            raise
         self._connection.execute(
             """
             CREATE TABLE IF NOT EXISTS sose_record_meta (
@@ -49,16 +55,12 @@ class DuckDBPersistence(MemoryPersistence):
             )
             """
         )
-        row = self._connection.execute(
-            "SELECT schema_version FROM sose_record_meta WHERE singleton = 1"
-        ).fetchone()
-        if row is None:
+        if not stamped:
             self._connection.execute(
                 "INSERT INTO sose_record_meta VALUES (1, ?)",
                 [_SCHEMA_VERSION],
             )
-        elif int(row[0]) not in OPENABLE_SCHEMA_VERSIONS:
-            raise RuntimeError(f"unsupported DuckDBPersistence schema version: {row[0]}")
+        # After the read-only checks above: stamps the codec row and schema 2 (#993).
         stamp_record_versions(self._connection, "DuckDBPersistence")
         self._refresh_from_db()
 

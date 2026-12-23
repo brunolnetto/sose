@@ -5,7 +5,8 @@ from pathlib import Path
 import duckdb
 
 from .duckdb import DuckDBPersistence
-from .duckdb_versions import OPENABLE_SCHEMA_VERSIONS, SCHEMA_VERSION, stamp_record_versions
+from .duckdb_schema import SCHEMA_VERSION, checked_schema_row_exists, refuse_unsupported_catalog
+from .duckdb_versions import stamp_record_versions
 from .memory import MemoryPersistence
 from .records import changes_for_dirty_records
 
@@ -36,12 +37,17 @@ class DuckLakePersistence(DuckDBPersistence):
         self._connection = duckdb.connect(":memory:")
         self._connection.execute("INSTALL ducklake")
         self._connection.execute("LOAD ducklake")
-        self._connection.execute(
-            f"ATTACH ? AS {alias} (TYPE DUCKLAKE, DATA_PATH ?)",
-            [str(catalog), str(data_path)],
-        )
-        self._connection.execute(f"USE {alias}")
-        self._initialize_schema()
+        try:
+            refuse_unsupported_catalog(catalog_path, data_path)
+            self._connection.execute(
+                f"ATTACH ? AS {alias} (TYPE DUCKLAKE, DATA_PATH ?)",
+                [str(catalog), str(data_path)],
+            )
+            self._connection.execute(f"USE {alias}")
+            self._initialize_schema()
+        except BaseException:
+            self._connection.close()
+            raise
         self._refresh_from_db()
 
     def _apply_changes(self, before, after, dirty_records) -> int:
@@ -66,6 +72,7 @@ class DuckLakePersistence(DuckDBPersistence):
         return len(changes)
 
     def _initialize_schema(self) -> None:
+        stamped = checked_schema_row_exists(self._connection, "DuckLakePersistence")
         self._connection.execute(
             """
             CREATE TABLE IF NOT EXISTS sose_record_meta (
@@ -84,15 +91,7 @@ class DuckLakePersistence(DuckDBPersistence):
             )
             """
         )
-        row = self._connection.execute(
-            "SELECT schema_version FROM sose_record_meta WHERE singleton = 1"
-        ).fetchone()
-        if row is None:
-            self._connection.execute(
-                "INSERT INTO sose_record_meta VALUES (1, ?)", [SCHEMA_VERSION]
-            )
-        elif int(row[0]) not in OPENABLE_SCHEMA_VERSIONS:
-            raise RuntimeError(
-                f"unsupported DuckLakePersistence schema version: {row[0]}"
-            )
+        if not stamped:
+            self._connection.execute("INSERT INTO sose_record_meta VALUES (1, ?)", [SCHEMA_VERSION])
+        # After checked_schema_row_exists: stamps the codec row and schema 2 (#993).
         stamp_record_versions(self._connection, "DuckLakePersistence")

@@ -76,6 +76,20 @@
   canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
   main.
 
+- Engine restart equivalence on every offline persistence adapter (#991, 1.0 readiness
+  §2): `tests/unit/sose/persistence/test_engine_restart_equivalence_adapters.py` runs one
+  Engine scenario (two work orders, eight durable scheduled commands) on `memory`,
+  `sqlite`, `sqlite_incremental`, `jsonl`, `duckdb`, `ducklake` (when its extension is
+  installed) and `postgres`. Each run stops with pending ScheduledWork, reopens the store
+  and continues from the persisted `simulation_position`, through a SimPy backend and
+  `rebuild_backend` and through `Engine.advance_tick`; a third test crashes a tick
+  before its commit. Entities, events, ScheduledWork and position equal an uninterrupted
+  run on the same adapter and on `MemoryPersistence`, on every adapter. The test helper
+  `crash_after_durable_write` no longer tears a JSONL journal when the crashing commit
+  appended nothing (an Engine tick's nested read scope): it used to cut the last committed
+  line instead. The `ducklake conformance` CI job also runs the new suite, whose DuckLake cases
+  are marked `slow`. Runtime
+  behaviour is unchanged.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
@@ -125,6 +139,17 @@
   `clickhouse/clickhouse-server:26.8.73.10` service. The capability matrix cell moves
   from guaranteed-but-untested to tested, with a hand-run mutation recorded in the
   audit; mutation rows now carry the date and commit of their run. No runtime change.
+- DuckDB and DuckLake refuse a future schema before creating tables (#994). Opening a
+  `duckdb` file or `ducklake` catalog stamped with an unsupported schema version used
+  to create `sose_record_meta` and `sose_record` first, so a refused file that lacked
+  `sose_record` gained an empty one. Both now read the version of an existing store
+  through a read-only connection, so a pending `.wal` survives the refusal, and
+  check again before any DDL, closing their connection on refusal. A new conformance test,
+  `test_a_future_schema_is_refused_without_mutation`, stamps a future version on a real
+  store of every durable adapter, including a live PostgreSQL namespace, and checks
+  that the refusal leaves tables, row counts, the version row and file bytes
+  unchanged. The 1.0 readiness §3 row "Future schemas and codecs rejected without
+  mutation" is now met.
 - DuckLake conformance in CI (#951). The shared and durable persistence conformance
   suites now run on `ducklake` wherever its DuckDB extension is installed, and a new
   `ducklake conformance` CI job (not yet a required check) installs one pinned build:
@@ -134,6 +159,18 @@
   byte identity) move from guaranteed-but-untested to tested, each with a hand-run
   mutation recorded in the audit; mutation rows now carry the date and commit of their
   run. No runtime change.
+- Release upgrade gate covers Resource, Store, Container and preemption records
+  (#990). `scripts/check_release_upgrade.py` now also has the previous minor leave a
+  held reservation with a demand queued behind it, a completed store get with an item
+  left behind and a get waiting on an empty store, a completed container get, and a
+  preempted grant with its preemption result and a demand waiting behind it: 15 records
+  across 17 collections (intents are transient and empty). It also releases a grant,
+  which leaves no durable record, so only its absence is checked. The release
+  candidate must reopen every collection with the same tagged-JSON bytes, then grant
+  the queued demands, satisfy the waiting get, take the remaining item and refill the
+  container from its reopened level. The previous minor writes these records without
+  an owner, so this covers unstamped records. A unit test runs both fixture scripts on
+  the current tree. The 1.0 readiness §2 row moves from gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
@@ -142,6 +179,12 @@
   baseline edges that go against the target order, it also ratchets the 119 import
   statements per file: more fails, and so does fewer until the count is lowered. No
   runtime change.
+- PostgreSQL release upgrade gate (#995). `scripts/check_release_upgrade.py` takes
+  `--adapter sqlite|postgres` (default `sqlite`). With `postgres`, the previous minor's
+  wheel writes the mid-flight tutorial job into a fresh `upgrade_<hex>` namespace on the
+  server in `SOSE_UPGRADE_POSTGRES_DSN`; this release reopens it, finishes the job, and
+  the namespace's tables are dropped. `release.yml` now runs the gate for both adapters,
+  PostgreSQL against a `postgres:19` service container. No runtime change.
 - BPMN conformance fixtures in CI (#924, #914). `tests/fixtures/bpmn/conformance/` holds
   one small `.bpmn` per diagnostic code and a `VALID` one; `expected.json` pins each
   file's verdict and findings (code, severity, element and a message fragment), including
