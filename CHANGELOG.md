@@ -121,6 +121,15 @@
   byte identity) move from guaranteed-but-untested to tested, each with a hand-run
   mutation recorded in the audit; mutation rows now carry the date and commit of their
   run. No runtime change.
+- Release upgrade gate covers Resource, Store, Container and preemption records
+  (#990). `scripts/check_release_upgrade.py` now also has the previous minor leave a
+  granted-and-released and a held reservation, a completed store get with an item left
+  behind, a completed container get, and a preempted grant with its preemption result.
+  The release candidate must reopen all 17 record collections with the same tagged-JSON
+  bytes, then release both grants and take the remaining item. The previous minor
+  writes these records without an owner, so this covers unstamped records. A unit test
+  runs both fixture scripts on the current tree. The 1.0 readiness §2 row moves from
+  gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer
