@@ -4,6 +4,15 @@
 
 ### Added
 
+- Troubleshooting index and frozen diagnostic issue codes (#972, 1.0 readiness §5).
+  `docs/architecture/troubleshooting.md` lists the read-only commands and every issue
+  code with its meaning and diagnostic path. It also covers the common recovery
+  errors that carry no code. `docs/architecture/diagnostic-issue-codes.v1.json` is
+  generated from the source by `tests/support/diagnostic_issue_codes.py`.
+  `tests/unit/sose/architecture/test_diagnostic_issue_codes.py` fails on an
+  unreviewed added, renamed or removed code, and on a code with no troubleshooting
+  row. The §5 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,

@@ -106,6 +106,10 @@ resolved, including:
 Each issue is reported in the section (owner or `unattributed`) that holds the
 record it is about.
 
+The complete, frozen list of issue codes (these and the `sose doctor` and storage
+codes) and the diagnostic path for each is in the
+[troubleshooting index](troubleshooting.md).
+
 Diagnostics never repair state. A caller may inspect problems before attempting
 `Engine.rebuild_backend(...)`, exporting support information, or deciding on a
 migration/recovery action.
