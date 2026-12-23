@@ -4,14 +4,16 @@
 
 ### Added
 
-- 1.0 readiness §4 assessment (#971). The §4 status table in
-  `docs/architecture/version-1-readiness.md` gives each release and distribution
-  criterion a status and evidence. One gap remains: published tags are not protected
-  by a tag ruleset. The release-candidate check now also requires a `## <version>`
-  section in `CHANGELOG.md` for a tagged release. New tests fail when the release
-  workflow's upgrade gate still starts from an older minor after a version bump, and
-  when the new Python classifiers in `pyproject.toml` (3.12, 3.13, 3.14) drift from
-  `requires-python` or the CI matrix. Runtime behaviour is unchanged.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -124,6 +126,15 @@
     The scenario documents' expected-result tables now match the validator.
   - The tests never write a file; a test checks the documents and the git working tree
     are unchanged. No CI workflow changed.
+
+- 1.0 readiness §4 assessment (#971). The §4 status table in
+  `docs/architecture/version-1-readiness.md` gives each release and distribution
+  criterion a status and evidence. One gap remains: published tags are not protected
+  by a tag ruleset. The release-candidate check now also requires a `## <version>`
+  section in `CHANGELOG.md` for a tagged release. New tests fail when the release
+  workflow's upgrade gate still starts from an older minor after a version bump, and
+  when the new Python classifiers in `pyproject.toml` (3.12, 3.13, 3.14) drift from
+  `requires-python` or the CI matrix. Runtime behaviour is unchanged.
 
 - Preemptive resource history in the canonical export (#909, #838 gap 4):
   - Preemptive demands, reservations, release intents and preemption results take
