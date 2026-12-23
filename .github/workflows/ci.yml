@@ -897,10 +897,12 @@ jobs:
           print(f"ducklake {version} installed from {path}")
           PY
 
-      - name: Run the shared and durable conformance suites on ducklake
+      - name: Run the conformance and restart-equivalence suites on ducklake
         run: |
           python -m pytest -q -rs \
-            tests/unit/sose/persistence/test_persistence_adapter_conformance.py -k ducklake
+            tests/unit/sose/persistence/test_persistence_adapter_conformance.py \
+            tests/unit/sose/persistence/test_engine_restart_equivalence_adapters.py \
+            -k ducklake
 
   clickhouse:
     # A required check in the main-branch ruleset (#952).
