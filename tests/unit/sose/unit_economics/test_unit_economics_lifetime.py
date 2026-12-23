@@ -119,7 +119,7 @@ def test_observed_ltv_is_cohort_margin_to_the_horizon_per_acquired_account() -> 
     assert (result.currency, result.population) == ("USD", 2)
     assert result.coverage == {"acquisition_cohort": 2, "subscription_events": 6,
                                "churned_in_horizon": 1, "subscribed_at_horizon_end": 1,
-                               "cost_items": 9, "pooled_cost_items": 0}
+                               "cost_items": 6, "pooled_cost_items": 0}
     assert "nothing is projected" in result.reason
     assert {ref.domain for ref in result.sources} == {"sales_pipeline", "billing",
                                                       "cost_of_revenue"}
@@ -350,3 +350,43 @@ def test_ltv_and_cac_of_different_cohorts_are_not_combined() -> None:
     other = dataclasses.replace(results["finance.cac"], population=3)
     result = ltv_cac_ratio(WINDOW, results["finance.ltv"], other)
     assert result.status is Status.NOT_CALCULABLE and "different cohorts" in result.reason
+
+
+@pytest.mark.parametrize("dropped", [{"c-1"}, {"c-0", "c-1", "c-2"}])
+def test_a_cohort_account_without_a_cost_in_a_period_is_not_calculable(dropped) -> None:
+    cost = tuple(item for item in DIRECT if item.cost_id not in dropped)
+    reason = _reason(cost_of_revenue=cost)
+    assert "never 0" in reason
+    for item in DIRECT:
+        if item.cost_id in dropped:
+            assert f"c@{item.window.start.isoformat()}" in reason
+
+
+def _with_b_in(currency: str) -> SubscriptionFacts:
+    events = tuple(dataclasses.replace(event, currency=currency) if event.account_id == "b"
+                   else event for event in EVENTS)
+    return SubscriptionFacts(SUBS, OWNER, events)
+
+
+def test_a_pool_allocated_over_another_currency_is_not_calculable() -> None:
+    reason = _reason(subscriptions=_with_b_in("EUR"), cost_of_revenue=POOL)
+    assert "allocation base" in reason and "more than one currency" in reason
+
+
+def test_accounts_and_costs_outside_the_cohort_do_not_block_direct_costs() -> None:
+    cost = (*DIRECT, _cor("b-eur", "b", 0, 7, currency="EUR"))
+    results = _measure(subscriptions=_with_b_in("EUR"), cost_of_revenue=cost)
+    assert results["finance.ltv"].value == LTV
+
+
+def test_payback_refuses_a_cac_of_another_cohort() -> None:
+    from sose.unit_economics.acquisition import AcquisitionInputs
+    from sose.unit_economics.lifetime import LifetimeInputs, cac_payback
+
+    results = _measure()
+    inputs = LifetimeInputs(AcquisitionInputs(FULL_CAC, CUSTOMERS, HORIZON_END), SUBSCRIPTIONS,
+                            DIRECT)
+    for other in (dataclasses.replace(results["finance.cac"], population=3),
+                  dataclasses.replace(results["finance.cac"], window=Window(T, T + 2 * M))):
+        result = cac_payback(inputs, WINDOW, other)
+        assert result.status is Status.NOT_CALCULABLE and "different cohorts" in result.reason

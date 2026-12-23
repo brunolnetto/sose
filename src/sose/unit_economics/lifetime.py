@@ -171,16 +171,39 @@ def _check_attribution(items: tuple[CostOfRevenue, ...]) -> None:
                             "per account and as a pool")
 
 
-def _check_cost_periods(items: tuple[CostOfRevenue, ...], span: Window) -> None:
+def _check_members(items: tuple[CostOfRevenue, ...], members: tuple[str, ...]) -> None:
+    """Every cohort account has a cost record in every per-account period (a 0 is recorded)."""
+    periods = sorted({item.window for item in items if item.account_id is not None},
+                     key=lambda period: period.start)
+    recorded = {(item.account_id, item.window) for item in items}
+    gaps = [f"{member}@{period.start.isoformat()}" for period in periods for member in members
+            if (member, period) not in recorded]
+    if gaps:
+        raise NotCalculable(f"no cost of revenue recorded for cohort account and period {gaps}: "
+                            "a missing cost is never 0")
+
+
+def _check_cost_periods(items: tuple[CostOfRevenue, ...], span: Window,
+                        members: tuple[str, ...]) -> None:
     _check_amounts(items)
     _check_tiling(items, span)
     _check_attribution(items)
+    _check_members(items, members)
 
 
-def _pool_share(subscriptions: SubscriptionFacts, members: tuple[str, ...], period: Window,
-                amount: int) -> Fraction:
+def _used(items: tuple[CostOfRevenue, ...], members: tuple[str, ...]
+          ) -> tuple[CostOfRevenue, ...]:
+    return tuple(item for item in items if item.account_id is None or item.account_id in members)
+
+
+def _pool_share(subscriptions: SubscriptionFacts, members: tuple[str, ...],
+                item: CostOfRevenue) -> Fraction:
+    period, amount = item.window, item.amount_minor
     revenue = {account: accrued_minor(subscriptions.timeline(account), period)
                for account in subscriptions.accounts}
+    base = [event.currency for account, value in revenue.items() if value
+            for event in subscriptions.timeline(account)]
+    single_currency([item.currency, *base], f"pooled cost {item.cost_id} and its allocation base")
     total = sum(revenue.values(), Fraction(0))
     if total == 0:
         if amount:
@@ -193,7 +216,7 @@ def _pool_share(subscriptions: SubscriptionFacts, members: tuple[str, ...], peri
 def _attributed(subscriptions: SubscriptionFacts, members: tuple[str, ...],
                 items: tuple[CostOfRevenue, ...]) -> Fraction:
     direct = sum((item.amount_minor for item in items if item.account_id in members), 0)
-    pooled = sum((_pool_share(subscriptions, members, item.window, item.amount_minor)
+    pooled = sum((_pool_share(subscriptions, members, item)
                   for item in items if item.account_id is None), Fraction(0))
     return direct + pooled
 
@@ -222,8 +245,9 @@ def cohort_margin(inputs: LifetimeInputs, window: Window) -> CohortMargin:
     subscriptions = _subscriptions(inputs)
     require_coverage(_refs(inputs), span.end)
     _same_accounts(members, subscriptions)
-    items = _relevant_costs(inputs, span, subscriptions.owner_id)
-    _check_cost_periods(items, span)
+    relevant = _relevant_costs(inputs, span, subscriptions.owner_id)
+    _check_cost_periods(relevant, span, members)
+    items = _used(relevant, members)
     events = [event for account in members for event in subscriptions.timeline(account)]
     currency = single_currency([*(event.currency for event in events),
                                 *(item.currency for item in items)],
@@ -309,6 +333,8 @@ def cac_payback(inputs: LifetimeInputs, window: Window,
     def compute() -> UnitEconomicsResult:
         cost = _value(cac_result)
         found = cohort_margin(inputs, window)
+        if cac_result.population != len(found.members) or cac_result.window != window:
+            raise NotCalculable("CAC and the subscription margin are of different cohorts")
         currency = single_currency((cac_result.currency, found.currency),
                                    "CAC and subscriptions")
         monthly = _acquiring_mrr(_subscriptions(inputs), found.members) * found.gross_margin
