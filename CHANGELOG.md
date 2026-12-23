@@ -4,15 +4,16 @@
 
 ### Added
 
-- 1.0 readiness §6 assessment (#973). The §6 status table in
-  `docs/architecture/version-1-readiness.md` records every performance criterion as
-  met. SOSE claims no performance target. `docs/benchmarks/runtime-performance.md`
-  now says so and explains why: every benchmark runner is shared. Benchmark reports
-  now record `machine_info.sose` (benchmark mode, SOSE version, PostgreSQL opt-in,
-  SQLite library and backend package versions), through
-  `benchmarks/pytest_benchmarks/conftest.py`. The fleet telemetry doc's throughput
-  figure is now labelled as an uncontrolled indication. Runtime behaviour is
-  unchanged.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -255,6 +256,16 @@
   - Generation is a bounded-memory stream that writes nothing to the store, so canonical mode
     is unchanged. A `slow` stress test generates over a million records with an exact count.
   - See `docs/examples/fleet-management/telemetry.md`.
+- 1.0 readiness §6 assessment (#973). The §6 status table in
+  `docs/architecture/version-1-readiness.md` records every performance criterion as
+  met. SOSE claims no performance target. `docs/benchmarks/runtime-performance.md`
+  now says so and explains why: every benchmark runner is shared. Benchmark reports
+  now record `machine_info.sose` (benchmark mode, SOSE version, PostgreSQL opt-in,
+  SQLite library and backend package versions), through
+  `benchmarks/pytest_benchmarks/conftest.py`. The fleet telemetry doc's throughput
+  figure is now labelled as an uncontrolled indication. Runtime behaviour is
+  unchanged.
+
 - Benchmarks: opt-in PostgreSQL benchmarks for PC6 recovery (#728, PR 2).
   - `test_composition_work_loop_postgres.py` times four cases: `_pending_effects()`; one
     bounded recovery pass by backlog; a restarted worker's occurrence after the previous worker

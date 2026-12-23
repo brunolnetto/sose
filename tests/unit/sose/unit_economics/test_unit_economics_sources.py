@@ -13,11 +13,14 @@ from fractions import Fraction
 import pytest
 
 from sose.accounting import FigureStatus, financial_report
+from sose.backends.simpy import SimPyBackend
+from sose.examples.catalog import metric_domain_catalog
 from sose.examples.marketing_funnel.metrics import read_records, spend_minor
 from sose.examples.sales_pipeline import metrics as sales_metrics
 from sose.examples.sales_pipeline.history import read_facts
 from sose.examples.workforce_recruiting.history import load_history
 from sose.examples.workforce_recruiting.metrics import mean_headcount as workforce_mean_headcount
+from sose.jobs.runner import SimulationJob
 from sose.organizational.model_spec import EvidenceClass
 from sose.persistence.memory import MemoryPersistence
 from sose.unit_economics import (
@@ -25,6 +28,7 @@ from sose.unit_economics import (
     Status,
     Window,
     cohort,
+    mean_fte,
     mean_headcount,
     measure_unit_economics,
 )
@@ -37,7 +41,8 @@ from sose.unit_economics.sources import (
     workforce_employees,
 )
 from tests.support.financial_books import BOOKS_MAPPING, CLOSED, ledger_of, september
-from tests.support.unit_economics import MARKETING, SALES, WINDOW, WORKFORCE, run_all
+from tests.support.unit_economics import MARKETING, SALES, TICKS, WINDOW, WORKFORCE, run_all
+from tests.support.unit_economics import job as support_job
 
 DAY = timedelta(days=1)
 
@@ -89,9 +94,55 @@ def test_workforce_spans_match_the_domain_headcount(store) -> None:
     history = load_history(store, owner_id=WORKFORCE)
     assert float(mean_headcount(workforce, WINDOW)) == pytest.approx(
         workforce_mean_headcount(history, WINDOW.start, WINDOW.end))
-    assert len(workforce.employees) == 1 and workforce.employees[0].fte is None
+    assert len(workforce.employees) == 1 and workforce.employees[0].terms == ()
     assert workforce.employees[0].exited_at is None  # leaves after the window
     assert workforce_employees(store, "another-job").source.observed_until is None
+
+
+CONTRACTED = "ue-contracted"
+TERMS = {"weekly_hours": "32", "owner": "hr-system", "provenance": "contract register",
+         "weekly_hours_after_role_change": "20"}
+
+
+@pytest.fixture(scope="module")
+def contracted():
+    """The canonical workforce run with contract terms (#960) beside the sales run.
+
+    Workforce entity ids are not owner-scoped, so this run has its own store.
+    """
+    persistence = MemoryPersistence()
+    workforce = SimulationJob(job_id=CONTRACTED, persistence=persistence,
+                              definition=metric_domain_catalog().get("workforce_recruiting"),
+                              backend_factory=lambda at: SimPyBackend(origin=at))
+    jobs = ((workforce, {"contract_terms": TERMS}), (support_job(persistence, SALES), {}))
+    for item, config in jobs:
+        item.initialize(config)
+    for index in range(TICKS):
+        for item, _ in jobs:
+            item.run_tick(trigger_id=f"{item.job_id}-{index}")
+    return persistence
+
+
+def test_contract_terms_give_effective_dated_fte(contracted) -> None:
+    workforce = workforce_employees(contracted, CONTRACTED)
+    (employee,) = workforce.employees
+    first, second = employee.terms
+    # 32/40 from the hire, 20/40 from the role change; owner and provenance kept.
+    assert (first.effective_from, first.fte) == (employee.hired_at, Fraction(4, 5))
+    assert second.fte == Fraction(1, 2) and WINDOW.contains(second.effective_from)
+    assert {(term.owner, term.provenance) for term in employee.terms} == {
+        ("hr-system", "contract register")}
+    # Hired 14 January: 15 days at 4/5 and 1 day at 1/2 of a 25-day window.
+    assert mean_headcount(workforce, WINDOW) == Fraction(16, 25)
+    assert mean_fte(workforce, WINDOW) == Fraction(25, 2) / 25
+    customers = sales_customers(contracted, SALES)
+    results = measure_unit_economics(WINDOW, customers=customers, workforce=workforce,
+                                     revenue=bookings_revenue(customers, WINDOW, currency="USD"))
+    per_fte = results["hr.revenue_per_fte"]
+    assert (per_fte.status, per_fte.value) == (Status.VALUE, Fraction(7_450_000 * 2))
+    assert per_fte.derivability is Derivability.PROXY  # bookings stand in for revenue
+    assert per_fte.coverage == {"employees_in_window": 1, "fte_terms_in_window": 2}
+    assert per_fte.value != results["hr.revenue_per_employee"].value
 
 
 def test_bookings_revenue_equals_sales_bookings(store) -> None:
@@ -124,9 +175,9 @@ def test_unit_economics_of_the_combined_run(store) -> None:
     per_employee = results["hr.revenue_per_employee"]
     assert per_employee.value == 7_450_000 / employed
     assert per_employee.derivability is Derivability.PROXY
-    assert results["hr.revenue_per_fte"].status is Status.NOT_CALCULABLE
-    assert {result.derivability for result in results.values()} == {
-        Derivability.PROXY, Derivability.NOT_DERIVABLE}
+    assert results["hr.revenue_per_fte"].status is Status.NOT_CALCULABLE  # no contract terms
+    assert "never taken as 1" in results["hr.revenue_per_fte"].reason
+    assert {result.derivability for result in results.values()} == {Derivability.PROXY}
 
 
 def test_a_window_beyond_the_runs_is_not_calculable(store) -> None:
