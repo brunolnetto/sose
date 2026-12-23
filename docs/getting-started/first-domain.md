@@ -169,21 +169,29 @@ domain code.
 ```python
 backend = SimPyBackend(origin=ORIGIN)
 engine.rebuild_backend(backend)
-backend.run_until(complete_at)
+backend.run_until(ORIGIN + timedelta(hours=1))
 ```
 
-After the boundary, the durable entity is `completed` and the ScheduledWork is
-consumed.
+The backend receives the pending `finish` from the durable ScheduledWork and
+advances one hour. The job is still `running`: its completion is due at
+`complete_at`, an hour later. Suppose the process stops here.
 
 ## 8. Prove restart semantics
 
-The important test is not only that the happy path works. Rebuild the backend
-*after* scheduling but *before* completion, in place of step 7. A restart discards the context, the
-engine and the backend, and builds new ones over the same persistence and owner:
+The important test is not only that the happy path works. A restart discards the
+context, the engine and the backend, and builds new ones over the same persistence
+and owner. The backend's clock is ephemeral; the durable truth knows only the last
+committed simulation position. The new runtime therefore starts at that position,
+or at the origin when nothing has committed yet, and `rebuild_backend` refuses a
+backend whose clock disagrees with it:
 
 ```python
+position = persistence.simulation_position(owner_id="tutorial")
+restart_at = position.logical_time if position is not None else ORIGIN
+restart_tick = position.logical_tick if position is not None else 0
+
 restarted_context = SimulationContext(
-    clock=SimulationClock(now=ORIGIN, step=timedelta(hours=1)),
+    clock=SimulationClock(now=restart_at, step=timedelta(hours=1), tick=restart_tick),
     random=RandomSource(root_seed=1701),
     scheduler=Scheduler(),
 )
@@ -193,14 +201,17 @@ restarted_engine = Engine(
     persistence=persistence,
     owner_id="tutorial",
 )
-restarted_backend = SimPyBackend(origin=ORIGIN)
+restarted_backend = SimPyBackend(origin=restart_at)
 restarted_engine.rebuild_backend(restarted_backend)
 restarted_backend.run_until(complete_at)
 ```
 
 Nothing in memory survives: the pending `finish` is rebuilt from the durable
-ScheduledWork. Tests can do the same with the helper
-`sose.testing.restart.restart_reference_runtime`, as
+ScheduledWork and fires at `complete_at`. The job is now `completed` and the
+ScheduledWork is consumed. Here no scheduled work had committed before the stop, so
+the restart starts at `ORIGIN`; the hour the old backend advanced is lost, which is
+correct, because it changed no durable truth. Tests can do the same with the
+helper `sose.testing.restart.restart_reference_runtime`, as
 `tests/unit/sose/examples/tutorial_job/test_tutorial_job.py` does.
 
 The result must be the same durable truth.
@@ -226,7 +237,7 @@ persistence = SQLitePersistence("simulation.sqlite3")
 ```
 
 The domain and engine code do not change. Run the second block of step 3 and steps
-4 to 7 again, and the job completes in `simulation.sqlite3`.
+4 to 8 again, and the job completes in `simulation.sqlite3`.
 
 ## What to learn next
 
