@@ -76,6 +76,20 @@
   canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
   main.
 
+- Engine restart equivalence on every offline persistence adapter (#991, 1.0 readiness
+  §2): `tests/unit/sose/persistence/test_engine_restart_equivalence_adapters.py` runs one
+  Engine scenario (two work orders, eight durable scheduled commands) on `memory`,
+  `sqlite`, `sqlite_incremental`, `jsonl`, `duckdb`, `ducklake` (when its extension is
+  installed) and `postgres`. Each run stops with pending ScheduledWork, reopens the store
+  and continues from the persisted `simulation_position`, through a SimPy backend and
+  `rebuild_backend` and through `Engine.advance_tick`; a third test crashes a tick
+  before its commit. Entities, events, ScheduledWork and position equal an uninterrupted
+  run on the same adapter and on `MemoryPersistence`, on every adapter. The test helper
+  `crash_after_durable_write` no longer tears a JSONL journal when the crashing commit
+  appended nothing (an Engine tick's nested read scope): it used to cut the last committed
+  line instead. The `ducklake conformance` CI job also runs the new suite, whose DuckLake cases
+  are marked `slow`. Runtime
+  behaviour is unchanged.
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity

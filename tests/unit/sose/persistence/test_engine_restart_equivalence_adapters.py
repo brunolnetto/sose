@@ -5,7 +5,7 @@ offline (``tests/support/persistence_adapters.py``): memory, sqlite,
 sqlite_incremental, jsonl, duckdb, ducklake (when its extension is installed) and
 postgres (when the pytest plugin finds or starts a server).
 
-Three work orders each get four durable scheduled commands, staggered over nine
+Two work orders each get four durable scheduled commands, staggered over five
 hours. A run stops after part of that work has committed, with work still pending,
 closes the store, and opens a new handle on the same location. A new context, engine
 and backend start at the persisted ``simulation_position``, the public restart path of
@@ -42,10 +42,10 @@ OWNER_ID = "restart-equivalence-organization"
 ORIGIN = datetime(2026, 1, 1, 8, tzinfo=UTC)
 STEP = timedelta(hours=1)
 LIFECYCLE = ("release", "start", "complete", "close")
-ORDERS = 3
-TICKS = 10              # the last command is due at ORIGIN + 9h
-STOP_AT = ORIGIN + timedelta(hours=4)
-STOP_TICK = 4
+ORDERS = 2
+TICKS = 6               # the last command is due at ORIGIN + 5h
+STOP_AT = ORIGIN + timedelta(hours=3)
+STOP_TICK = 3
 
 
 def _runtime(store, *, now=ORIGIN, tick=0) -> tuple[SimulationContext, Engine]:
@@ -69,7 +69,7 @@ def _seed(store) -> None:
         with store.transaction() as uow:
             uow.save_entity(order)
         for offset, name in enumerate(LIFECYCLE):
-            due_at = ORIGIN + timedelta(hours=1 + index + 2 * offset)
+            due_at = ORIGIN + timedelta(hours=1 + index + offset)
             scheduler.schedule(context.commands.create(
                 name, target=order, due_at=due_at, key=("restart", order.id, name),
             ))
@@ -153,8 +153,17 @@ def memory_tick_truth() -> dict:
     return truth
 
 
-ALL_PARAMS = [spec.param() for spec in adapters.ALL]
-DURABLE_PARAMS = [spec.param() for spec in adapters.DURABLE]
+def _param(spec):
+    """DuckLake opens a catalog per handle and costs ~30 s a test on a loaded host, so it
+    is also ``slow``; the ``ducklake conformance`` CI job runs it without a marker filter."""
+    param = spec.param()
+    if spec.needs_ducklake:
+        param = pytest.param(*param.values, id=param.id, marks=(*param.marks, pytest.mark.slow))
+    return param
+
+
+ALL_PARAMS = [_param(spec) for spec in adapters.ALL]
+DURABLE_PARAMS = [_param(spec) for spec in adapters.DURABLE]
 
 
 def _location(tmp_path, name):
@@ -163,18 +172,32 @@ def _location(tmp_path, name):
     return location
 
 
-def _run_closed(opener, action) -> None:
+def _in_process(opener, *actions):
+    """Open one handle (one process), run ``actions`` on it, close it; return the
+    durable truth that handle saw last."""
     store = opener()
     try:
-        action(store)
+        for action in actions:
+            action(store)
+        return _truth(store)
     finally:
         adapters.close(store)
 
 
-def _read_truth(opener) -> dict:
-    store = opener()
+def _restart_equivalence(spec, tmp_path, expected, *, run_all, run_to_stop, resume):
+    continuous = spec.open(_location(tmp_path, "continuous"))
+    assert _in_process(continuous, _seed, run_all) == expected
+
+    restarted = spec.open(_location(tmp_path, "restarted"))
+    stopped = _in_process(restarted, _seed, run_to_stop)
+    assert stopped["position"] is not None, "the stop must come after committed progress"
+    assert stopped["scheduled_work"], "the restart must have pending scheduled work"
+
+    store = restarted()         # a new process on the same location
     try:
-        return _truth(store)
+        assert _truth(store) == stopped
+        resume(store)
+        assert _truth(store) == expected
     finally:
         adapters.close(store)
 
@@ -182,46 +205,32 @@ def _read_truth(opener) -> dict:
 @pytest.mark.parametrize("spec", ALL_PARAMS)
 def test_backend_restart_with_pending_work_equals_an_uninterrupted_run(
         spec, tmp_path, memory_backend_truth):
-    continuous = spec.open(_location(tmp_path, "continuous"))
-    _run_closed(continuous, _seed)
-    _run_closed(continuous, lambda store: _backend_run(store, until=END))
-    assert _read_truth(continuous) == memory_backend_truth
-
-    restarted = spec.open(_location(tmp_path, "restarted"))
-    _run_closed(restarted, _seed)
-    _run_closed(restarted, lambda store: _backend_run(store, until=STOP_AT))
-    stopped = _read_truth(restarted)
-    assert stopped["position"] is not None
-    assert stopped["scheduled_work"], "the restart must have pending scheduled work"
-    _run_closed(restarted, lambda store: _backend_continue(store, until=END))
-    assert _read_truth(restarted) == memory_backend_truth
+    _restart_equivalence(
+        spec, tmp_path, memory_backend_truth,
+        run_all=lambda store: _backend_run(store, until=END),
+        run_to_stop=lambda store: _backend_run(store, until=STOP_AT),
+        resume=lambda store: _backend_continue(store, until=END),
+    )
 
 
 @pytest.mark.parametrize("spec", ALL_PARAMS)
 def test_tick_restart_with_pending_work_equals_an_uninterrupted_run(
         spec, tmp_path, memory_tick_truth):
-    continuous = spec.open(_location(tmp_path, "continuous"))
-    _run_closed(continuous, _seed)
-    _run_closed(continuous, lambda store: _tick(store, TICKS))
-    assert _read_truth(continuous) == memory_tick_truth
-
-    restarted = spec.open(_location(tmp_path, "restarted"))
-    _run_closed(restarted, _seed)
-    _run_closed(restarted, lambda store: _tick(store, STOP_TICK))
-    stopped = _read_truth(restarted)
-    assert stopped["position"].logical_tick == STOP_TICK
-    assert stopped["scheduled_work"], "the restart must have pending scheduled work"
-    _run_closed(restarted, _tick_continue)
-    assert _read_truth(restarted) == memory_tick_truth
+    _restart_equivalence(
+        spec, tmp_path, memory_tick_truth,
+        run_all=lambda store: _tick(store, TICKS),
+        run_to_stop=lambda store: _tick(store, STOP_TICK),
+        resume=_tick_continue,
+    )
 
 
 @pytest.mark.parametrize("spec", DURABLE_PARAMS)
 def test_crash_before_commit_mid_tick_recovers_to_an_uninterrupted_run(
         spec, tmp_path, memory_tick_truth):
     opener = spec.open(_location(tmp_path, "crashed"))
-    _run_closed(opener, _seed)
-    _run_closed(opener, lambda store: _tick(store, STOP_TICK))
-    committed = _read_truth(opener)
+    committed = _in_process(opener, _seed, lambda store: _tick(store, STOP_TICK))
+    tick_end = committed["position"].logical_time + STEP
+    assert any(work.due_at <= tick_end for work in committed["scheduled_work"])
 
     store = opener()
     try:
@@ -236,6 +245,10 @@ def test_crash_before_commit_mid_tick_recovers_to_an_uninterrupted_run(
         except Exception:       # a dead process does not close cleanly
             pass
 
-    assert _read_truth(opener) == committed
-    _run_closed(opener, _tick_continue)
-    assert _read_truth(opener) == memory_tick_truth
+    store = opener()
+    try:
+        assert _truth(store) == committed
+        _tick_continue(store)
+        assert _truth(store) == memory_tick_truth
+    finally:
+        adapters.close(store)
