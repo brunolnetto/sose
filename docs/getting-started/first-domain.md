@@ -76,8 +76,12 @@ engine = Engine(
     context=context,
     registry=registry,
     persistence=persistence,
+    owner_id="tutorial",
 )
 ```
+
+`owner_id` names the durable owner of this runtime's records. A restarted
+runtime must use the same owner to resume them.
 
 Domain authors should prefer `sose.api` for compatibility-relevant concepts.
 A concrete optional backend is imported explicitly because it is an execution
@@ -158,17 +162,30 @@ consumed.
 ## 8. Prove restart semantics
 
 The important test is not only that the happy path works. Rebuild the backend
-*after* scheduling but *before* completion:
+*after* scheduling but *before* completion. A restart discards the context, the
+engine and the backend, and builds new ones over the same persistence and owner:
 
 ```python
-rebuilt = restart_reference_runtime(
-    persistence,
-    build_runtime,
-    backend,
-    backend_factory=SimPyBackend,
+restarted_context = SimulationContext(
+    clock=SimulationClock(now=ORIGIN, step=timedelta(hours=1)),
+    random=RandomSource(root_seed=1701),
+    scheduler=Scheduler(),
 )
-rebuilt.backend.run_until(complete_at)
+restarted_engine = Engine(
+    context=restarted_context,
+    registry=registry,
+    persistence=persistence,
+    owner_id="tutorial",
+)
+restarted_backend = SimPyBackend(origin=ORIGIN)
+restarted_engine.rebuild_backend(restarted_backend)
+restarted_backend.run_until(complete_at)
 ```
+
+Nothing in memory survives: the pending `finish` is rebuilt from the durable
+ScheduledWork. Tests can do the same with the helper
+`sose.testing.restart.restart_reference_runtime`, as
+`tests/unit/sose/examples/tutorial_job/test_tutorial_job.py` does.
 
 The result must be the same durable truth.
 
