@@ -4,6 +4,15 @@
 
 ### Added
 
+- Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
+  records every `sose.api` name with its kind and signature, plus the signatures of
+  its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
+  regenerates it and fails on any unreviewed addition, removal or signature change.
+  The failure message says that removals and changes need a deprecation cycle, and
+  that additions are compatible but must be reviewed. Signatures render identically
+  on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
+  backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
+  each criterion. Runtime behaviour is unchanged.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,
