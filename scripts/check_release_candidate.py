@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import tomllib
 from pathlib import Path
 
@@ -29,6 +30,10 @@ def validate(root: Path, *, tag: str | None) -> None:
         release_note = root / "docs" / "releases" / f"{tag}.md"
         if not release_note.is_file():
             raise SystemExit(f"missing completed release note: {release_note}")
+        changelog = root / "CHANGELOG.md"
+        heading = re.compile(rf"^## {re.escape(version)}(?:\s|$)", re.MULTILINE)
+        if not changelog.is_file() or not heading.search(changelog.read_text(encoding="utf-8")):
+            raise SystemExit(f"missing CHANGELOG.md section: ## {version}")
 
     print(f"release candidate metadata valid for sose {version}")
 

@@ -73,6 +73,23 @@ Required evidence:
 - changelog and release closure documents describe actual behavior;
 - at least two consecutive release cycles use the same release discipline.
 
+### §4 status (#971, assessed 2026-12-22)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Wheel and sdist build on every change | met | The `distribution` job in `.github/workflows/ci.yml` runs `python -m build` on every pull request and every push to `main`, and is a required check in the `main: CI required` ruleset. |
+| The built wheel installs in a clean environment | met | The same job installs `dist/*.whl` into a fresh venv, runs `pip check`, checks `importlib.metadata.version("sose") == sose.__version__` from outside the checkout and runs `sose --help`. `.github/workflows/release.yml` repeats this on every `v*` tag. |
+| Supported Python versions are explicit | met | `requires-python = ">=3.12"` plus 3.12, 3.13 and 3.14 classifiers in `pyproject.toml` (added by #971). Each is a required `pytest (Python X.Y)` check. 3.15 runs in the matrix but is not required yet (#942). `test_supported_python_versions_are_explicit_and_tested` fails if a classifier is not in the CI matrix or the floor drifts from `requires-python`. |
+| Release-candidate metadata, tag and release-note checks are automated | met | `release.yml` runs `scripts/check_release_candidate.py --tag` (version consistency, tag = `v<version>`, `docs/releases/v<version>.md` present and, since #971, a `## <version>` CHANGELOG section), then the clean-install smoke and the upgrade gate `scripts/check_release_upgrade.py` from the previous minor. Tests: `tests/e2e/sose/core/test_release_candidate_contract.py`. `test_release_workflow_upgrade_gate_targets_the_previous_minor` fails a version bump that leaves `PREVIOUS_MINOR_REF` stale. |
+| Published tags and artifacts are immutable | **gap** | Policy only: [release policy](../releases/release-policy.md) says "Published release artifacts and release tags are immutable". Nothing enforces it. The only ruleset (`main: CI required`) targets the default branch; no tag ruleset protects `v*`. The repository's immutable-releases setting is disabled. Tags v0.9.0–v0.13.0 have no GitHub Release; release artifacts exist only as 30-day workflow artifacts, and nothing is published to a package index. |
+| Changelog and release closure documents describe actual behaviour | met | `docs/releases/v0.9.0.md`–`v0.13.0.md` and the matching `CHANGELOG.md` sections, reviewed in each release PR (#648, #653, #660, #664, #674). Deviations were recorded rather than hidden, e.g. the #634 removal deferred from 0.10 to 0.11. Accuracy is a review property; only presence is checked mechanically. |
+| Two consecutive release cycles used the same discipline | met | Five consecutive minors (0.9.0–0.13.0, 2026-11-18 to 2026-11-21) each went through a `release/X.Y.0` PR and a green `Release candidate` run on the tag (runs 44424238313, 44505358654, 44744694679, 44795460190, 44938514417). |
+
+Gap issue to open: "Enforce immutable release tags: add a `v*` tag ruleset (no update or
+deletion) and enable immutable releases". Until a release publishes wheels to an index
+or a GitHub Release, the artifact half of this criterion can be waived. The tag half
+cannot.
+
 ## 5. Diagnostics and operability
 
 Required evidence:

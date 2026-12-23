@@ -4,6 +4,14 @@
 
 ### Added
 
+- 1.0 readiness §4 assessment (#971). The §4 status table in
+  `docs/architecture/version-1-readiness.md` gives each release and distribution
+  criterion a status and evidence. One gap remains: published tags are not protected
+  by a tag ruleset. The release-candidate check now also requires a `## <version>`
+  section in `CHANGELOG.md` for a tagged release. New tests fail when the release
+  workflow's upgrade gate still starts from an older minor after a version bump, and
+  when the new Python classifiers in `pyproject.toml` (3.12, 3.13, 3.14) drift from
+  `requires-python` or the CI matrix. Runtime behaviour is unchanged.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,
