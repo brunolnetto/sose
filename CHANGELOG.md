@@ -1462,6 +1462,10 @@
 
 ### Changed
 
+- CI: the `ducklake conformance` (#951) and `clickhouse concurrent writers` (#952)
+  jobs are required checks now; the workflow comments and the capability matrix say
+  so.
+
 - CI runs the `pytest` job on Python 3.15 as well as 3.12–3.14 (#942, step 1).
   `pytest (Python 3.15)` is not a required check yet; it becomes one after two weeks
   green on main. The benchmark, release and evidence workflows keep their pinned
@@ -1505,6 +1509,18 @@
     runtime change.
 
 ### Fixed
+
+- DuckDB and DuckLake: `Engine.advance_tick` failed with "cannot start a transaction
+  within a transaction" (#953). The tick reads the due schedule
+  (`DurableScheduler.pending`) through a nested `transaction()` inside its write
+  transaction; DuckDB refuses a nested `BEGIN` and has no savepoints. A nested
+  `DuckDBPersistence.transaction()` now joins the open SQL transaction as a read
+  scope over the state the outer transaction started from, which is what a nested
+  MemoryPersistence transaction observes; a write in that nested scope raises
+  `RuntimeError` instead of being merged. Other adapters are unchanged.
+  `tests/unit/sose/persistence/test_duckdb_engine_tick.py` runs six ticks on both
+  adapters and compares them with a MemoryPersistence run. The capability matrix and
+  adapter roadmap no longer list the limitation.
 
 - JSONL journal: a commit made after a torn (unterminated) last line was appended to
   that line, so it was silently lost and the next commit made the journal unreadable
