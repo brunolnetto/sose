@@ -85,7 +85,7 @@ Required evidence:
 | Changelog and release closure documents describe actual behaviour | met | `docs/releases/v0.9.0.md`–`v0.13.0.md` and the matching `CHANGELOG.md` sections, reviewed in each release PR (#648, #653, #660, #664, #674). Deviations were recorded rather than hidden, e.g. the #634 removal deferred from 0.10 to 0.11. Accuracy is a review property; only presence is checked mechanically. |
 | Two consecutive release cycles used the same discipline | met | Five consecutive minors (0.9.0–0.13.0, 2026-11-18 to 2026-11-21) each went through a `release/X.Y.0` PR and a green `Release candidate` run on the tag (runs 44424238313, 44505358654, 44744694679, 44795460190, 44938514417). |
 
-Gap issue to open: "Enforce immutable release tags: add a `v*` tag ruleset (no update or
+Gap issue [#984](https://github.com/brunolnetto/sose/issues/984): "Enforce immutable release tags: add a `v*` tag ruleset (no update or
 deletion) and enable immutable releases". Until a release publishes wheels to an index
 or a GitHub Release, the artifact half of this criterion can be waived. The tag half
 cannot.
