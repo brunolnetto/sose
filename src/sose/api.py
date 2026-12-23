@@ -52,7 +52,18 @@ from sose.jobs.runner import (
     scheduled_trigger_id,
 )
 from sose.jobs.scaffold import render_sose_toml, write_sose_toml
-from sose.persistence.base import Persistence, UnitOfWork
+from sose.persistence.base import (
+    OccupancyHistoryReads,
+    OccupancyHistoryUnitOfWork,
+    Persistence,
+    PersistenceCore,
+    PostingLedgerReads,
+    PostingLedgerUnitOfWork,
+    ScheduledSequenceQuery,
+    SharedEntityReads,
+    UnitOfWork,
+    UnitOfWorkCore,
+)
 from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.registry import (
@@ -98,10 +109,15 @@ __all__ = [
     "JobTickResult",
     "JobTriggerResult",
     "MemoryPersistence",
+    "OccupancyHistoryReads",
+    "OccupancyHistoryUnitOfWork",
     "Persistence",
     "PersistenceAdapter",
     "PersistenceCapabilities",
+    "PersistenceCore",
     "PersistenceRegistry",
+    "PostingLedgerReads",
+    "PostingLedgerUnitOfWork",
     "PreemptiveResourceBackend",
     "RandomSource",
     "ResourceBackend",
@@ -112,8 +128,10 @@ __all__ = [
     "SQLiteIncrementalPersistence",
     "SQLitePersistence",
     "Scenario",
+    "ScheduledSequenceQuery",
     "ScheduledTrigger",
     "Scheduler",
+    "SharedEntityReads",
     "SimulationClock",
     "SimulationContext",
     "SimulationJob",
@@ -127,6 +145,7 @@ __all__ = [
     "TickTrigger",
     "TransitionWeightEffect",
     "UnitOfWork",
+    "UnitOfWorkCore",
     "build_job_catalog_from_config",
     "build_job_catalog_from_file",
     "build_job_from_config",

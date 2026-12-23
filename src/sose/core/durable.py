@@ -9,7 +9,7 @@ from typing import Protocol
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.core.runtime import ScheduledWork
-from sose.persistence.base import Persistence
+from sose.persistence.base import Persistence, ScheduledSequenceQuery
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,12 +132,12 @@ class DurableScheduler:
         """This owner's highest pending sequence in the caller's UoW snapshot, or 0.
 
         Sequences are ``max(pending) + 1``, not a persisted counter: the frozen
-        canonical bytes (#702) depend on that. Units of work that offer
-        ``max_scheduled_sequence`` answer without copying the backlog (#842).
+        canonical bytes (#702) depend on that. Units of work with the
+        ``ScheduledSequenceQuery`` capability answer without copying the backlog
+        (#842, ADR-0022).
         """
-        reader = getattr(uow, "max_scheduled_sequence", None)
-        if callable(reader):
-            return reader(owner_id=self._owner_id)
+        if isinstance(uow, ScheduledSequenceQuery):
+            return uow.max_scheduled_sequence(owner_id=self._owner_id)
         return max(
             (work.sequence for work in uow.scheduled_work() if work.owner_id == self._owner_id),
             default=0,

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from sose.accounting.chart import AccountingContractError, ChartOfAccounts
 from sose.accounting.ledger import PostingConflict, PostingLedger, RecordOutcome, check_conforms
@@ -63,6 +63,37 @@ class PostingRecord:
         return entry
 
 
+@runtime_checkable
+class PostingStore(Protocol):
+    """The ``posting_ledger`` capability a store needs here (#978, ADR-0022).
+
+    Structural twin of ``PostingLedgerReads`` plus the core ``transaction`` in
+    ``sose.persistence.base``, which ``accounting`` may not import (ADR-0021). A test
+    keeps the two method sets equal.
+    """
+
+    def posting_entry(self, entry_id: str) -> PostingRecord | None: ...
+    def posting_entries(self) -> tuple[PostingRecord, ...]: ...
+    def transaction(self, **kwargs: Any) -> Any: ...
+
+
+@runtime_checkable
+class PostingUnitOfWork(Protocol):
+    """Twin of ``PostingLedgerUnitOfWork``: the write side of ``posting_ledger``."""
+
+    def get_posting_entry(self, entry_id: str) -> PostingRecord | None: ...
+    def posting_entries(self) -> tuple[PostingRecord, ...]: ...
+    def save_posting_entry(self, record: PostingRecord) -> None: ...
+
+
+def _require(obj: Any, capability: type, what: str) -> None:
+    if not isinstance(obj, capability):
+        raise TypeError(
+            f"{what} {type(obj).__name__} lacks the 'posting_ledger' persistence capability "
+            f"({capability.__name__}); durable postings need it"
+        )
+
+
 def check_same_content(stored: PostingRecord, incoming: PostingRecord) -> None:
     """Accept an exact replay of ``stored``; raise :class:`PostingConflict` otherwise.
 
@@ -94,6 +125,7 @@ class DurablePostingLedger:
         *,
         period_gate: R2RPeriodGate | None = None,
     ) -> None:
+        _require(persistence, PostingStore, "persistence")
         self._persistence = persistence
         self._chart = chart
         self._period_gate = period_gate
@@ -111,6 +143,7 @@ class DurablePostingLedger:
         return self._period_gate
 
     def record_in(self, uow: Any, entry: PostingEntry) -> RecordOutcome:
+        _require(uow, PostingUnitOfWork, "unit of work")
         record = PostingRecord.of(entry)
         stored = uow.get_posting_entry(entry.entry_id)
         if stored is not None:
@@ -161,4 +194,10 @@ class DurablePostingLedger:
         return ledger
 
 
-__all__ = ["DurablePostingLedger", "PostingRecord", "check_same_content"]
+__all__ = [
+    "DurablePostingLedger",
+    "PostingRecord",
+    "PostingStore",
+    "PostingUnitOfWork",
+    "check_same_content",
+]

@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from sose.accounting.chart import AccountingContractError
 from sose.accounting.posting import PostingEntry
@@ -34,6 +34,17 @@ _PERIOD_LABEL = re.compile(r"^[0-9]{4}-(0[1-9]|1[0-2])$")
 
 class PeriodNotPostable(AccountingContractError):
     """Record to Report does not accept new postings into this period."""
+
+
+@runtime_checkable
+class SharedEntityReader(Protocol):
+    """Twin of ``sose.persistence.base.SharedEntityReads`` (``shared_entity_reads``).
+
+    ``accounting`` may not import ``persistence`` (ADR-0021); a test keeps the two
+    method sets equal (#978, ADR-0022).
+    """
+
+    def get_entity_for_share(self, entity_type: str, entity_id: str) -> Any: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +67,12 @@ class R2RPeriodGate:
         period_id = self.periods.get(label)
         if period_id is None:
             raise PeriodNotPostable(f"no Record to Report period is bound to {label}")
+        if not isinstance(uow, SharedEntityReader):
+            # A plain read could miss a concurrent close; refuse rather than guess.
+            raise TypeError(
+                f"unit of work {type(uow).__name__} lacks the 'shared_entity_reads' "
+                "persistence capability; the period gate needs it"
+            )
         period = uow.get_entity_for_share(PERIOD_ENTITY_TYPE, period_id)
         if period is None:
             raise PeriodNotPostable(f"Record to Report period {period_id} does not exist")
@@ -75,4 +92,5 @@ __all__ = [
     "POSTABLE_PERIOD_STATES",
     "PeriodNotPostable",
     "R2RPeriodGate",
+    "SharedEntityReader",
 ]

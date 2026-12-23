@@ -33,6 +33,7 @@ from collections.abc import Iterator
 
 from sose.core.runtime_preemption import PREEMPTED, preemptive_occupancy_id_for
 from sose.export import Column, DatasetSchema, ExportContractError
+from sose.persistence.base import OccupancyHistoryReads
 
 from .attributes import export_value
 from .resource_datasets import capacity_of, resource_file_name
@@ -141,6 +142,8 @@ def _check_against_queue(persistence, owner_id: str, occupancies) -> None:
 
 def preemption_rows(persistence, owner_id: str) -> dict[str, list[dict[str, object]]]:
     """The owner's preemptive grants, occupying, released or preempted, by resource."""
+    if not isinstance(persistence, OccupancyHistoryReads):
+        return {}  # no ``occupancy_history`` capability: no grant history (ADR-0022)
     occupancies = [occupancy for occupancy in persistence.preemptive_occupancies()
                    if occupancy.owner_id == owner_id]
     _check_against_queue(persistence, owner_id, occupancies)

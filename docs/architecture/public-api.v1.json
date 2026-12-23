@@ -654,6 +654,40 @@
       },
       "signature": "() -> None"
     },
+    "OccupancyHistoryReads": {
+      "kind": "protocol",
+      "members": {
+        "preemptive_occupancies": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PreemptiveOccupancy, ...]"
+        },
+        "resource_occupancies": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceOccupancy, ...]"
+        }
+      }
+    },
+    "OccupancyHistoryUnitOfWork": {
+      "kind": "protocol",
+      "members": {
+        "get_preemptive_occupancy": {
+          "kind": "method",
+          "signature": "(self, occupancy_id: str) -> PreemptiveOccupancy | None"
+        },
+        "get_resource_occupancy": {
+          "kind": "method",
+          "signature": "(self, occupancy_id: str) -> ResourceOccupancy | None"
+        },
+        "save_preemptive_occupancy": {
+          "kind": "method",
+          "signature": "(self, occupancy: PreemptiveOccupancy) -> None"
+        },
+        "save_resource_occupancy": {
+          "kind": "method",
+          "signature": "(self, occupancy: ResourceOccupancy) -> None"
+        }
+      }
+    },
     "Persistence": {
       "kind": "protocol",
       "members": {
@@ -832,7 +866,156 @@
           "signature": "(self) -> tuple[str, ...]"
         }
       },
-      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False) -> None"
+      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False, posting_ledger: bool = False, occupancy_history: bool = False, shared_entity_reads: bool = False, scheduled_sequence_query: bool = False) -> None"
+    },
+    "PersistenceCore": {
+      "kind": "protocol",
+      "members": {
+        "business_effect": {
+          "kind": "method",
+          "signature": "(self, effect_id: str) -> BusinessEffectApplied | None"
+        },
+        "business_effects": {
+          "kind": "method",
+          "signature": "(self) -> tuple[BusinessEffectApplied, ...]"
+        },
+        "command": {
+          "kind": "method",
+          "signature": "(self, command_id: str) -> Command | None"
+        },
+        "committed_tick": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> int"
+        },
+        "container_definitions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ContainerDefinition, ...]"
+        },
+        "container_operation_intents": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ContainerOperationIntent, ...]"
+        },
+        "container_operation_results": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ContainerOperationResult, ...]"
+        },
+        "container_states": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ContainerState, ...]"
+        },
+        "domain_deliveries": {
+          "kind": "method",
+          "signature": "(self) -> tuple[DomainDelivery, ...]"
+        },
+        "domain_delivery": {
+          "kind": "method",
+          "signature": "(self, mutation_id: str) -> DomainDelivery | None"
+        },
+        "due_scheduled_work": {
+          "kind": "method",
+          "signature": "(self, at: datetime) -> tuple[ScheduledWork, ...]"
+        },
+        "events": {
+          "kind": "method",
+          "signature": "(self) -> tuple[DomainEvent, ...]"
+        },
+        "job_state": {
+          "kind": "method",
+          "signature": "(self, job_id: str) -> SimulationJobState | None"
+        },
+        "job_states": {
+          "kind": "method",
+          "signature": "(self) -> tuple[SimulationJobState, ...]"
+        },
+        "preemptive_resource_definitions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PreemptiveResourceDefinition, ...]"
+        },
+        "preemptive_resource_demands": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PreemptiveResourceDemand, ...]"
+        },
+        "preemptive_resource_release_intents": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PreemptiveResourceReleaseIntent, ...]"
+        },
+        "preemptive_resource_reservations": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PreemptiveResourceReservation, ...]"
+        },
+        "resource_definitions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceDefinition, ...]"
+        },
+        "resource_demands": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceDemand, ...]"
+        },
+        "resource_preemption_results": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourcePreemptionResult, ...]"
+        },
+        "resource_release_intents": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceReleaseIntent, ...]"
+        },
+        "resource_reservations": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceReservation, ...]"
+        },
+        "scenario_state": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> ScenarioRuntimeState | None"
+        },
+        "scheduled_work": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ScheduledWork, ...]"
+        },
+        "simulation_position": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> SimulationPosition | None"
+        },
+        "sink_checkpoint": {
+          "kind": "method",
+          "signature": "(self, job_id: str, sink_name: str) -> SinkCheckpoint | None"
+        },
+        "sink_checkpoints": {
+          "kind": "method",
+          "signature": "(self, *, job_id: str | None = None) -> tuple[SinkCheckpoint, ...]"
+        },
+        "sink_deliveries": {
+          "kind": "method",
+          "signature": "(self, *, job_id: str | None = None, sink_name: str | None = None) -> tuple[SinkDelivery, ...]"
+        },
+        "sink_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery_id: str) -> SinkDelivery | None"
+        },
+        "store_definitions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[StoreDefinition, ...]"
+        },
+        "store_get_requests": {
+          "kind": "method",
+          "signature": "(self) -> tuple[StoreGetRequest, ...]"
+        },
+        "store_get_results": {
+          "kind": "method",
+          "signature": "(self) -> tuple[StoreGetResult, ...]"
+        },
+        "store_items": {
+          "kind": "method",
+          "signature": "(self) -> tuple[DurableStoreItem, ...]"
+        },
+        "store_put_intents": {
+          "kind": "method",
+          "signature": "(self) -> tuple[StorePutIntent, ...]"
+        },
+        "transaction": {
+          "kind": "method",
+          "signature": "(self) -> AbstractContextManager[UnitOfWorkCore]"
+        }
+      }
     },
     "PersistenceRegistry": {
       "kind": "class",
@@ -867,6 +1050,36 @@
         }
       },
       "signature": "() -> None"
+    },
+    "PostingLedgerReads": {
+      "kind": "protocol",
+      "members": {
+        "posting_entries": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PostingRecord, ...]"
+        },
+        "posting_entry": {
+          "kind": "method",
+          "signature": "(self, entry_id: str) -> PostingRecord | None"
+        }
+      }
+    },
+    "PostingLedgerUnitOfWork": {
+      "kind": "protocol",
+      "members": {
+        "get_posting_entry": {
+          "kind": "method",
+          "signature": "(self, entry_id: str) -> PostingRecord | None"
+        },
+        "posting_entries": {
+          "kind": "method",
+          "signature": "(self) -> tuple[PostingRecord, ...]"
+        },
+        "save_posting_entry": {
+          "kind": "method",
+          "signature": "(self, record: PostingRecord) -> None"
+        }
+      }
     },
     "PreemptiveResourceBackend": {
       "kind": "protocol",
@@ -1424,6 +1637,15 @@
       "members": {},
       "signature": "(name: str, trigger: ScenarioTrigger, effects: tuple[ScenarioEffect, ...], condition: ScenarioCondition | None = None, activation_probability: float = 1.0, duration: timedelta | None = None, priority: int = 100, allow_reentry: bool = False) -> None"
     },
+    "ScheduledSequenceQuery": {
+      "kind": "protocol",
+      "members": {
+        "max_scheduled_sequence": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> int"
+        }
+      }
+    },
     "ScheduledTrigger": {
       "kind": "frozen dataclass",
       "members": {
@@ -1451,6 +1673,15 @@
         }
       },
       "signature": "() -> None"
+    },
+    "SharedEntityReads": {
+      "kind": "protocol",
+      "members": {
+        "get_entity_for_share": {
+          "kind": "method",
+          "signature": "(self, entity_type: str, entity_id: str) -> Entity | None"
+        }
+      }
     },
     "SimulationClock": {
       "kind": "dataclass",
@@ -2076,6 +2307,367 @@
         "save_resource_occupancy": {
           "kind": "method",
           "signature": "(self, occupancy: ResourceOccupancy) -> None"
+        },
+        "save_resource_preemption_result": {
+          "kind": "method",
+          "signature": "(self, result: ResourcePreemptionResult) -> None"
+        },
+        "save_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent: ResourceReleaseIntent) -> None"
+        },
+        "save_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation: ResourceReservation) -> None"
+        },
+        "save_scheduled_work": {
+          "kind": "method",
+          "signature": "(self, work: ScheduledWork) -> None"
+        },
+        "save_sink_checkpoint": {
+          "kind": "method",
+          "signature": "(self, checkpoint: SinkCheckpoint) -> None"
+        },
+        "save_sink_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery: SinkDelivery) -> None"
+        },
+        "save_store_definition": {
+          "kind": "method",
+          "signature": "(self, definition: StoreDefinition) -> None"
+        },
+        "save_store_get_request": {
+          "kind": "method",
+          "signature": "(self, request: StoreGetRequest) -> None"
+        },
+        "save_store_get_result": {
+          "kind": "method",
+          "signature": "(self, result: StoreGetResult) -> None"
+        },
+        "save_store_item": {
+          "kind": "method",
+          "signature": "(self, item: DurableStoreItem) -> None"
+        },
+        "save_store_put_intent": {
+          "kind": "method",
+          "signature": "(self, intent: StorePutIntent) -> None"
+        },
+        "scheduled_work": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ScheduledWork, ...]"
+        },
+        "set_committed_tick": {
+          "kind": "method",
+          "signature": "(self, tick: int, *, owner_id: str) -> None"
+        },
+        "set_scenario_state": {
+          "kind": "method",
+          "signature": "(self, state: ScenarioRuntimeState, *, owner_id: str) -> None"
+        },
+        "set_simulation_position": {
+          "kind": "method",
+          "signature": "(self, position: SimulationPosition, *, owner_id: str) -> None"
+        }
+      }
+    },
+    "UnitOfWorkCore": {
+      "kind": "protocol",
+      "members": {
+        "append_event": {
+          "kind": "method",
+          "signature": "(self, event: DomainEvent) -> None"
+        },
+        "boundary_consumptions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[BoundaryConsumption, ...]"
+        },
+        "boundary_deliveries": {
+          "kind": "method",
+          "signature": "(self) -> tuple[BoundaryDelivery, ...]"
+        },
+        "boundary_messages": {
+          "kind": "method",
+          "signature": "(self) -> tuple[BoundaryMessage, ...]"
+        },
+        "business_effects": {
+          "kind": "method",
+          "signature": "(self) -> tuple[BusinessEffectApplied, ...]"
+        },
+        "commands": {
+          "kind": "method",
+          "signature": "(self) -> tuple[Command, ...]"
+        },
+        "commit": {
+          "kind": "method",
+          "signature": "(self) -> None"
+        },
+        "delete_command": {
+          "kind": "method",
+          "signature": "(self, command_id: str) -> None"
+        },
+        "delete_container_operation_intent": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> None"
+        },
+        "delete_domain_delivery": {
+          "kind": "method",
+          "signature": "(self, mutation_id: str) -> None"
+        },
+        "delete_preemptive_resource_demand": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> None"
+        },
+        "delete_preemptive_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent_id: str) -> None"
+        },
+        "delete_preemptive_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation_id: str) -> None"
+        },
+        "delete_resource_demand": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> None"
+        },
+        "delete_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent_id: str) -> None"
+        },
+        "delete_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation_id: str) -> None"
+        },
+        "delete_scheduled_work": {
+          "kind": "method",
+          "signature": "(self, work_id: str) -> None"
+        },
+        "delete_sink_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery_id: str) -> None"
+        },
+        "delete_store_get_request": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> None"
+        },
+        "delete_store_item": {
+          "kind": "method",
+          "signature": "(self, item_id: str) -> None"
+        },
+        "delete_store_put_intent": {
+          "kind": "method",
+          "signature": "(self, item_id: str) -> None"
+        },
+        "entities": {
+          "kind": "method",
+          "signature": "(self) -> tuple[Entity, ...]"
+        },
+        "events": {
+          "kind": "method",
+          "signature": "(self) -> tuple[DomainEvent, ...]"
+        },
+        "get_boundary_consumption": {
+          "kind": "method",
+          "signature": "(self, delivery_id: str) -> BoundaryConsumption | None"
+        },
+        "get_boundary_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery_id: str) -> BoundaryDelivery | None"
+        },
+        "get_boundary_message": {
+          "kind": "method",
+          "signature": "(self, message_id: str) -> BoundaryMessage | None"
+        },
+        "get_business_effect": {
+          "kind": "method",
+          "signature": "(self, effect_id: str) -> BusinessEffectApplied | None"
+        },
+        "get_command": {
+          "kind": "method",
+          "signature": "(self, command_id: str) -> Command | None"
+        },
+        "get_container_operation_intent": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> ContainerOperationIntent | None"
+        },
+        "get_container_operation_result": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> ContainerOperationResult | None"
+        },
+        "get_container_state": {
+          "kind": "method",
+          "signature": "(self, name: str) -> ContainerState | None"
+        },
+        "get_customer_settlement_binding": {
+          "kind": "method",
+          "signature": "(self, kind: str, entity_id: str) -> CustomerSettlementBinding | None"
+        },
+        "get_domain_delivery": {
+          "kind": "method",
+          "signature": "(self, mutation_id: str) -> DomainDelivery | None"
+        },
+        "get_entity": {
+          "kind": "method",
+          "signature": "(self, entity_type: str, entity_id: str) -> Entity | None"
+        },
+        "get_event": {
+          "kind": "method",
+          "signature": "(self, event_id: str) -> DomainEvent | None"
+        },
+        "get_job_state": {
+          "kind": "method",
+          "signature": "(self, job_id: str) -> SimulationJobState | None"
+        },
+        "get_preemptive_resource_demand": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> PreemptiveResourceDemand | None"
+        },
+        "get_preemptive_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent_id: str) -> PreemptiveResourceReleaseIntent | None"
+        },
+        "get_preemptive_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation_id: str) -> PreemptiveResourceReservation | None"
+        },
+        "get_resource_demand": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> ResourceDemand | None"
+        },
+        "get_resource_preemption_result": {
+          "kind": "method",
+          "signature": "(self, result_id: str) -> ResourcePreemptionResult | None"
+        },
+        "get_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent_id: str) -> ResourceReleaseIntent | None"
+        },
+        "get_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation_id: str) -> ResourceReservation | None"
+        },
+        "get_scenario_state": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> ScenarioRuntimeState | None"
+        },
+        "get_scheduled_work": {
+          "kind": "method",
+          "signature": "(self, work_id: str) -> ScheduledWork | None"
+        },
+        "get_simulation_position": {
+          "kind": "method",
+          "signature": "(self, *, owner_id: str) -> SimulationPosition | None"
+        },
+        "get_sink_checkpoint": {
+          "kind": "method",
+          "signature": "(self, job_id: str, sink_name: str) -> SinkCheckpoint | None"
+        },
+        "get_sink_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery_id: str) -> SinkDelivery | None"
+        },
+        "get_store_get_request": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> StoreGetRequest | None"
+        },
+        "get_store_get_result": {
+          "kind": "method",
+          "signature": "(self, request_id: str) -> StoreGetResult | None"
+        },
+        "get_store_item": {
+          "kind": "method",
+          "signature": "(self, item_id: str) -> DurableStoreItem | None"
+        },
+        "get_store_put_intent": {
+          "kind": "method",
+          "signature": "(self, item_id: str) -> StorePutIntent | None"
+        },
+        "resource_definitions": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceDefinition, ...]"
+        },
+        "resource_reservations": {
+          "kind": "method",
+          "signature": "(self) -> tuple[ResourceReservation, ...]"
+        },
+        "rollback": {
+          "kind": "method",
+          "signature": "(self) -> None"
+        },
+        "save_boundary_consumption": {
+          "kind": "method",
+          "signature": "(self, consumption: BoundaryConsumption) -> None"
+        },
+        "save_boundary_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery: BoundaryDelivery) -> None"
+        },
+        "save_boundary_message": {
+          "kind": "method",
+          "signature": "(self, message: BoundaryMessage) -> None"
+        },
+        "save_business_effect": {
+          "kind": "method",
+          "signature": "(self, effect: BusinessEffectApplied) -> None"
+        },
+        "save_command": {
+          "kind": "method",
+          "signature": "(self, command: Command) -> None"
+        },
+        "save_container_definition": {
+          "kind": "method",
+          "signature": "(self, definition: ContainerDefinition) -> None"
+        },
+        "save_container_operation_intent": {
+          "kind": "method",
+          "signature": "(self, intent: ContainerOperationIntent) -> None"
+        },
+        "save_container_operation_result": {
+          "kind": "method",
+          "signature": "(self, result: ContainerOperationResult) -> None"
+        },
+        "save_container_state": {
+          "kind": "method",
+          "signature": "(self, state: ContainerState) -> None"
+        },
+        "save_customer_settlement_binding": {
+          "kind": "method",
+          "signature": "(self, binding: CustomerSettlementBinding) -> None"
+        },
+        "save_domain_delivery": {
+          "kind": "method",
+          "signature": "(self, delivery: DomainDelivery) -> None"
+        },
+        "save_entity": {
+          "kind": "method",
+          "signature": "(self, entity: Entity) -> None"
+        },
+        "save_job_state": {
+          "kind": "method",
+          "signature": "(self, state: SimulationJobState) -> None"
+        },
+        "save_preemptive_resource_definition": {
+          "kind": "method",
+          "signature": "(self, definition: PreemptiveResourceDefinition) -> None"
+        },
+        "save_preemptive_resource_demand": {
+          "kind": "method",
+          "signature": "(self, demand: PreemptiveResourceDemand) -> None"
+        },
+        "save_preemptive_resource_release_intent": {
+          "kind": "method",
+          "signature": "(self, intent: PreemptiveResourceReleaseIntent) -> None"
+        },
+        "save_preemptive_resource_reservation": {
+          "kind": "method",
+          "signature": "(self, reservation: PreemptiveResourceReservation) -> None"
+        },
+        "save_resource_definition": {
+          "kind": "method",
+          "signature": "(self, definition: ResourceDefinition) -> None"
+        },
+        "save_resource_demand": {
+          "kind": "method",
+          "signature": "(self, demand: ResourceDemand) -> None"
         },
         "save_resource_preemption_result": {
           "kind": "method",
