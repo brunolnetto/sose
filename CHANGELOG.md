@@ -4,6 +4,16 @@
 
 ### Added
 
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Generated seed map (#943, part 1 of 4): `docs/architecture/seed-map.md` and its
   machine-readable `seed-map.v1.json` list, for every `builtin_catalog` and
   `metric_domain_catalog` domain, the root seed and its source, the streams,

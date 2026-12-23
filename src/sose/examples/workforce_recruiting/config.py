@@ -9,9 +9,10 @@ durable scheduled command and fires at its exact time.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from sose.domain.config import DomainConfig
 
@@ -29,6 +30,33 @@ AbsenceKind = Literal["sickness", "vacation"]
 SeparationKind = Literal["none", "resignation", "dismissal"]
 
 _POSITIVE = {"gt": timedelta(0)}
+_ASSUMED_TERMS = "assumed synthetic contract terms of the workforce_recruiting configuration"
+
+
+class ContractTerms(BaseModel):
+    """Contracted weekly hours of the hire, recorded on the employee (#960).
+
+    Opt-in: without it the run records no hours, so canonical records are
+    unchanged. ``owner`` answers for the terms (for example the HR system of
+    record); ``provenance`` says where the hours come from. The FTE of a term is
+    ``weekly_hours / standard_weekly_hours``. ``weekly_hours_after_role_change``
+    starts a second term, effective at the role change.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    weekly_hours: Decimal = Field(gt=0)
+    standard_weekly_hours: Decimal = Field(default=Decimal(40), gt=0)
+    owner: str = Field(min_length=1)
+    provenance: str = Field(default=_ASSUMED_TERMS, min_length=1)
+    weekly_hours_after_role_change: Decimal | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _within_standard(self) -> ContractTerms:
+        hours = (self.weekly_hours, self.weekly_hours_after_role_change)
+        if any(item is not None and item > self.standard_weekly_hours for item in hours):
+            raise ValueError("contracted weekly hours exceed standard_weekly_hours (FTE > 1)")
+        return self
 
 
 class WorkforceRecruitingConfig(DomainConfig):
@@ -63,6 +91,7 @@ class WorkforceRecruitingConfig(DomainConfig):
     separation: SeparationKind = "resignation"
     separation_after: timedelta = Field(default=timedelta(days=20), ge=timedelta(0))
     notice_period: timedelta = Field(default=timedelta(days=7), ge=timedelta(0))
+    contract_terms: ContractTerms | None = None
 
     auto_progress: bool = True
 
