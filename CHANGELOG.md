@@ -488,6 +488,14 @@
   and interruption only by preemption. The canonical MRO reference and the
   frozen v1 MRO evidence are unchanged.
 
+- 1.0 readiness §8 assessment (#975). The §8 status table in
+  `docs/architecture/version-1-readiness.md` re-evaluates Money, TemporalCapacity,
+  QualifiedResource and the generic inventory ledger against the v0.8 decision, and
+  the ADR-0021 debt edges, each with a recommendation for a maintainer decision.
+  `tests/unit/sose/architecture/test_unpromoted_abstractions.py` fails if one of the
+  four abstractions appears in `sose.core` or `sose.api.__all__`. Runtime behaviour
+  is unchanged.
+
 - Fault injection at the export boundary (#707, PR 2). `sose inject-faults`
   (`sose.sinks.fault_export.inject_partition`) reads a published canonical export partition. It
   writes a seeded, faulted copy of every dataset under
