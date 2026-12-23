@@ -124,3 +124,13 @@ def test_every_mutation_names_the_run_that_killed_it(matrix):
         if "run_on" in mutation or "commit" in mutation:
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", mutation["run_on"]), mutation
             assert re.fullmatch(r"[0-9a-f]{40}", mutation["commit"]), mutation
+
+
+def test_known_limitations_render_each_item_or_none_recorded(matrix):
+    def limitations_section(items):
+        rendered = matrix_doc.render({**matrix, "limitations": items})
+        section = rendered.split("## Known limitations\n", 1)[1]
+        return section.removesuffix(matrix_doc.END).strip()
+
+    assert limitations_section([]) == "None recorded."
+    assert limitations_section(["first", "second"]) == "- first\n- second"

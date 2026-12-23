@@ -823,7 +823,7 @@ jobs:
           retention-days: 14
 
   ducklake:
-    # Not a required check yet (#951); the maintainer adds it to the ruleset.
+    # A required check in the main-branch ruleset (#951).
     name: ducklake conformance
     runs-on: ubuntu-latest
 
@@ -903,7 +903,7 @@ jobs:
             tests/unit/sose/persistence/test_persistence_adapter_conformance.py -k ducklake
 
   clickhouse:
-    # Not a required check yet (#952); the maintainer adds it to the ruleset.
+    # A required check in the main-branch ruleset (#952).
     name: clickhouse concurrent writers
     runs-on: ubuntu-latest
 
