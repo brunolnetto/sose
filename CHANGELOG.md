@@ -1461,9 +1461,10 @@
   both links into main's existing evidence.
 - 1.0 readiness §2, durable semantic compatibility (#969): a §2 status table in
   `docs/architecture/version-1-readiness.md` gives each criterion a status and its
-  evidence. Four criteria are met. Two are gaps: no test reopens Resource, Store,
-  Container or preemption records written by a released wheel, and Engine restart
-  equivalence does not yet run on every supported adapter. The new
+  evidence. Three criteria are met. Three are gaps: no test reopens Resource, Store,
+  Container or preemption records written by a released wheel; Engine restart
+  equivalence does not yet run on every supported adapter; and three legacy
+  read-path windows are not recorded, which needs a maintainer decision. The new
   `docs/architecture/legacy-read-paths.md` lists every legacy durable read path
   (#633) with what the code does, its compatibility window and its guard test. Three
   windows (`sose migrate-owners`, the SQLite codec 1 stamp and the schema migrations)
