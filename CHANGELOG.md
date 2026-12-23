@@ -387,6 +387,17 @@
   `docs/benchmarks/runtime-performance.md`.
 
 
+- Executable getting-started path (#974, 1.0 readiness §7).
+  `tests/unit/sose/examples/tutorial_job/test_first_domain_guide.py` runs the Python
+  blocks of `docs/getting-started/first-domain.md` and fails if they import anything
+  but `sose.api` and `sose.backends.simpy`; `tests/unit/sose/cli/test_readme_quickstart.py`
+  runs the README quickstart commands; `tests/unit/sose/architecture/test_public_api_tiers_doc.py`
+  checks that the advanced modules named in `public-api.md` exist. The guide now
+  passes the required `owner_id` to `Engine` and shows a restart built from public
+  APIs instead of the `sose.testing` helper. The §7 status table in
+  `docs/architecture/version-1-readiness.md` records each criterion. Runtime
+  behaviour is unchanged.
+
 - Organization reference catalog (#796).
   `docs/architecture/organization-reference-catalog.v1.json` is a versioned, closed catalog of
   the #779 organization reference models, with a Markdown twin rendered from it. It holds:
