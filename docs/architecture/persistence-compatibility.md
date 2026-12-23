@@ -68,10 +68,11 @@ These tables are created with `CREATE TABLE IF NOT EXISTS` and carry no version:
   truncates it before appending (`_end_torn_tail`).
 - **`sose migrate-owners`** (unowned ≤ 0.8 SQLite snapshots, ADR-0009): this is
   offline, and the source is never edited. The tool reads the source under an
-  exclusive lock and fails if any writer holds it. It writes a byte copy of the source
-  to `<source>.pre-owner-migration`, then writes a new database at `--output`. If the
-  semantic digest or the runtime diagnostics of the result fail, it deletes the output
-  (`owner_migration.py`).
+  exclusive lock and fails if any writer holds it. It checks the semantic digest in
+  memory. Then it writes a byte copy of the source to `<source>.pre-owner-migration`,
+  writes a new database at `--output`, and reopens that database to run the runtime
+  diagnostics (`owner_migration.py`). See *Recovering* for the state each failure
+  leaves.
 
 There is no downgrade. After a migration, the previous release refuses the store as
 newer than it supports. The only way back is a backup taken before the first open
@@ -98,7 +99,9 @@ inventory of every persisted class path.
 ## Backup and restore
 
 Take a backup before the first open with a new SOSE release. Opening a store migrates
-it, and so does `sose doctor`, which opens the store through the adapter registry.
+it. So does any CLI command that opens the store, such as `sose doctor`, `sose inspect`
+or `sose storage`, because they open it through the adapter registry
+(`registry.create`).
 For every adapter, the simplest consistent backup is a copy made after every SOSE
 process using the store has stopped.
 
@@ -146,8 +149,19 @@ reports job-level issues.
   one. Do not edit the version column: the payloads may use a format this release
   cannot read.
 - **An unowned ≤ 0.8 SQLite snapshot**: `sose migrate-owners --sqlite <file> --output
-  <new file> --owner <owner>`. If it fails, the source is unchanged and no output is
-  left. Unowned records in a record-oriented adapter have no migration tool. They can
+  <new file> --owner <owner>`. The source is never modified. What a failure leaves
+  depends on where it happens:
+  - argument checks, the exclusive read, or the semantic digest check: nothing is
+    written, neither the copy nor the output;
+  - writing the output (`_write_target`), or reopening it for verification
+    (`_verify_target`), for example on a full disk: the `.pre-owner-migration` copy and
+    a partial output both stay;
+  - failed runtime diagnostics: the output is deleted, and the `.pre-owner-migration`
+    copy stays.
+
+  Before you retry, delete any partial output: the tool refuses to overwrite an
+  existing output. The `.pre-owner-migration` copy is overwritten on the next run.
+  Unowned records in a record-oriented adapter have no migration tool. They can
   only be refused.
 - **A record does not decode**: usually a persisted class moved without keeping its
   path (see *Codec class paths*), or the data comes from a newer release. Run the
