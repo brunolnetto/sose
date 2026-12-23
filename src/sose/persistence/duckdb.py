@@ -166,32 +166,31 @@ class DuckDBPersistence(MemoryPersistence):
     def transaction(self, *, owner_id: str | None = None) -> Iterator[MemoryUnitOfWork]:
         if owner_id is not None and not owner_id:
             raise ValueError("owner_id must not be empty")
-        if getattr(self, "_sql_transaction_open", False):
+        # Join only a transaction opened in this same context (thread or task):
+        # the per-context depth counts this scope too. A call from another
+        # context issues BEGIN on the shared connection and DuckDB refuses it.
+        if self.transaction_depth > 1:
             with self._joined_transaction() as uow:
                 yield uow
             return
         self._connection.execute("BEGIN TRANSACTION")
-        self._sql_transaction_open = True
+        self._refresh_from_db()
+        before = self._state
         try:
-            self._refresh_from_db()
-            before = self._state
-            try:
-                uow = MemoryUnitOfWork(fork_state(self._state), self)
-                yield uow
-                if not uow._closed:
-                    uow.commit()
-                self._apply_changes(
-                    before,
-                    self._state,
-                    uow.dirty_records,
-                )
-                self._connection.execute("COMMIT")
-            except Exception:
-                self._connection.execute("ROLLBACK")
-                self._state = before
-                raise
-        finally:
-            self._sql_transaction_open = False
+            uow = MemoryUnitOfWork(fork_state(self._state), self)
+            yield uow
+            if not uow._closed:
+                uow.commit()
+            self._apply_changes(
+                before,
+                self._state,
+                uow.dirty_records,
+            )
+            self._connection.execute("COMMIT")
+        except Exception:
+            self._connection.execute("ROLLBACK")
+            self._state = before
+            raise
 
     @contextmanager
     def _joined_transaction(self) -> Iterator[MemoryUnitOfWork]:

@@ -8,8 +8,10 @@ MemoryPersistence run, and pin the joined scope to read-only.
 """
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime, timedelta
 
+import duckdb
 import pytest
 
 from sose.core.clock import SimulationClock
@@ -126,5 +128,43 @@ def test_a_nested_duckdb_write_is_refused_and_the_outer_transaction_still_commit
         with store.transaction() as uow:
             uow.append_event(_event("after"))
         assert tuple(e.event_id for e in store.events()) == ("outer", "after")
+    finally:
+        store.close()
+
+
+def test_a_transaction_from_another_thread_fails_loudly_instead_of_joining(tmp_path):
+    """Only a scope nested in the same context joins; another thread gets BEGIN.
+
+    The two threads share one DuckDB connection, so the refused BEGIN also
+    aborts the first thread's transaction, as it did before #953: both sides fail
+    loudly and nothing commits, rather than the second silently joining.
+    """
+    store = adapters.DUCKDB.open(tmp_path)()
+    outcome: dict[str, object] = {}
+
+    def other_thread() -> None:
+        try:
+            with store.transaction(owner_id=OWNER_ID) as uow:
+                outcome["joined"] = True
+                uow.append_event(_event("other-thread"))
+        except Exception as error:
+            outcome["error"] = error
+
+    try:
+        with pytest.raises(duckdb.TransactionException), \
+                store.transaction(owner_id=OWNER_ID) as outer:
+            outer.append_event(_event("outer"))
+            worker = threading.Thread(target=other_thread)
+            worker.start()
+            worker.join(timeout=30)
+            assert not worker.is_alive()
+            assert store.transaction_depth == 1
+        assert "joined" not in outcome
+        assert isinstance(outcome["error"], duckdb.TransactionException)
+        assert "within a transaction" in str(outcome["error"])
+        assert store.events() == ()
+        with store.transaction() as uow:
+            uow.append_event(_event("after"))
+        assert tuple(e.event_id for e in store.events()) == ("after",)
     finally:
         store.close()
