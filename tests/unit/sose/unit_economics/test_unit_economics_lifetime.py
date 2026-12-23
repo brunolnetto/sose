@@ -341,3 +341,12 @@ def test_cost_of_revenue_comes_from_the_financial_report() -> None:
     assumed = cost_of_revenue_from_report(report, owner_id=OWNER, period="2026-09",
                                           currency="USD", value_status=ValueStatus.ASSUMED)
     assert assumed.source.evidence is EvidenceClass.ASSUMED
+
+
+def test_ltv_and_cac_of_different_cohorts_are_not_combined() -> None:
+    from sose.unit_economics.lifetime import ltv_cac_ratio
+
+    results = _measure()
+    other = dataclasses.replace(results["finance.cac"], population=3)
+    result = ltv_cac_ratio(WINDOW, results["finance.ltv"], other)
+    assert result.status is Status.NOT_CALCULABLE and "different cohorts" in result.reason
