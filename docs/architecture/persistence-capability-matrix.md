@@ -170,10 +170,10 @@ Registry flags: `schema_migrations`.
 - `memory` (—): Nothing is persisted, so there is no schema to migrate.
 - `sqlite` (T): `tests/unit/sose/persistence/test_sqlite_migrations.py::test_populated_v1_database_migrates_and_preserves_durable_state` (mutations: M-sqlite)
 - `sqlite_incremental` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_a_populated_v1_schema_migrates_and_its_records_stay_readable[sqlite_incremental]` (mutations: M-sqlite_incremental)
-- `jsonl` (N): schema_migrations is False: one journal schema version; any other is refused.
+- `jsonl` (N): schema_migrations is False: journal schema 1 and 2 lines are both read (#993); any other is refused.
 - `postgres` (T): `tests/unit/sose/persistence/test_persistence_adapter_conformance.py::test_a_populated_v1_schema_migrates_and_its_records_stay_readable[postgres]` (mutations: M-postgres)
 - `duckdb` (N): schema_migrations is False.
-- `ducklake` (N): schema_migrations is False: schema version 1 only; any other is refused.
+- `ducklake` (N): schema_migrations is False: schema 1 is stamped to 2 on open (#993); any other is refused.
 - `clickhouse` (N): schema_migrations is False: CREATE TABLE IF NOT EXISTS only.
 
 ### Export byte identity

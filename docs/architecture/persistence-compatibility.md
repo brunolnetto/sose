@@ -13,32 +13,51 @@ snapshot adapter's own migration rules are in [SQLite migrations](sqlite-migrati
 | Adapter | Where the version is stored | Schema | Codec version | Migrations on open | Any other version |
 |---|---|---|---|---|---|
 | `sqlite` (`SQLitePersistence`) | `sose_state.schema_version`, `sose_state.codec_version` | 2 | 2, stored | schema 1 → 2; a codec 1 owner-qualified snapshot is stamped codec 2 | A newer schema or codec is refused. An unowned ≤ 0.8 snapshot is refused with `LegacyUnownedSnapshotError` |
-| `sqlite_incremental` | `<namespace>_record_meta.schema_version` | 3 | not stored | 1 → 3 and 2 → 3 | refused |
-| `postgres` | `<namespace>_record_meta.schema_version` | 2 | not stored | 1 → 2 | refused |
-| `duckdb` | `sose_record_meta.schema_version` | 1 | not stored | none | refused |
-| `ducklake` | `sose_record_meta.schema_version` in the catalog | 1 | not stored | none | refused |
-| `jsonl` | `schema_version` on every journal line | 1 | not stored | none | refused, on any line |
+| `sqlite_incremental` | `<namespace>_record_meta.schema_version`; codec and tables in `<namespace>_record_version` | 4 | 2, stored | 1, 2 and 3 → 4 | refused, as is a newer or unknown codec or table version |
+| `postgres` | `<namespace>_record_meta.schema_version`; codec and tables in `<namespace>_record_version` | 3 | 2, stored | 1 and 2 → 3 | refused, as is a newer or unknown codec or table version |
+| `duckdb` | `sose_record_meta.schema_version`; codec in `sose_record_version` | 2 | 2, stored | 1 → 2 | refused, as is a newer codec |
+| `ducklake` | `sose_record_meta.schema_version` and `sose_record_version` in the catalog | 2 | 2, stored | 1 → 2 | refused, as is a newer codec |
+| `jsonl` | `schema_version` and `codec_version` on every journal line | 2 | 2, on every schema 2 line | none needed: schema 1 lines are read as codec 2, and new lines are schema 2 | refused, on any line |
 | `clickhouse` | none | — | — | none (`CREATE TABLE IF NOT EXISTS`) | not checked: the adapter only writes |
 | `memory` | nothing persisted | — | — | — | — |
 
 The record-oriented adapters store each record as tagged JSON from
-`sose.persistence.codec`. Every record names its value types (`__sose_type__`, and
+`sose.persistence.codec`, whose format version is `codec.CODEC_VERSION` (2, the
+owner-qualified state of ADR-0009; `sqlite` stores the same number). Every record names its value types (`__sose_type__`, and
 `module:Name` for dataclasses and enums). `records_to_state` decodes every record
 when a store is opened. An unknown collection, tag or class, or a field the class
-does not accept, raises before anything is written. Without a stored codec version,
-though, a change that keeps the names but changes what a field means cannot be
-detected.
+does not accept, raises before anything is written. The stored codec version also
+catches a change that keeps the names but changes what a field means: the release
+that makes it bumps `CODEC_VERSION`, and older releases then refuse the store.
 
-These tables are created with `CREATE TABLE IF NOT EXISTS` and carry no version:
+### Version tables (#993)
 
-- `<namespace>_writer_scope` and `<namespace>_recovery_owner` (SQLite incremental and
-  PostgreSQL; added in #637, and older releases ignore them);
-- the PostgreSQL resource ledger: `<namespace>_resource_pool`, `_resource_booking`,
-  `_resource_outage`, `_resource_event` (`postgres_resource_ledger_schema.py`);
-- the composition resource intents: `<namespace>_resource_intent_wait`,
-  `_resource_intent_link`, `_resource_org_position` (`composition/resource_intents.py`);
-- the domain entity stores: `domain_entity` and `domain_mutation` (`domain/sqlite.py`),
-  and `<namespace>_entity` and `<namespace>_mutation` (`domain/postgres.py`).
+Each record store has one version table with a row per component: `codec`, and one
+row per auxiliary table group. The versions this release knows are in
+`sose.persistence.record_versions` (`AUXILIARY_TABLE_VERSIONS`), all currently 1:
+
+| Component | Tables | Version table | Stamped by |
+|---|---|---|---|
+| `codec` | every record payload | every version table below | the adapter, on open |
+| `writer_scope` | `<namespace>_writer_scope` | `<namespace>_record_version` | `sqlite_incremental`, `postgres`, on open |
+| `recovery_owner` | `<namespace>_recovery_owner` | `<namespace>_record_version` | `sqlite_incremental`, `postgres`, on open |
+| `resource_ledger` | `<namespace>_resource_pool`, `_resource_booking`, `_resource_outage`, `_resource_event` | `<namespace>_record_version` | the PostgreSQL ledger bootstrap (`postgres_resource_ledger_schema.py`) |
+| `resource_intents` | `<namespace>_resource_intent_wait`, `_resource_intent_link`, `_resource_org_position` | `<namespace>_record_version` | `IntentResourceCoordinator` (`composition/resource_intents.py`) |
+| `domain_store` | `domain_entity`, `domain_mutation` (`domain/sqlite.py`); `<namespace>_entity`, `_mutation` (`domain/postgres.py`) | `domain_version`; `<namespace>_version` | the domain warehouse, on open |
+
+Opening a store reads every row before it writes one. A row newer than this release
+supports is refused (`<Adapter> <component> version is newer than this runtime`), and
+so is a component this release does not know (`unknown <Adapter> versioned
+component`). `PostgresPersistence` checks every row of its namespace, including the
+ledger and intent rows, so an adapter opened by an older release refuses a newer
+ledger too. A missing row is stamped with the current version, in the same
+transaction as the check. Stores written before #993 were written with these formats:
+records from before owner qualification are refused by `records_to_state` when the
+store is read, whatever the stamp says, and the tables have not changed since #637.
+
+A future change to one of these tables bumps its entry and adds a migration from the
+previous version. A new auxiliary table adds an entry: existing stores get the row on
+their next open, without a schema bump.
 
 ## What opening a store does
 
@@ -47,24 +66,29 @@ These tables are created with `CREATE TABLE IF NOT EXISTS` and carry no version:
   (`sqlite.py`). SQLite DDL is transactional, so the `ALTER TABLE` of the 1 → 2 step
   rolls back too. If the process dies mid-migration, SQLite rolls back the hot journal
   the next time the database is opened. **The migration is atomic.**
-- **`sqlite_incremental`**: `_bootstrap_schema` creates the tables and runs the
-  migration steps inside one `BEGIN IMMEDIATE` transaction, with rollback on error
-  (`sqlite_incremental_schema.py`). The switch to WAL journal mode comes after that
+- **`sqlite_incremental`**: `_bootstrap_schema` creates the tables, runs the
+  migration steps and checks and stamps the version rows inside one `BEGIN IMMEDIATE`
+  transaction, with rollback on error (`sqlite_incremental_schema.py`). The switch to WAL journal mode comes after that
   commit. **The migration is atomic.**
 - **`postgres`**: `bootstrap_schema` takes `pg_advisory_xact_lock(hashtext(namespace))`
   and creates and migrates inside one transaction (`postgres_schema.py`). PostgreSQL
   DDL is transactional. **The migration is atomic.** An already current namespace
-  is detected without DDL or locks (`committed_schema_is_current`). The unversioned
-  tables listed above are created by their own transactions when their owners first
-  use them.
-- **`duckdb`, `ducklake`**: no migration exists. The constructor runs `CREATE TABLE IF
+  is detected without DDL or locks (`committed_schema_is_current`), which also refuses
+  a newer version row and sends a namespace with a missing row to the locked path.
+  The resource ledger and intent tables are created, and their rows stamped, by their
+  own transactions when their owners first use them.
+- **`duckdb`, `ducklake`**: the constructor runs `CREATE TABLE IF
   NOT EXISTS` for `sose_record_meta` and `sose_record` as separate autocommit
-  statements, then reads the version and refuses anything but 1. **Finding:** the
+  statements, then reads the version and refuses anything but 1 or 2. Then one
+  transaction creates `sose_record_version`, refuses a newer codec, and stamps a missing
+  codec row and schema 2 (`duckdb_versions.py`); it writes nothing when the row is
+  there. **Finding:** the
   refusal happens after the table creation, so a refused file that lacked
   `sose_record` gains an empty one. `ducklake` also runs `INSTALL ducklake` on every
   open.
 - **`jsonl`**: the constructor replays the whole journal before any write and refuses
-  a line with another `schema_version`. A torn last line is ignored. The next commit
+  a line with a `schema_version` other than 1 or 2, or a schema 2 line whose
+  `codec_version` is not 2. A torn last line is ignored. The next commit
   truncates it before appending (`_end_torn_tail`).
 - **`sose migrate-owners`** (unowned ≤ 0.8 SQLite snapshots, ADR-0009): this is
   offline, and the source is never edited. The tool reads the source under an
@@ -109,7 +133,7 @@ process using the store has stopped.
 |---|---|---|---|
 | `sqlite` | the database file. The adapter keeps SQLite's default rollback journal: a `<file>-journal` left by a crash belongs with the file | SQLite's online backup (`sqlite3 <file> ".backup <copy>"`, `Connection.backup`) or `VACUUM INTO` | with every handle closed, replace the file and remove any stale `-journal` |
 | `sqlite_incremental` | the database file **and** `<file>-wal` and `<file>-shm`: the adapter requires WAL mode, and committed transactions can be only in the `-wal` file until a checkpoint | SQLite's online backup or `VACUUM INTO` | with every handle closed, replace the file and delete the old `-wal` and `-shm`. One file holds every namespace. No tool restores a single namespace |
-| `postgres` | every table named `<namespace>_…` listed above, in the schema the connection's `search_path` resolves (the adapter uses unqualified names) | `pg_dump` (one snapshot for the whole dump) with one `--table` per table. A wildcard such as `--table='sose_*'` also matches namespaces that start with the same prefix, such as `sose_eu`. Identifiers are quoted, so mixed-case namespaces need quoting in the pattern | stop every worker. Drop the namespace's tables, or use an empty database. Restore with `psql` or `pg_restore`. Writer epochs and scopes come back with the backup's values |
+| `postgres` | every table named `<namespace>_…`: `_record_meta`, `_record`, `_record_version` and the tables in *Version tables*, in the schema the connection's `search_path` resolves (the adapter uses unqualified names) | `pg_dump` (one snapshot for the whole dump) with one `--table` per table. A wildcard such as `--table='sose_*'` also matches namespaces that start with the same prefix, such as `sose_eu`. Identifiers are quoted, so mixed-case namespaces need quoting in the pattern | stop every worker. Drop the namespace's tables, or use an empty database. Restore with `psql` or `pg_restore`. Writer epochs and scopes come back with the backup's values |
 | `duckdb` | the database file and `<file>.wal` | none in the adapter: it holds one connection. Stop the process | replace both files with the process stopped |
 | `ducklake` | the catalog file **and** the whole `data_path` directory, taken together | none in the adapter. Stop the process | replace both together. A catalog from one moment with data files from another is not a valid store |
 | `jsonl` | the journal file | a plain copy: the file is append-only with one `fsync` per transaction, and replay ignores a torn last line. A copy taken during an append holds every transaction that was complete | replace the file with the writer stopped |
@@ -125,7 +149,9 @@ Every check below runs in the constructor, before durable state is used.
 | `SQLitePersistence database schema is newer than this runtime` / `codec is newer` (`RuntimeError`) | `sqlite` | a newer release wrote the file |
 | `no SQLitePersistence migration path from schema N` (`RuntimeError`) | `sqlite` | an unknown old schema |
 | `LegacyUnownedSnapshotError` | `sqlite` | an unowned ≤ 0.8 snapshot. Run `sose migrate-owners` |
-| `unsupported <Adapter> schema version: N` (`RuntimeError`) | `sqlite_incremental`, `postgres`, `duckdb`, `ducklake`, `jsonl` | any version other than the current one |
+| `unsupported <Adapter> schema version: N` (`RuntimeError`) | `sqlite_incremental`, `postgres`, `duckdb`, `ducklake`, `jsonl` | a version newer than the current one, or unknown |
+| `<Adapter> <component> version is newer than this runtime` / `unknown <Adapter> versioned component` (`RuntimeError`) | record adapters, domain warehouses | a newer release wrote the codec or an auxiliary table |
+| `unsupported JSONLJournalPersistence codec version: N` (`RuntimeError`) | `jsonl` | a schema 2 line with another codec |
 | `unsupported legacy unowned runtime records` / `unknown durable record collections` (`ValueError`) | record-oriented adapters | records from an unowned release, or from a newer one |
 | `unknown SOSE persistence tag`, `ModuleNotFoundError`, `AttributeError`, or `TypeError` from a dataclass constructor | all | a record that this release's codec cannot decode |
 | `corrupt JSONL journal at line N` (`RuntimeError`) | `jsonl` | a malformed line that is not the last |
@@ -134,7 +160,8 @@ Every check below runs in the constructor, before durable state is used.
 To read a version without SOSE migrating anything, query the table directly:
 `SELECT schema_version, codec_version FROM sose_state` (`sqlite`), or
 `SELECT schema_version FROM <namespace>_record_meta` (`sqlite_incremental`, `postgres`)
-or `sose_record_meta` (`duckdb`, `ducklake`). `SQLitePersistence.schema_info()` reports
+or `sose_record_meta` (`duckdb`, `ducklake`), and `SELECT component, version FROM
+<namespace>_record_version` or `sose_record_version`. `SQLitePersistence.schema_info()` reports
 both versions of an open handle. Once a store is open,
 `sose.api.collect_runtime_diagnostics(persistence, owner_id=...)` (and
 `Engine.diagnostics()`) report runtime consistency issues with stable codes. `sose doctor`

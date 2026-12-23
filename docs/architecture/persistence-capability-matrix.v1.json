@@ -526,7 +526,7 @@
       },
       "jsonl": {
         "status": "not_provided",
-        "reason": "schema_migrations is False: one journal schema version; any other is refused."
+        "reason": "schema_migrations is False: journal schema 1 and 2 lines are both read (#993); any other is refused."
       },
       "duckdb": {
         "status": "not_provided",
@@ -534,7 +534,7 @@
       },
       "ducklake": {
         "status": "not_provided",
-        "reason": "schema_migrations is False: schema version 1 only; any other is refused."
+        "reason": "schema_migrations is False: schema 1 is stamped to 2 on open (#993); any other is refused."
       },
       "clickhouse": {
         "status": "not_provided",
