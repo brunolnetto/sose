@@ -37,7 +37,7 @@ __all__ = [
 def _settle_filled(persistence, engine, backend, config, requisition) -> None:
     application = entity_or_error(
         persistence, APPLICATION, requisition.attributes["offered_application_id"])
-    employee = ensure_hired(persistence, engine, application, requisition)
+    employee = ensure_hired(persistence, engine, config, application, requisition)
     close_competing_applications(persistence, engine, backend, config, requisition)
     advance_employee(persistence, engine, config, employee)
 

@@ -10,6 +10,10 @@ onboarding (``onboarded_at``). At most one of them starts per tick, in the order
 separation, absence, role change; a step that falls due during an absence waits
 for the employee's return. A step interrupted between writing its records and
 sending its transition is resumed by the next attempt (``dispatch`` is at most once).
+
+With ``contract_terms`` configured (#960), the employee records its contracted
+hours as effective-dated ``contract_terms``: one from the hire and, if set, one
+from the role change, each with its owner and provenance.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from datetime import datetime
 from sose.core.engine import Engine
 from sose.persistence.base import Persistence
 
-from .config import WorkforceRecruitingConfig
+from .config import ContractTerms, WorkforceRecruitingConfig
 from .entities import ABSENCE, EMPLOYEE, SEPARATION, Absence, Employee, Separation
 from .foundation import (
     SCOPE,
@@ -38,24 +42,38 @@ PLANNED_ABSENCE_KINDS = frozenset({"vacation"})
 SEPARATION_EVENTS = {"resignation": ("resign", "voluntary"), "dismissal": ("dismiss", "involuntary")}
 
 
-def ensure_hired(persistence: Persistence, engine: Engine, application, requisition) -> Employee:
+def _contract_term(terms: ContractTerms, weekly_hours, effective_from: datetime) -> dict:
+    return {
+        "effective_from": effective_from.isoformat(),
+        "weekly_hours": str(weekly_hours),
+        "standard_weekly_hours": str(terms.standard_weekly_hours),
+        "owner": terms.owner,
+        "provenance": terms.provenance,
+    }
+
+
+def ensure_hired(persistence: Persistence, engine: Engine, config: WorkforceRecruitingConfig,
+                 application, requisition) -> Employee:
     """The employee of a hired application, created in ``onboarding`` if missing."""
     existing = persistence.entity(EMPLOYEE, employee_id(application.id))
     if existing is not None:
         return existing
+    attributes = {
+        "application_id": application.id,
+        "requisition_id": requisition.id,
+        "offer_id": offer_id(application.id),
+        "candidate_id": application.attributes["candidate_id"],
+        "role": requisition.attributes["role"],
+        "department": requisition.attributes["department"],
+        "absence_count": 0,
+    }
+    terms = config.contract_terms
+    if terms is not None:
+        attributes["contract_terms"] = [
+            _contract_term(terms, terms.weekly_hours, engine.context.clock.now)]
     employee = engine.context.entities.create(
-        Employee,
-        key=(SCOPE, application.id, "employee"),
-        state="onboarding",
-        attributes={
-            "application_id": application.id,
-            "requisition_id": requisition.id,
-            "offer_id": offer_id(application.id),
-            "candidate_id": application.attributes["candidate_id"],
-            "role": requisition.attributes["role"],
-            "department": requisition.attributes["department"],
-            "absence_count": 0,
-        },
+        Employee, key=(SCOPE, application.id, "employee"), state="onboarding",
+        attributes=attributes,
     )
     save(persistence, employee)
     return employee
@@ -127,6 +145,12 @@ def _change_role(persistence, engine, config, employee) -> None:
     dispatch(engine, employee, "change_role", correlation_id=_correlation(employee))
     employee = entity_or_error(persistence, EMPLOYEE, employee.id)
     employee.attributes.update(previous_role=employee.attributes["role"], role=config.new_role)
+    terms = config.contract_terms
+    if terms is not None and terms.weekly_hours_after_role_change is not None:
+        employee.attributes["contract_terms"] = [
+            *employee.attributes["contract_terms"],
+            _contract_term(terms, terms.weekly_hours_after_role_change,
+                           engine.context.clock.now)]
     save(persistence, employee)
 
 

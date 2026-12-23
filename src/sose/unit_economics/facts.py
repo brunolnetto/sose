@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from fractions import Fraction
+from itertools import pairwise
 from typing import Literal
 
 from sose.organizational.model_spec import EvidenceClass
@@ -155,19 +156,54 @@ class CustomerFacts:
 
 
 @dataclass(frozen=True, slots=True)
+class FteTerm:
+    """A contracted FTE from ``effective_from`` until the next term or the exit (#960).
+
+    ``owner`` answers for the term and ``provenance`` says where it was recorded;
+    neither is ever blank.
+    """
+
+    effective_from: datetime
+    fte: Fraction
+    owner: str
+    provenance: str
+
+    def __post_init__(self) -> None:
+        if not 0 < self.fte <= 1:
+            raise ValueError(f"an FTE is in (0, 1], not {self.fte}")
+        if not self.owner or not self.provenance:
+            raise ValueError("an FTE term names its owner and its provenance")
+
+
+def _earliest(first: datetime | None, second: datetime | None) -> datetime | None:
+    return min((item for item in (first, second) if item is not None), default=None)
+
+
+@dataclass(frozen=True, slots=True)
 class EmployeeSpan:
-    """Employment of one person: hired, exited (``None`` while employed) and FTE if recorded."""
+    """Employment of one person: hired, exited (``None`` while employed) and FTE terms if recorded.
+
+    ``terms`` are effective-dated, in increasing ``effective_from``; employed time
+    before the first term has no FTE.
+    """
 
     employee_id: str
     hired_at: datetime
     exited_at: datetime | None
-    fte: Fraction | None = None
+    terms: tuple[FteTerm, ...] = ()
 
     def __post_init__(self) -> None:
         if self.exited_at is not None and self.exited_at < self.hired_at:
             raise ValueError(f"{self.employee_id}: exits before being hired")
-        if self.fte is not None and not 0 < self.fte <= 1:
-            raise ValueError(f"{self.employee_id}: an FTE is in (0, 1]")
+        starts = [term.effective_from for term in self.terms]
+        if any(later <= earlier for earlier, later in pairwise(starts)):
+            raise ValueError(f"{self.employee_id}: FTE terms are in effective order, one per date")
+
+    def fte_segments(self) -> tuple[tuple[datetime, datetime | None, Fraction], ...]:
+        """``(start, end, fte)`` of each term within employment; ``end=None`` is still open."""
+        ends = [*(term.effective_from for term in self.terms[1:]), None]
+        return tuple((max(term.effective_from, self.hired_at), _earliest(end, self.exited_at),
+                      term.fte) for term, end in zip(self.terms, ends, strict=False))
 
 
 @dataclass(frozen=True, slots=True)

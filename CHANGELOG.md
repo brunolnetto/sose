@@ -4,21 +4,16 @@
 
 ### Added
 
-- Posted sales cost for unit economics (#961, sub-issue of #941):
-  `sose.unit_economics.posted_acquisition_costs` reads sales and marketing cost from a
-  replayed #739 posting ledger (durable through `DurablePostingLedger`) for one owner,
-  period, currency and value status, through `AcquisitionAccounts`, which maps named
-  expense accounts of one chart major to a cost category. `finance.cac` is `derived`
-  when sales and marketing cost of the window both exist; with either missing it stays
-  a proxy whose reason names the missing category (a sales-only CAC is no longer
-  described as marketing-only). An account without postings gives no cost, never 0;
-  an unclosed period makes CAC not calculable, and so do mapped postings of the owner's
-  period in another currency or value status or a net reversal (returned as unusable
-  cost items, `amount_minor=None` with a reason); one category from two source domains
-  (funnel spend and posted marketing expense) is refused as possible double counting.
-  CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
-  canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
-  main.
+- FTE source for unit economics (#960, sub-issue of #941): `workforce_recruiting`
+  accepts an opt-in `contract_terms` configuration (`weekly_hours`,
+  `standard_weekly_hours`, `owner`, `provenance`, `weekly_hours_after_role_change`)
+  and records effective-dated contract terms on each employee. `sose.unit_economics`
+  reads them as `FteTerm`s (`EmployeeSpan.terms`, replacing the unused `fte` field)
+  and weighs each by the share of the window it was in force. `hr.revenue_per_fte`
+  moves from not derivable to proxy on main: `derived` with recognized revenue,
+  proxy with bookings, and `not_calculable`, naming the employees, when any employed
+  time in the window has no FTE (never zero-filled). Its coverage adds
+  `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`
@@ -65,6 +60,22 @@
   moved with a pinned codec path still encodes and resolves under it, and fails if a
   recorded pin is dropped. `docs/architecture/sqlite-migrations.md` now gives the
   current codec version, 2. Runtime behaviour is unchanged.
+- Posted sales cost for unit economics (#961, sub-issue of #941):
+  `sose.unit_economics.posted_acquisition_costs` reads sales and marketing cost from a
+  replayed #739 posting ledger (durable through `DurablePostingLedger`) for one owner,
+  period, currency and value status, through `AcquisitionAccounts`, which maps named
+  expense accounts of one chart major to a cost category. `finance.cac` is `derived`
+  when sales and marketing cost of the window both exist; with either missing it stays
+  a proxy whose reason names the missing category (a sales-only CAC is no longer
+  described as marketing-only). An account without postings gives no cost, never 0;
+  an unclosed period makes CAC not calculable, and so do mapped postings of the owner's
+  period in another currency or value status or a net reversal (returned as unusable
+  cost items, `amount_minor=None` with a reason); one category from two source domains
+  (funnel spend and posted marketing expense) is refused as possible double counting.
+  CAC coverage adds `marketing_cost_items` and `sales_cost_items`. No chart, domain or
+  canonical byte changes: no SOSE domain posts sales cost yet, so CAC stays a proxy on
+  main.
+
 - Workload statistical validation (#906): one workload configuration runs under a
   fixed seed list (`sose.examples.workload_characterization_runner`) and the pure
   `sose.workload.characterization` tests each pooled quantity
