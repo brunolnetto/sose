@@ -22,13 +22,13 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.resource_history import records_history
 from sose.core.runtime import (
     PreemptiveOccupancy,
     PreemptiveResourceDemand,
     PreemptiveResourceReservation,
     ResourcePreemptionResult,
 )
-from sose.core.resource_history import records_history
 from sose.core.runtime_preemption import PREEMPTED, RELEASED, preemptive_occupancy_id_for
 
 

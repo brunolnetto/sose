@@ -22,7 +22,9 @@ They cover:
 - domain entities and registry;
 - probabilistic transition decorators;
 - scenario definitions and effects;
-- persistence protocols plus the in-memory adapter;
+- persistence protocols plus the in-memory adapter. `PersistenceCore` and
+  `UnitOfWorkCore` are the frozen contract for adapters; newer methods are optional
+  capability protocols promised by registry flags (ADR-0022, #978);
 - backend-neutral temporal/resource/store/container protocols.
 
 Prefer:

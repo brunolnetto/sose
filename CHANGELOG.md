@@ -14,6 +14,19 @@
   proxy with bookings, and `not_calculable`, naming the employees, when any employed
   time in the window has no FTE (never zero-filled). Its coverage adds
   `fte_terms_in_window`. Off by default, so canonical bytes are unchanged.
+- Persistence capability split (#978, ADR-0022). `PersistenceCore` and `UnitOfWorkCore`
+  are the frozen core: exactly the v0.13.0 methods, never changed outside a major. The
+  13 methods added since v0.13.0 move to `runtime_checkable` capability protocols, each
+  promised by a new `PersistenceCapabilities` flag (default `False`, set on every
+  built-in adapter): `posting_ledger` (`PostingLedgerReads`, `PostingLedgerUnitOfWork`),
+  `occupancy_history` (`OccupancyHistoryReads`, `OccupancyHistoryUnitOfWork`),
+  `shared_entity_reads` (`SharedEntityReads`) and `scheduled_sequence_query`
+  (`ScheduledSequenceQuery`); `CAPABILITY_PROTOCOLS` in `sose.persistence.registry` maps
+  them. `Persistence` and `UnitOfWork` keep their member sets as the composites of the
+  built-in adapters. Callers now check the capability: grant history and its export
+  datasets are skipped without `occupancy_history`, `DurablePostingLedger` and
+  `R2RPeriodGate` refuse a store without theirs with a `TypeError` naming the flag.
+  Compatible: the public snapshot only gains names and four defaulted fields.
 - Frozen public API surface (#968, 1.0 readiness §1). `docs/architecture/public-api.v1.json`
   records every `sose.api` name with its kind and signature, plus the signatures of
   its public members. `tests/unit/sose/architecture/test_public_api_surface.py`

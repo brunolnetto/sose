@@ -36,8 +36,7 @@ class PersistenceCapabilities:
     durable_job_leases: bool = False
     fencing: bool = False
     restart_reconstructible: bool = False
-    # Capability protocols beyond the frozen core (#978, ADR-0022). A flag set to
-    # True promises the protocols CAPABILITY_PROTOCOLS names for it.
+    # Beyond the frozen core: each promises its CAPABILITY_PROTOCOLS (ADR-0022).
     posting_ledger: bool = False
     occupancy_history: bool = False
     shared_entity_reads: bool = False
@@ -78,8 +77,7 @@ CAPABILITY_PROTOCOLS: dict[str, tuple[type, ...]] = {
     "shared_entity_reads": (SharedEntityReads,),
     "scheduled_sequence_query": (ScheduledSequenceQuery,),
 }
-# Every built-in adapter implements every capability protocol.
-_BUILTIN_CAPABILITY_FLAGS = dict.fromkeys(CAPABILITY_PROTOCOLS, True)
+_BUILTIN_CAPABILITY_FLAGS = dict.fromkeys(CAPABILITY_PROTOCOLS, True)  # all built-ins
 
 
 @dataclass(frozen=True, slots=True)
