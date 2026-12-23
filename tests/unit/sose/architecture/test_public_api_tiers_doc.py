@@ -30,6 +30,7 @@ def test_every_documented_advanced_module_exists():
 
 
 def test_public_tier_points_at_the_facade_contract_test():
-    contract = re.search(r"`(tests/[\w/]+\.py)` is the executable anti-drift gate", _section("Public"))
-    assert contract is not None
-    assert (DOC.parents[2] / contract.group(1)).is_file()
+    gates = re.findall(r"`(tests/[\w/]+\.py)`", _section("Public"))
+    assert "tests/unit/sose/cli/test_public_api_contract.py" in gates
+    missing = [path for path in gates if not (DOC.parents[2] / path).is_file()]
+    assert not missing, f"public-api.md names gate tests that do not exist: {missing}"
