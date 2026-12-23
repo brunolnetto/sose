@@ -55,12 +55,51 @@ python -c "from tests.support.seed_map import write; write()"
 
 Review the JSON diff with the change; never regenerate only to make the test pass.
 
+## Seed manifest and parent digest (part 4)
+
+Randomness flows top-down; evidence flows bottom-up. A seed manifest records the
+seeds a run **actually used**, for provenance. It never feeds a draw, never changes
+a persisted row and is not part of the #702 canonical export: it is an opt-in
+report.
+
+- `sose.core.seed_manifest` (pure, imports only `sose.core.encoding`):
+  `ComponentSeedManifest(component_id, domain, seed, source, config_fingerprint)`
+  for one run, and `ParentSeedManifest(parent_id, children, root_seed=None,
+  root_source=None)` for an organization or composition.
+- `sose.jobs.seed_manifest` builds them from runs: `job_seed_manifest(job)` reads an
+  initialized `SimulationJob`'s checkpointed config, `config_seed_manifest(...)`
+  works from a validated `DomainConfig`, `composition_seed_manifest(parent_id, jobs)`
+  composes a parent, and `write_seed_manifest(manifest, directory)` writes
+  `seed-manifest.json` next to other run outputs.
+- `source` is `domain_default` when `random_seed` equals the config model's default,
+  `explicit` when the configuration set another value, and `derived` for a seed
+  derived from a parent root seed. Nothing produces `derived` yet: it is reserved for
+  the organization root seed (part 2), which will also fill the parent's
+  `root_seed` and `root_source`. Both stay `None` today.
+- `config_fingerprint` is `sha256:<hex>` of `encode_deterministic_parts(config)`
+  over `model_dump(mode="json")`; mappings are encoded sorted by key, so field order
+  does not matter. A config change with the same seed changes the digest too.
+
+**Encoding.** Both digests are `sha256:` followed by the hex SHA-256 of
+`encode_deterministic_parts` output (type-tagged and length-prefixed); seeds are
+never summed or XOR-ed.
+
+| Digest | Encoded parts, in order |
+|---|---|
+| component | `"sose.seed-manifest.component"`, `1`, `component_id`, `domain`, `seed`, `source`, `config_fingerprint` (or `None`) |
+| parent | `"sose.seed-manifest.parent"`, `1`, `parent_id`, `root_seed`, `root_source`, `{component_id: component digest}` |
+
+The children enter the parent as a mapping, which the encoder sorts by encoded key,
+so the parent digest does not depend on child order; component ids must be unique.
+Changing any child's seed, source, domain or config changes its digest and therefore
+the parent's. `tests/unit/sose/core/test_seed_manifest_digest.py` pins this encoding with
+golden digests for fixed inputs.
+
 ## Remaining work in #943
 
-Parts 2–4 are not done here: an organization root seed with per-component
-derivation (changes composed-run bytes, needs an opt-in or a #702 decision), the
-owner in the draw identity (needs a decision), and a bottom-up seed manifest and
-digest in organization run records.
+Parts 2 and 3 are not done here: an organization root seed with per-component
+derivation (changes composed-run bytes, needs an opt-in or a #702 decision) and the
+owner in the draw identity (needs a decision).
 
 <!-- BEGIN GENERATED from seed-map.v1.json -->
 

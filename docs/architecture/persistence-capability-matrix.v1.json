@@ -986,7 +986,5 @@
       "commit": "52d82bfe0b86d453d8453822f5360b5671e85e50"
     }
   ],
-  "limitations": [
-    "DuckDB and DuckLake cannot run the Engine tick: Engine.advance_tick reads the schedule (DurableScheduler.pending) in a nested transaction inside its write transaction, and DuckDB refuses a nested BEGIN. Their cells cover the Persistence contract, not a SimulationJob run."
-  ]
+  "limitations": []
 }

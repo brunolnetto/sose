@@ -166,6 +166,13 @@ class DuckDBPersistence(MemoryPersistence):
     def transaction(self, *, owner_id: str | None = None) -> Iterator[MemoryUnitOfWork]:
         if owner_id is not None and not owner_id:
             raise ValueError("owner_id must not be empty")
+        # Join only a transaction opened in this same context (thread or task):
+        # the per-context depth counts this scope too. A call from another
+        # context issues BEGIN on the shared connection and DuckDB refuses it.
+        if self.transaction_depth > 1:
+            with self._joined_transaction() as uow:
+                yield uow
+            return
         self._connection.execute("BEGIN TRANSACTION")
         self._refresh_from_db()
         before = self._state
@@ -184,6 +191,31 @@ class DuckDBPersistence(MemoryPersistence):
             self._connection.execute("ROLLBACK")
             self._state = before
             raise
+
+    @contextmanager
+    def _joined_transaction(self) -> Iterator[MemoryUnitOfWork]:
+        """Read scope nested in this connection's open SQL transaction (#953).
+
+        DuckDB refuses a nested ``BEGIN`` and has no savepoints, so a nested
+        ``transaction()`` joins the outer one: it forks the state the outer
+        transaction started from (the outer has not applied its changes yet),
+        exactly what a nested MemoryPersistence transaction observes. It must
+        stay read-only: its writes could neither commit nor roll back apart
+        from the outer transaction, so a write is refused rather than merged.
+        """
+        before = self._state
+        try:
+            uow = MemoryUnitOfWork(fork_state(before), self)
+            yield uow
+            if uow.dirty_records:
+                raise RuntimeError(
+                    "DuckDB cannot write in a nested transaction: it has no savepoints"
+                )
+            if not uow._closed:
+                uow.commit()
+        finally:
+            # The outer transaction owns the cached state it will commit from.
+            self._state = before
 
     def persisted_record_count(self) -> int:
         row = self._connection.execute("SELECT COUNT(*) FROM sose_record").fetchone()
