@@ -38,6 +38,12 @@ def _optional_text(value: object) -> bool:
     return value is None or _text(value)
 
 
+def _marketing_lead(value: object) -> bool:
+    """Absent, or the bridged marketing lead with its owner and provenance (#962)."""
+    return value is None or (isinstance(value, dict) and set(value) == set(MARKETING_LEAD_KEYS)
+                             and all(_text(item) for item in value.values()))
+
+
 def _positive(value: object) -> bool:
     return type(value) is int and value > 0
 
@@ -67,6 +73,7 @@ def _revisions(value: object) -> bool:
     )
 
 
+MARKETING_LEAD_KEYS = ("lead_id", "owner", "provenance")
 _PIPELINE: Mapping[str, Check] = {"pipeline_id": _text}
 SCHEMAS: Mapping[str, Mapping[str, Check]] = {
     v.ACCOUNT: {**_PIPELINE, "key": _text},
@@ -74,7 +81,8 @@ SCHEMAS: Mapping[str, Mapping[str, Check]] = {
     v.QUOTA: {**_PIPELINE, "rep_id": _text, "period_start": _instant, "period_end": _instant,
               "amount_minor": _positive, "currency": _text,
               "source": _one_of(("exogenous",))},
-    v.LEAD: {**_PIPELINE, "ordinal": _count, "account_id": _text, "rep_id": _text},
+    v.LEAD: {**_PIPELINE, "ordinal": _count, "account_id": _text, "rep_id": _text,
+             "marketing_lead": _marketing_lead},
     v.OPPORTUNITY: {**_PIPELINE, "ordinal": _count, "kind": _one_of(v.OPPORTUNITY_KINDS),
                     "account_id": _text, "rep_id": _text, "lead_id": _optional_text,
                     "currency": _text, "amount_minor": _positive,

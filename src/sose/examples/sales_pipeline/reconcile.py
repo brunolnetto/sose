@@ -136,9 +136,17 @@ def _lead_step(run: CaseRun) -> bool:
             return False
         lifecycle.create_lead(run.engine, pipeline=run.pipeline, ordinal=run.ordinal,
                               account_id=identity.account_id(run.pipeline, run.case.account),
-                              rep_id=identity.rep_id(run.pipeline, run.case.rep))
+                              rep_id=identity.rep_id(run.pipeline, run.case.rep),
+                              marketing_lead=_marketing_lead(run.case))
         return True
     return _LEAD_STEPS[lead.state](run, lead)
+
+
+def _marketing_lead(case: SalesCase) -> dict[str, str] | None:
+    link = case.marketing_lead
+    if link is None:
+        return None
+    return {"lead_id": link.marketing_lead_id, "owner": link.owner, "provenance": link.provenance}
 
 
 def _work(run: CaseRun, lead: Entity) -> bool:

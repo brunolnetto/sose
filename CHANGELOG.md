@@ -694,6 +694,18 @@
   - Durations that end at a reconciler action are quantized by `tick_step`.
   - A domain warehouse and attested jobs are not supported in workload mode yet.
 
+- Marketing-to-sales lead bridge with cohort-matched attribution (#962, part of
+  #941): a `sales_pipeline` case may name its `marketing_funnel` lead
+  (`SalesCase.marketing_lead`, a `MarketingLeadLink` with lead id, owner and
+  provenance), stored on the sales lead as `marketing_lead`; unset, it is omitted, so
+  canonical bytes are unchanged. `sose.unit_economics.bridge` adapts the links and
+  marketing leads, and `sose.unit_economics.attribution.attribute_cohorts` reports CAC
+  and payback per campaign cohort of the window, with `unbridged` and `unresolved`
+  buckets that are never attributed by guess. A campaign without a cost item has a
+  `not_calculable` CAC, never 0. Attribution is `derived` when every acquired account
+  is bridged; the per-cohort CAC and payback stay proxies (marketing-only cost,
+  contract value rather than margin). See `docs/architecture/unit-economics.md`.
+
 - ITSM customer contacts and exact first-contact resolution (#709).
   - Contact records:
     - ITSM workload runs whose spec declares the new `customer` attribute record

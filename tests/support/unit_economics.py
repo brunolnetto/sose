@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from sose.backends.simpy import SimPyBackend
 from sose.examples.catalog import metric_domain_catalog
 from sose.examples.marketing_funnel.definition import definition as marketing_definition
+from sose.examples.sales_pipeline.config import DEFAULT_CASES
 from sose.jobs.runner import SimulationJob
 from sose.unit_economics import Window
 
@@ -33,9 +34,20 @@ MARKETING_CONFIG = {
 }
 
 
-def definitions() -> dict:
+# The deterministic id of the one lead the Marketing funnel run above captures (on
+# paid_search_spring, without a converting campaign), and a Sales Pipeline whose
+# account-a lead stores it (#962); account-c stays without a marketing lead id.
+MARKETING_LEAD = "05e60ceb-e7ad-53f4-9f53-e9a406511c6d"
+BRIDGED_SALES_CONFIG = {"cases": [
+    {**case.model_dump(mode="json"),
+     **({"marketing_lead": {"marketing_lead_id": MARKETING_LEAD, "owner": MARKETING,
+                            "provenance": "SQL handoff"}} if index == 0 else {})}
+    for index, case in enumerate(DEFAULT_CASES)]}
+
+
+def definitions(sales_config: dict | None = None) -> dict:
     catalog = metric_domain_catalog()
-    return {SALES: (catalog.get("sales_pipeline"), {}),
+    return {SALES: (catalog.get("sales_pipeline"), sales_config or {}),
             WORKFORCE: (catalog.get("workforce_recruiting"), {}),
             MARKETING: (marketing_definition, MARKETING_CONFIG)}
 
@@ -46,10 +58,11 @@ def job(store, job_id: str) -> SimulationJob:
                          backend_factory=lambda at: SimPyBackend(origin=at))
 
 
-def run_all(open_store, *, restart_every: int | None = None) -> None:
+def run_all(open_store, *, restart_every: int | None = None,
+            sales_config: dict | None = None) -> None:
     """Run each job ``TICKS`` ticks; reopen the store every ``restart_every`` ticks."""
     store = open_store()
-    for job_id, (_, config) in definitions().items():
+    for job_id, (_, config) in definitions(sales_config).items():
         job(store, job_id).initialize(config)
     for index in range(TICKS):
         if restart_every and index and index % restart_every == 0:
