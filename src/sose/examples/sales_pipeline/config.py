@@ -52,8 +52,24 @@ class StageDelays(_Frozen):
     expected_cycle: timedelta = Field(default=30 * DAY, gt=timedelta(0))
 
 
+class MarketingLeadLink(_Frozen):
+    """The ``marketing_funnel`` lead a sales lead was created from (#962), never guessed.
+
+    ``owner`` names who holds the marketing lead (the ``marketing_funnel`` run or job
+    id), ``provenance`` how the link was established (for example the SQL handoff).
+    """
+
+    marketing_lead_id: str = Field(min_length=1)
+    owner: str = Field(min_length=1)
+    provenance: str = Field(min_length=1)
+
+
 class SalesCase(_Frozen):
-    """One prospect or customer the pipeline works, and the path it takes."""
+    """One prospect or customer the pipeline works, and the path it takes.
+
+    ``marketing_lead`` is opt-in (#962): when unset it is omitted from the serialized
+    case, so canonical configurations and their bytes are unchanged.
+    """
 
     account: str = Field(min_length=1)
     rep: str = Field(min_length=1)
@@ -66,11 +82,21 @@ class SalesCase(_Frozen):
     revised_amount_minor: int | None = Field(default=None, gt=0)
     discount_bp: int = Field(default=0, ge=0, lt=10_000)
     term_months: int = Field(default=12, gt=0)
+    marketing_lead: MarketingLeadLink | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_marketing_lead(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.marketing_lead is None:
+            data.pop("marketing_lead", None)
+        return data
 
     @model_validator(mode="after")
     def _expansion_has_no_lead(self) -> SalesCase:
         if self.kind == v.EXPANSION and self.outcome == "disqualified":
             raise ValueError("an expansion opportunity has no lead to disqualify")
+        if self.kind == v.EXPANSION and self.marketing_lead is not None:
+            raise ValueError("an expansion opportunity has no lead to bridge to marketing")
         return self
 
 

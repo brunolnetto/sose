@@ -17,6 +17,12 @@ persist. It changes no domain, chart, posting rule, export or canonical run, and
 nothing calls it from a simulation, so canonical bytes and frozen evidence are
 unchanged.
 
+The lead bridge (#962) adds one opt-in field to `sales_pipeline`:
+`SalesCase.marketing_lead` (a `MarketingLeadLink`). When it is unset it is omitted from
+the serialized case and the sales lead stores no attribute, so canonical
+configurations, runs and bytes are unchanged
+(`tests/unit/sose/examples/test_canonical_byte_identity.py`).
+
 ## What it does
 
 `measure_unit_economics(window, costs=..., customers=..., revenue=..., workforce=...,
@@ -92,6 +98,58 @@ the denominator, including accounts that signed nothing after their acquisition:
 survivorship. Payback and LTV/CAC are formed only from a CAC and an LTV of the same
 cohort and currency; a CAC of 0 makes LTV/CAC `undefined`.
 
+### Cohort-matched attribution through the lead bridge (#962)
+
+A `sales_pipeline` case may name the `marketing_funnel` lead its sales lead was
+created from: `SalesCase.marketing_lead = MarketingLeadLink(marketing_lead_id=, owner=,
+provenance=)`. The sales lead then stores `marketing_lead = {lead_id, owner,
+provenance}`: `owner` is the `marketing_funnel` run (job id) that holds the lead,
+`provenance` how the link was made (for example the SQL handoff). An expansion case
+has no lead and refuses a link. A lead without a link stores nothing, and no link is
+ever inferred from an account, a time or a campaign.
+
+`bridge.py` adapts the records: `lead_bridge(store, pipeline_id)` gives, per contract,
+the sales lead of its opportunity and every recorded `LeadBridge` with its owner and
+provenance; `marketing_leads(store, job_id)` gives the first-touch and converting
+campaign of each marketing lead (either may be absent). Both sources are `observed`.
+They read stored entities by type name only, so `unit_economics` gains no import of
+`sose.examples` (ADR-0021 baseline); a test pins the names to the domains' vocabulary.
+
+`attribution.attribute_cohorts(AttributionInputs(customers, bridge, marketing, costs,
+touch="converting"), window)` splits the window's acquisition cohort by campaign:
+acquiring contract -> opportunity -> sales lead -> bridge -> marketing lead ->
+campaign of the chosen touch. Each campaign cohort reports:
+
+- `finance.cac` = that campaign's cost items (`marketing_funnel:<campaign>`, from
+  `marketing_costs`) / the cohort's bridged acquisitions;
+- `finance.cac_payback_months` = that CAC / the cohort's mean straight-line monthly
+  acquiring contract value;
+- the cohort's accounts, and the owner and provenance of each link.
+
+Two buckets are always reported, and get no CAC or payback (`not_calculable`), because
+their cost is not attributable:
+
+- `unbridged`: acquired accounts whose sales lead stores no marketing lead id;
+- `unresolved`: acquired accounts whose link names a lead the marketing source does
+  not hold, another owner than the marketing source, or a lead with no campaign for
+  the chosen touch.
+
+A campaign with acquisitions but no cost item has a `not_calculable` CAC, never a 0; a
+campaign that spent but acquired nobody has an `undefined` CAC; a cost item supplied
+twice, for another period or in another currency than the contracts makes the
+campaign's CAC or payback `not_calculable`. Sales cost items are counted as
+`unattributable_cost_items`: no sales cost is attributable to a campaign. A missing
+customer, bridge or marketing source, or one not observed through the window end,
+gives no cohorts at all.
+
+**Derivability.** The report's `attribution` is `derived` when every account of the
+cohort is bridged and resolved, `proxy` when some are unattributed (`reason` names how
+many), and `not_derivable` without the sources. The CAC and payback of each campaign
+cohort stay `proxy` metrics, as on main: the cost is marketing spend only (assumed
+pacing) and payback uses contract value rather than margin. The bridge replaces the
+blended, period-matched attribution, not the missing sales cost (#961) or margin
+(#963). `measure_unit_economics` is unchanged and still reports the blended values.
+
 ### Revenue per employee
 
 The denominator is the time-weighted mean headcount: each `workforce_employee`
@@ -108,8 +166,9 @@ month of the accounting period.
 - **Full CAC:** a sales cost source (rep compensation or sales expense as cost items,
   or posted sales and marketing expense under a chart that maps an expense account,
   #739). The projector already makes CAC `derived` when both categories are supplied.
-- **Cohort-matched attribution:** a `sales_pipeline` lead created from a
-  `marketing_funnel` SQL with its lead id (#732/#733 bridge).
+- **Cohort-matched attribution on main:** the bridge and the projector exist (#962),
+  but canonical `sales_pipeline` runs set no `marketing_lead`, so no canonical run is
+  attributed; a composed run must create sales leads from `marketing_funnel` SQLs.
 - **LTV as a lifetime value, and payback on margin:** recurring revenue and cost of
   revenue per customer, and a churn or retention model of the same accounts.
   `subscription_saas` has lifecycle and cancellations but no price and no link to a
@@ -132,3 +191,10 @@ month of the accounting period.
   domains in one store, checked against each domain's own metrics.
 - `tests/integration/sose/unit_economics/test_unit_economics_durable.py`: the same
   results after restarts on SQLite and PostgreSQL, and reading writes nothing.
+  Cohort attribution of a bridged run is the same after restarts on SQLite, and the
+  canonical (unbridged) run records no bridge.
+- `tests/unit/sose/unit_economics/test_unit_economics_attribution.py`: a bridged win,
+  an unbridged win, a mixed cohort, an unresolved link, first-touch against converting
+  touch, and a missing campaign cost that stays `not_calculable`;
+  `tests/unit/sose/examples/sales_pipeline/test_sales_marketing_lead.py`: the link is
+  omitted when unset and stored only on the linked lead.

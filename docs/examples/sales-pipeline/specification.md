@@ -370,7 +370,9 @@ contract here does not start a subscription; expansion bookings are not expansio
 ### 13.3 Marketing Funnel
 
 Lead generation, sources and campaign attribution belong to Marketing Funnel (#733).
-Here a lead simply arrives.
+Here a lead simply arrives. Opt-in (#962), a case may name the marketing lead it came
+from (`SalesCase.marketing_lead`: lead id, owner, provenance); the sales lead then
+stores it as `marketing_lead`. Canonical cases set none, and the attribute is absent.
 
 ## 14. Ambiguities the domain does not resolve
 

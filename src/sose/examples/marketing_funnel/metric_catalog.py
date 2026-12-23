@@ -148,7 +148,9 @@ BRIDGES: tuple[MetricBridge, ...] = (
         metric_id="sales lead source (sales_pipeline #732)",
         owner_domain="sales_pipeline (#732)",
         recorded_here=("SQLs: leads accepted by sales, with first-touch and converting campaign",),
-        missing="sales_pipeline leads simply arrive; they carry no marketing lead id",
+        missing="canonical sales_pipeline leads simply arrive and carry no marketing lead id; "
+                "the opt-in SalesCase.marketing_lead (#962) stores one, read by "
+                "sose.unit_economics.attribution",
         bridge="create each sales_pipeline lead from a marketing SQL with its lead id; bookings of "
                "the opportunity then give campaign_roi, paid_media_roas and the sourced and "
                "influenced revenue by campaign",
