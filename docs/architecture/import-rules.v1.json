@@ -326,6 +326,7 @@
         "accounting",
         "api",
         "backends",
+        "composition",
         "core",
         "domain",
         "export",

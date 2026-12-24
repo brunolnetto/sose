@@ -47,6 +47,52 @@ demand observed later (#755). Canonical mode has one configured order and no
 series. See
 [`supply-chain-demand-forecast.md`](../../architecture/supply-chain-demand-forecast.md).
 
+## Storefront orders (opt-in)
+
+With `storefront_intake` in the configuration (#1025), the job fulfils the orders
+the [storefront](../storefront/README.md) releases instead of a configured order
+or a workload of its own. There is no `order_to_cash` in between; putting it in
+the middle, as the Trading Company composition does, is a later opt-in.
+
+- **Handover.** Each storefront `release` becomes one immutable boundary message
+  (ADR-0006), `storefront.order_released` v1, from `storefront` to
+  `warehouse_fulfillment`. It is caused by the durable `release` transition event
+  and carries the order id, the release time and the items: `line` (the 0-based
+  position in the order's `lines`), SKU key and quantity. The storefront's own
+  SKU keys are kept; the order item is the pair (`storefront_order_id`, `line`).
+  `sose.examples.storefront.release_handoff.publish_releases` publishes the
+  releases of a storefront job; publishing twice is a no-op.
+- **Receipt.** At each tick the job consumes, in release order, every message
+  produced by then, through the durable claim/consume protocol. The receipt and
+  everything it creates commit with the consumption, so an order is never
+  received twice. `warehouse_storefront_order` records the storefront order id,
+  the message id, the release and receipt times and the items.
+- **Shipments.** `warehouse_shipment` is one parcel, with its items (line, SKU,
+  quantity), its `units` and its `origin_warehouse` (one configured label until
+  the warehouse network of #1027). A line of two or more units is split with
+  probability `split_probability`, the first part drawn in `[1, quantity - 1]`.
+  Shipment 1 carries every unsplit line and every first part and leaves
+  `handling_time` after receipt. Shipment 2 carries the back-ordered rest and
+  leaves after a delay drawn in `[backorder_delay_min, backorder_delay_max]`.
+  The order is `received`, then `partially_shipped` while a part waits, then
+  `shipped`.
+- **Draws.** Counter draws from `random_seed`, stream
+  `warehouse_fulfillment/storefront_intake`, keyed by the storefront order and
+  its line (`split`, `first_part`) or by the order (`backorder_delay`). They never
+  depend on the tick, the worker or a restart.
+
+`sose.examples.storefront_fulfillment.StorefrontFulfillment` runs the pair on
+one persistence: a storefront tick, its releases published, then the same
+fulfillment tick, on the storefront's tick grid. The example population in
+`tests/support/storefront_fulfillment.py` has multi-SKU orders, an item shipped
+in two parts and items not yet shipped at the cut. Its tests check that every
+shipment points to an existing storefront order item, that the shipped sum per
+item never exceeds the ordered quantity, that no shipment leaves before the
+release, and that a SQLite run reopened before every trigger equals a continuous
+run. The mode adds facts only; metrics over them belong to the analytical layer
+(ADR-0023). Canonical configurations omit `storefront_intake`, so canonical runs
+keep their bytes.
+
 ## Stopping rule
 
 The Reference stops after proving atomic allocation planning, substitution,
