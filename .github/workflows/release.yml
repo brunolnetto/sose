@@ -33,7 +33,7 @@ jobs:
 
     env:
       # Previous minor's release tag, for both upgrade gates.
-      PREVIOUS_MINOR_REF: v0.12.0
+      PREVIOUS_MINOR_REF: v0.13.0
 
     steps:
       - name: Checkout
