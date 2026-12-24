@@ -9,7 +9,7 @@
   #734 (workforce and recruiting)
 - **Code:** `src/sose/unit_economics/` (`catalog.py`, `facts.py`, `sources.py`,
   `postings.py`, `acquisition.py`, `productivity.py`, `results.py`; subscription lifecycle (#963):
-  `subscriptions.py`, `lifetime.py`)
+  `subscriptions.py`, `lifetime.py`; one owner (#964): `ownership.py`)
 
 ## Decision record impact
 
@@ -77,8 +77,8 @@ account becomes a customer). Therefore:
 | `finance.ltv` | minor units per acquired customer | contract value of the cohort's own contracts signed in `[window start, horizon end)` / cohort size | proxy (`inferable`) | Booked value realized to the horizon, not a projected lifetime value: no recurring revenue, no cost of revenue, no churn or renewal of sales accounts |
 | `finance.cac_payback_months` | months | CAC / (sum of acquiring contract amount / `term_months` over the cohort / cohort size) | proxy (`assumed`) | Straight-line contract value instead of monthly gross margin; marketing-only CAC |
 | `finance.ltv_cac_ratio` | ratio | LTV / CAC of the same cohort and currency | proxy (`assumed`) | Inherits both proxies |
-| `hr.revenue_per_employee` | minor units per employee | revenue of the window / time-weighted mean headcount | proxy with bookings; `derived` with recognized revenue | No SOSE domain records recognized revenue of the same owner as the workforce |
-| `hr.revenue_per_fte` (SOSE variant, not a catalog metric) | minor units per FTE | revenue / time-weighted mean FTE | proxy with bookings; `derived` with recognized revenue, when every employee of the window has FTE terms for all its employed time; `not_calculable` otherwise | FTE terms exist only when the workforce run configures `contract_terms` (#960, opt-in); recognized revenue of the same owner as the workforce, as for revenue per employee |
+| `hr.revenue_per_employee` | minor units per employee | revenue of the window / time-weighted mean headcount | proxy with bookings or without a shared owner; `derived` with recognized revenue whose `order_to_cash` job shares the admitted organization of the workforce job (#964); `not_calculable` when ownership is supplied and not shared | No canonical run composes `order_to_cash` with `workforce_recruiting`, so main ships the check but no run that passes it |
+| `hr.revenue_per_fte` (SOSE variant, not a catalog metric) | minor units per FTE | revenue / time-weighted mean FTE | as revenue per employee, and `not_calculable` unless every employee of the window has FTE terms for all its employed time | FTE terms exist only when the workforce run configures `contract_terms` (#960, opt-in); the shared owner, as for revenue per employee |
 
 Every definition in `catalog.py` states its unit, period, eligible population, cohort,
 attribution, formula and assumptions; the tests check that none is empty.
@@ -216,6 +216,44 @@ The revenue period must be
 the window: with recognized revenue from the #740 report, the window is the calendar
 month of the accounting period.
 
+### One owner for revenue and workforce (#964)
+
+A ratio of revenue to employees means something only when both belong to one
+business. The owner SOSE can prove is the organization a composition admitted
+(#496): every component job of an admitted `OrganizationDefinition` keeps an
+immutable `OrganizationJobAttestation` (organization, definition fingerprint, config
+epoch, component, owner, domain) in its checkpoint. `ownership.py` reads it:
+
+- `organization_binding(store, job_id)` gives the job's `OrganizationBinding`, with the
+  organization as owner and the attestation as provenance, or `None` for a job outside
+  any composition. It reads `job_state`, a method of the persistence core, so no
+  capability check is needed and no entity is read;
+- `ownership(store, revenue_job_id=, workforce_job_id=)` gives the `OwnershipFacts` of
+  both jobs. The revenue job is the owner of the revenue source: the posting owner of
+  recognized revenue (`revenue_from_report`, source id `<owner>:<period>`; in a
+  composition the `order_to_cash` job writes, and so posts, as its component owner),
+  or the pipeline of bookings.
+
+`measure_unit_economics(..., ownership=OwnershipFacts(...))` then requires, before any
+value is formed:
+
+- the sources read are the bound jobs (the revenue source owner is `revenue_job_id`,
+  the workforce source is `workforce_job_id`);
+- each job is bound, in the domain of its side: `order_to_cash` for recognized revenue,
+  `sales_pipeline` for bookings, `workforce_recruiting` for the workforce;
+- both are bound to the same organization, definition fingerprint and config epoch.
+
+Any failure makes both metrics `not_calculable`, with the reason; a missing owner is
+never assumed. When the owner is shared, the result's `reason` names it, its
+`coverage` adds `owner_bound_sources` (2), and recognized revenue makes the metric
+`derived` (bookings keep it a proxy). Without `ownership` no owner is established: the
+value is still computed, labelled `proxy`, and the `reason` says that no composition
+binds the two sides. The test fixture `tests/support/unit_economics_organization.py`
+admits `order_to_cash` and `workforce_recruiting` in one organization through
+`build_attested_component_jobs`; it binds the `SalesOrderChart` of `order_to_cash`,
+which declares no `registered_entity_types` on main, and a PC0 process manifest for
+`workforce_recruiting`, which has no audited one.
+
 ## Subscription lifecycle source (#963)
 
 `measure_unit_economics(..., subscriptions=SubscriptionFacts(...), cost_of_revenue=(...))`
@@ -271,13 +309,12 @@ horizon end, cost items and pooled cost items.
   retention curves but no revenue. Feeding it needs a domain decision (extend
   `subscription_saas` opt-in, or a new domain) and, if canonical runs change, an
   explicit canonical-bytes decision (#702).
-- **Revenue per employee as `derived` for one business:** recognized revenue and
-  workforce of the same owner. Today recognized revenue comes only from
-  `order_to_cash` postings, and no composition (#496) joins it with a workforce. The
-  caller asserts that the sources describe one business; SOSE has no cross-domain
-  identity that proves it.
+- **Revenue per employee as `derived` on main:** the owner check exists (#964), but no
+  canonical run composes `order_to_cash` with `workforce_recruiting`. Admitting them
+  needs `order_to_cash` to declare its `registered_entity_types` and an audited process
+  manifest for `workforce_recruiting`; the test fixture supplies both.
 - **Revenue per FTE:** the FTE source exists (#960, opt-in `contract_terms`); the
-  metric is `derived` only with recognized revenue of the same owner, as above.
+  metric is `derived` only with recognized revenue of a shared owner, as above.
 
 ## Verification
 
@@ -291,6 +328,11 @@ horizon end, cost items and pooled cost items.
   subscription and cost-of-revenue sources where survivorship, a non-cohort account,
   ignored cost of revenue or projection into the observed value each give a different
   number; every missing, misattributed or mis-based source is `not_calculable`.
+- `tests/unit/sose/unit_economics/test_unit_economics_ownership.py`: a composed
+  organization whose `order_to_cash` and `workforce_recruiting` jobs share the owner
+  (derived), a workforce of another organization, a job outside any composition, and
+  every mismatch of organization, definition, epoch, domain or source
+  (`not_calculable`); without ownership the same value is a proxy.
 - `tests/integration/sose/unit_economics/test_unit_economics_durable.py`: the same
   results after restarts on SQLite and PostgreSQL, and reading writes nothing.
   Cohort attribution of a bridged run is the same after restarts on SQLite, and the
