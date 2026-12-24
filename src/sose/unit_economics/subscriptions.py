@@ -7,7 +7,9 @@ and ``lifetime.py`` derives observed LTV and margin-based CAC payback from them.
 - Every event names its account, owner and :class:`SourceRef` (provenance). The
   kinds are ``start``, ``renewal``, ``expansion``, ``contraction`` and ``churn``;
   ``mrr_minor`` is the monthly recurring revenue *after* the event (``0`` after a
-  churn). A price the source does not know is ``None`` with a reason, never 0.
+  churn), in minor units: an ``int`` or an exact ``Fraction`` (a contract value spread
+  over its term is not rounded). A price the source does not know is ``None`` with a
+  reason, never 0.
 - Revenue is accrued (recognized ratably): ``mrr_minor`` x the time at that rate,
   in months of :data:`AVERAGE_MONTH`. It is never cash: billing and collection are
   not part of this contract.
@@ -51,7 +53,7 @@ class SubscriptionEvent:
     account_id: str
     kind: LifecycleKind
     at: datetime
-    mrr_minor: int | None
+    mrr_minor: int | Fraction | None
     currency: str
     owner_id: str
     source: SourceRef

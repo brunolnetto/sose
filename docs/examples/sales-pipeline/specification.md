@@ -2,12 +2,14 @@
 
 ## Status
 
-**Executable reference domain (v1.2), admitted by `metric_domain_catalog`, not by
+**Executable reference domain (v1.3), admitted by `metric_domain_catalog`, not by
 `builtin_catalog`.**
 
-- **Issues:** #732 (child of #711; derivation plan #704), #757 (pipeline forecast)
-- **Version:** 1.2. Version 1.1 adds workload mode (section 17); version 1.2 adds the
-  pipeline forecast of workload mode (section 18). Renaming a state,
+- **Issues:** #732 (child of #711; derivation plan #704), #757 (pipeline forecast),
+  #963 (opt-in subscription lifecycle)
+- **Version:** 1.3. Version 1.1 adds workload mode (section 17); version 1.2 adds the
+  pipeline forecast of workload mode (section 18); version 1.3 adds the opt-in
+  subscription lifecycle (section 4.8). Renaming a state,
   event or entity, changing a cardinality or removing an invariant is a new major
   version. Adding a term, an invariant or an ambiguity is a minor version.
 - **Code:** `src/sose/examples/sales_pipeline/`
@@ -139,6 +141,7 @@ erDiagram
     SALES_REP ||--o{ SALES_QUOTA : "is set"
     SALES_LEAD |o--o| SALES_OPPORTUNITY : "converts into"
     SALES_OPPORTUNITY ||--o| SALES_CONTRACT : "closed by"
+    SALES_ACCOUNT ||--o{ SALES_SUBSCRIPTION_EVENT : "subscribes (opt-in)"
 ```
 
 | Relation | Cardinality | Held by |
@@ -147,10 +150,38 @@ erDiagram
 | Opportunity to contract | 1 to 0..1 | `Contract.opportunity_id`, `Opportunity.contract_id` once won |
 | Rep to open opportunity | 1 to 0..`capacity` at any instant | rep resource reservations |
 | Rep to quota | 1 to 0..N | `Quota.rep_id` |
+| Account to subscription event | 1 to 0..N (opt-in) | `SubscriptionEvent.account_id`, `contract_ids` |
 
 Durable operational records: the transition log (`entity.state_transition` events),
 consumed-command markers, rep resource demands and reservations, and the job's
 simulation position. Entity timestamps are never copied into attributes.
+
+### 4.8 Subscription event (opt-in, #963)
+
+- **Type:** `sales_subscription_event`; no lifecycle; immutable once recorded.
+  Recorded only when the configuration sets `subscriptions`; canonical runs record
+  none.
+- **Recorded:** `account_id`, `sequence` (0-based per account), `kind` (`start`,
+  `renewal`, `expansion`, `contraction`, `churn`), `mrr_minor_numerator` and
+  `mrr_minor_denominator` (the monthly recurring revenue after the event, in minor
+  units, as an exact fraction in lowest terms; 0 only after a churn), `currency`, `contract_ids` (the
+  signed contracts that started or expanded the subscription; empty for a term
+  decision), `owner` and `provenance` (from the configuration). The time the event
+  takes effect is its `created_at`.
+- **Rule (`subscriptions.py`):** each account has one co-termed subscription. A
+  contract signed while the account has no active subscription starts one, with MRR =
+  contract amount / `term_months`, exact (never rounded, so a full term accrues exactly
+  the contract amount); a contract signed
+  while it is active expands it by its own MRR. At the first tick at or after the end
+  of each term (`term_months` x 365.2425 / 12 days from the start, then every term,
+  counted from the exact term end) one seeded draw of stream
+  `sales_pipeline.subscription`, mechanism `term_decision`, keyed by the account and the
+  decision ordinal, decides churn (`churn_probability`), exact contraction by
+  `contraction_bp` (`contraction_probability`) or renewal. A contract signed at the
+  tick of a term decision renews the subscription with that contract added (one
+  expansion, no draw); contracts signed at one instant are one event.
+- **Derived, not stored:** accrued recurring revenue. The lifecycle is not billing
+  or cash, and no cost of revenue is recorded.
 
 ## 5. StateCharts
 
@@ -330,6 +361,7 @@ an uninterrupted one, and a replayed reconciliation writes nothing.
 | `cases` | six cases | account, rep, kind, arrival offset, amount, outcome, loss stage and reason, revised amount, discount (basis points), term |
 | `quotas` | one per rep, Q1 2026 | exogenous targets |
 | `forecast` | unset | opt-in pipeline forecast of workload mode (section 18); omitted from the serialized configuration when unset |
+| `subscriptions` | unset | opt-in subscription lifecycle (section 4.8, #963): `owner`, `provenance`, `churn_probability` (0.2), `contraction_probability` (0.2), `contraction_bp` (2000); assumed model parameters. Omitted from the serialized configuration when unset, so canonical runs and bytes are unchanged. Canonical cases only: workload mode records no subscription |
 
 Configuration validation refuses unknown or duplicate reps, a disqualified expansion,
 an expansion with no earlier won new-business case of its account, and an empty or
@@ -353,7 +385,10 @@ evidence class, derivability and inputs) is in [metrics.md](metrics.md), declare
   process.
 - **Unit economics (#741).** A won new-business opportunity identifies the account
   acquired and the time it became a customer (the contract's `sign` transition). An
-  opportunity is never a customer. Acquisition cost is not modeled here.
+  opportunity is never a customer. Acquisition cost is not modeled here. With the
+  opt-in subscription lifecycle (section 4.8, #963), `sose.unit_economics` reads the
+  subscription events as the recurring revenue and churn of the same accounts
+  (`sales_subscriptions`).
 
 ## 13. Domain boundaries
 
@@ -364,8 +399,13 @@ or cash. Linking a contract to orders is a future composition.
 
 ### 13.2 Subscription SaaS
 
-Subscription SaaS owns subscriptions, plan changes, renewals and churn. A signed
-contract here does not start a subscription; expansion bookings are not expansion MRR.
+Subscription SaaS owns product subscriptions, plan changes, renewals and churn of its
+own subscribers, which carry no price and no link to a sales account. By default a
+signed contract here does not start a subscription and expansion bookings are not
+expansion MRR. The opt-in subscription lifecycle (section 4.8, #963) is the commercial
+subscription of the sales accounts themselves: it starts from a signed contract and is
+priced from it, so unit economics can read recurring revenue and churn of the
+acquisition cohort.
 
 ### 13.3 Marketing Funnel
 

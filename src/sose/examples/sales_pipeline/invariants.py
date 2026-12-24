@@ -43,6 +43,7 @@ _REFERENCES = {
     v.OPPORTUNITY: {"account_id": v.ACCOUNT, "rep_id": v.REP, "lead_id": v.LEAD},
     v.CONTRACT: {"opportunity_id": v.OPPORTUNITY, "account_id": v.ACCOUNT},
     v.QUOTA: {"rep_id": v.REP},
+    v.SUBSCRIPTION_EVENT: {"account_id": v.ACCOUNT},
 }
 
 

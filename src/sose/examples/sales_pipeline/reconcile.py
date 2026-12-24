@@ -13,7 +13,9 @@ engine's logical ``now``:
   ``delays.negotiate``, or is lost at the configured stage; in negotiation its
   contract is drafted and issued, and after ``delays.sign`` it is signed (and the
   opportunity won) or the opportunity is lost and the contract withdrawn;
-- a closed opportunity gives its rep's capacity back.
+- a closed opportunity gives its rep's capacity back;
+- with the opt-in subscription lifecycle (#963), every account's due subscription
+  events are recorded after the cases (``subscriptions.py``).
 
 A step is due when the entity's last transition (``updated_at``) is at least the
 delay before ``now``. All progress is read back from the store, so a restarted job
@@ -30,7 +32,7 @@ from typing import Any
 from sose.core.runtime import ResourceDefinition
 from sose.domain.entity import Entity
 
-from . import identity, lifecycle
+from . import identity, lifecycle, subscriptions
 from . import vocabulary as v
 from .config import SalesCase, SalesPipelineConfig
 from .entities import new_entity
@@ -108,6 +110,7 @@ def reconcile(persistence: Any, engine: Any, backend: Any, config: SalesPipeline
         # Every step changes a record, and a case has finitely many, so this ends.
         while step(run):
             pass
+    subscriptions.reconcile_subscriptions(engine, config, bootstrap.pipeline_id)
 
 
 def step(run: CaseRun) -> bool:

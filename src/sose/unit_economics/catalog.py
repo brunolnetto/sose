@@ -67,12 +67,28 @@ SALES_COST = ("no SOSE domain records sales cost: sales_pipeline has no rep comp
               "(posted_acquisition_costs, #961) makes CAC derived")
 BOOKINGS = ("contract value signed (bookings), not recognized revenue: revenue recognition "
             "and cost of revenue are not modelled for sales contracts")
-NO_RETENTION = ("no domain persists churn or renewal of sales accounts (subscription_saas "
-                "carries no price or account link); the subscription lifecycle source contract "
-                "(#963) makes it observed when supplied: nothing is projected beyond the horizon")
-SUBSCRIPTION_SOURCE = ("a domain that persists the subscription lifecycle (start, renewal, "
-                       "expansion, contraction, churn, MRR) and cost of revenue of the sales "
-                       "accounts; the source contract and projector exist (#963)")
+NO_RETENTION = ("canonical sales_pipeline runs persist no churn or renewal of sales accounts; "
+                "with its opt-in subscription lifecycle (#963, sales_subscriptions) they record "
+                "start, renewal, expansion, contraction and churn with MRR, and LTV is observed "
+                "recurring margin: nothing is projected beyond the horizon")
+SUBSCRIPTION_SOURCE = ("cost of revenue attributed to each sales account: the opt-in "
+                       "sales_pipeline subscription lifecycle (#963) records recurring revenue "
+                       "and churn of the same accounts, but no SOSE domain attributes cost of "
+                       "revenue to an account; the #740 report gives a period pool "
+                       "(cost_of_revenue_by_month), which is allocated, so the result is a proxy")
+ALLOCATION = ("a cost-of-revenue period pool is allocated by the share of the period's accrued "
+              "recurring revenue")
+WITHOUT_FEED = "without a subscription source (canonical runs): "
+WITH_FEED = "with the opt-in subscription lifecycle (#963): "
+LTV_WITHOUT_FEED = (f"{WITHOUT_FEED}{BOOKINGS}; no gross margin is applied, and no churn or "
+                    "renewal is known")
+LTV_WITH_FEED = (f"{WITH_FEED}accrued recurring revenue (exact MRR x time, never cash) less "
+                 "accrual cost of revenue, i.e. the observed gross margin is applied; nothing "
+                 f"is projected beyond the horizon; {ALLOCATION}")
+PAYBACK_WITHOUT_FEED = (f"{WITHOUT_FEED}{BOOKINGS}; acquiring contract value is spread evenly "
+                        "over its term, and no gross margin is applied")
+PAYBACK_WITH_FEED = (f"{WITH_FEED}acquiring MRR x observed gross margin of the horizon; "
+                     f"{ALLOCATION}")
 HORIZON = "observation horizon [window start, horizon end), horizon end >= window end"
 HEADCOUNT_BASIS = ("headcount basis: every employee is a headcount of 1 and never an FTE; "
                    "hr.revenue_per_fte weighs employees by FTE")
@@ -100,23 +116,27 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "(no survivorship)", COHORT, "contracts of the cohort's own accounts only",
         "sum(contract amount of the cohort's contracts signed in the horizon) / "
         "count(acquisition cohort)",
-        Derivability.PROXY, (BOOKINGS, NO_RETENTION, "no gross margin is applied"),
-        proxy_for="realized booked value per acquired customer to the horizon, not a "
-                  "projected lifetime value",
+        Derivability.PROXY, (LTV_WITHOUT_FEED, LTV_WITH_FEED),
+        proxy_for="realized booked value per acquired customer to the horizon on canonical "
+                  "runs, not a projected lifetime value; with the opt-in subscription lifecycle "
+                  "and a cost-of-revenue pool, observed accrual margin with the pool allocated "
+                  "(derived with per-account cost of revenue)",
         missing=SUBSCRIPTION_SOURCE),
     UnitEconomicsMetric(
         "finance.cac_payback_months", "months", f"{WINDOW}; contracts signed by the horizon",
         "the cohort of finance.cac", COHORT, BLENDED,
         "finance.cac / (sum(acquiring contract amount / term_months) / count(cohort))",
-        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS,
-                             "acquiring contract value is spread evenly over its term"),
+        Derivability.PROXY, (SPEND, SALES_COST, PAYBACK_WITHOUT_FEED, PAYBACK_WITH_FEED),
         proxy_for="months of straight-line contract value (not gross margin) to repay "
-                  "CAC (marketing-only unless sales cost is supplied)",
+                  "CAC (marketing-only unless sales cost is supplied); with the opt-in "
+                  "subscription lifecycle, acquiring MRR x observed gross margin (derived with "
+                  "a derived CAC and per-account cost of revenue)",
         missing=f"full CAC, and {SUBSCRIPTION_SOURCE}"),
     UnitEconomicsMetric(
         "finance.ltv_cac_ratio", "ratio", f"{WINDOW}; {HORIZON}",
         "the cohort of finance.cac", COHORT, BLENDED, "finance.ltv / finance.cac",
-        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS, NO_RETENTION),
+        Derivability.PROXY, (SPEND, SALES_COST, NO_RETENTION,
+                             "inherits the assumptions of finance.ltv in each mode"),
         proxy_for="booked value to the horizon over CAC (marketing-only unless sales cost "
                   "is supplied)",
         missing="the inputs missing for finance.ltv and finance.cac"),
@@ -127,10 +147,13 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
                                              "own accounts only",
         "observed finance.ltv + sum(MRR at horizon end x observed gross margin / observed "
         "monthly churn rate) / count(cohort)",
-        Derivability.NOT_DERIVABLE,
+        Derivability.PROXY,
         ("constant monthly churn after the horizon", "gross margin of the horizon persists",
          "a projection, never observed revenue"),
-        missing=SUBSCRIPTION_SOURCE, catalog=False),
+        proxy_for="a projected lifetime value, never observed: computable from the opt-in "
+                  "sales_pipeline subscription lifecycle (#963) and a cost-of-revenue source",
+        missing="an observed lifetime: a projection stays a proxy by construction",
+        catalog=False),
     UnitEconomicsMetric(
         "hr.revenue_per_employee", "minor currency units per employee",
         f"{WINDOW}; the revenue period must equal the window",

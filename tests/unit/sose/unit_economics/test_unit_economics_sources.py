@@ -38,6 +38,7 @@ from sose.unit_economics.sources import (
     observed_until,
     revenue_from_report,
     sales_customers,
+    sales_subscriptions,
     workforce_employees,
 )
 from tests.support.financial_books import BOOKS_MAPPING, CLOSED, ledger_of, september
@@ -159,6 +160,7 @@ def test_bookings_revenue_equals_sales_bookings(store) -> None:
 
 def test_unit_economics_of_the_combined_run(store) -> None:
     customers = sales_customers(store, SALES)
+    assert sales_subscriptions(store, SALES) is None  # the feed is opt-in (#963)
     costs = marketing_costs(store, WINDOW, currency="USD", job_id=MARKETING)
     workforce = workforce_employees(store, WORKFORCE)
     results = measure_unit_economics(
@@ -177,11 +179,10 @@ def test_unit_economics_of_the_combined_run(store) -> None:
     assert per_employee.derivability is Derivability.PROXY
     assert results["hr.revenue_per_fte"].status is Status.NOT_CALCULABLE  # no contract terms
     assert "never taken as 1" in results["hr.revenue_per_fte"].reason
-    # Projected LTV has no observed source on main (#963); every other metric is a proxy.
-    assert results["finance.ltv_projected"].derivability is Derivability.NOT_DERIVABLE
-    assert {
-        result.derivability for metric_id, result in results.items() if metric_id != "finance.ltv_projected"
-    } == {Derivability.PROXY}
+    # The canonical run records no subscription (#963): projected LTV is not calculable,
+    # labelled a proxy as every other metric.
+    assert results["finance.ltv_projected"].status is Status.NOT_CALCULABLE
+    assert {result.derivability for result in results.values()} == {Derivability.PROXY}
 
 
 def test_a_window_beyond_the_runs_is_not_calculable(store) -> None:
