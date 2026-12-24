@@ -185,11 +185,39 @@ def test_without_accounts_nothing_changes(population):
     assert not engine.registry.supports(ACCOUNT)
 
 
-def test_one_account_with_many_visits_takes_at_most_one_revision_per_instant():
+@pytest.fixture(scope="module")
+def one_account():
     store = MemoryPersistence()
     busy = {**WORKLOAD, "arrival": {"kind": "poisson", "rate": 60.0, "per": "PT1H"}, "horizon": {"until": "PT1H"}}
     run(store, config={**COMPRESSED, "accounts": {"size": 1, "link_probability": 1.0, "change_probability": 1.0}},
         ticks=14, workload=busy)
+    return store
+
+
+def test_an_order_at_the_instant_of_a_change_belongs_to_the_new_version(one_account):
+    """Spec section 5.3, tie rule: versions are half-open, whatever the event-log order of the boundary."""
+    store = one_account
+    log = {(e.entity_id, e.payload.get("trigger")): (position, e.occurred_at)
+           for position, e in enumerate(store.events()) if e.name == "entity.state_transition"}
+    revisions = sorted(of_type(store, ACCOUNT_REVISION), key=lambda r: r.attributes["revision"])
+    spans = [(log[(r.id, "take_effect")][1], log.get((r.id, "supersede"), (None, None))[1], r) for r in revisions]
+
+    def version_at(at):
+        [found] = [r for start, end, r in spans if start <= at and (end is None or at < end)]
+        return found
+
+    ties = []
+    for order in of_type(store, ORDER):
+        placed, at = log[(order.attributes["checkout_id"], "complete")]
+        changed = [r for start, _, r in spans if start == at and r.attributes["revision"] > 1]
+        if changed:
+            assert version_at(at) is changed[0]
+            ties.append(placed < log[(changed[0].id, "take_effect")][0])
+    assert True in ties  # some ties were logged before the change, and still belong to the new version
+
+
+def test_one_account_with_many_visits_takes_at_most_one_revision_per_instant(one_account):
+    store = one_account
     revisions = of_type(store, ACCOUNT_REVISION)
     instants = Counter(r.created_at for r in revisions)
     assert len(revisions) > 2 and max(instants.values()) == 1

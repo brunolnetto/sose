@@ -313,6 +313,15 @@ and segment at any instant from its registration: `entered_at` of `effective`
 to `entered_at` of `superseded` (open while current), with no gap and no
 overlap. A consumer rebuilds SCD2 versions from them; SOSE builds none.
 
+**Tie rule.** A version is half-open, `[effective, superseded)`. A change takes
+effect at the tick boundary where the changing visit takes its first step, and
+other sessions of the same account act at that boundary too. A fact of the
+account at the instant of a change, such as an order placed at that boundary,
+belongs to the **new** version, whatever the order of the events of that
+boundary in the event log (an earlier-arrived session may place its order before
+the change is recorded). `test_an_order_at_the_instant_of_a_change_belongs_to_the_new_version`
+pins it.
+
 ## 6. Process specifications
 
 ### 6.1 Happy path (canonical default configuration)
