@@ -53,6 +53,9 @@ def split_items(items, *, storefront_order_id: str, intake, seed: int) -> tuple[
     first, later = [], []
     for item in items:
         quantity = int(item["quantity"])
+        if quantity < 1:
+            raise ValueError(f"storefront order {storefront_order_id} line {item['line']} has a "
+                             f"non-positive quantity: {quantity}")
         key = (INTAKE_ORDER_TYPE, storefront_order_id, int(item["line"]))
         head = quantity
         if quantity >= 2 and _uniform(seed, key, "split") < intake.split_probability:

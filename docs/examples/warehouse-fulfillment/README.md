@@ -91,7 +91,13 @@ item never exceeds the ordered quantity, that no shipment leaves before the
 release, and that a SQLite run reopened before every trigger equals a continuous
 run. The mode adds facts only; metrics over them belong to the analytical layer
 (ADR-0023). Canonical configurations omit `storefront_intake`, so canonical runs
-keep their bytes.
+keep their bytes. The intake requires `auto_progress_fulfillment=true`: the configuration
+refuses a paused intake job, which would receive nothing. A line with a non-positive quantity
+is refused at receipt.
+
+Each tick still reads the whole event log (to find new releases) and every boundary
+delivery (to find due ones), so the cost grows with the horizon. A durable cursor needs an
+incremental read of events and deliveries that the persistence port does not offer yet.
 
 ## Stopping rule
 

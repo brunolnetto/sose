@@ -19,7 +19,8 @@
   persistence. There is no `order_to_cash` in between. `examples` → `composition` joins the
   ADR-0021 baseline (it follows the target order). Canonical configurations omit
   `storefront_intake` and the intake charts are registered only when it is set, so canonical
-  runs keep their bytes.
+  runs keep their bytes. The intake requires `auto_progress_fulfillment=true` and refuses a
+  line with a non-positive quantity.
 - Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
   `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
   each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and

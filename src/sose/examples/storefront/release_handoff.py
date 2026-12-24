@@ -24,6 +24,7 @@ from datetime import datetime
 
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
+from sose.core.identity import deterministic_id
 
 from .foundation import DOMAIN, ORDER
 
@@ -37,6 +38,12 @@ def order_items(order) -> list[dict[str, object]]:
     """The order's items as the contract carries them."""
     return [{"line": index, "sku": str(sku), "quantity": int(quantity)}
             for index, (sku, quantity, *_price) in enumerate(order.attributes["lines"])]
+
+
+def release_message_id(order_id: str) -> str:
+    """The message identity of an order's release; ``BoundaryMessage.create`` derives the same."""
+    return deterministic_id("boundary-message", DOMAIN, order_id, CONTRACT_NAME, CONTRACT_VERSION,
+                            DESTINATION, "release")
 
 
 def release_message(order, release_event) -> BoundaryMessage:
@@ -62,8 +69,9 @@ def pending_releases(persistence, *, owner_id: str, until: datetime) -> tuple[Bo
     """Messages of the releases of job ``owner_id`` up to ``until`` not yet published."""
     releases = [event for event in persistence.events() if _is_release(event, owner_id, until)]
     with persistence.transaction() as uow:
-        messages = (release_message(uow.get_entity(ORDER, event.entity_id), event) for event in releases)
-        return tuple(message for message in messages if uow.get_boundary_message(message.message_id) is None)
+        # Only a release not yet published reads its order.
+        return tuple(release_message(uow.get_entity(ORDER, event.entity_id), event) for event in releases
+                     if uow.get_boundary_message(release_message_id(event.entity_id)) is None)
 
 
 def publish_releases(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
