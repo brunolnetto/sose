@@ -105,11 +105,7 @@ def _refs(inputs: LifetimeInputs) -> tuple[SourceRef, ...]:
 
 
 def _require_cost_coverage(items: tuple[CostOfRevenue, ...], span: Window) -> None:
-    """A cost is observed through the end of its own period (or of the horizon), not beyond.
-
-    A closed accounting period is observed until its own end (#740); requiring it to
-    cover the whole horizon would refuse every multi-period horizon.
-    """
+    """Each cost is observed through its own period's end (a closed #740 period ends there)."""
     for item in items:
         require_coverage((item.source,), min(item.window.end, span.end))
 

@@ -156,8 +156,8 @@ def test_a_subscription_event_is_validated() -> None:
 
 # --- the domain run -------------------------------------------------------------------------
 
-JOB = "sales-subscriptions"
-TICKS = 70
+JOB = "ue-sales"  # its account ids draw every kind of event within TICKS
+TICKS = 80
 CONFIG = {
     "start_at": T.isoformat(),
     "cases": [{**case.model_dump(mode="json"), "term_months": 1} for case in DEFAULT_CASES],
@@ -239,3 +239,25 @@ def test_the_draws_are_counter_draws_of_their_own_stream(configured) -> None:
     first = source.uniform(stream=STREAM, entity_id=account_c, mechanism="term_decision")
     expected = "churn" if first < 0.2 else "contraction" if first < 0.65 else "renewal"
     assert decisions[0].attributes["kind"] == expected
+
+
+def test_the_events_are_durable_across_a_restart(configured, tmp_path) -> None:
+    from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
+
+    def snapshot(store) -> list[tuple]:
+        return [(entity.id, entity.created_at, entity.attributes) for entity in _events(store)]
+
+    path = tmp_path / "subscriptions.sqlite"
+    first = SQLiteIncrementalPersistence(path)
+    _run(first, CONFIG, ticks=40)
+    first.close()
+    restarted = SQLiteIncrementalPersistence(path)
+    try:
+        job = SimulationJob(job_id=JOB, definition=metric_domain_catalog().get(v.DOMAIN_NAME),
+                            persistence=restarted,
+                            backend_factory=lambda at: SimPyBackend(origin=at))
+        for index in range(40, TICKS):
+            job.run_tick(trigger_id=f"subs-{index}")
+        assert snapshot(restarted) == snapshot(configured[0])
+    finally:
+        restarted.close()

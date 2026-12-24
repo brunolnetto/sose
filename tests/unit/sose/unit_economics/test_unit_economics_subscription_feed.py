@@ -110,7 +110,7 @@ def _direct(basis: str = "accrual") -> tuple[CostOfRevenue, ...]:
                                                                         strict=True))
 
 
-def _report():
+def _report(closed: tuple[str, ...] = MONTHS):
     effects = []
     for index, period in enumerate(MONTHS, start=1):
         at = _at(index, 3)
@@ -119,7 +119,8 @@ def _report():
                     books_effect("shipment", "cost", 3_000_000, f"c{index}", period=period,
                                  occurred_at=at)]
     return financial_report(ledger_of(effects), effects, BOOKS_MAPPING,
-                            dict.fromkeys(MONTHS, "closed"))
+                            {month: "closed" if month in closed else "open"
+                             for month in MONTHS})
 
 
 def _measure(store, cost_of_revenue=()):
@@ -175,7 +176,7 @@ def test_projected_ltv_is_never_reported_as_observed(store) -> None:
     observed, projected = results["finance.ltv"], results["finance.ltv_projected"]
     assert projected.derivability is Derivability.PROXY
     assert projected.evidence is EvidenceClass.ASSUMED
-    assert "never observed" in projected.reason and "projected" not in observed.reason
+    assert "never observed" in projected.reason and "nothing is projected" in observed.reason
     assert projected.value > observed.value == (REVENUE - DIRECT_COST) / 2
 
 
@@ -195,12 +196,15 @@ def test_a_report_pool_of_the_same_owner_is_allocated_as_a_proxy(store) -> None:
     assert "allocated" in ltv.reason
 
 
-def test_a_report_without_the_owners_statement_leaves_cost_missing(store) -> None:
-    pools = cost_of_revenue_by_month(_report(), Window(START, HORIZON_END), owner_id="org-2",
-                                     currency="USD")
-    assert all(pool.amount_minor is None for pool in pools)
+def test_a_report_without_a_published_month_leaves_cost_missing(store) -> None:
+    pools = cost_of_revenue_by_month(_report(closed=MONTHS[:2]), Window(START, HORIZON_END),
+                                     owner_id=OWNER, currency="USD")
+    assert [pool.amount_minor for pool in pools] == [3_000_000, 3_000_000, None]
     result = _measure(store, pools)["finance.ltv"]
     assert result.status is Status.NOT_CALCULABLE and "missing" in result.reason
+    other = cost_of_revenue_by_month(_report(), Window(START, HORIZON_END), owner_id="org-2",
+                                     currency="USD")
+    assert all(pool.amount_minor is None for pool in other)
 
 
 def test_a_cost_period_need_only_be_observed_through_its_own_end(store) -> None:

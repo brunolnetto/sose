@@ -130,6 +130,23 @@ class _Subscription:
         self.steps.append(LifecycleStep(kind, at, self.mrr))
 
 
+def _advance(state: _Subscription, pending: list[SignedContract], now: datetime,
+             tick: Callable[[datetime], datetime]) -> bool:
+    """Take the account's next event at or before ``now``; ``False`` when none is left."""
+    decision = None if state.term_end is None else tick(state.term_end)
+    signed = pending[0].signed_at if pending else None
+    due = decision is not None and decision <= now
+    if due and signed == decision:
+        state.renew_with(pending.pop(0))
+    elif due and (signed is None or decision < signed):
+        state.decide(decision)
+    elif pending:
+        state.sign(pending.pop(0))
+    else:
+        return False
+    return True
+
+
 def timeline(contracts: list[SignedContract], now: datetime, lifecycle: SubscriptionLifecycle,
              draw: Callable[[int], float], tick: Callable[[datetime], datetime]
              ) -> tuple[LifecycleStep, ...]:
@@ -141,18 +158,9 @@ def timeline(contracts: list[SignedContract], now: datetime, lifecycle: Subscrip
     """
     state = _Subscription(lifecycle, draw)
     pending = [item for item in contracts if item.signed_at <= now]
-    while True:
-        decision = None if state.term_end is None else tick(state.term_end)
-        signed = pending[0].signed_at if pending else None
-        due = decision is not None and decision <= now
-        if due and signed == decision:
-            state.renew_with(pending.pop(0))
-        elif due and (signed is None or decision < signed):
-            state.decide(decision)
-        elif pending:
-            state.sign(pending.pop(0))
-        else:
-            return tuple(state.steps)
+    while _advance(state, pending, now, tick):
+        pass
+    return tuple(state.steps)
 
 
 def subscription_event_id(pipeline: str, account_id: str, sequence: int) -> str:
