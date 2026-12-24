@@ -26,6 +26,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from sose.accounting.chart import AccountingContractError
 from sose.accounting.posting import PostingEntry
+from sose.core.capability import supports
 
 PERIOD_ENTITY_TYPE = "accounting_period"
 POSTABLE_PERIOD_STATES = frozenset({"open", "reopened"})
@@ -67,7 +68,7 @@ class R2RPeriodGate:
         period_id = self.periods.get(label)
         if period_id is None:
             raise PeriodNotPostable(f"no Record to Report period is bound to {label}")
-        if not isinstance(uow, SharedEntityReader):
+        if not supports(uow, SharedEntityReader):
             # A plain read could miss a concurrent close; refuse rather than guess.
             raise TypeError(
                 f"unit of work {type(uow).__name__} lacks the 'shared_entity_reads' "

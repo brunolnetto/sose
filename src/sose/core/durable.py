@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from sose.core.capability import supports
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.core.runtime import ScheduledWork
@@ -136,7 +137,7 @@ class DurableScheduler:
         ``ScheduledSequenceQuery`` capability answer without copying the backlog
         (#842, ADR-0022).
         """
-        if isinstance(uow, ScheduledSequenceQuery):
+        if supports(uow, ScheduledSequenceQuery):
             return uow.max_scheduled_sequence(owner_id=self._owner_id)
         return max(
             (work.sequence for work in uow.scheduled_work() if work.owner_id == self._owner_id),

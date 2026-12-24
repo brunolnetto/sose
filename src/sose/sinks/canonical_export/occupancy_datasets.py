@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 
+from sose.core.capability import supports
 from sose.export import Column, DatasetSchema, ExportContractError
 from sose.persistence.base import OccupancyHistoryReads
 
@@ -122,7 +123,7 @@ def without_history(reservations, owner_id: str) -> dict[str, list[dict[str, obj
 
 def occupancy_rows(persistence, owner_id: str) -> dict[str, list[dict[str, object]]]:
     """The owner's grants, occupying or released, by resource name."""
-    if not isinstance(persistence, OccupancyHistoryReads):
+    if not supports(persistence, OccupancyHistoryReads):
         return without_history(persistence.resource_reservations(), owner_id)
     occupancies = [occupancy for occupancy in persistence.resource_occupancies()
                    if occupancy.owner_id == owner_id]

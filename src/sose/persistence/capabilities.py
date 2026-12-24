@@ -6,13 +6,14 @@ protocols :data:`CAPABILITY_PROTOCOLS` names for it. The registry checks the
 (:func:`verify_capabilities`); the ``UnitOfWork``-side ones are checked by
 :func:`verify_unit_of_work` wherever a unit of work is at hand, and by the
 conformance tests for the built-in adapters. A method present while its flag is
-False is allowed: callers branch on ``isinstance``, never on the flag alone.
+False is allowed: callers branch on ``supports()``, never on the flag alone.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.capability import supports
 from sose.persistence.base import (
     EntityReads,
     OccupancyHistoryReads,
@@ -102,7 +103,7 @@ def _refuse_missing(
     missing = [
         f"{flag} ({protocol.__name__})"
         for flag, protocols in promised.items() if getattr(capabilities, flag)
-        for protocol in protocols if not isinstance(obj, protocol)
+        for protocol in protocols if not supports(obj, protocol)
     ]
     if missing:
         raise TypeError(

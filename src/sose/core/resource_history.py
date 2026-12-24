@@ -17,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from sose.core.capability import supports
 from sose.core.runtime import (
     PreemptiveOccupancy,
     ResourceDemand,
@@ -54,7 +55,7 @@ def records_history(uow, owner_id: str | None) -> bool:
     """
     if owner_id is None:
         return False
-    if not isinstance(uow, OccupancyHistoryWriter):
+    if not supports(uow, OccupancyHistoryWriter):
         raise OccupancyHistoryUnavailable(
             f"unit of work {type(uow).__name__} lacks the 'occupancy_history' "
             f"persistence capability; owner {owner_id!r} grants need it"

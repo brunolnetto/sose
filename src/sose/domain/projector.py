@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from sose.core.capability import supports
 from sose.core.identity import deterministic_id
 from sose.domain.outbox import DomainMutationOutbox
 from sose.domain.warehouse import DomainMutation, DomainWarehouse
@@ -47,7 +48,7 @@ class DomainWarehouseProjector:
         A core-only store (ADR-0022) is read through one unit of work instead.
         """
         persistence = self.persistence
-        if isinstance(persistence, EntityReads):
+        if supports(persistence, EntityReads):
             return [persistence.entity(kind, entity_id) for kind, entity_id in identities]
         with persistence.transaction() as uow:
             return [uow.get_entity(kind, entity_id) for kind, entity_id in identities]

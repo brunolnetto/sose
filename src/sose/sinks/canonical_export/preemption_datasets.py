@@ -31,6 +31,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 
+from sose.core.capability import supports
 from sose.core.runtime_preemption import PREEMPTED, preemptive_occupancy_id_for
 from sose.export import Column, DatasetSchema, ExportContractError
 from sose.persistence.base import OccupancyHistoryReads
@@ -143,7 +144,7 @@ def _check_against_queue(persistence, owner_id: str, occupancies) -> None:
 
 def preemption_rows(persistence, owner_id: str) -> dict[str, list[dict[str, object]]]:
     """The owner's preemptive grants, occupying, released or preempted, by resource."""
-    if not isinstance(persistence, OccupancyHistoryReads):
+    if not supports(persistence, OccupancyHistoryReads):
         return without_history(persistence.preemptive_resource_reservations(), owner_id)
     occupancies = [occupancy for occupancy in persistence.preemptive_occupancies()
                    if occupancy.owner_id == owner_id]

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol, runtime_checkable
 
+from sose.core.capability import supports
+
 
 @runtime_checkable
 class EntityReader(Protocol):
@@ -53,7 +55,7 @@ class TransactionEntityReads:
 
 def entity_reads_of(persistence: Any) -> Any:
     """``persistence`` itself when it has ``entity_reads``, else a unit-of-work view."""
-    if isinstance(persistence, EntityReader):
+    if supports(persistence, EntityReader):
         return persistence
     return TransactionEntityReads(persistence)
 

@@ -54,7 +54,7 @@ Option (c) of #978, a capability split. The following is mandatory.
    workload and accounting readers, inserted mechanically), so public readers such as
    the example history and metrics modules work on a core-only store outside a job
    too. `unit_economics` uses a local copy (`stored_entities`; ADR-0021 forbids it
-   `core`). The check costs one `isinstance` (about 3 µs) per call on a capable store.
+   `core`). The check costs a few `getattr` calls (a few µs) per call on a capable store.
 
    | Registry flag | `Persistence` side | `UnitOfWork` side |
    |---|---|---|
@@ -77,12 +77,13 @@ Option (c) of #978, a capability split. The following is mandatory.
    keeps its `Persistence` return annotation, since narrowing a return type is
    breaking, and returns the factory's result through a `cast` (its docstring says
    so): for a third-party adapter that value may be core-only, so callers check a
-   capability with `isinstance` before calling a capability method. `DomainDefinition` callbacks keep `Persistence`: changing a
+   capability with `supports()` before calling a capability method. `DomainDefinition` callbacks keep `Persistence`: changing a
    callback parameter type would break callbacks written against it. They are frozen with
    the core: a capability added later is its own protocol and is **not** composed into
    them.
 4. **Callers check the capability; absence is visible, never silent.** Code that
-   calls a capability method checks the protocol (`isinstance`) first, then uses an
+   calls a capability method checks the protocol first with
+   `sose.core.capability.supports(obj, protocol)`, then uses an
    equivalent fallback or refuses with an error that names the flag:
    - `DurableScheduler._max_sequence` (`core/durable.py`) uses `max_scheduled_sequence`
      only on a `ScheduledSequenceQuery`, else scans the backlog (same result).
@@ -112,7 +113,19 @@ Option (c) of #978, a capability split. The following is mandatory.
    returns `Any`, because `accounting` may not import `domain.entity`. `PostingStore`
    is exactly `PostingLedgerReads`; `transaction` is core, and
    `DurablePostingLedger.record` forwards adapter-specific keywords to it.
-6. **Flags are verified.** `PersistenceRegistry.create()` refuses, with a `TypeError`
+6. **`supports()`, not `isinstance`.** `isinstance` against a `runtime_checkable`
+   protocol looks attributes up statically (Python 3.12+), so it never reaches a
+   wrapper's `__getattr__`: every delegating wrapper (`AttributeAttestingPersistence`
+   and its units of work, `DomainPersistence`/`DomainUnitOfWork`,
+   `FencedEnginePersistence`, `O2CPostingPersistence`, `TransactionEntityReads`)
+   looked incapable, and stamped grants through the attesting unit of work were
+   refused on capable stores. `supports()` asks the object with `getattr`, so a
+   wrapper reports exactly its inner object's capabilities.
+   `test_persistence_wrapper_capabilities.py` pins this for every wrapper and every
+   offline built-in adapter. Wrappers that implement `entity_reads` themselves
+   (`DomainPersistence`, `TransactionEntityReads` via `job_persistence`) add that one
+   capability. The three older optimization protocols keep their `isinstance` checks.
+7. **Flags are verified.** `PersistenceRegistry.create()` refuses, with a `TypeError`
    naming the flag and protocol, an adapter whose True flag promises a
    `Persistence`-side protocol it lacks, and closes the adapter it created.
    Unit-of-work-side protocols (`shared_entity_reads`, `scheduled_sequence_query` and
@@ -122,9 +135,9 @@ Option (c) of #978, a capability split. The following is mandatory.
    owner fencing applies). So SOSE checks them only on demand:
    `verify_unit_of_work()` is a public helper that no SOSE code path calls, and the
    conformance tests call it for every built-in adapter. A false unit-of-work flag
-   is not caught at `create()`; the callers' `isinstance` checks still refuse or fall
+   is not caught at `create()`; the callers' `supports()` checks still refuse or fall
    back. A capability's methods present
-   while its flag is False is allowed: callers branch on `isinstance`, never on the
+   while its flag is False is allowed: callers branch on `supports()`, never on the
    flag alone, so the flag is a promise, not a gate.
 
 `BatchCommandExistence`, `OwnerEventCount` and `ReadSnapshot` predate this ADR. They
@@ -164,7 +177,7 @@ follows ADR-0011 (deprecation in one minor, removal in the next major).
 ### Positive
 
 - A third-party adapter targets a surface that cannot grow under it.
-- Newer features are discoverable at runtime (`isinstance`) and in configuration
+- Newer features are discoverable at runtime (`supports()`) and in configuration
   (`persistence.require = ["posting_ledger"]`).
 - Built-in behaviour is unchanged.
 

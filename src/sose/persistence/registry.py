@@ -79,7 +79,7 @@ class PersistenceRegistry:
 
         The return is cast to ``Persistence``, the built-in composite, because
         narrowing the annotation would be incompatible. A third-party factory may
-        return a core-only adapter: check a capability (``isinstance`` against its
+        return a core-only adapter: check a capability (``sose.core.capability.supports`` against its
         protocol) before calling a capability method on the result.
         """
         adapter = self.adapter(name)

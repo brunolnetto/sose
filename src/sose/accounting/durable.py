@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 from sose.accounting.chart import AccountingContractError, ChartOfAccounts
 from sose.accounting.ledger import PostingConflict, PostingLedger, RecordOutcome, check_conforms
 from sose.accounting.posting import PostingEntry
+from sose.core.capability import supports
 
 if TYPE_CHECKING:
     from sose.accounting.r2r import R2RPeriodGate
@@ -87,7 +88,7 @@ class PostingUnitOfWork(Protocol):
 
 
 def _require(obj: Any, capability: type, what: str) -> None:
-    if not isinstance(obj, capability):
+    if not supports(obj, capability):
         raise TypeError(
             f"{what} {type(obj).__name__} lacks the 'posting_ledger' persistence capability "
             f"({capability.__name__}); durable postings need it"
