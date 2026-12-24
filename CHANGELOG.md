@@ -19,7 +19,10 @@
   `order_to_cash` with `workforce_recruiting`. Read-only, so canonical bytes are unchanged.
 - `order_to_cash` declares its `registered_entity_types` (`sales_order`, `receivable`,
   `collection_case`, the charts its runtime already registers), so organization admission
-  accepts an `order_to_cash` component (#964). Runs and canonical bytes are unchanged.
+  accepts an `order_to_cash` component (#964). Runs and canonical bytes are unchanged. The
+  Trading Company customer BPMN pilot now reports the next refusal of its O2C flows (missing
+  egress manifest) instead of the chart refusal; its pin, scenario document and the
+  regenerated mapping-contract table follow.
 
 ### Changed
 
