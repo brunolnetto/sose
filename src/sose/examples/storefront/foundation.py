@@ -18,6 +18,7 @@ from sose.domain.registry import DomainRegistry, EntityType
 from .entities import StorefrontSku
 from .statecharts import (
     StorefrontCartChart,
+    StorefrontCategoryChart,
     StorefrontCheckoutChart,
     StorefrontOrderChart,
     StorefrontPaymentChart,
@@ -30,6 +31,7 @@ DOMAIN = "storefront"
 NAMESPACE = "storefront"
 
 SKU = "storefront_sku"
+CATEGORY = "storefront_category"
 SESSION = "storefront_session"
 CART = "storefront_cart"
 CHECKOUT = "storefront_checkout"
@@ -45,6 +47,7 @@ REGISTERED_ENTITY_TYPES = (
     EntityType(RESERVATION, StorefrontReservationChart),
     EntityType(PAYMENT, StorefrontPaymentChart),
     EntityType(ORDER, StorefrontOrderChart),
+    EntityType(CATEGORY, StorefrontCategoryChart),
 )
 
 
@@ -54,6 +57,10 @@ def entity_id(entity_type: str, *key: object) -> str:
 
 def sku_id(key: str) -> str:
     return entity_id(SKU, key)
+
+
+def category_id(key: str) -> str:
+    return entity_id(CATEGORY, key)
 
 
 def session_id(shopper: str) -> str:

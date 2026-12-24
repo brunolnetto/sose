@@ -4,6 +4,16 @@
 
 ### Added
 
+- Storefront brand and category tree in the SKU catalog (#1022, part of #1020): `SkuSpec`
+  accepts an optional `brand` and `category`, and `StorefrontConfig` an opt-in
+  `categories` tree (`CategorySpec`: `key`, optional `parent`), with branches of any depth
+  and SKUs without a category. A duplicate key, an unknown parent or SKU category, or a
+  cycle is refused with an error that names the field. When configured, seeding publishes
+  each category (new entity type `storefront_category`, `drafted` to `published`, parents
+  first) and classifies each listing (`classify` on `storefront_sku`, writing `brand` and
+  `category_id`), so the export carries the tree with `parent_category_id` and no orphan
+  node. Nothing is sampled. Unset values are omitted from the serialized configuration, so
+  a configuration without them records the same data and exports the same bytes.
 - Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
   `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
   each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and

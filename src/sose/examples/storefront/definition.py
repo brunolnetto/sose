@@ -17,6 +17,7 @@ from sose.workload.support import case_export_columns
 from .config import StorefrontConfig
 from .foundation import (
     CART,
+    CATEGORY,
     CHECKOUT,
     DOMAIN,
     ORDER,
@@ -71,5 +72,9 @@ definition = DomainDefinition(
         AttributeColumn(ORDER, "units", "integer", value_kind="count", meaning="Units in the order"),
         AttributeColumn(ORDER, "placed_at", "string", value_kind="text",
                         meaning="Placement time (ISO 8601 text), the checkout's complete transition"),
+        AttributeColumn(CATEGORY, "category_key", "string", value_kind="category",
+                        meaning="Configured key of the catalog category"),
+        AttributeColumn(CATEGORY, "parent_category_id", "string", nullable=True, value_kind="identifier",
+                        meaning="Parent category in the catalog tree; null for a root category"),
     ),
 )
