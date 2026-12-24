@@ -125,8 +125,9 @@ naming them, never an under-reported value; a net zero after a reversal gives no
 
 Owners are not compared across sources: the accounting owner of posted costs, the
 `marketing_funnel` run and the `sales_pipeline` run are different identifiers, and
-SOSE has no cross-domain identity that joins them. As for revenue per employee, the
-caller asserts that the cost and customer sources describe one business. A source that records campaigns but none
+CAC does not bind them to one owner, so the caller asserts that the cost and customer
+sources describe one business. Revenue per employee is different: it can bind its two
+sources to one admitted organization (#964, see below). A source that records campaigns but none
 live in the window yields a genuine 0 spend; a missing source yields no value.
 
 LTV uses an observation horizon that starts at the window start and ends at or after
