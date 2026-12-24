@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     Installment,
     Restructure,
@@ -25,6 +27,7 @@ def _ensure_restructure_record(
     loan,
     restructure_ordinal: int,
 ):
+    persistence = entity_reads_of(persistence)
     rid = restructure_id(loan.id, restructure_ordinal)
     restructure = persistence.entity("loan_restructure", rid)
     if restructure is not None:
@@ -47,6 +50,7 @@ def _ensure_restructure_record(
 
 
 def _active_installments_for_restructure(persistence, loan):
+    persistence = entity_reads_of(persistence)
     return [
         item
         for item in (
@@ -99,6 +103,7 @@ def _ensure_replacement_installment(
     restructure_ordinal: int,
     correlation_id: str,
 ):
+    persistence = entity_reads_of(persistence)
     new_ordinal = int(loan.attributes["installment_count"]) + restructure_ordinal
     replacement = persistence.entity(
         "loan_installment",
@@ -153,6 +158,7 @@ def _resolve_restructure_collection(
     delinquency,
     correlation_id: str,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     if delinquency.state in {"opened", "collection"}:
         _dispatch(
             engine,
@@ -186,6 +192,7 @@ def apply_restructure(
     installment_id_value,
     restructure_ordinal: int = 1,
 ):
+    persistence = entity_reads_of(persistence)
     installment = _entity(persistence, "loan_installment", installment_id_value)
     loan = _entity(persistence, "loan", installment.attributes["loan_id"])
     correlation_id = flow_correlation_id(str(loan.attributes["application_id"]))

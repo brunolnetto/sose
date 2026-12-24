@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 from sose.workload.support import case_export_columns
@@ -31,6 +32,7 @@ def _seed(persistence: Persistence, config: ITSMConfig, owner_id: str):
     )
 
 def _incident_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     incident = persistence.entity("itsm_incident", entities.incident_id)
     if incident is None:
         raise RuntimeError("configured incident was not persisted")
@@ -38,6 +40,7 @@ def _incident_or_error(persistence, entities):
 
 
 def _reload_incident(persistence, incident_id: str):
+    persistence = entity_reads_of(persistence)
     return persistence.entity("itsm_incident", incident_id)
 
 

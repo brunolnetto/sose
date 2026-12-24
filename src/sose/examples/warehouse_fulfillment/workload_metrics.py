@@ -13,6 +13,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
+
 from .workload import CASE_TYPE, STAGES, TERMINAL_STATES
 from .workload_stock import ALLOCATION_TYPE, EPSILON, LOT_TYPE
 
@@ -32,6 +34,7 @@ class OrderRecord:
 
 
 def order_records(persistence) -> list[OrderRecord]:
+    persistence = entity_reads_of(persistence)
     events: dict[str, dict[str, list[datetime]]] = defaultdict(lambda: defaultdict(list))
     for event in sorted(persistence.events(), key=lambda e: (e.occurred_at, e.event_id)):
         if event.name == TRANSITION and event.entity_type == CASE_TYPE:
@@ -129,6 +132,7 @@ def _capacity(persistence) -> tuple[bool, str | None]:
 
 
 def _allocations_by_order(persistence) -> dict[str, list]:
+    persistence = entity_reads_of(persistence)
     allocations = defaultdict(list)
     for allocation in persistence.entities():
         if allocation.entity_type == ALLOCATION_TYPE:
@@ -168,6 +172,7 @@ def _allocation_exclusivity(persistence, records) -> tuple[bool, str | None]:
 
 def _allocated_per_lot(persistence) -> tuple[dict[str, float], dict[str, float]]:
     """(committed, picked or shipped) quantity per lot."""
+    persistence = entity_reads_of(persistence)
     committed, picked = defaultdict(float), defaultdict(float)
     for allocation in persistence.entities():
         if allocation.entity_type == ALLOCATION_TYPE and allocation.state != "released":
@@ -189,6 +194,7 @@ def _lot_balance(lot, committed: float, picked: float) -> str | None:
 
 def _stock_conservation(persistence) -> tuple[bool, str | None]:
     """Per lot: initial = on-hand + picked; allocated = committed; 0 <= allocated <= on-hand."""
+    persistence = entity_reads_of(persistence)
     committed, picked = _allocated_per_lot(persistence)
     for lot in persistence.entities():
         if lot.entity_type == LOT_TYPE and "initial_on_hand" in lot.attributes:

@@ -30,6 +30,7 @@ from datetime import datetime
 from itertools import accumulate
 
 from sose.api import Entity, EntityType
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.arrivals import draw
 from sose.workload.decisions import decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
@@ -130,6 +131,7 @@ class _Visit:
 
     def _point(self, persistence, session, index: int):
         """The point this step decides at: the one it already used, or the one its state calls for."""
+        persistence = entity_reads_of(persistence)
         case = persistence.entity(CASE_TYPE, self.case_id)
         taken = [event for visit, event in case.attributes.get("choices", []) if visit == index]
         if taken:
@@ -151,6 +153,7 @@ class _Visit:
 
 
 def _advance(persistence, engine, config, case, run) -> None:
+    persistence = entity_reads_of(persistence)
     session = persistence.entity(SESSION, session_id(case.id))
     if session is None or session.state == "scheduled":
         start(persistence, engine, case.id, {"case_id": case.id})
@@ -162,6 +165,7 @@ def _advance(persistence, engine, config, case, run) -> None:
 
 def _recent_cases(persistence, engine, config, run) -> list[Entity]:
     """Cases whose session may still act: arrivals of the last session lifetime."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else int(cursor.attributes["next_index"])
     cutoff = engine.context.clock.now - config.tick_step - (config.session_timeout_steps + 1) * config.step_interval

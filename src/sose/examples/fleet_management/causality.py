@@ -31,6 +31,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import DomainEvent
 from sose.domain.entity import Entity
 
@@ -185,6 +186,7 @@ def _dispatch(engine: Any, reaction: DomainEvent, vehicle: Entity, event: str) -
 
 
 def _vehicle(persistence: Any, vehicle_id: str) -> Entity:
+    persistence = entity_reads_of(persistence)
     stored = persistence.entity(VEHICLE_TYPE, vehicle_id)
     if stored is None:
         raise FleetCausalityError(f"vehicle {vehicle_id} is not recorded")

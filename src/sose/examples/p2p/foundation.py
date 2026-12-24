@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import ContainerDefinition, ResourceDefinition, StoreDefinition
@@ -92,6 +93,7 @@ def schedule_procurement_cycle(
     subsequent commands retain the ordinary deterministic command chain.
     """
 
+    persistence = entity_reads_of(persistence)
     requisition = persistence.entity("requisition", entities.requisition_id)
     purchase_order = persistence.entity("purchase_order", entities.purchase_order_id)
     if requisition is None or purchase_order is None:

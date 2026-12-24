@@ -27,6 +27,7 @@ from __future__ import annotations
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.decisions import DecisionPoint, decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
@@ -139,6 +140,7 @@ class SampledPath:
 
 
 def _active_cases(persistence, engine, run):
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else int(cursor.attributes["next_index"])
     for index in range(created):

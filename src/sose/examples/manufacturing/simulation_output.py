@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .simulation_runtime import (
@@ -28,6 +29,7 @@ def reconcile_wip_output(
 ) -> float:
     """Commit produced WIP and enter inspection without claiming finished goods."""
 
+    persistence = entity_reads_of(persistence)
     _validate_quantity(quantity)
     yield_factor = float(
         engine.context.scenarios.attribute("manufacturing.yield.factor", 1.0)
@@ -184,6 +186,7 @@ def reconcile_quality_pass(
 ) -> None:
     """Release inspected WIP to finished goods, then complete the order."""
 
+    persistence = entity_reads_of(persistence)
     _validate_quantity(quantity)
     order = persistence.entity("production_order", entities.production_order_id)
     if order is None:
@@ -229,6 +232,7 @@ def reconcile_quality_hold(
 ) -> None:
     """Put inspected WIP on durable quality hold without creating finished goods."""
 
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("production_order", entities.production_order_id)
     if order is None:
         raise RuntimeError("production order was not persisted")
@@ -252,6 +256,7 @@ def reconcile_rework(
 ) -> None:
     """Return held WIP to production without issuing raw material a second time."""
 
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("production_order", entities.production_order_id)
     operation = persistence.entity("manufacturing_operation", entities.operation_id)
     if order is None or operation is None:

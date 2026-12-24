@@ -14,7 +14,7 @@ from sose.core.runtime import (
     PreemptiveResourceReleaseIntent,
     PreemptiveResourceReservation,
 )
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 
 class DurablePreemptiveResourceManager(
@@ -24,7 +24,7 @@ class DurablePreemptiveResourceManager(
 ):
     """Crash-consistent durable semantics for backend preemptive resources."""
 
-    def __init__(self, persistence: Persistence, *, owner_id: str | None = None) -> None:
+    def __init__(self, persistence: PersistenceCore, *, owner_id: str | None = None) -> None:
         self._persistence = persistence
         # Stamped on new demands and carried to their reservations, release intents
         # and preemption results, with a grant history (#909).

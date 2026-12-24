@@ -15,13 +15,52 @@ jobs is a separate, proposed decision (ADR-0019).
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Protocol, runtime_checkable
 
+from sose.core.capability import supports
 from sose.core.runtime import (
+    PreemptiveOccupancy,
     ResourceDemand,
     ResourceOccupancy,
     ResourceReservation,
     occupancy_id_for,
 )
+
+
+@runtime_checkable
+class OccupancyHistoryWriter(Protocol):
+    """Twin of ``sose.persistence.base.OccupancyHistoryUnitOfWork`` (#978, ADR-0022).
+
+    The registry flag is ``occupancy_history``. An owner-stamped grant in a unit of
+    work without it is refused, never silently left out of the history that the
+    canonical export reads (#705). ``core`` gains no import of ``persistence`` for
+    this (ADR-0021); a test keeps the two protocols' signatures equal.
+    """
+
+    def get_resource_occupancy(self, occupancy_id: str) -> ResourceOccupancy | None: ...
+    def save_resource_occupancy(self, occupancy: ResourceOccupancy) -> None: ...
+    def get_preemptive_occupancy(self, occupancy_id: str) -> PreemptiveOccupancy | None: ...
+    def save_preemptive_occupancy(self, occupancy: PreemptiveOccupancy) -> None: ...
+
+
+class OccupancyHistoryUnavailable(TypeError):
+    """An owner-stamped grant needs the ``occupancy_history`` capability."""
+
+
+def records_history(uow, owner_id: str | None) -> bool:
+    """Whether a grant of ``owner_id`` gets a history row in ``uow``.
+
+    Unstamped grants never do. A stamped grant in a unit of work without the
+    capability raises :class:`OccupancyHistoryUnavailable`.
+    """
+    if owner_id is None:
+        return False
+    if not supports(uow, OccupancyHistoryWriter):
+        raise OccupancyHistoryUnavailable(
+            f"unit of work {type(uow).__name__} lacks the 'occupancy_history' "
+            f"persistence capability; owner {owner_id!r} grants need it"
+        )
+    return True
 
 
 def _latest(uow, reservation_id: str) -> tuple[ResourceOccupancy | None, int]:
@@ -51,7 +90,7 @@ def _occupancy(reservation: ResourceReservation, ordinal: int, **extra) -> Resou
 
 def record_grant(uow, demand: ResourceDemand, reservation: ResourceReservation) -> None:
     """Open the reservation's occupancy in the grant's transaction."""
-    if reservation.owner_id is None:
+    if not records_history(uow, reservation.owner_id):
         return
     latest, ordinal = _latest(uow, reservation.reservation_id)
     if latest is not None and latest.released_at is None:
@@ -67,7 +106,7 @@ def record_release(uow, reservation: ResourceReservation, released_at: datetime)
     A reservation granted before the history existed has no open record; its
     occupancy is recorded at the release, without request time or priority.
     """
-    if reservation.owner_id is None:
+    if not records_history(uow, reservation.owner_id):
         return
     latest, ordinal = _latest(uow, reservation.reservation_id)
     if latest is None or latest.released_at is not None:

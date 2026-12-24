@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 from .delivery import DomainDelivery
 from .warehouse import DomainApplyResult, DomainMutation, DomainWarehouse
@@ -11,7 +11,7 @@ from .warehouse import DomainApplyResult, DomainMutation, DomainWarehouse
 class DomainMutationOutbox:
     """Recoverable bridge from authoritative Engine OLTP to DomainWarehouse."""
 
-    def __init__(self, persistence: Persistence, warehouse: DomainWarehouse) -> None:
+    def __init__(self, persistence: PersistenceCore, warehouse: DomainWarehouse) -> None:
         self.persistence = persistence
         self.warehouse = warehouse
 

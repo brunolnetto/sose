@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import (
@@ -96,6 +97,7 @@ def _validate_existing_meter_reading(
     quality: str,
     supersedes_reading_id: str | None,
 ) -> MeterReading | None:
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity("utility_meter_reading", reading_id_value)
     if existing is None:
         return None

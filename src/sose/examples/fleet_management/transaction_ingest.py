@@ -25,6 +25,7 @@ from typing import Any
 
 from sose.accounting.chart import AccountingContractError
 from sose.accounting.effects import to_minor_units
+from sose.core.entity_reads import entity_reads_of
 
 from . import vocabulary
 from .factories import tenant_entity
@@ -211,6 +212,7 @@ def _check_successor(persistence: Any, record: FleetTransaction) -> str:
 
 
 def _target(persistence: Any, record: FleetTransaction) -> FleetTransaction:
+    persistence = entity_reads_of(persistence)
     stored = persistence.entity(record.entity_type, record.supersedes)
     if stored is None or stored.attributes.get("tenant_id") != record.tenant_id:
         raise FleetTransactionError(f"{record.supersedes} is not a {record.entity_type} of "
@@ -230,6 +232,7 @@ def _amounts(record: FleetTransaction) -> tuple[object, ...]:
 
 
 def _original(persistence: Any, record: FleetTransaction) -> str:
+    persistence = entity_reads_of(persistence)
     while record.supersedes is not None:
         record = as_transaction(persistence.entity(record.entity_type, record.supersedes))
     return record.id

@@ -11,6 +11,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import DomainEvent
 from sose.domain.entity import Entity
 from sose.workload.decisions import decision_command_id
@@ -59,6 +60,7 @@ def observe_workload(
     start_at: datetime,
     observed_until: datetime,
 ) -> WorkloadObservation:
+    persistence = entity_reads_of(persistence)  # entity_reads or a core fallback (#978)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(owner_id))
     created = 0 if cursor is None else int(cursor.attributes["next_index"])
     ids = [case_id(owner_id, domain, spec, support, index) for index in range(created)]

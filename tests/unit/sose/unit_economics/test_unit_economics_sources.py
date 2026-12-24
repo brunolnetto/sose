@@ -210,3 +210,15 @@ def test_recognized_revenue_comes_from_the_financial_report() -> None:
                                    currency="USD")
     assert withheld.amount_minor is None
     assert FigureStatus.WITHHELD.value in withheld.reason
+
+
+def test_the_sources_read_a_core_only_store_like_a_capable_one(store) -> None:
+    """#978, ADR-0022: no ``entity_reads`` capability, same facts (no AttributeError)."""
+    from tests.support.core_only_persistence import CoreOnlyPersistence
+
+    core = CoreOnlyPersistence(store)
+    assert not hasattr(core, "entities")
+    assert marketing_costs(core, WINDOW, currency="USD", job_id=MARKETING) == marketing_costs(
+        store, WINDOW, currency="USD", job_id=MARKETING)
+    assert sales_customers(core, SALES) == sales_customers(store, SALES)
+    assert workforce_employees(core, WORKFORCE) == workforce_employees(store, WORKFORCE)

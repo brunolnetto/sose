@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import ResourceDefinition
 from sose.core.scheduler import Scheduler
@@ -144,6 +145,7 @@ def seed_reference(
 
 
 def _entity(persistence: MemoryPersistence, entity_type: str, entity_id: str):
+    persistence = entity_reads_of(persistence)
     value = persistence.entity(entity_type, entity_id)
     if value is None:
         raise RuntimeError(f"{entity_type} was not persisted: {entity_id}")
@@ -173,6 +175,7 @@ def _adjustment(
     persistence: MemoryPersistence,
     entities: R2REntities,
 ) -> Adjustment | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "accounting_adjustment",
         adjustment_id(entities.reconciliation_id),

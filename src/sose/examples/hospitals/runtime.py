@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import (
@@ -136,6 +137,7 @@ def create_admission(
 
 
 def admission(persistence: MemoryPersistence, admission_id: str) -> Admission:
+    persistence = entity_reads_of(persistence)
     value = persistence.entity("hospital_admission", admission_id)
     if value is None:
         raise RuntimeError(f"admission was not persisted: {admission_id}")
@@ -146,6 +148,7 @@ def episode(
     persistence: MemoryPersistence,
     episode_id: str,
 ) -> TreatmentEpisode:
+    persistence = entity_reads_of(persistence)
     value = persistence.entity("hospital_treatment_episode", episode_id)
     if value is None:
         raise RuntimeError(f"treatment episode was not persisted: {episode_id}")
@@ -156,6 +159,7 @@ def maybe_episode(
     persistence: MemoryPersistence,
     episode_id: str,
 ) -> TreatmentEpisode | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("hospital_treatment_episode", episode_id)
 
 

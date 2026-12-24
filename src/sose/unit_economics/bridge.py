@@ -23,7 +23,7 @@ from typing import Any, Literal
 from sose.organizational.model_spec import EvidenceClass
 
 from .facts import SourceRef
-from .sources import observed_until
+from .sources import observed_until, stored_entities
 
 Touch = Literal["converting", "first_touch"]
 # Entity types of the source domains, read from stored records only: this module adds
@@ -80,7 +80,7 @@ LINK = "marketing lead id, owner and provenance recorded on the sales lead at it
 
 
 def _pipeline(persistence: Any, pipeline_id: str, entity_type: str) -> dict[str, Any]:
-    return {entity.id: entity.attributes for entity in persistence.entities()
+    return {entity.id: entity.attributes for entity in stored_entities(persistence)
             if entity.entity_type == entity_type
             and entity.attributes.get("pipeline_id") == pipeline_id}
 
@@ -102,7 +102,7 @@ def lead_bridge(persistence: Any, pipeline_id: str) -> BridgeFacts:
 def marketing_leads(persistence: Any, job_id: str) -> MarketingLeads:
     leads = tuple(MarketingLead(entity.id, entity.attributes["first_touch_campaign_id"],
                                 entity.attributes["converting_campaign_id"])
-                  for entity in sorted(persistence.entities(), key=lambda item: item.id)
+                  for entity in sorted(stored_entities(persistence), key=lambda item: item.id)
                   if entity.entity_type == MARKETING_LEAD)
     ref = SourceRef("marketing_funnel", job_id, EvidenceClass.OBSERVED,
                     observed_until(persistence, job_id),

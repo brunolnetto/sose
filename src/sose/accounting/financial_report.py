@@ -47,6 +47,7 @@ from sose.accounting.financial_metrics import (
 from sose.accounting.ledger import PostingLedger
 from sose.accounting.r2r import PERIOD_ENTITY_TYPE
 from sose.accounting.statements import StatementMapping
+from sose.core.entity_reads import entity_reads_of
 
 
 class FigureStatus(StrEnum):
@@ -240,6 +241,7 @@ def read_period_states(persistence: Any, periods: Mapping[str, str]) -> dict[str
     the period is unbound; an entity labelled with another period is refused.
     """
     states: dict[str, str] = {}
+    persistence = entity_reads_of(persistence)  # entity_reads or a core fallback (#978)
     for label, period_id in sorted(periods.items()):
         period = persistence.entity(PERIOD_ENTITY_TYPE, period_id)
         if period is None:
@@ -259,6 +261,7 @@ class PeriodsMoved(AccountingContractError):
 
 def _period_versions(persistence: Any, periods: Mapping[str, str]) -> dict[str, object]:
     versions: dict[str, object] = {}
+    persistence = entity_reads_of(persistence)
     for label, period_id in sorted(periods.items()):
         period = persistence.entity(PERIOD_ENTITY_TYPE, period_id)
         versions[label] = None if period is None else (period.state, period.version)

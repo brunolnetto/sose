@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.examples.cards_payments import simulation as payments
 from sose.examples.logistics import simulation as logistics
@@ -37,6 +38,7 @@ def _demand_origin(persistence: MemoryPersistence, organization_id: str) -> date
 def _require_uninitialized_instance(
     persistence: MemoryPersistence, instance_key: str | None,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     if instance_key is not None:
         order_id = deterministic_id(
             "entity", "sales_order", "o2c-reference", "order-1", instance_key,

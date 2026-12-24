@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .simulation_runtime import (
@@ -58,6 +59,7 @@ def reconcile_material_availability(
 ) -> None:
     """Keep shortage visible in durable business state until replenishment exists."""
 
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("production_order", entities.production_order_id)
     if order is None:
         raise RuntimeError("production order was not persisted")
@@ -93,6 +95,7 @@ def reconcile_material_issue(
     entities: ManufacturingEntities,
     quantity: float,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     _validate_quantity(quantity)
     lot_request = "issue-raw-lot-1"
     qty_request = "issue-raw-material-1"

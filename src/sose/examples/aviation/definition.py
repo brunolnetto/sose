@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -60,6 +61,7 @@ def _reconcile_aog_branch(
     *,
     flight_id: str,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     work = persistence.entity(
         "aviation_maintenance_work_order",
         maintenance_work_order_id(flight_id),
@@ -109,6 +111,7 @@ def _reconcile_aog_branch(
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
+    persistence = entity_reads_of(persistence)
     schedule_departure(
         persistence,
         engine,

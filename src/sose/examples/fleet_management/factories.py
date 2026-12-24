@@ -18,6 +18,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .config import PROFILES, FleetDatasetConfig, load_fleet_config
@@ -89,6 +90,7 @@ def tenant_entities(persistence: Any, tenant: str, entity_type: str | None = Non
     FleetEntity, ...
 ]:
     """The Fleet entities of one tenant: the owner-qualified read of the population."""
+    persistence = entity_reads_of(persistence)
     types = ENTITY_TYPES if entity_type is None else (entity_type,)
     return tuple(
         sorted(
@@ -102,6 +104,7 @@ def tenant_entities(persistence: Any, tenant: str, entity_type: str | None = Non
 def tenant_entity(persistence: Any, tenant: str, entity_type: str, entity_id: str
                   ) -> FleetEntity | None:
     """One entity of ``tenant``; ``None`` when it does not exist or another tenant owns it."""
+    persistence = entity_reads_of(persistence)
     entity = persistence.entity(entity_type, entity_id)
     if entity is None or entity.attributes.get("tenant_id") != tenant:
         return None

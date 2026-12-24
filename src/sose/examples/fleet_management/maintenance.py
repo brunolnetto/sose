@@ -24,6 +24,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any, ClassVar
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.domain.registry import DomainRegistry, EntityType
 from sose.examples.mro.statecharts import PartDemandChart, WorkOrderChart
@@ -141,6 +142,7 @@ def validate_maintenance(entity: Entity) -> FleetMaintenance:
 
 def maintenance_links(persistence: Any, vehicle: Entity) -> tuple[FleetMaintenance, ...]:
     """The associations of ``vehicle`` in its tenant, by ordinal."""
+    persistence = entity_reads_of(persistence)
     tenant = vehicle.attributes["tenant_id"]
     found = (as_maintenance(entity) for entity in persistence.entities()
              if entity.entity_type == MAINTENANCE_TYPE
@@ -151,6 +153,7 @@ def maintenance_links(persistence: Any, vehicle: Entity) -> tuple[FleetMaintenan
 
 def link_of_work_order(persistence: Any, work_order_id: str) -> FleetMaintenance | None:
     """The association that holds ``work_order_id``, in any tenant (at most one)."""
+    persistence = entity_reads_of(persistence)
     for entity in persistence.entities():
         if (entity.entity_type == MAINTENANCE_TYPE
                 and entity.attributes.get("work_order_id") == work_order_id):
@@ -160,6 +163,7 @@ def link_of_work_order(persistence: Any, work_order_id: str) -> FleetMaintenance
 
 def work_order_state(persistence: Any, link: FleetMaintenance) -> str:
     """The current MRO state of the associated work order."""
+    persistence = entity_reads_of(persistence)
     work_order = persistence.entity(WORK_ORDER_TYPE, link.work_order_id)
     if work_order is None:
         raise FleetMaintenanceError(f"work order {link.work_order_id} is not recorded")

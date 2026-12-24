@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -74,6 +75,7 @@ def _reconcile_material_stage(persistence, engine, backend, config, *, entities,
 
 
 def _execution_cycle(persistence, *, entities) -> str:
+    persistence = entity_reads_of(persistence)
     inspected = persistence.entity(
         "construction_inspection",
         inspection_id(entities.activity_id, 1),
@@ -82,6 +84,7 @@ def _execution_cycle(persistence, *, entities) -> str:
 
 
 def _inspection_ordinal(persistence, *, entities) -> int:
+    persistence = entity_reads_of(persistence)
     first = persistence.entity(
         "construction_inspection",
         inspection_id(entities.activity_id, 1),

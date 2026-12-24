@@ -24,6 +24,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
+
 SUBSCRIPTION, CHANGE, OCCURRENCE = "saas_subscription", "saas_change_request", "saas_subscription_occurrence"
 TRANSITION = "entity.state_transition"
 REQUEST_CANCEL, WITHDRAW_CANCEL, END = "request_cancel", "withdraw_cancel", "end"
@@ -148,6 +150,7 @@ def subscription_experiences(persistence, *, observed_until: datetime) -> tuple[
 
     Ordered by term start, then subscription id; plan changes by ordinal.
     """
+    persistence = entity_reads_of(persistence)
     entities = persistence.entities()
     transitions = _transitions(persistence, observed_until)
     changes = _changes(entities, transitions)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
@@ -47,6 +48,7 @@ def _seed(persistence: Persistence, config: WarehouseManagementConfig, owner_id:
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities):
+    persistence = entity_reads_of(persistence)
     if not config.auto_progress_transfer:
         return
     shipment = persistence.entity("warehouse_management_shipment", entities.shipment_id)
@@ -72,6 +74,7 @@ def _advance_shipment(persistence, engine, entities, state: str) -> None:
 def _advance_in_transit(persistence, engine, entities) -> None:
     # start_transfer is intentionally recovery-aware: an in-transit shipment may
     # still need the truck transition after a crash between durable phases.
+    persistence = entity_reads_of(persistence)
     truck = persistence.entity("warehouse_management_truck", entities.truck_id)
     if truck is not None and truck.state == "scheduled":
         start_transfer(persistence, engine, entities=entities)

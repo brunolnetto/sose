@@ -13,6 +13,8 @@ from collections.abc import Callable, Iterator
 from datetime import timedelta
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from . import identity
 from . import vocabulary as v
 from .config import AuditCapaComplaintsConfig
@@ -26,6 +28,7 @@ class Run:
     """What the checks read: the store, the transition log and the records of one owner."""
 
     def __init__(self, store: Any, owner: str, config: AuditCapaComplaintsConfig) -> None:
+        store = entity_reads_of(store)
         self.store, self.config = store, config
         self.log = transitions_by_entity(store)
         self.records = {e.id: e for e in store.entities() if e.attributes.get("owner_id") == owner}

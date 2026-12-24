@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .simulation import WarehouseEntities, flow_correlation_id
@@ -41,6 +42,7 @@ def warehouse_fulfillment_projection(
     *,
     entities: WarehouseEntities,
 ) -> WarehouseFulfillmentProjection:
+    persistence = entity_reads_of(persistence)
     order = persistence.entity(
         "warehouse_fulfillment_order",
         entities.order_id,
@@ -87,6 +89,7 @@ def warehouse_fulfillment_kpis(
     *,
     entities: WarehouseEntities,
 ) -> WarehouseFulfillmentKpis:
+    persistence = entity_reads_of(persistence)
     projection = warehouse_fulfillment_projection(
         persistence,
         entities=entities,
@@ -122,6 +125,7 @@ def warehouse_fulfillment_kpis(
 
 def _durable_allocations(persistence: Persistence, order) -> list:
     """Resolve the order's allocation index; a dangling reference is fatal."""
+    persistence = entity_reads_of(persistence)
     allocation_ids = tuple(
         str(value) for value in order.attributes.get("allocation_ids", ())
     )

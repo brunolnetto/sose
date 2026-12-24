@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ def logistics_projection(
 ) -> LogisticsProjection:
     """Project Shipment truth without mutating the operational process."""
 
+    persistence = entity_reads_of(persistence)
     shipment = persistence.entity("shipment", entities.shipment_id)
     if shipment is None:
         raise RuntimeError(f"shipment was not persisted: {entities.shipment_id}")
@@ -106,6 +108,7 @@ def logistics_kpis(
 
 
 def _belongs_to_shipment(persistence: Persistence, shipment_id: str, event) -> bool:
+    persistence = entity_reads_of(persistence)
     if event.entity_type == "shipment":
         return event.entity_id == shipment_id
     if event.entity_type != "delivery_attempt":

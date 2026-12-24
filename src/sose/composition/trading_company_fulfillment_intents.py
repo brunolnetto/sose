@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from math import isfinite
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.examples.warehouse_fulfillment import simulation as fulfillment
@@ -68,6 +69,7 @@ def _materialize_fulfillment_from_request(
     organization_id: str,
 ) -> fulfillment.WarehouseEntities:
     """Derive composed WF business state from immutable O2C payload, never a fixture."""
+    persistence = entity_reads_of(persistence)
     payload = intent.payload
     sales_order_id = payload.get("order_id")
     if not isinstance(sales_order_id, str) or sales_order_id != expected_sales_order_id:

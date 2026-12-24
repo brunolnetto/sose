@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     Inspection,
 )
@@ -19,6 +21,7 @@ from .simulation_runtime import (
 
 
 def ensure_inspection(persistence, engine, *, flight_id):
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity("aviation_inspection", inspection_id(flight_id))
     if existing is not None:
         return existing

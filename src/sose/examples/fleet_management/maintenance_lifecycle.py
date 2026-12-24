@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.examples.mro.entities import PartDemand, WorkOrder
 from sose.examples.mro.simulation_runtime import PART_SKU
@@ -175,6 +176,7 @@ def _vehicle_step(engine: Any, vehicle: Entity, link_id: str, event: str, caused
 
 
 def _vehicle(persistence: Any, vehicle: Entity) -> Entity:
+    persistence = entity_reads_of(persistence)
     if vehicle.entity_type != "fleet_vehicle":
         raise FleetMaintenanceError(f"{vehicle.entity_type!r} is not maintained by Fleet")
     stored = persistence.entity("fleet_vehicle", vehicle.id)
@@ -202,6 +204,7 @@ def _check_reason(vehicle: Entity, reason: str) -> None:
 
 
 def _check_work_order(persistence: Any, work_order_id: str, link_id: str) -> None:
+    persistence = entity_reads_of(persistence)
     holder = link_of_work_order(persistence, work_order_id)
     if holder is not None and holder.id != link_id:
         raise FleetMaintenanceError(

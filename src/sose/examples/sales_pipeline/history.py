@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from . import vocabulary as v
 
 TRANSITION = "entity.state_transition"
@@ -151,6 +153,7 @@ def _instant(value: str) -> datetime:
 
 
 def _pipeline_entities(persistence: Any, pipeline_id: str) -> dict[str, list[Any]]:
+    persistence = entity_reads_of(persistence)
     by_type: dict[str, list[Any]] = {name: [] for name in v.ENTITY_TYPES}
     for entity in persistence.entities():
         if entity.entity_type in by_type and entity.attributes.get("pipeline_id") == pipeline_id:

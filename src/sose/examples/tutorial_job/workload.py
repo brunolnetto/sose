@@ -13,6 +13,7 @@ from datetime import datetime
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.decisions import DecisionPoint
 from sose.workload.support import WorkloadSupport
 
@@ -51,6 +52,7 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Admit (start or cancel) each case that arrived this tick; schedule completion."""
+    persistence = entity_reads_of(persistence)
     for case_id in case_ids:
         case = persistence.entity(CASE_TYPE, case_id)
         if case is None:

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import Command
 from sose.core.resource_reservations import ResourceConflictError
 from sose.examples.logistics import simulation as logistics
@@ -36,6 +37,7 @@ def pickup_resource_due_at(
     *,
     organization_id: str,
 ) -> datetime:
+    persistence = entity_reads_of(persistence)
     if not isinstance(organization_id, str) or not organization_id.strip():
         raise ValueError("organization_id must not be empty")
     """Resolve the earliest physical pickup time from durable domain state."""

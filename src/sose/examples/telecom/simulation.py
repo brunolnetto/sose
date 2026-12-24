@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ServiceOrder, SubscriptionService
@@ -29,6 +30,7 @@ def ensure_fulfillment_entities(
     *,
     entities: TelecomEntities,
 ) -> tuple[ServiceOrder, SubscriptionService]:
+    persistence = entity_reads_of(persistence)
     order = _product_order(persistence, entities)
     correlation_id = flow_correlation_id(order.id)
 

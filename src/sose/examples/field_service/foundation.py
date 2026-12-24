@@ -9,6 +9,7 @@ from sose.backends.simpy import SimPyBackend
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import ResourceDefinition, StoreDefinition
@@ -187,6 +188,7 @@ def seed_part_inventory(
 
 
 def _entity(persistence, entity_type: str, entity_id: str):
+    persistence = entity_reads_of(persistence)
     value = persistence.entity(entity_type, entity_id)
     if value is None:
         raise RuntimeError(f"{entity_type} was not persisted: {entity_id}")

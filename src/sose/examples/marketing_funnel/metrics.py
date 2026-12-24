@@ -19,6 +19,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import CAMPAIGN, CONVERSION, DAY, EMAIL, LEAD, SESSION, parse_time
 from .metric_catalog import BY_ID, METRICS
 
@@ -75,6 +77,7 @@ _READ = {CAMPAIGN: {"launch", "end"}, SESSION: {"start", "end"}, CONVERSION: {"r
 
 
 def read_records(persistence, *, start_at: datetime, observed_until: datetime) -> FunnelRecords:
+    persistence = entity_reads_of(persistence)
     records = FunnelRecords(start_at=start_at, observed_until=observed_until)
     for entity in persistence.entities():
         _read_entity(records, entity)

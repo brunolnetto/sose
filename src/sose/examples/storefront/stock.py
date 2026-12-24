@@ -15,6 +15,8 @@ inventory domains; a return does not raise the storefront's allocation.
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import RESERVATION, SKU, require, sku_id
 
 TAKEN = frozenset({"held", "committed", "transferred"})
@@ -22,6 +24,7 @@ TAKEN = frozenset({"held", "committed", "transferred"})
 
 def taken_units(persistence) -> dict[str, int]:
     """Units of each SKU held by a reservation in a taking state."""
+    persistence = entity_reads_of(persistence)
     taken: dict[str, int] = {}
     for entity in persistence.entities():
         if entity.entity_type == RESERVATION and entity.state in TAKEN:

@@ -19,6 +19,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import ACTIVATION, DAY, FEATURE_USE, ONBOARDING, SESSION, TRIAL, USER
 from .metric_catalog import BY_ID, METRICS
 from .workload import CASE_TYPE
@@ -100,6 +102,7 @@ def _read_event(records: UsageRecords, event) -> None:
 
 
 def read_records(persistence, *, start_at: datetime, observed_until: datetime) -> UsageRecords:
+    persistence = entity_reads_of(persistence)
     records = UsageRecords(start_at=start_at, observed_until=observed_until)
     for entity in persistence.entities():
         _read_entity(records, entity)

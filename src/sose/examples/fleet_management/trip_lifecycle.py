@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.probability.model import TransitionDecision
 
@@ -182,6 +183,7 @@ def _replayed(stored: FleetTrip, candidate: FleetTrip) -> FleetTrip:
 
 
 def _assignment(persistence: Any, assignment_id: str) -> Any:
+    persistence = entity_reads_of(persistence)
     stored = persistence.entity(ASSIGNMENT_TYPE, assignment_id)
     if stored is None:
         raise FleetTripError(f"assignment {assignment_id} is not recorded")
@@ -196,4 +198,5 @@ def _load(engine: Any, trip: Entity) -> FleetTrip:
 
 
 def _vehicle(persistence: Any, trip: FleetTrip) -> Entity:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("fleet_vehicle", trip.vehicle_id)

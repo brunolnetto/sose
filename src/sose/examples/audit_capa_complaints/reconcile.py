@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.domain.entity import Entity
 
@@ -109,6 +110,7 @@ def _capa_sources(config: AuditCapaComplaintsConfig, owner: str) -> list[str]:
 def reconcile(persistence: Any, engine: Any, backend: Any, config: AuditCapaComplaintsConfig,
               bootstrap: AuditCapaComplaintsSeed) -> None:
     """Take every step of the configured run that is due at the engine's ``now``."""
+    persistence = entity_reads_of(persistence)
     owner = bootstrap.owner_id
     flow = Flow(engine, backend, config, ScriptedResponder(persistence, config, owner))
     advance_capas(flow, (persistence.entity(v.CAPA, identity.capa_id(source))

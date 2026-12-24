@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.driver import CURSOR_TYPE, case_id, cursor_id
 from sose.workload.observation import TRANSITION
 
@@ -52,6 +53,7 @@ def repair_time(case) -> timedelta:
 
 def created_cases(persistence, engine, run) -> list:
     """Every created case, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     ids = (case_id(engine.owner_id, run.domain, run.spec, run.support, i) for i in range(created))
@@ -86,6 +88,7 @@ def _ensure_completion(persistence, engine, case) -> None:
 
 def _close(persistence, engine, backend, case) -> None:
     """Free a completed order's technician and bay, then close it."""
+    persistence = entity_reads_of(persistence)
     engine.resources.withdraw(backend, technician_request_id(case.id))
     engine.preemptive_resources.withdraw(backend, bay_request_id(case.id))
     dispatch(engine, persistence.entity(CASE_TYPE, case.id), "close")
@@ -107,6 +110,7 @@ def _acquire(engine, backend, case) -> bool:
 
 
 def _start(persistence, engine, backend, case) -> None:
+    persistence = entity_reads_of(persistence)
     if not _acquire(engine, backend, case):
         if case.state == "released":
             dispatch(engine, case, "wait_for_resource")
@@ -121,6 +125,7 @@ def _start(persistence, engine, backend, case) -> None:
 
 def _resume(persistence, engine, backend, case) -> None:
     """An interrupted order keeps its technician and resumes once it has a bay."""
+    persistence = entity_reads_of(persistence)
     if _request_bay(engine, backend, case) is None:
         return
     dispatch(engine, case, "resume")
@@ -128,6 +133,7 @@ def _resume(persistence, engine, backend, case) -> None:
 
 
 def _plan(persistence, engine, config, run, case, planning: str):
+    persistence = entity_reads_of(persistence)
     arrived_at = datetime.fromisoformat(case.attributes["arrived_at"])
     if engine.context.clock.now < arrived_at + config.release_delay:
         return case
@@ -136,6 +142,7 @@ def _plan(persistence, engine, config, run, case, planning: str):
 
 
 def _advance(persistence, engine, backend, config, run, case, parts: PartsPass, planning: str) -> None:
+    persistence = entity_reads_of(persistence)
     if case.state == "planned":
         case = _plan(persistence, engine, config, run, case, planning)
     if case.state in {"released", "waiting_material"}:
@@ -150,6 +157,7 @@ def _advance(persistence, engine, backend, config, run, case, parts: PartsPass, 
 
 def _settle_in_progress(persistence, engine, backend, case) -> None:
     """Interrupt an order whose bay was preempted; otherwise keep its completion scheduled."""
+    persistence = entity_reads_of(persistence)
     if engine.preemptive_resources.reservation_for(bay_request_id(case.id)) is not None:
         # Retries of an interrupted ``_start`` finish its remaining steps here.
         consume(persistence, engine, case)
@@ -163,6 +171,7 @@ def _settle_in_progress(persistence, engine, backend, case) -> None:
 
 def reconcile_work_orders(persistence, engine, backend, config, run, *, planning: str) -> None:
     """Receive parts, close completed work, advance open orders in arrival order, settle preemption."""
+    persistence = entity_reads_of(persistence)
     cases = created_cases(persistence, engine, run)
     parts = start_pass(persistence)
     receive_procurements(persistence, engine, backend, cases, parts)

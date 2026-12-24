@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.resource_history import records_history
 from sose.core.runtime import (
     PreemptiveOccupancy,
     PreemptiveResourceDemand,
@@ -56,7 +57,7 @@ def _occupancy(reservation: PreemptiveResourceReservation, ordinal: int, *,
 def record_grant(uow, demand: PreemptiveResourceDemand,
                  reservation: PreemptiveResourceReservation) -> None:
     """Open the reservation's occupancy in the grant's transaction."""
-    if reservation.owner_id is None:
+    if not records_history(uow, reservation.owner_id):
         return
     latest, ordinal = _latest(uow, reservation.reservation_id)
     if latest is not None and latest.end_reason is None:
@@ -83,7 +84,7 @@ def _open_for(uow, reservation: PreemptiveResourceReservation) -> PreemptiveOccu
 def record_preemption(uow, displaced: PreemptiveResourceReservation,
                       result: ResourcePreemptionResult) -> None:
     """Close the displaced grant in the preemption's transaction."""
-    if displaced.owner_id is None:
+    if not records_history(uow, displaced.owner_id):
         return
     uow.save_preemptive_occupancy(
         _open_for(uow, displaced).ended(result.preempted_at, PREEMPTED, result=result),
@@ -93,6 +94,6 @@ def record_preemption(uow, displaced: PreemptiveResourceReservation,
 def record_release(uow, reservation: PreemptiveResourceReservation,
                    released_at: datetime) -> None:
     """Close the grant in the transaction that deletes the released reservation."""
-    if reservation.owner_id is None:
+    if not records_history(uow, reservation.owner_id):
         return
     uow.save_preemptive_occupancy(_open_for(uow, reservation).ended(released_at, RELEASED))

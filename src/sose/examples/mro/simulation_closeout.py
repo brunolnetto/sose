@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ def reconcile_complete(
     *,
     entities: MROEntities,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     if wo is None:
         raise RuntimeError("work order was not persisted")
@@ -62,6 +64,7 @@ def reconcile_cancel(
 ) -> None:
     """Cancel outstanding work without leaving capacity or inventory side effects."""
 
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     demand = persistence.entity("part_demand", entities.part_demand_id)
     if wo is None or demand is None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Allocation, InventoryLot, InventoryOccurrence
@@ -28,6 +29,7 @@ def _ensure_occurrence(
     owner=None,
     lot: InventoryLot | None = None,
 ) -> InventoryOccurrence:
+    persistence = entity_reads_of(persistence)
     oid = occurrence_id(kind, subject_id, sequence)
     existing = persistence.entity("warehouse_inventory_occurrence", oid)
     if existing is not None:
@@ -115,6 +117,7 @@ def pick_allocation(
     entities: WarehouseEntities,
     allocation_id_value: str,
 ) -> Allocation:
+    persistence = entity_reads_of(persistence)
     order = _order_entity(persistence, entities)
     allocation = _allocation_entity(persistence, allocation_id_value)
     if order.state == "allocated":
@@ -313,6 +316,7 @@ def correct_lot_balance(
     sequence: int,
     delta: float,
 ) -> InventoryOccurrence:
+    persistence = entity_reads_of(persistence)
     if sequence <= 0:
         raise ValueError("correction sequence must be positive")
     oid = occurrence_id("correction", lot_id, sequence)

@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -26,6 +27,7 @@ def _seed(persistence: Persistence, config: CardsPaymentsConfig, owner_id: str):
     )
 
 def _reconcile_tick(persistence, engine, backend, config, entities):
+    persistence = entity_reads_of(persistence)
     payment = persistence.entity("card_payment", entities.payment_id)
     if payment is None:
         raise RuntimeError("configured payment was not persisted")

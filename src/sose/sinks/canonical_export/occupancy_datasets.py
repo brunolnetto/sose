@@ -28,7 +28,9 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 
+from sose.core.capability import supports
 from sose.export import Column, DatasetSchema, ExportContractError
+from sose.persistence.base import OccupancyHistoryReads
 
 from .attributes import export_value
 from .resource_datasets import capacities_of, capacity_of, resource_file_name
@@ -104,8 +106,25 @@ def _check_against_queue(persistence, owner_id: str, occupancies) -> None:
         )
 
 
+def without_history(reservations, owner_id: str) -> dict[str, list[dict[str, object]]]:
+    """No ``occupancy_history`` capability (ADR-0022): refuse a run with stamped grants.
+
+    Such a store could not have recorded them (the history writers refuse, #705), so
+    a held stamped reservation means the history is missing, not empty.
+    """
+    held = sorted(r.reservation_id for r in reservations if r.owner_id == owner_id)
+    if held:
+        raise ExportContractError(
+            "persistence lacks the 'occupancy_history' capability, but the run holds "
+            f"stamped grants: {held}"
+        )
+    return {}
+
+
 def occupancy_rows(persistence, owner_id: str) -> dict[str, list[dict[str, object]]]:
     """The owner's grants, occupying or released, by resource name."""
+    if not supports(persistence, OccupancyHistoryReads):
+        return without_history(persistence.resource_reservations(), owner_id)
     occupancies = [occupancy for occupancy in persistence.resource_occupancies()
                    if occupancy.owner_id == owner_id]
     _check_against_queue(persistence, owner_id, occupancies)

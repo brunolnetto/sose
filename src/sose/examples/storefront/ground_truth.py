@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import math
 
+from sose.core.entity_reads import entity_reads_of
 from sose.organizational.domain_reference_ground_truth import (
     GroundTruthClaim,
     GroundTruthComparisonKind,
@@ -122,6 +123,7 @@ def _no_expectation(observation, metric) -> ClaimResult:
 
 def storefront_claims(observation, persistence, config, rule: StatisticalRule = DEFAULT_RULE):
     """One claim per declared metric: four are eligible when populated, the rest are not."""
+    persistence = entity_reads_of(persistence)
     records = read_records(persistence, start_at=observation.start_at, observed_until=observation.observed_until)
     measured = compute(records, cancellation_window=config.cancellation_window,
                        return_window=config.return_window)

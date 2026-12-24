@@ -10,13 +10,13 @@ from sose.core.runtime import (
     ContainerOperationResult,
     ContainerState,
 )
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 
 class DurableContainerManager:
     """Durable quantitative state reconstructed into an ephemeral Container backend."""
 
-    def __init__(self, persistence: Persistence) -> None:
+    def __init__(self, persistence: PersistenceCore) -> None:
         self._persistence = persistence
 
     def define(self, definition: ContainerDefinition) -> None:

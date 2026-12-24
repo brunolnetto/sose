@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Appointment, VisitOccurrence, WorkOrder
@@ -242,6 +243,7 @@ def record_visit(
     sequence: int,
     outcome: str,
 ) -> VisitOccurrence:
+    persistence = entity_reads_of(persistence)
     if sequence <= 0:
         raise ValueError("visit sequence must be positive")
     if outcome not in {"completed", "no_access"}:

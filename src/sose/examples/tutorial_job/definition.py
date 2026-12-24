@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
@@ -43,6 +44,7 @@ def _reconcile_tick(
     config: TutorialJobConfig,
     job,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     if not config.auto_complete:
         return
     current = persistence.entity("tutorial_job", job.id)

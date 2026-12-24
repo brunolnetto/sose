@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Entitlement, Subscription, SubscriptionOccurrence
@@ -31,6 +32,7 @@ def reconcile_plan_change(
     entities: SubscriptionEntities,
     change_id: str,
 ) -> Entitlement | None:
+    persistence = entity_reads_of(persistence)
     subscription = _subscription_entity(persistence, entities)
     change = _change_entity(persistence, change_id)
     if change.state == "scheduled":
@@ -139,6 +141,7 @@ def request_cancellation(
     *,
     entities: SubscriptionEntities,
 ) -> datetime:
+    persistence = entity_reads_of(persistence)
     subscription = _subscription_entity(persistence, entities)
     if subscription.state == "ended":
         return datetime.fromisoformat(str(subscription.attributes["term_end_at"]))

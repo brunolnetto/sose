@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import CART, CHECKOUT, ORDER, PAYMENT, RESERVATION, SKU, cart_id, payment_id
 
 TRANSITION = "entity.state_transition"
@@ -22,6 +24,7 @@ _ENDED_UNSOLD = frozenset({"declined", "unavailable", "abandoned"})
 
 
 def _timeline(persistence) -> dict[str, list[tuple]]:
+    persistence = entity_reads_of(persistence)
     released = {e.entity_id: e.occurred_at for e in persistence.events()
                 if e.name == TRANSITION and e.entity_type == RESERVATION and e.payload.get("trigger") == "release"}
     moves: dict[str, list[tuple]] = defaultdict(list)
@@ -35,6 +38,7 @@ def _timeline(persistence) -> dict[str, list[tuple]]:
 
 
 def _allocation(persistence) -> list[str]:
+    persistence = entity_reads_of(persistence)
     limits = {e.attributes["sku_key"]: int(e.attributes["allocation"])
               for e in persistence.entities() if e.entity_type == SKU}
     violations = []
@@ -48,6 +52,7 @@ def _allocation(persistence) -> list[str]:
 
 
 def _payment(persistence, order, checkout) -> list[str]:
+    persistence = entity_reads_of(persistence)
     payment = persistence.entity(PAYMENT, payment_id(checkout.id))
     if checkout.state != "completed" or payment is None or payment.state != "authorized":
         return [f"SF-02 order {order.id} lacks a completed checkout or an authorized payment"]
@@ -57,11 +62,13 @@ def _payment(persistence, order, checkout) -> list[str]:
 
 
 def _units(persistence, checkout_id_: str) -> list:
+    persistence = entity_reads_of(persistence)
     return [r for r in persistence.entities()
             if r.entity_type == RESERVATION and r.attributes["checkout_id"] == checkout_id_]
 
 
 def _order(persistence, order) -> list[str]:
+    persistence = entity_reads_of(persistence)
     checkout = persistence.entity(CHECKOUT, order.attributes["checkout_id"])
     problems = _payment(persistence, order, checkout)
     cart = persistence.entity(CART, cart_id(order.attributes["session_id"]))
@@ -79,6 +86,7 @@ def _holds_after_ending(persistence, checkout) -> bool:
 
 
 def _checkouts(persistence) -> list[str]:
+    persistence = entity_reads_of(persistence)
     checkouts = [e for e in persistence.entities() if e.entity_type == CHECKOUT]
     open_by_session = Counter(c.attributes["session_id"] for c in checkouts
                               if c.state in {"started", "awaiting_payment"})
@@ -89,6 +97,7 @@ def _checkouts(persistence) -> list[str]:
 
 def violations(persistence) -> list[str]:
     """Every invariant violation of the persisted run; empty when the run is sound."""
+    persistence = entity_reads_of(persistence)
     orders = [e for e in persistence.entities() if e.entity_type == ORDER]
     return [*_allocation(persistence), *(p for o in orders for p in _order(persistence, o)),
             *_checkouts(persistence)]

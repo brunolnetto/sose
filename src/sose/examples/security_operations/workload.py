@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from sose.api import Entity, EntityType
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.decisions import DecisionPoint, decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
@@ -113,6 +114,7 @@ class ThreatRun:
 
 
 def detections_of(store: Any, case: Entity) -> list[Entity]:
+    store = entity_reads_of(store)
     found = []
     for ordinal in range(case.attributes["owed_detections"]):
         detection = store.entity(v.DETECTION, identity.detection_id(case.id, ordinal))
@@ -170,6 +172,7 @@ def arrived_cases(persistence: Any, engine: Any, run: WorkloadRun) -> list[Entit
     The driver schedules each arrival within the tick that creates the case, so a
     case is past its onset by the time the tick reconciles.
     """
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     return [persistence.entity(CASE_TYPE, workload_case_id(engine.owner_id, run.domain, run.spec,
@@ -179,6 +182,7 @@ def arrived_cases(persistence: Any, engine: Any, run: WorkloadRun) -> list[Entit
 
 def is_settled(store: Any, case: Entity) -> bool:
     """An eradicated threat whose incident is closed owes no further step."""
+    store = entity_reads_of(store)
     return case.state == "eradicated" and store.entity(
         v.INCIDENT, case.attributes["incident_id"]).state == "closed"
 

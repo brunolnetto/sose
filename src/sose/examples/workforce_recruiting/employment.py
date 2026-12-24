@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .config import ContractTerms, WorkforceRecruitingConfig
@@ -55,6 +56,7 @@ def _contract_term(terms: ContractTerms, weekly_hours, effective_from: datetime)
 def ensure_hired(persistence: Persistence, engine: Engine, config: WorkforceRecruitingConfig,
                  application, requisition) -> Employee:
     """The employee of a hired application, created in ``onboarding`` if missing."""
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity(EMPLOYEE, employee_id(application.id))
     if existing is not None:
         return existing

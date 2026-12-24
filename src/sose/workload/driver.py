@@ -8,6 +8,7 @@ from itertools import accumulate
 
 from statemachine import State, StateChart
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
@@ -152,7 +153,7 @@ def _create_case(engine, uow, *, spec, support, domain, index, arrived_at):
 def tick_case_ids(persistence, *, owner_id: str, spec: WorkloadSpec, support: WorkloadSupport,
                   domain: str) -> tuple[str, ...]:
     """IDs of the cases scheduled for the most recent topped-up tick."""
-    cursor = persistence.entity(CURSOR_TYPE, cursor_id(owner_id))
+    cursor = entity_reads_of(persistence).entity(CURSOR_TYPE, cursor_id(owner_id))
     if cursor is None:
         return ()
     first, last = cursor.attributes["tick_first"], cursor.attributes["tick_last"]

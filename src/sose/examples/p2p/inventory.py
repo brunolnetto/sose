@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .foundation import (
@@ -30,6 +31,7 @@ def reconcile_stocking(
     effect.
     """
 
+    persistence = entity_reads_of(persistence)
     _validate_quantity(quantity)
     correlation_id = flow_correlation_id()
     lot_id = "receipt-lot-1"
@@ -81,6 +83,7 @@ def reconcile_shortage_state(
     withdrawal remains blocked.
     """
 
+    persistence = entity_reads_of(persistence)
     _validate_quantity(required_quantity)
     available = next(
         (
@@ -128,6 +131,7 @@ def reconcile_consumption(
 ) -> None:
     """Idempotently withdraw stocked inventory before consuming MaterialDemand."""
 
+    persistence = entity_reads_of(persistence)
     _validate_quantity(quantity)
     correlation_id = flow_correlation_id()
     lot_request_id = "consume-receipt-lot-1"

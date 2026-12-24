@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import (
@@ -39,6 +40,7 @@ def record_usage(
     quantity: float,
     unit: str = "MB",
 ) -> UsageRecord:
+    persistence = entity_reads_of(persistence)
     if sequence <= 0:
         raise ValueError("sequence must be positive")
     if not math.isfinite(float(quantity)) or quantity <= 0:
@@ -261,6 +263,7 @@ def _load_or_create_alarm_and_ticket(
     alarm_entity_id: str,
     ticket_entity_id: str,
 ) -> tuple[NetworkAlarm, TroubleTicket]:
+    persistence = entity_reads_of(persistence)
     alarm = persistence.entity("telecom_network_alarm", alarm_entity_id)
     ticket = persistence.entity("telecom_trouble_ticket", ticket_entity_id)
     if alarm is None:

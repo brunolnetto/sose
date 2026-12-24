@@ -6,6 +6,7 @@ from datetime import datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .foundation import (
@@ -124,6 +125,7 @@ def _validate_receiving_outcome(outcome: str) -> None:
 
 
 def _receipt_or_error(persistence: MemoryPersistence, receipt_id: str):
+    persistence = entity_reads_of(persistence)
     receipt = persistence.entity("receipt", receipt_id)
     if receipt is None:
         raise RuntimeError("receipt was not persisted")

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.runtime import ContainerDefinition, ResourceDefinition, StoreDefinition
@@ -143,6 +144,7 @@ def seed_reference(
 
 
 def activity(persistence: MemoryPersistence, activity_id: str) -> ConstructionActivity:
+    persistence = entity_reads_of(persistence)
     value = persistence.entity("construction_activity", activity_id)
     if value is None:
         raise RuntimeError(f"construction activity was not persisted: {activity_id}")
@@ -154,6 +156,7 @@ def inspection(
     activity_id: str,
     ordinal: int,
 ) -> ConstructionInspection | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "construction_inspection",
         inspection_id(activity_id, ordinal),

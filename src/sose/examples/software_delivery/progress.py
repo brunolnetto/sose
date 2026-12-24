@@ -17,6 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .delivery import finish_change, start_change
@@ -85,6 +86,7 @@ class Flow:
 
 
 def load_flow(persistence, root_id: str) -> Flow:
+    persistence = entity_reads_of(persistence)
     root = persistence.entity(CHANGE, root_id)
     release = persistence.entity(RELEASE, release_id(root_id))
     tried = [] if release is None else attempts(persistence, release)

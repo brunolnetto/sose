@@ -16,6 +16,8 @@ records are ordered so that the record a retry inspects is written last:
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import StorefrontCheckout, StorefrontPayment, StorefrontReservation
 from .foundation import (
     CART,
@@ -50,6 +52,7 @@ def _quote(persistence, cart) -> list[list]:
 
 
 def reservations(persistence, checkout) -> list:
+    persistence = entity_reads_of(persistence)
     return [require(persistence, RESERVATION, reservation_id(checkout.id, sku))
             for sku, _q, _p in checkout.attributes["lines"]
             if persistence.entity(RESERVATION, reservation_id(checkout.id, sku)) is not None]
@@ -73,6 +76,7 @@ def _reserve(persistence, engine, checkout, step: int):
 
 def begin(persistence, engine, session: str, step: int):
     """Open a checkout of the cart at this step and reserve its lines (or refuse them)."""
+    persistence = entity_reads_of(persistence)
     cart = require(persistence, CART, cart_id(session))
     checkout = persistence.entity(CHECKOUT, checkout_id(session, step))
     if checkout is None:

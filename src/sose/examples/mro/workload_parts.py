@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity
 
@@ -75,6 +76,7 @@ def dispatch(engine, entity, event: str) -> None:
 
 def receive_procurements(persistence, engine, backend, cases, parts: PartsPass) -> None:
     """Put every procured quantity that is due into stock, once."""
+    persistence = entity_reads_of(persistence)
     now = engine.context.clock.now
     for case in cases:
         request_id = restock_request_id(case.id)
@@ -94,6 +96,7 @@ def receive_procurements(persistence, engine, backend, cases, parts: PartsPass) 
 
 def _demand(persistence, engine, case, *, procure: bool) -> Entity:
     """The case's part demand; a new one procures its quantity when ``procure``."""
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity(PART_DEMAND_TYPE, part_demand_id(case.id))
     if existing is not None:
         return existing
@@ -142,6 +145,7 @@ def kit(persistence, engine, backend, case, parts: PartsPass) -> bool:
 
 
 def consume(persistence, engine, case) -> None:
+    persistence = entity_reads_of(persistence)
     demand = persistence.entity(PART_DEMAND_TYPE, part_demand_id(case.id))
     if demand is not None and demand.state == "allocated":
         dispatch(engine, demand, "consume")

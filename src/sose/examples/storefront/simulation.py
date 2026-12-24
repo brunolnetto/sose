@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sose.backends.simpy import SimPyBackend
+from sose.core.entity_reads import entity_reads_of
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
@@ -42,6 +43,7 @@ def _scripted(scripted):
 
 
 def _advance(persistence, engine, config, scripted) -> None:
+    persistence = entity_reads_of(persistence)
     session = persistence.entity(SESSION, session_id(scripted.key))
     if session is None or session.state == "scheduled":
         if engine.context.clock.now < config.start_at + scripted.start_offset:

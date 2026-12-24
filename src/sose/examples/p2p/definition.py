@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -38,6 +39,7 @@ def _seed(persistence: Persistence, config: P2PConfig, owner_id: str):
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
+    persistence = entity_reads_of(persistence)
     purchase_order = persistence.entity(
         "purchase_order",
         entities.purchase_order_id,

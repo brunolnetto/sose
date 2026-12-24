@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import FulfillmentServiceTask
@@ -18,6 +19,7 @@ def _service_task_entity(
     stage: str,
     subject_id: str,
 ) -> FulfillmentServiceTask | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "warehouse_fulfillment_service_task",
         service_task_id(stage, subject_id),

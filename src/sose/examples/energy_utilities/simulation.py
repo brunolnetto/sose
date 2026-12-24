@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Meter, Outage, ServicePoint
@@ -105,6 +106,7 @@ def report_outage(
     incident_key: str,
     cause: str = "distribution_fault",
 ) -> Outage:
+    persistence = entity_reads_of(persistence)
     if not incident_key:
         raise ValueError("incident_key must be non-empty")
     service_point = _service_point(persistence, entities)
@@ -225,6 +227,7 @@ def cancel_demand_response(
     entities: EnergyEntities,
     event_key: str,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     event = _entity(persistence, "utility_dr_event", dr_event_id(event_key))
     if event.state == "cancelled":
         return True

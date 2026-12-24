@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import Command
 from sose.examples.p2p import simulation as p2p
 from sose.examples.record_to_report import simulation as r2r
@@ -74,6 +75,7 @@ def _execute_procurement(
     correlation_id: str,
     owner_id: str,
 ) -> None:
+    store = entity_reads_of(store)
     recovery = _recovery_time(store, intent.due_at, owner_id=owner_id)
     _, engine = p2p.build_runtime(store, owner_id=owner_id, now=recovery)
     backend = SimPyBackend(origin=recovery)

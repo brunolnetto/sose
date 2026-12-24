@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .foundation import (
@@ -31,6 +32,7 @@ from .foundation import (
 
 
 def _used(persistence, user_id: str, day: int) -> list[Entity]:
+    persistence = entity_reads_of(persistence)
     session = persistence.entity(SESSION, session_id(user_id, day))
     if session is None:
         return []

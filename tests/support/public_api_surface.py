@@ -417,16 +417,46 @@ def _parse_signature(text: str) -> tuple[list[_Param], str]:
     return params, text[end + 1:].strip()
 
 
-def is_compatible_extension(old: str, new: str) -> bool:
+# Parameter annotations that may be replaced by a supertype: a caller that passed the
+# old type still type-checks. Never for members of a protocol: there the widening
+# would break every implementer, which must then accept more. ``Persistence`` and ``UnitOfWork`` are the built-in
+# composites of the frozen cores (ADR-0022, #978).
+PARAMETER_WIDENINGS = frozenset({
+    ("Persistence", "PersistenceCore"),
+    ("UnitOfWork", "UnitOfWorkCore"),
+})
+
+
+def _annotation_and_default(param: _Param) -> tuple[str, str]:
+    rest = param.text.split(":", 1)[1] if ":" in param.text.split("=", 1)[0] else ""
+    annotation, _, default = rest.partition("=")
+    return annotation.strip(), default.strip()
+
+
+def _same_or_widened(old: _Param, new: _Param) -> bool:
+    if old == new:
+        return True
+    if (old.name, old.kind, old.has_default) != (new.name, new.kind, new.has_default):
+        return False
+    old_annotation, old_default = _annotation_and_default(old)
+    new_annotation, new_default = _annotation_and_default(new)
+    return (old_default == new_default
+            and (old_annotation, new_annotation) in PARAMETER_WIDENINGS)
+
+
+def is_compatible_extension(old: str, new: str, *, allow_widening: bool = True) -> bool:
     """``new`` keeps every parameter of ``old`` unchanged and in order, and only adds
     parameters that have defaults: keyword-only ones, or positional ones after every
-    existing positional parameter. The return annotation must be unchanged."""
+    existing positional parameter. An existing parameter may only have its annotation
+    widened as ``PARAMETER_WIDENINGS`` lists. The return annotation must be unchanged."""
     old_params, old_returns = _parse_signature(old)
     new_params, new_returns = _parse_signature(new)
     if old_returns != new_returns:
         return False
     old_names = {param.name for param in old_params}
-    if [param for param in new_params if param.name in old_names] != old_params:
+    kept = [param for param in new_params if param.name in old_names]
+    same = _same_or_widened if allow_widening else (lambda a, b: a == b)
+    if len(kept) != len(old_params) or not all(map(same, old_params, kept)):
         return False
     last_old_positional = max(
         (index for index, param in enumerate(new_params)
@@ -443,20 +473,24 @@ def is_compatible_extension(old: str, new: str) -> bool:
     return True
 
 
-def _is_compatible_change(old_json: str, new_json: str) -> bool:
+def _is_compatible_change(old_json: str, new_json: str, *, allow_widening: bool) -> bool:
     old, new = json.loads(old_json), json.loads(new_json)
     if old.keys() != new.keys() or not old.get("signature") or not new.get("signature"):
         return False
     if any(old[key] != new[key] for key in old if key != "signature"):
         return False
-    return is_compatible_extension(old["signature"], new["signature"])
+    return is_compatible_extension(old["signature"], new["signature"],
+                                   allow_widening=allow_widening)
 
 
 def classify_changes(expected: dict, actual: dict,
                      changes: list[str]) -> tuple[list[str], list[str]]:
     """Split changed keys into (compatible extensions, incompatible changes)."""
     old, new = _flatten(expected), _flatten(actual)
-    compatible = [key for key in changes if _is_compatible_change(old[key], new[key])]
+    protocols = {name for name, entry in expected.get("names", {}).items()
+                 if entry.get("kind") == "protocol"}
+    compatible = [key for key in changes if _is_compatible_change(
+        old[key], new[key], allow_widening=key.split(".", 1)[0] not in protocols)]
     return compatible, [key for key in changes if key not in compatible]
 
 

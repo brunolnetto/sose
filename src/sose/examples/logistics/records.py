@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
@@ -79,6 +80,7 @@ def build_runtime(
     )
 
 def _shipment(persistence: MemoryPersistence, entities: LogisticsEntities) -> Shipment:
+    persistence = entity_reads_of(persistence)
     shipment = persistence.entity("shipment", entities.shipment_id)
     if shipment is None:
         raise RuntimeError("shipment was not persisted")
@@ -88,6 +90,7 @@ def _shipment(persistence: MemoryPersistence, entities: LogisticsEntities) -> Sh
 def _attempt(
     persistence: MemoryPersistence, ordinal: int, *, shipment_id: str | None = None,
 ) -> DeliveryAttempt | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "delivery_attempt", delivery_attempt_id(ordinal, shipment_id=shipment_id),
     )

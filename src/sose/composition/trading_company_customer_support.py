@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import Command
 from sose.core.identity import deterministic_id
 from sose.core.resource_reservations import TemporalReservation
@@ -186,6 +187,7 @@ def _dispatch_o2c_event(
     correlation_id: str,
     causation_id: str,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("sales_order", order_id)
     if order is None:
         raise RuntimeError(f"missing sales order: {order_id}")

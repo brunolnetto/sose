@@ -31,6 +31,7 @@ from typing import Any
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import DomainEvent
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
@@ -115,6 +116,7 @@ class ScenarioRun:
 
     def __init__(self, persistence: Any, scenario: FleetScenario, *, owner: str = OWNER
                  ) -> None:
+        persistence = entity_reads_of(persistence)
         config, population = fixture_population(scenario.seed, tenants=1, vehicles_per_fleet=2)
         tenant = population.tenants[0]
         self.scenario, self.persistence = scenario, persistence

@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from itertools import combinations
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from .assignment import Interval, assignments
 from .causality import (
     TRANSITION_EVENT,
@@ -104,6 +106,7 @@ def vehicle_life(persistence: Any, vehicle: Any) -> Interval:
 
 
 def _vehicle_rules(persistence: Any, trip: Any) -> Iterable[Violation]:
+    persistence = entity_reads_of(persistence)
     vehicle = persistence.entity(VEHICLE_TYPE, trip.vehicle_id)
     if vehicle is None:
         return
@@ -134,6 +137,7 @@ def _event_order(persistence: Any) -> Iterable[Violation]:
 
 
 def _reaction_rules(persistence: Any, tenant: str) -> Iterable[Violation]:
+    persistence = entity_reads_of(persistence)
     recorded = [event for event in persistence.events() if event.name == TRANSITION_EVENT]
     for reaction in reactions(persistence):
         owner = persistence.entity(reaction.entity_type, reaction.entity_id)
@@ -154,6 +158,7 @@ def _reaction_effects(reaction: Any, recorded: Sequence[Any]) -> Iterable[Violat
 
 
 def _reaction_records(persistence: Any, reaction: Any) -> Iterable[Violation]:
+    persistence = entity_reads_of(persistence)
     for kind, entity in records_of(reaction):
         if persistence.entity(kind, entity) is None:
             yield Violation("CAUSE-2", reaction.event_id, f"record {kind} {entity} is missing")

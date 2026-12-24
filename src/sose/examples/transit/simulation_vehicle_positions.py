@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import (
@@ -34,6 +35,7 @@ def _reconcile_vehicle_position_projection(
     entities: TransitEntities,
     position: VehiclePositionOccurrence,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     vehicle = _vehicle(persistence, entities)
     observed_at = _at(position.attributes["observed_at"])
     latest_observed_at = vehicle.attributes.get("latest_position_observed_at")
@@ -76,6 +78,7 @@ def record_vehicle_position(
     latitude: float,
     longitude: float,
 ) -> VehiclePositionOccurrence | None:
+    persistence = entity_reads_of(persistence)
     _validate_vehicle_position_inputs(
         sequence=sequence,
         stop_sequence=stop_sequence,

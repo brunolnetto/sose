@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Appointment, Technician, WorkOrder
@@ -78,6 +79,7 @@ def propose_appointment(
     end_at: datetime,
     replaces_appointment_id: str | None = None,
 ) -> Appointment:
+    persistence = entity_reads_of(persistence)
     if ordinal <= 0:
         raise ValueError("appointment ordinal must be positive")
     if end_at <= start_at:
@@ -199,6 +201,7 @@ def confirm_appointment(
     entities: FieldServiceEntities,
     appointment_id_value: str,
 ) -> Appointment:
+    persistence = entity_reads_of(persistence)
     appointment = _appointment(persistence, appointment_id_value)
     work_order = _work_order(persistence, entities)
     active_id = work_order.attributes.get("active_appointment_id")

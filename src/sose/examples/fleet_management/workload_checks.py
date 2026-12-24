@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.observation import WorkloadObservation, observe_job
 
 from . import identity
@@ -39,6 +40,7 @@ _LEFT_WAITING = frozenset({"dispatched", *SETTLED_STATES})
 
 
 def _tenants(persistence: Any) -> list[str]:
+    persistence = entity_reads_of(persistence)
     return sorted(entity.id for entity in persistence.entities()
                   if entity.entity_type == "fleet_tenant")
 
@@ -60,6 +62,7 @@ def _dispatched(observation: WorkloadObservation):
 
 def requests_follow_routing(persistence: Any, observation: WorkloadObservation,
                             config: FleetDomainConfig) -> Result:
+    persistence = entity_reads_of(persistence)
     slots = staffed_vehicles(config)
     for case in _dispatched(observation):
         slot, ordinal = route(slots, case.index)
@@ -79,6 +82,7 @@ def _breakdown_recorded(persistence: Any, trip_id: str) -> bool:
 
 
 def _outcome_violation(persistence: Any, case: Any) -> str | None:
+    persistence = entity_reads_of(persistence)
     trip = persistence.entity(TRIP_TYPE, case.entity.attributes["trip_id"])
     state = case.entity.state
     if trip is None:
@@ -101,6 +105,7 @@ def outcomes_follow_trips(persistence: Any, observation: WorkloadObservation) ->
 
 
 def every_trip_has_its_request(persistence: Any, observation: WorkloadObservation) -> Result:
+    persistence = entity_reads_of(persistence)
     named = [case.entity.attributes["trip_id"] for case in _dispatched(observation)]
     if len(set(named)) != len(named):
         return False, "two requests name the same trip"

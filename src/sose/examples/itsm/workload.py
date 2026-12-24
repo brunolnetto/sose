@@ -42,6 +42,7 @@ from datetime import datetime, timedelta
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import DomainEvent
 from sose.core.identity import deterministic_id
 from sose.core.runtime import ResourceDefinition
@@ -155,6 +156,7 @@ def _schedule(engine, case, event: str, due_at: datetime) -> None:
 
 def _open_cases(persistence, engine, run) -> list[Entity]:
     """Every created case that is not closed, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = []
@@ -223,6 +225,7 @@ def _decide(engine, backend, case, run, point: str, *, contact: tuple[str, str] 
 
 def _finish_round(persistence, engine, backend, case, run) -> None:
     """Free resources first so that waiting cases can be granted in this tick."""
+    persistence = entity_reads_of(persistence)
     if case.state == "worked":
         _withdraw(engine, backend, case, agent_request_id(case.id))
         run.decide(engine, case, OUTCOME.name, visit=case.version)
@@ -245,6 +248,7 @@ def _escalate(engine, backend, case) -> None:
 
 
 def _start_round(persistence, engine, backend, case, run) -> None:
+    persistence = entity_reads_of(persistence)
     if case.state == "opened":
         record_contact(engine, case, reason=INITIAL_CONTACT, cause="arrival",
                        at=datetime.fromisoformat(case.attributes["arrived_at"]))
@@ -277,6 +281,7 @@ def _await_agent(engine, backend, case, run) -> None:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Advance every open incident: release, decide, then queue and start."""
+    persistence = entity_reads_of(persistence)
     cases = _open_cases(persistence, engine, run)
     for case in cases:
         _finish_round(persistence, engine, backend, case, run)

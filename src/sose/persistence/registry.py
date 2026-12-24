@@ -3,52 +3,22 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
-from sose.persistence.base import Persistence
+from sose.persistence.base import Persistence, PersistenceCore
+from sose.persistence.capabilities import (
+    CAPABILITY_PROTOCOLS,
+    PersistenceCapabilities,
+    verify_capabilities,
+)
 from sose.persistence.jsonl_journal import JSONLJournalPersistence
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite import SQLitePersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-PersistenceFactory = Callable[[dict[str, object], Path], Persistence]
-
-
-@dataclass(frozen=True, slots=True)
-class PersistenceCapabilities:
-    process_durable: bool
-    transactional_commits: bool
-    incremental_updates: bool
-    concurrent_writers: bool
-    remote: bool
-    analytical_reads: bool
-    append_only: bool
-    schema_migrations: bool
-    authoritative_read_after_commit: bool = False
-    conditional_writes: bool = False
-    durable_job_leases: bool = False
-    fencing: bool = False
-    restart_reconstructible: bool = False
-
-    def names(self) -> tuple[str, ...]:
-        return tuple(
-            name
-            for name in (
-                "process_durable",
-                "transactional_commits",
-                "incremental_updates",
-                "concurrent_writers",
-                "remote",
-                "analytical_reads",
-                "append_only",
-                "schema_migrations",
-                "authoritative_read_after_commit",
-                "conditional_writes",
-                "durable_job_leases",
-                "fencing",
-                "restart_reconstructible",
-            )
-            if getattr(self, name)
-        )
+# A factory may return a core-only adapter; its flags say which capabilities it adds.
+PersistenceFactory = Callable[[dict[str, object], Path], PersistenceCore]
+_BUILTIN_CAPABILITY_FLAGS = dict.fromkeys(CAPABILITY_PROTOCOLS, True)  # all built-ins
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,9 +75,16 @@ class PersistenceRegistry:
         *,
         base_dir: Path,
     ) -> Persistence:
+        """Build the named adapter and refuse flags it does not back (ADR-0022).
+
+        The return is cast to ``Persistence``, the built-in composite, because
+        narrowing the annotation would be incompatible. A third-party factory may
+        return a core-only adapter: check a capability (``sose.core.capability.supports`` against its
+        protocol) before calling a capability method on the result.
+        """
         adapter = self.adapter(name)
         try:
-            return adapter.factory(options or {}, base_dir)
+            persistence = adapter.factory(options or {}, base_dir)
         except ModuleNotFoundError as exc:
             if adapter.optional_extra is None:
                 raise
@@ -115,6 +92,12 @@ class PersistenceRegistry:
                 f"persistence adapter {name!r} requires optional extra "
                 f"{adapter.optional_extra!r}"
             ) from exc
+        try:
+            verify_capabilities(name, persistence, adapter.capabilities)
+        except TypeError:
+            getattr(persistence, "close", lambda: None)()
+            raise
+        return cast(Persistence, persistence)
 
 
 def _resolve_path(options: dict[str, object], base_dir: Path, *, default: str) -> Path:
@@ -132,6 +115,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "memory",
             lambda options, base_dir: MemoryPersistence(),
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=False,
                 transactional_commits=True,
                 incremental_updates=True,
@@ -150,6 +134,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
                 _resolve_path(options, base_dir, default="sose.sqlite3")
             ),
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=False,
@@ -178,6 +163,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "sqlite_incremental",
             sqlite_incremental_factory,
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=True,
@@ -201,6 +187,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
                 _resolve_path(options, base_dir, default="sose.jsonl")
             ),
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=True,
@@ -244,6 +231,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "postgres",
             postgres_factory,
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=True,
@@ -274,6 +262,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "duckdb",
             duckdb_factory,
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=True,
@@ -305,6 +294,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "clickhouse",
             clickhouse_factory,
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=False,
                 transactional_commits=False,
                 incremental_updates=False,
@@ -342,6 +332,7 @@ def builtin_persistence_registry() -> PersistenceRegistry:
             "ducklake",
             ducklake_factory,
             capabilities=PersistenceCapabilities(
+                **_BUILTIN_CAPABILITY_FLAGS,
                 process_durable=True,
                 transactional_commits=True,
                 incremental_updates=True,

@@ -31,6 +31,7 @@ from datetime import timedelta
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.arrivals import draw
 from sose.workload.decisions import DecisionPoint, decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
@@ -157,6 +158,7 @@ class SampledJourney:
 
 
 def _cases(persistence, engine, run):
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else int(cursor.attributes["next_index"])
     for index in range(created):
@@ -168,6 +170,7 @@ def _cases(persistence, engine, run):
 
 def _funnel_over(persistence, engine, config, case) -> bool:
     """A signup, or a lead in a final state, owes no further decision."""
+    persistence = entity_reads_of(persistence)
     today = day_index(config.start_at, engine.context.clock.now) - first_day(persistence, case.id)
     conversion = recorded_conversion(persistence, case.id, today)
     if conversion.attributes["kind"] == "signup":
@@ -178,6 +181,7 @@ def _funnel_over(persistence, engine, config, case) -> bool:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Campaigns first, then every arrived visitor in arrival order."""
+    persistence = entity_reads_of(persistence)
     sync_campaigns(persistence, engine, config)
     for case in list(_cases(persistence, engine, run)):
         advance(persistence, engine, config, case, SampledJourney(engine, config, case, run))

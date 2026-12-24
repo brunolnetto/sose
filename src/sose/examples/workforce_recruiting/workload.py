@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from statemachine import State, StateChart
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
 from sose.probability import probabilistic_transitions
@@ -92,6 +93,7 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
 
 def _open_cases(persistence, engine, run) -> list[Entity]:
     """Every arrived application that has not ended, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = []

@@ -31,6 +31,8 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from .assignment import Interval
 from .diagnostics import (
     EVENT,
@@ -69,6 +71,7 @@ class Snapshot:
     """
 
     def __init__(self, persistence: Any) -> None:
+        persistence = entity_reads_of(persistence)
         self._entities = tuple(persistence.entities())
         self._events = tuple(persistence.events())
         self._index = {(entity.entity_type, entity.id): entity for entity in self._entities}
@@ -125,12 +128,14 @@ class ValidationReport:
 
 def partitions(persistence: Any) -> tuple[str, ...]:
     """Every tenant of the store: recorded tenants and tenants named by records."""
+    persistence = entity_reads_of(persistence)
     return tuple(sorted({entity.attributes["tenant_id"] for entity in persistence.entities()
                          if entity.entity_type in RECORD_TYPES
                          and isinstance(entity.attributes.get("tenant_id"), str)}))
 
 
 def _mro_owners(persistence: Any) -> dict[str, str]:
+    persistence = entity_reads_of(persistence)
     owners = {}
     for entity in persistence.entities():
         if entity.entity_type == MAINTENANCE_TYPE:
@@ -141,6 +146,7 @@ def _mro_owners(persistence: Any) -> dict[str, str]:
 
 
 def _event_tenant(persistence: Any, event: Any, mro: dict[str, str]) -> str | None:
+    persistence = entity_reads_of(persistence)
     if event.entity_type in {WORK_ORDER_TYPE, PART_DEMAND_TYPE}:
         return mro.get(event.entity_id)
     entity = persistence.entity(event.entity_type, event.entity_id)

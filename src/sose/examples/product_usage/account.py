@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .foundation import (
@@ -63,6 +64,7 @@ def close_account(persistence, engine, config, user_id: str) -> Entity:
     happen; the trial, onboarding and activation are cancelled, not expired,
     lapsed or missed, so no lifecycle metric counts a closure as an outcome.
     """
+    persistence = entity_reads_of(persistence)
     user = require(persistence, USER, user_id)
     if user.state == "closed":
         return user
@@ -80,6 +82,7 @@ def close_account(persistence, engine, config, user_id: str) -> Entity:
 
 def retire_feature(persistence, engine, key: str) -> Entity:
     """Retire a feature: it can no longer be planned, and planned uses are discarded."""
+    persistence = entity_reads_of(persistence)
     feature = require(persistence, FEATURE, feature_id(key))
     if feature.state == "available":
         for use in persistence.entities():

@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -30,6 +31,7 @@ def _seed(persistence: Persistence, config: LogisticsConfig, owner_id: str):
     )
 
 def _shipment_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     shipment = persistence.entity("shipment", entities.shipment_id)
     if shipment is None:
         raise RuntimeError("configured shipment was not persisted")
@@ -37,6 +39,7 @@ def _shipment_or_error(persistence, entities):
 
 
 def _reconcile_pickup_stage(persistence, engine, backend, *, entities, shipment):
+    persistence = entity_reads_of(persistence)
     if shipment.state not in {"pickup_scheduled", "delayed_pickup"}:
         return shipment
     reconcile_pickup(
@@ -49,6 +52,7 @@ def _reconcile_pickup_stage(persistence, engine, backend, *, entities, shipment)
 
 
 def _reconcile_origin_stage(persistence, engine, backend, *, entities, shipment):
+    persistence = entity_reads_of(persistence)
     if shipment is None or shipment.state != "picked_up":
         return shipment
     reconcile_origin_hub(
@@ -61,6 +65,7 @@ def _reconcile_origin_stage(persistence, engine, backend, *, entities, shipment)
 
 
 def _reconcile_transfer_stage(persistence, engine, backend, *, entities, shipment):
+    persistence = entity_reads_of(persistence)
     if shipment is None or shipment.state not in {"at_origin_hub", "in_transfer"}:
         return shipment
     reconcile_transfer(
@@ -73,6 +78,7 @@ def _reconcile_transfer_stage(persistence, engine, backend, *, entities, shipmen
 
 
 def _reconcile_dispatch_stage(persistence, engine, backend, *, entities, shipment):
+    persistence = entity_reads_of(persistence)
     if shipment is None or shipment.state != "at_destination_hub":
         return shipment
     reconcile_delivery_dispatch(

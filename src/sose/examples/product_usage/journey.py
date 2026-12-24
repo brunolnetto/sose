@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .entities import (
@@ -56,6 +57,7 @@ def signed_up_at(user: Entity) -> datetime:
 
 def first_day(persistence, user_id: str) -> int | None:
     """The product day of the user's first session; ``None`` before enrolment."""
+    persistence = entity_reads_of(persistence)
     activation = persistence.entity(ACTIVATION, companion_id(ACTIVATION, user_id))
     return None if activation is None else int(activation.attributes["first_day"])
 
@@ -87,6 +89,7 @@ def enroll(persistence, engine, config, user: Entity) -> bool:
     Returns ``True`` when this call created them. The user's first-session day
     is the product day of this planning boundary (at most one tick after signup).
     """
+    persistence = entity_reads_of(persistence)
     created = False
     if persistence.entity(ACTIVATION, companion_id(ACTIVATION, user.id)) is None:
         with persistence.transaction(owner_id=engine.owner_id) as uow:
@@ -122,6 +125,7 @@ def _session_entities(engine, config, user_id: str, plan: SessionPlan, product_d
 
 
 def _refuse_retired(persistence, features: tuple[str, ...]) -> None:
+    persistence = entity_reads_of(persistence)
     for key in features:
         feature = persistence.entity(FEATURE, feature_id(key))
         if feature is None or feature.state != "available":
@@ -130,6 +134,7 @@ def _refuse_retired(persistence, features: tuple[str, ...]) -> None:
 
 def plan_session(persistence, engine, config, user_id: str, plan: SessionPlan) -> Entity:
     """Create the session and its feature uses once, then schedule what is still due."""
+    persistence = entity_reads_of(persistence)
     if plan.start_at < engine.context.clock.now:
         raise ValueError("a session cannot be planned in the past")
     existing = persistence.entity(SESSION, session_id(user_id, plan.day))
@@ -170,6 +175,7 @@ def ensure_first_session(persistence, engine, user_id: str, plan) -> None:
     ``plan`` builds the day-0 ``SessionPlan`` and is only called when the
     session does not exist yet.
     """
+    persistence = entity_reads_of(persistence)
     if persistence.entity(SESSION, session_id(user_id, 0)) is None:
         plan()
     else:
@@ -185,5 +191,6 @@ def _schedule_purchase(persistence, engine, user_id: str, at: datetime) -> None:
 
 def can_purchase(persistence, user_id: str) -> bool:
     """Only a user still on the trial or on the free tier can decide to buy."""
+    persistence = entity_reads_of(persistence)
     trial = persistence.entity(TRIAL, companion_id(TRIAL, user_id))
     return trial is not None and trial.state in OPEN_TRIAL_STATES

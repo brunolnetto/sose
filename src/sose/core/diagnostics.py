@@ -8,7 +8,7 @@ from sose.core.runtime import SimulationPosition
 from sose.persistence.base import (
     BatchCommandExistence,
     OwnerEventCount,
-    Persistence,
+    PersistenceCore,
     ReadSnapshot,
 )
 
@@ -102,7 +102,7 @@ _DEFINITION_READERS = {
 
 def _append_missing_command_issues(
     issues: list[DiagnosticIssue],
-    persistence: Persistence,
+    persistence: PersistenceCore,
     scheduled,
 ) -> None:
     if isinstance(persistence, BatchCommandExistence):
@@ -134,7 +134,7 @@ def _sink_delivery_health(sink_deliveries) -> tuple[tuple[Any, ...], tuple[Any, 
     return pending_sink_deliveries, failed_sink_deliveries
 
 
-def collect_runtime_diagnostics(persistence: Persistence, *, owner_id: str) -> RuntimeDiagnostics:
+def collect_runtime_diagnostics(persistence: PersistenceCore, *, owner_id: str) -> RuntimeDiagnostics:
     """Inspect one owner's durable runtime truth without mutating it."""
     if not isinstance(owner_id, str) or not owner_id.strip():
         raise ValueError("owner_id must not be empty")
@@ -145,7 +145,7 @@ def collect_runtime_diagnostics(persistence: Persistence, *, owner_id: str) -> R
     return _collect_runtime_diagnostics(persistence, owner_id=owner_id)
 
 
-def _read_families(persistence: Persistence) -> dict[str, tuple[Any, ...]]:
+def _read_families(persistence: PersistenceCore) -> dict[str, tuple[Any, ...]]:
     return {name: tuple(getattr(persistence, name)()) for name in _RECORD_FAMILIES}
 
 
@@ -189,7 +189,7 @@ def _unattributed_diagnostics(definitions, records) -> UnattributedDiagnostics:
 
 
 def _collect_runtime_diagnostics(
-    persistence: Persistence,
+    persistence: PersistenceCore,
     *,
     owner_id: str,
 ) -> RuntimeDiagnostics:

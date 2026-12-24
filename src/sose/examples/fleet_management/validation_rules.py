@@ -27,6 +27,7 @@ import re
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .assignment import ASSIGNMENT_TYPE, as_assignment, validate_assignment
@@ -83,6 +84,7 @@ _NAMED_RULE = re.compile(r"\((FLEET-[A-Z]+\d+)\)")
 
 def tenant_records(persistence: Any, tenant: str) -> tuple[Entity, ...]:
     """The Fleet records owned by ``tenant``, by type and identity."""
+    persistence = entity_reads_of(persistence)
     return tuple(sorted(
         (entity for entity in persistence.entities()
          if entity.entity_type in RECORD_TYPES and entity.attributes.get("tenant_id") == tenant),
@@ -107,6 +109,7 @@ def record_rules(records: Iterable[Entity]) -> Iterator[Diagnostic]:
 
 def _resolve(persistence: Any, record: Entity, attribute: str, target_type: str
              ) -> Diagnostic | None:
+    persistence = entity_reads_of(persistence)
     value = record.attributes.get(attribute)
     if value is None:
         return None
@@ -125,6 +128,7 @@ def _resolve(persistence: Any, record: Entity, attribute: str, target_type: str
 def reference_rules(persistence: Any, tenant: str, records: Iterable[Entity]
                     ) -> Iterator[Diagnostic]:
     """Every reference of every record resolves inside the record's tenant."""
+    persistence = entity_reads_of(persistence)
     tenant_known = persistence.entity(TENANT, tenant) is not None
     for record in records:
         if not tenant_known:
@@ -168,6 +172,7 @@ def existence_rules(persistence: Any, records: Iterable[Entity]) -> Iterator[Dia
 
 def maintenance_rules(persistence: Any, records: Iterable[Entity]) -> Iterator[Diagnostic]:
     """MNT-WINDOW: the association's window exists and it was recorded inside it."""
+    persistence = entity_reads_of(persistence)
     for record in records:
         if record.entity_type != MAINTENANCE_TYPE:
             continue

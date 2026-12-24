@@ -43,6 +43,7 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
 from sose.workload.driver import CURSOR_TYPE, cursor_id
@@ -285,6 +286,7 @@ def _open_requests(fleet: FleetRun) -> Iterable[Entity]:
 def reconcile_cases(persistence: Any, engine: Any, backend: Any, config: FleetDomainConfig,
                     case_ids: tuple[str, ...], run: WorkloadRun) -> None:
     """One pass of steps 1 to 5 of the module docstring, at the engine's ``now``."""
+    persistence = entity_reads_of(persistence)
     fleet = FleetRun(engine, config, run, staffed_vehicles(config))
     if not fleet.slots:
         raise ValueError("the Fleet population has no staffed vehicle to route requests to")

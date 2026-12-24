@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from . import vocabulary as v
 from .workload_chart import CASE_TYPE
 
@@ -114,6 +116,7 @@ def transitions_by_entity(store: Any) -> dict[str, list[Transition]]:
 
 
 def owned(store: Any, owner: str, *entity_types: str) -> list[Any]:
+    store = entity_reads_of(store)
     return sorted((entity for entity in store.entities() if entity.entity_type in entity_types
                    and entity.attributes.get("owner_id") == owner),
                   key=lambda e: (e.created_at, e.id))

@@ -12,7 +12,7 @@ from sose.core.runtime import (
     ResourceReleaseIntent,
     ResourceReservation,
 )
-from sose.persistence.base import Persistence
+from sose.persistence.base import PersistenceCore
 
 __all__ = [
     "DurableResourceManager", "ResourceDefinition", "ResourceDemand", "ResourceReleaseIntent",
@@ -23,7 +23,7 @@ __all__ = [
 class DurableResourceManager:
     """Durable resource truth reconstructed into an ephemeral ResourceBackend."""
 
-    def __init__(self, persistence: Persistence, *, owner_id: str | None = None) -> None:
+    def __init__(self, persistence: PersistenceCore, *, owner_id: str | None = None) -> None:
         self._persistence = persistence
         # Stamped on new demands, and carried to their reservations and release
         # intents, so an organization snapshot can attribute the queue (#496).

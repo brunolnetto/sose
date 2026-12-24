@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .simulation import ManufacturingEntities, flow_correlation_id
@@ -43,6 +44,7 @@ def manufacturing_projection(
 ) -> ManufacturingProjection:
     """Project durable process truth without mutating operational state."""
 
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("production_order", entities.production_order_id)
     operation = persistence.entity("manufacturing_operation", entities.operation_id)
     if order is None or operation is None:

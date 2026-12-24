@@ -23,6 +23,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from . import identity
@@ -240,6 +241,7 @@ def _check_parties(persistence: Any, candidate: FleetAssignment) -> None:
 
 
 def _check_predecessor(persistence: Any, candidate: FleetAssignment) -> None:
+    persistence = entity_reads_of(persistence)
     if candidate.transferred_from is None:
         return
     stored = persistence.entity(ASSIGNMENT_TYPE, candidate.transferred_from)
@@ -266,6 +268,7 @@ def _require_available(persistence: Any, tenant: str, vehicle_id: str) -> None:
 
 
 def _is_handover(persistence: Any, assignment: FleetAssignment) -> bool:
+    persistence = entity_reads_of(persistence)
     if assignment.transferred_from is None:
         return False
     predecessor = persistence.entity(ASSIGNMENT_TYPE, assignment.transferred_from)
@@ -280,4 +283,5 @@ def _load(engine: Any, assignment: Entity) -> FleetAssignment:
 
 
 def _vehicle(persistence: Any, assignment: FleetAssignment) -> Entity:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("fleet_vehicle", assignment.vehicle_id)

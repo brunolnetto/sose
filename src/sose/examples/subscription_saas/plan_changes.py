@@ -6,6 +6,7 @@ from datetime import datetime
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ChangeRequest, Subscription
@@ -41,6 +42,7 @@ def _existing_change_if_compatible(
     target_plan: str,
     effective_at: datetime,
 ) -> ChangeRequest | None:
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity("saas_change_request", change_id)
     if existing is None:
         return None
@@ -58,6 +60,7 @@ def _pending_plan_changes(
     persistence: MemoryPersistence,
     subscription: Subscription,
 ) -> list[ChangeRequest]:
+    persistence = entity_reads_of(persistence)
     return [
         _change_entity(persistence, str(change_id))
         for change_id in subscription.attributes.get("change_request_ids", [])

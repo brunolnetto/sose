@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ConstructionInspection, ConstructionMeasurement
@@ -63,6 +64,7 @@ def complete_predecessor(
     *,
     entities: ConstructionEntities,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     predecessor = activity(persistence, entities.predecessor_id)
     if predecessor.state == "completed":
         return
@@ -295,6 +297,7 @@ def record_measurement(
     entities: ConstructionEntities,
     value: float,
 ) -> ConstructionMeasurement:
+    persistence = entity_reads_of(persistence)
     if value <= 0:
         raise ValueError("measurement must be positive")
     current = activity(persistence, entities.activity_id)
@@ -334,6 +337,7 @@ def complete_activity(
     *,
     entities: ConstructionEntities,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     current = activity(persistence, entities.activity_id)
     if current.state == "completed":
         return

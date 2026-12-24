@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from . import identity
@@ -78,6 +79,7 @@ def create_lead(engine: Any, *, pipeline: str, ordinal: int, account_id: str,
 
 def is_customer(persistence: Any, account_id: str) -> bool:
     """An account is a customer once one of its contracts is signed (derived, not stored)."""
+    persistence = entity_reads_of(persistence)
     return any(entity.entity_type == v.CONTRACT and entity.state == "signed"
                and entity.attributes["account_id"] == account_id
                for entity in persistence.entities())
@@ -155,6 +157,7 @@ def draft_contract(engine: Any, opportunity: Entity, *, discount_bp: int,
 
 
 def contract_of(persistence: Any, opportunity: Entity) -> Entity | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(v.CONTRACT, identity.contract_id(opportunity.id))
 
 

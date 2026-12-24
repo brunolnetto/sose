@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import Assessment, DocumentRequest
 from .foundation import (
     DOCUMENT_DEADLINE,
@@ -35,6 +37,7 @@ def ensure_document_request(
     ordinal=1,
     deadline=DOCUMENT_DEADLINE,
 ):
+    persistence = entity_reads_of(persistence)
     claim = _claim(persistence, entities)
     policy = _policy(persistence, entities)
     if policy.state != "active":
@@ -157,6 +160,7 @@ def claim_next_for_assessment(
     worker_id,
     assessment_ordinal=1,
 ):
+    persistence = entity_reads_of(persistence)
     request_id = f"claims-adjuster:{worker_id}"
     if not engine.context.scenarios.attribute("insurance.adjuster.available", True):
         engine.resources.withdraw(backend, request_id)

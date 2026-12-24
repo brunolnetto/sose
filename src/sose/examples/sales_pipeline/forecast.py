@@ -28,6 +28,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.forecast import (
     Actual,
     ErrorSummary,
@@ -81,6 +82,7 @@ class DealLog:
 
 def read_deals(persistence, *, owner_id: str, run: WorkloadRun) -> tuple[DealLog, ...]:
     """Every created deal of one job, in arrival order, with its transitions in log order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = [persistence.entity(CASE_TYPE, case_id(owner_id, run.domain, run.spec, run.support,

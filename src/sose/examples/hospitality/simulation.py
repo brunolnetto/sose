@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Reservation, RoomBooking
@@ -36,6 +37,7 @@ def available_room_ids(
     departure_at: datetime,
     room_type: str = "standard",
 ) -> tuple[str, ...]:
+    persistence = entity_reads_of(persistence)
     if departure_at <= arrival_at:
         raise ValueError("departure must be after arrival")
     hotel = _hotel(persistence, entities)
@@ -72,6 +74,7 @@ def create_hold(
     hold_for: timedelta = DEFAULT_HOLD,
     room_type: str = "standard",
 ) -> Reservation:
+    persistence = entity_reads_of(persistence)
     if ordinal <= 0:
         raise ValueError("reservation ordinal must be positive")
     if departure_at <= arrival_at:
