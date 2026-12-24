@@ -140,3 +140,40 @@ A release tag is created only after:
 
 SOSE prefers corrective roll-forward releases over rewriting published tags.
 Published release artifacts and release tags are immutable.
+
+## Published GitHub Releases
+
+A `v*` tag push publishes a GitHub Release for the tag (#984). The `publish` job of
+`.github/workflows/release.yml` runs only after the `validate` job passed: version and
+release-note checks, the build, the clean-install smoke and both upgrade gates. It
+attaches the wheel and sdist that job built and validated, and takes the release body
+from `docs/releases/vX.Y.Z.md`.
+
+What the workflow enforces:
+
+- **Tag only.** The job runs only when the ref is a `v*` tag. A `workflow_dispatch` on a
+  branch (a branch proof) validates and stops; dispatched on a tag ref, it publishes.
+- **Least privilege.** The workflow token is `contents: read`; only the `publish` job
+  gets `contents: write`.
+- **Draft, then publish.** The release is created as a draft, the wheel and sdist are
+  uploaded to it, and only then is it published. Assets are never added to a published
+  release: if the tag already has a published release, the job fails.
+- **Resumable draft, no overwrite.** A draft left by a failed run is resumed: an asset
+  already attached with the same name and size is skipped, a missing one is uploaded,
+  and a same-name asset of a different size fails the job. Nothing passes `--clobber`.
+- **Lookup errors fail.** Only a "release not found" answer leads to creating the
+  release; any other error looking it up (authentication, network) fails the job.
+
+`test_release_candidate_contract.py` checks these properties against `release.yml`.
+
+What the repository settings enforce (applied 2026-12-24):
+
+- **Tags.** The tag ruleset "release tags: immutable (v*)" (id 30425333) targets
+  `refs/tags/v*` and blocks update, deletion and non-fast-forward, with no bypass
+  actors. Creating a new tag is still allowed.
+- **Releases.** GitHub immutable releases are enabled: once a release is published, its
+  assets and tag cannot be changed, even by a token with `contents: write`.
+
+The first release published under this workflow is the next `v*` tag. Releases for
+the tags before it (v0.9.0–v0.14.0) are not backfilled; that optional step is out of
+scope of #984.

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Release workflow publishes a GitHub Release (#984): on a `v*` tag, after every
+  validation step and both upgrade gates pass, a separate `publish` job (the only one with
+  `contents: write`) creates a draft release with the body from `docs/releases/vX.Y.Z.md`,
+  attaches the wheel and sdist, then publishes it. It never runs for a branch
+  `workflow_dispatch` and never changes a published release. Release tags (`v*`) are
+  protected by a tag ruleset and releases are immutable; the first release published this
+  way is the next tag.
+
 ## 0.14.0 — 2026-12-24
 
 Release note: `docs/releases/v0.14.0.md`. The adoption-oriented minor: the public API
