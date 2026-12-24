@@ -100,6 +100,39 @@ class SalesCase(_Frozen):
         return self
 
 
+_ASSUMED_LIFECYCLE = ("assumed synthetic subscription lifecycle of the sales_pipeline "
+                      "configuration: MRR = signed contract value / term_months, renewal "
+                      "decisions drawn with the configured probabilities")
+
+
+class SubscriptionLifecycle(_Frozen):
+    """Opt-in subscription lifecycle of the customer accounts (#963).
+
+    Without it the run records no subscription, so canonical configurations and
+    their bytes are unchanged. With it, every account's signed contracts become one
+    co-termed subscription: the first signed contract starts it, a contract signed
+    while it is active expands it, and at the end of each term (the starting
+    contract's ``term_months``) one seeded draw decides churn (``churn_probability``),
+    contraction by ``contraction_bp`` (``contraction_probability``) or renewal.
+    ``owner`` answers for the subscriptions (for example the billing system of
+    record, or the organization whose books carry the revenue); ``provenance`` says
+    where the lifecycle comes from. The probabilities are assumed model parameters,
+    never empirical frequencies.
+    """
+
+    owner: str = Field(min_length=1)
+    provenance: str = Field(default=_ASSUMED_LIFECYCLE, min_length=1)
+    churn_probability: float = Field(default=0.2, ge=0.0, le=1.0)
+    contraction_probability: float = Field(default=0.2, ge=0.0, le=1.0)
+    contraction_bp: int = Field(default=2_000, gt=0, lt=10_000)
+
+    @model_validator(mode="after")
+    def _probabilities_sum_to_at_most_one(self) -> SubscriptionLifecycle:
+        if self.churn_probability + self.contraction_probability > 1.0:
+            raise ValueError("churn_probability + contraction_probability exceeds 1")
+        return self
+
+
 class QuotaInput(_Frozen):
     """An exogenous sales target for one rep over a half-open period."""
 
@@ -153,12 +186,16 @@ class SalesPipelineConfig(DomainConfig):
     # Opt-in pipeline forecast (#757), read by workload mode only; omitted from the
     # serialized configuration when unset, so canonical configurations are unchanged.
     forecast: SalesForecastConfig | None = None
+    # Opt-in subscription lifecycle of the customer accounts (#963); omitted from the
+    # serialized configuration when unset, so canonical configurations are unchanged.
+    subscriptions: SubscriptionLifecycle | None = None
 
     @model_serializer(mode="wrap")
-    def _omit_unset_forecast(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
-        if self.forecast is None:
-            data.pop("forecast", None)
+        for name in ("forecast", "subscriptions"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
         return data
 
     @model_validator(mode="after")

@@ -9,14 +9,17 @@ from __future__ import annotations
 
 DOMAIN_NAME = "sales_pipeline"
 
-# Entity types. Accounts, reps and quotas have no lifecycle; the other three do.
+# Entity types. Accounts, reps, quotas and subscription events have no lifecycle; the
+# other three do. Subscription events are recorded only with the opt-in subscription
+# lifecycle (#963).
 ACCOUNT = "sales_account"
 REP = "sales_rep"
 QUOTA = "sales_quota"
 LEAD = "sales_lead"
 OPPORTUNITY = "sales_opportunity"
 CONTRACT = "sales_contract"
-ENTITY_TYPES = (ACCOUNT, REP, QUOTA, LEAD, OPPORTUNITY, CONTRACT)
+SUBSCRIPTION_EVENT = "sales_subscription_event"
+ENTITY_TYPES = (ACCOUNT, REP, QUOTA, LEAD, OPPORTUNITY, CONTRACT, SUBSCRIPTION_EVENT)
 LIFECYCLE_TYPES = (LEAD, OPPORTUNITY, CONTRACT)
 
 # Lead lifecycle.
@@ -42,6 +45,9 @@ CONTRACT_EVENTS = ("issue", "sign", "withdraw")
 NEW_BUSINESS = "new_business"
 EXPANSION = "expansion"
 OPPORTUNITY_KINDS = (NEW_BUSINESS, EXPANSION)
+
+# Subscription lifecycle of a customer account (#963, opt-in).
+SUBSCRIPTION_KINDS = ("start", "renewal", "expansion", "contraction", "churn")
 
 LOSS_REASONS = ("competitor", "price", "no_decision", "timing")
 DISQUALIFICATION_REASONS = ("not_a_fit", "no_budget", "unreachable")

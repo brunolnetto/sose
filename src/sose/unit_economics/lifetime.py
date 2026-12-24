@@ -89,14 +89,25 @@ class CohortMargin:
         return ratio(self.margin, self.revenue, "the cohort accrued no recurring revenue")
 
 
-def _refs(inputs: LifetimeInputs) -> tuple[SourceRef, ...]:
+def _fact_refs(inputs: LifetimeInputs) -> tuple[SourceRef, ...]:
+    """The customer and subscription sources, which must cover the whole horizon."""
     refs: dict[SourceRef, None] = {}
     if inputs.acquisition.customers is not None:
         refs[inputs.acquisition.customers.source] = None
     if inputs.subscriptions is not None:
         refs[inputs.subscriptions.source] = None
-    refs.update(dict.fromkeys(item.source for item in inputs.cost_of_revenue))
     return tuple(refs)
+
+
+def _refs(inputs: LifetimeInputs) -> tuple[SourceRef, ...]:
+    return tuple(dict.fromkeys([*_fact_refs(inputs),
+                                *(item.source for item in inputs.cost_of_revenue)]))
+
+
+def _require_cost_coverage(items: tuple[CostOfRevenue, ...], span: Window) -> None:
+    """Each cost is observed through its own period's end (a closed #740 period ends there)."""
+    for item in items:
+        require_coverage((item.source,), min(item.window.end, span.end))
 
 
 def _customers(inputs: LifetimeInputs) -> CustomerFacts:
@@ -243,9 +254,10 @@ def cohort_margin(inputs: LifetimeInputs, window: Window) -> CohortMargin:
     span = horizon(inputs.acquisition, window)
     members = _members(inputs, window)
     subscriptions = _subscriptions(inputs)
-    require_coverage(_refs(inputs), span.end)
+    require_coverage(_fact_refs(inputs), span.end)
     _same_accounts(members, subscriptions)
     relevant = _relevant_costs(inputs, span, subscriptions.owner_id)
+    _require_cost_coverage(relevant, span)
     _check_cost_periods(relevant, span, members)
     items = _used(relevant, members)
     events = [event for account in members for event in subscriptions.timeline(account)]

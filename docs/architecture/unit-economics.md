@@ -9,7 +9,7 @@
   #734 (workforce and recruiting)
 - **Code:** `src/sose/unit_economics/` (`catalog.py`, `facts.py`, `sources.py`,
   `postings.py`, `acquisition.py`, `productivity.py`, `results.py`; subscription lifecycle (#963):
-  `subscriptions.py`, `lifetime.py`)
+  `subscriptions.py`, `lifetime.py`; its feed: `src/sose/examples/sales_pipeline/subscriptions.py`)
 
 ## Decision record impact
 
@@ -23,6 +23,12 @@ The lead bridge (#962) adds one opt-in field to `sales_pipeline`:
 the serialized case and the sales lead stores no attribute, so canonical
 configurations, runs and bytes are unchanged
 (`tests/unit/sose/examples/test_canonical_byte_identity.py`).
+
+The subscription feed (#963) adds one opt-in field to `sales_pipeline`:
+`SalesPipelineConfig.subscriptions` (a `SubscriptionLifecycle`). When it is unset it
+is omitted from the serialized configuration, the reconciler records no subscription
+event and draws nothing, so canonical configurations, runs, bytes and the seed map are
+unchanged.
 
 ## What it does
 
@@ -50,6 +56,8 @@ never reads a store and never writes.
 | `workforce_employees(store, job_id)` | `workforce_recruiting` employees: hire (`created_at`), exit (`separate` transition) and, when the run records them, the effective-dated `contract_terms` (#960) as `FteTerm`s: FTE = `weekly_hours / standard_weekly_hours`, with the term's `owner` and `provenance` | `observed`; the canonical run records no contract terms, so no FTE |
 | `revenue_from_report(report, owner_id=, period=, currency=)` | `finance.revenue` of the owner statement of the #740 report, for one closed `YYYY-MM` period | `observed` (or `assumed` for an assumed-value statement) |
 | `bookings_revenue(customers, window, currency=)` | contract value signed in the window (every account and kind) | `observed`, but a proxy for revenue |
+| `sales_subscriptions(store, pipeline_id)` (#963) | `sales_pipeline` subscription events, recorded only with the opt-in `subscriptions`: kind, `created_at`, MRR after the event, currency and owner, per account; `None` when the run recorded none | `observed` |
+| `cost_of_revenue_by_month(report, span, owner_id=, currency=)` (#963) | cost of goods sold (`finance.revenue - finance.gross_profit`) of the owner statement of the #740 report, one accrual pool per UTC calendar month that the span touches; a month without a published figure keeps its amount missing | `observed` (or `assumed` for an assumed-value statement) |
 | `posted_acquisition_costs(ledger, period_states, accounts, owner_id=, period=, currency=)` (`postings.py`, #961) | net debit of each expense account that `AcquisitionAccounts` maps to `sales` or `marketing`, in a replayed #739 posting ledger, for one owner, `YYYY-MM` period, currency and value status: one cost item per account and component | `observed` (or `assumed` for assumed-value postings); observed through the period end only when Record to Report closed the period |
 
 Each source records `observed_until`, the committed logical time of the job that wrote
@@ -220,9 +228,11 @@ month of the accounting period.
 
 `measure_unit_economics(..., subscriptions=SubscriptionFacts(...), cost_of_revenue=(...))`
 replaces the bookings proxies of LTV, payback and LTV/CAC with figures from observed
-recurring margin. The source is a **contract**, not a domain: no SOSE domain persists
-a priced subscription of the sales accounts yet (see below), so today only a test or
-an external adapter can supply it. `on_main` stays `proxy` for LTV, payback and LTV/CAC, and is `not_derivable` for `finance.ltv_projected`.
+recurring margin. The source contract is fed by `sales_pipeline` when its opt-in
+subscription lifecycle is configured (see *The sales_pipeline feed* below); a test or
+an external adapter may also build the facts. `on_main` stays `proxy` for LTV, payback
+and LTV/CAC, because no SOSE domain attributes cost of revenue to an account, and is
+`proxy` for `finance.ltv_projected`, which is a projection by construction.
 
 | Fact | Fields | Rules |
 |---|---|---|
@@ -236,7 +246,7 @@ is refused rather than netted against it.
 | Metric | With a subscription source | Derivability |
 |---|---|---|
 | `finance.ltv` (observed) | (accrued recurring revenue - attributed cost of revenue) of the cohort in `[window start, horizon end)` / cohort size | `derived`; `proxy` when a period pool had to be allocated |
-| `finance.ltv_projected` (SOSE variant, not a catalog metric) | observed LTV + sum(MRR at the horizon end x observed gross margin / observed monthly churn rate) / cohort size | always `proxy`, evidence `assumed`; `not_derivable` on main |
+| `finance.ltv_projected` (SOSE variant, not a catalog metric) | observed LTV + sum(MRR at the horizon end x observed gross margin / observed monthly churn rate) / cohort size | always `proxy`, evidence `assumed`, also on main |
 | `finance.cac_payback_months` | CAC / (mean acquiring MRR x observed gross margin of the horizon) | `derived` only with a `derived` CAC (marketing and sales cost) and unallocated cost |
 | `finance.ltv_cac_ratio` | observed LTV / CAC of the same cohort and currency | `derived` only when both are |
 
@@ -250,9 +260,59 @@ recorded 0 is a genuine 0), a period may not be both per account and pooled, and
 pool is allocated by the cohort's share of the period's accrued recurring revenue of
 all the source's accounts (assumed: all pooled cost serves subscriptions). Missing
 MRR in the horizon, other owners, mixed currencies, duplicated cost ids and sources
-not observed through the horizon end are `not_calculable`. The `coverage` of each
+not observed far enough are `not_calculable`: the customer and subscription sources
+through the horizon end, each cost item through the end of its own period (a closed
+accounting period is observed until its own end, #740). The `coverage` of each
 result counts the cohort, subscription events, churns, accounts subscribed at the
 horizon end, cost items and pooled cost items.
+
+### The sales_pipeline feed
+
+**Why `sales_pipeline`.** LTV and payback read the CAC cohort, so the subscriptions must
+describe *the same accounts* that `sales_customers` acquires. `sales_pipeline` is where
+a closed-won deal makes an account a customer, and its signed contracts already carry
+an amount, a currency and a `term_months`, which price a subscription and set its term
+without a new assumption. `subscription_saas` has subscriptions with plan changes and
+cancellations, but no price, no renewal decision and no link to a sales account, so
+its subscribers can never be the cohort; `product_usage` has retention but no revenue.
+
+**What it records.** With `SalesPipelineConfig.subscriptions` set
+(`SubscriptionLifecycle(owner=, provenance=, churn_probability=0.2,
+contraction_probability=0.2, contraction_bp=2000)`), each tick records, after the
+cases, the `sales_subscription_event` records that are due (sales-pipeline
+specification section 4.8):
+
+| Event | When | MRR after |
+|---|---|---|
+| `start` | a contract is signed while the account has no active subscription | contract amount / `term_months`, exact (persisted as an integer numerator and denominator; a full term accrues exactly the contract amount) |
+| `expansion` | a contract is signed while it is active (co-termed) | + that contract's MRR |
+| `renewal`, `contraction`, `churn` | the first tick at or after each term end; one counter-RNG draw (stream `sales_pipeline.subscription`, mechanism `term_decision`, keyed by account and decision ordinal) | unchanged; x (1 - `contraction_bp` / 10 000), exact; 0 |
+
+Every event is immutable, names its account, owner (`SubscriptionLifecycle.owner`),
+provenance and the contracts it comes from, and takes effect at its `created_at`. The
+lifecycle is a pure function of the signed contracts, the logical time and the draws,
+so a replayed or restarted tick records the same events, and a recorded event that
+the lifecycle would now give differently is refused rather than rewritten. Workload
+mode records no subscription. The probabilities are assumed model parameters.
+
+**Cost of revenue.** `sales_pipeline` records no cost of revenue and has no financial
+report, so the feed never supplies one: without a cost source the margin metrics are
+`not_calculable`, never zero-filled. `cost_of_revenue_by_month` reads cost of goods
+sold of the subscription owner's #740 statements, one accrual pool per month: the
+months must tile the horizon (so a horizon on month boundaries), and the pool is
+allocated, which keeps LTV and payback `proxy`. Cost of revenue per account and period
+(`CostOfRevenue(account_id=...)` from any source of the same owner) makes them
+`derived`.
+
+| Metric | Feed off (canonical) | Feed on, no cost | Feed on, report pool | Feed on, cost per account |
+|---|---|---|---|---|
+| `finance.ltv` | bookings proxy | `not_calculable` | `proxy` (allocated) | `derived` |
+| `finance.cac_payback_months` | straight-line proxy | `not_calculable` | `proxy` | `derived` with a derived CAC |
+| `finance.ltv_cac_ratio` | proxy | `not_calculable` | `proxy` | `derived` with a derived CAC |
+| `finance.ltv_projected` | `not_calculable` | `not_calculable` | `proxy`, `assumed` | `proxy`, `assumed` |
+
+Revenue is accrued from MRR; neither the feed nor the projector models billing or
+cash, and cash-basis cost of revenue is refused.
 
 ## What remains blocked, and on what
 
@@ -263,14 +323,11 @@ horizon end, cost items and pooled cost items.
 - **Cohort-matched attribution on main:** the bridge and the projector exist (#962),
   but canonical `sales_pipeline` runs set no `marketing_lead`, so no canonical run is
   attributed; a composed run must create sales leads from `marketing_funnel` SQLs.
-- **LTV as a lifetime value, and payback on margin:** the projector and source
-  contract exist (#963), but no domain persists the facts: recurring revenue and cost
-  of revenue per customer, and churn of the same accounts. `subscription_saas` has one
-  subscription with plan changes and cancellations but no price, no renewal, no cost
-  of revenue and no link to a sales account; `product_usage` has signup cohorts and
-  retention curves but no revenue. Feeding it needs a domain decision (extend
-  `subscription_saas` opt-in, or a new domain) and, if canonical runs change, an
-  explicit canonical-bytes decision (#702).
+- **LTV and payback as `derived` on main:** the opt-in `sales_pipeline` subscription
+  lifecycle (#963) records recurring revenue and churn of the acquisition cohort, but no
+  SOSE domain attributes cost of revenue to an account. With the #740 report the cost
+  is a period pool, allocated by revenue share, so LTV and payback stay `proxy` on main;
+  payback also needs full CAC (#961).
 - **Revenue per employee as `derived` for one business:** recognized revenue and
   workforce of the same owner. Today recognized revenue comes only from
   `order_to_cash` postings, and no composition (#496) joins it with a workforce. The
@@ -291,6 +348,13 @@ horizon end, cost items and pooled cost items.
   subscription and cost-of-revenue sources where survivorship, a non-cohort account,
   ignored cost of revenue or projection into the observed value each give a different
   number; every missing, misattributed or mis-based source is `not_calculable`.
+- `tests/unit/sose/unit_economics/test_unit_economics_subscription_feed.py`: a real
+  `sales_pipeline` run with the feed on (every event kind in three months), against
+  values computed from the pinned event table: `not_calculable` without cost,
+  `derived` with cost per account, `proxy` with a report pool, cash basis refused,
+  projected never observed, cost periods observed through their own end;
+  `tests/unit/sose/examples/sales_pipeline/test_sales_subscriptions.py`: each lifecycle
+  rule, the omitted default, replay, and the counter draws.
 - `tests/integration/sose/unit_economics/test_unit_economics_durable.py`: the same
   results after restarts on SQLite and PostgreSQL, and reading writes nothing.
   Cohort attribution of a bridged run is the same after restarts on SQLite, and the

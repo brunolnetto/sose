@@ -12,6 +12,10 @@ Each adapter reads only what its domain persisted and labels it with a
 - ``workforce_employees``: hire and exit of each ``workforce_recruiting`` (#734)
   employee, and its effective-dated FTE terms when the run recorded
   ``contract_terms`` (#960; opt-in, the canonical run records none).
+- ``sales_subscriptions``: the subscription lifecycle a ``sales_pipeline`` run
+  records per account when its opt-in ``subscriptions`` is configured (#963); none
+  when it is not. ``cost_of_revenue_by_month``: cost of goods sold of each calendar
+  month of a span from the #740 financial report, as accrual period pools.
 - ``revenue_from_report``: recognized revenue of one owner and period from the
   #740 financial report; ``bookings_revenue``: signed contract value as a proxy.
 """
@@ -46,6 +50,12 @@ from .facts import (
     as_fraction,
 )
 from .results import NotCalculable, single_currency
+from .subscriptions import (
+    CostOfRevenue,
+    SubscriptionEvent,
+    SubscriptionFacts,
+    cost_of_revenue_from_report,
+)
 
 
 def observed_until(persistence: Any, job_id: str) -> datetime | None:
@@ -118,6 +128,54 @@ def sales_customers(persistence: Any, pipeline_id: str) -> CustomerFacts:
     return CustomerFacts(ref,
                          accounts, won_opportunities=won,
                          open_opportunities=sum(1 for close in closes if close is None))
+
+
+SUBSCRIPTION_NOTE = ("subscription events recorded by the sales_pipeline run (opt-in "
+                     "subscriptions, #963): MRR after each event, accrued, never cash")
+
+
+def sales_subscriptions(persistence: Any, pipeline_id: str) -> SubscriptionFacts | None:
+    """The pipeline's recorded subscription lifecycle; ``None`` when it recorded none.
+
+    The source's owner is the owner every event names; events of more than one owner
+    are refused by ``SubscriptionFacts``.
+    """
+    records = sorted((entity for entity in stored_entities(persistence)
+                      if entity.entity_type == sales.SUBSCRIPTION_EVENT
+                      and entity.attributes.get("pipeline_id") == pipeline_id),
+                     key=lambda entity: entity.id)
+    if not records:
+        return None
+    ref = SourceRef("sales_pipeline", pipeline_id, EvidenceClass.OBSERVED,
+                    observed_until(persistence, pipeline_id), SUBSCRIPTION_NOTE)
+    events = tuple(SubscriptionEvent(
+        entity.id, entity.attributes["account_id"], entity.attributes["kind"],
+        entity.created_at,
+        Fraction(entity.attributes["mrr_minor_numerator"],
+                 entity.attributes["mrr_minor_denominator"]), entity.attributes["currency"],
+        entity.attributes["owner"], ref) for entity in records)
+    return SubscriptionFacts(ref, events[0].owner_id, events)
+
+
+def _months(span: Window) -> tuple[str, ...]:
+    months, at = [], span.start
+    while at < span.end:
+        months.append(f"{at.year:04d}-{at.month:02d}")
+        at = Window.month(months[-1]).end
+    return tuple(months)
+
+
+def cost_of_revenue_by_month(report: Any, span: Window, *, owner_id: str, currency: str,
+                             value_status: ValueStatus = ValueStatus.OBSERVED
+                             ) -> tuple[CostOfRevenue, ...]:
+    """One cost-of-goods-sold pool per UTC calendar month that ``span`` touches.
+
+    A month without a published figure keeps its amount missing, never 0; a span not
+    on month boundaries is not tiled by the months, and the margin stays not calculable.
+    """
+    return tuple(cost_of_revenue_from_report(report, owner_id=owner_id, period=period,
+                                             currency=currency, value_status=value_status)
+                 for period in _months(span))
 
 
 def _fte_terms(attributes: dict) -> tuple[FteTerm, ...]:
