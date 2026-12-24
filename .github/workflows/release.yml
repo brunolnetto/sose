@@ -99,3 +99,84 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    name: publish GitHub Release
+    # Only a v* tag publishes, and only after every validation step and both
+    # upgrade gates above passed. A workflow_dispatch on a branch (a branch proof)
+    # never reaches this job; one dispatched on a tag ref does (#984).
+    needs: validate
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # The only write permission in this workflow; the workflow default stays read.
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: docs/releases
+
+      - name: Download release candidate artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: sose-release-candidate
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        # Immutable releases are enabled, so assets can only be attached while the
+        # release is a draft: create a draft, upload the wheel and sdist, then publish.
+        # A published release is never touched. A draft left by a failed run is
+        # resumed: an asset already attached with the same name and size is skipped,
+        # a missing one is uploaded, and a same-name asset of another size fails the
+        # job instead of being replaced (no --clobber anywhere). Any lookup error
+        # other than "release not found" fails the job.
+        run: |
+          set -euo pipefail
+          notes="docs/releases/${RELEASE_TAG}.md"
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          sdists=(dist/*.tar.gz)
+          if [ "${#wheels[@]}" -ne 1 ] || [ "${#sdists[@]}" -ne 1 ]; then
+            echo "::error::expected one wheel and one sdist in dist/, found: $(ls dist)"
+            exit 1
+          fi
+          assets=("${wheels[0]}" "${sdists[0]}")
+          if view="$(gh release view "$RELEASE_TAG" --json isDraft,assets \
+              --jq '(.isDraft|tostring), (.assets[] | "\(.name)\t\(.size)")' 2>view.err)"; then
+            if [ "$(head -n1 <<<"$view")" != "true" ]; then
+              echo "::error::release $RELEASE_TAG is already published; published releases are immutable and are never changed"
+              exit 1
+            fi
+            existing="$(tail -n +2 <<<"$view")"
+            pending=()
+            for asset in "${assets[@]}"; do
+              name="$(basename "$asset")"
+              size="$(stat -c %s "$asset")"
+              attached="$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' <<<"$existing")"
+              if [ -z "$attached" ]; then
+                pending+=("$asset")
+              elif [ "$attached" = "$size" ]; then
+                echo "draft release $RELEASE_TAG already has $name ($size bytes); skipping"
+              else
+                echo "::error::draft release $RELEASE_TAG has $name with $attached bytes, built $size; refusing to overwrite it"
+                exit 1
+              fi
+            done
+          elif grep -q "release not found" view.err; then
+            gh release create "$RELEASE_TAG" --draft \
+              --verify-tag --title "SOSE $RELEASE_TAG" --notes-file "$notes"
+            pending=("${assets[@]}")
+          else
+            echo "::error::could not look up release $RELEASE_TAG: $(cat view.err)"
+            exit 1
+          fi
+          if [ "${#pending[@]}" -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${pending[@]}"
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false
