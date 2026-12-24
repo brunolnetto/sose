@@ -53,10 +53,12 @@ SNAPSHOT_JSON = ROOT / "docs/architecture/public-api.v1.json"
 ADOPTION_JSON = ROOT / "docs/architecture/public-api-adoption.v1.json"
 ADOPTION_MINOR = (0, 14)
 ADOPTION_UNTIL = (1, 0)
-# sha256 of dumps(baseline) of the frozen v0.14.0 baseline. Set it in the release PR
-# that bumps __version__ to 0.14.0 (print it with baseline_digest()); from 0.14 on the
-# adoption test fails until it is set and while the baseline does not match it.
-ADOPTION_BASELINE_SHA256: str | None = None
+# sha256 of dumps(baseline) of the frozen v0.14.0 baseline, pinned by the release PR
+# that bumped __version__ to 0.14.0 (baseline_digest()); from 0.14 on the adoption
+# test fails while the baseline does not match it.
+ADOPTION_BASELINE_SHA256: str | None = (
+    "9686ddde916e7878ec2e2938ef1315cb0a4c36bc3b5b87935a40fc38e59ae80f"
+)
 REGENERATE = 'python -c "from tests.support.public_api_surface import write; write()"'
 MODULE = "sose.api"
 SCHEMA_VERSION = 1

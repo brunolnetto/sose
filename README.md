@@ -20,7 +20,7 @@ healthcare, aviation, insurance, payments, telecom and more.
 
 ## Status
 
-- **Version 0.13.0**, Python 3.12+, MIT licensed. Releases and policy are in
+- **Version 0.14.0**, Python 3.12+, MIT licensed. Releases and policy are in
   [`docs/releases/`](docs/releases/README.md). Deprecations follow
   [ADR-0011](docs/architecture/decisions/adr-0011-deprecation-policy.md).
 - The durable runtime, the persistence adapters, the CLI and organization
