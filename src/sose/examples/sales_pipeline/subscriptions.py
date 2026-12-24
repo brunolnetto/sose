@@ -9,23 +9,25 @@ logical ``now`` and seeded draws, so a replayed or restarted tick records the
 same events, and an event already recorded is never changed:
 
 - a contract signed while the account has no active subscription **starts** one
-  at its signature, with MRR = contract amount / ``term_months`` (rounded up to a
-  whole minor unit); the starting contract's term sets the subscription's term;
+  at its signature, with MRR = contract amount / ``term_months``, exact: MRR is a
+  rational number of minor units, so a full term accrues exactly the contract amount
+  (nothing is rounded); the starting contract's term sets the subscription's term;
 - a contract signed while the subscription is active **expands** it by its own
   MRR (one co-termed subscription per account); contracts signed at one instant
   are one event that names all of them;
 - at the end of each term (``term_months`` x :data:`MONTH` after the start, then
   every term) one draw ``U[0, 1)`` of stream :data:`STREAM`, keyed by the account
   and the decision's ordinal, decides a **churn** (MRR 0), a **contraction** by
-  ``contraction_bp`` or a **renewal** at the same MRR. A contraction that would
-  not lower the MRR to a positive amount is a renewal. A contract signed at the
+  ``contraction_bp`` (exact) or a **renewal** at the same MRR. A contract signed at the
   moment of a term decision renews the subscription with that contract added (one
   expansion event, no draw).
 
 As every reconciler step, a term decision happens at a tick: the first tick at or
 after the exact term end (TRD-0007 §3.4). The next term is counted from the exact
 term end, so ticks do not drift the terms. Every event names its account, owner,
-provenance and the contracts it comes from (none for a decision); the time it
+provenance and the contracts it comes from (none for a decision). Its MRR is
+persisted as two integers, ``mrr_minor_numerator`` / ``mrr_minor_denominator`` in
+lowest terms, so no fractional minor unit is ever rounded or stored; the time it
 takes effect is its ``created_at`` (entity timestamps are never copied into
 attributes).
 """
@@ -36,6 +38,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from fractions import Fraction
 from typing import Any
 
 from sose.core.entity_reads import entity_reads_of
@@ -67,8 +70,9 @@ class SignedContract:
     term_months: int
 
     @property
-    def mrr_minor(self) -> int:
-        return -(-self.amount_minor // self.term_months)
+    def mrr_minor(self) -> Fraction:
+        """Contract value spread evenly over its term, exactly."""
+        return Fraction(self.amount_minor, self.term_months)
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +81,7 @@ class LifecycleStep:
 
     kind: str
     at: datetime
-    mrr_minor: int
+    mrr_minor: Fraction
     contract_ids: tuple[str, ...] = ()
 
 
@@ -88,7 +92,7 @@ class _Subscription:
     lifecycle: SubscriptionLifecycle
     draw: Callable[[int], float]
     steps: list[LifecycleStep] = field(default_factory=list)
-    mrr: int = 0
+    mrr: Fraction = Fraction(0)
     term: timedelta = timedelta(0)
     term_end: datetime | None = None
     decisions: int = 0
@@ -119,12 +123,12 @@ class _Subscription:
         u = self.draw(self.decisions)
         self.decisions += 1
         churn = self.lifecycle.churn_probability
-        lowered = self.mrr * (_BP - self.lifecycle.contraction_bp) // _BP
         self.term_end += self.term
         if u < churn:
-            self.mrr, self.term_end, kind = 0, None, "churn"
-        elif u < churn + self.lifecycle.contraction_probability and 0 < lowered < self.mrr:
-            self.mrr, kind = lowered, "contraction"
+            self.mrr, self.term_end, kind = Fraction(0), None, "churn"
+        elif u < churn + self.lifecycle.contraction_probability:
+            self.mrr *= Fraction(_BP - self.lifecycle.contraction_bp, _BP)
+            kind = "contraction"
         else:
             kind = "renewal"
         self.steps.append(LifecycleStep(kind, at, self.mrr))
@@ -185,13 +189,15 @@ def _record(pipeline: str, account_id: str, sequence: int, step: LifecycleStep,
     lifecycle = config.subscriptions
     return new_entity(v.SUBSCRIPTION_EVENT, subscription_event_id(pipeline, account_id, sequence), {
         "pipeline_id": pipeline, "account_id": account_id, "sequence": sequence,
-        "kind": step.kind, "mrr_minor": step.mrr_minor,
+        "kind": step.kind, "mrr_minor_numerator": step.mrr_minor.numerator,
+        "mrr_minor_denominator": step.mrr_minor.denominator,
         "currency": config.currency, "contract_ids": list(step.contract_ids),
         "owner": lifecycle.owner, "provenance": lifecycle.provenance,
     }, step.at)
 
 
-_COMPARED = ("account_id", "sequence", "kind", "mrr_minor", "contract_ids")
+_COMPARED = ("account_id", "sequence", "kind", "mrr_minor_numerator", "mrr_minor_denominator",
+             "contract_ids")
 
 
 def missing_events(stored: dict[str, Any], expected: list[Entity]) -> list[Entity]:

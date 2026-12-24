@@ -151,7 +151,8 @@ def sales_subscriptions(persistence: Any, pipeline_id: str) -> SubscriptionFacts
     events = tuple(SubscriptionEvent(
         entity.id, entity.attributes["account_id"], entity.attributes["kind"],
         entity.created_at,
-        entity.attributes["mrr_minor"], entity.attributes["currency"],
+        Fraction(entity.attributes["mrr_minor_numerator"],
+                 entity.attributes["mrr_minor_denominator"]), entity.attributes["currency"],
         entity.attributes["owner"], ref) for entity in records)
     return SubscriptionFacts(ref, events[0].owner_id, events)
 

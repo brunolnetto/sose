@@ -78,6 +78,17 @@ SUBSCRIPTION_SOURCE = ("cost of revenue attributed to each sales account: the op
                        "(cost_of_revenue_by_month), which is allocated, so the result is a proxy")
 ALLOCATION = ("a cost-of-revenue period pool is allocated by the share of the period's accrued "
               "recurring revenue")
+WITHOUT_FEED = "without a subscription source (canonical runs): "
+WITH_FEED = "with the opt-in subscription lifecycle (#963): "
+LTV_WITHOUT_FEED = (f"{WITHOUT_FEED}{BOOKINGS}; no gross margin is applied, and no churn or "
+                    "renewal is known")
+LTV_WITH_FEED = (f"{WITH_FEED}accrued recurring revenue (exact MRR x time, never cash) less "
+                 "accrual cost of revenue, i.e. the observed gross margin is applied; nothing "
+                 f"is projected beyond the horizon; {ALLOCATION}")
+PAYBACK_WITHOUT_FEED = (f"{WITHOUT_FEED}{BOOKINGS}; acquiring contract value is spread evenly "
+                        "over its term, and no gross margin is applied")
+PAYBACK_WITH_FEED = (f"{WITH_FEED}acquiring MRR x observed gross margin of the horizon; "
+                     f"{ALLOCATION}")
 HORIZON = "observation horizon [window start, horizon end), horizon end >= window end"
 HEADCOUNT_BASIS = ("headcount basis: every employee is a headcount of 1 and never an FTE; "
                    "hr.revenue_per_fte weighs employees by FTE")
@@ -101,7 +112,7 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "(no survivorship)", COHORT, "contracts of the cohort's own accounts only",
         "sum(contract amount of the cohort's contracts signed in the horizon) / "
         "count(acquisition cohort)",
-        Derivability.PROXY, (BOOKINGS, NO_RETENTION, "no gross margin is applied", ALLOCATION),
+        Derivability.PROXY, (LTV_WITHOUT_FEED, LTV_WITH_FEED),
         proxy_for="realized booked value per acquired customer to the horizon on canonical "
                   "runs, not a projected lifetime value; with the opt-in subscription lifecycle "
                   "and a cost-of-revenue pool, observed accrual margin with the pool allocated "
@@ -111,9 +122,7 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "finance.cac_payback_months", "months", f"{WINDOW}; contracts signed by the horizon",
         "the cohort of finance.cac", COHORT, BLENDED,
         "finance.cac / (sum(acquiring contract amount / term_months) / count(cohort))",
-        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS,
-                             "acquiring contract value is spread evenly over its term",
-                             ALLOCATION),
+        Derivability.PROXY, (SPEND, SALES_COST, PAYBACK_WITHOUT_FEED, PAYBACK_WITH_FEED),
         proxy_for="months of straight-line contract value (not gross margin) to repay "
                   "CAC (marketing-only unless sales cost is supplied); with the opt-in "
                   "subscription lifecycle, acquiring MRR x observed gross margin (derived with "
@@ -122,7 +131,8 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
     UnitEconomicsMetric(
         "finance.ltv_cac_ratio", "ratio", f"{WINDOW}; {HORIZON}",
         "the cohort of finance.cac", COHORT, BLENDED, "finance.ltv / finance.cac",
-        Derivability.PROXY, (SPEND, SALES_COST, BOOKINGS, NO_RETENTION),
+        Derivability.PROXY, (SPEND, SALES_COST, NO_RETENTION,
+                             "inherits the assumptions of finance.ltv in each mode"),
         proxy_for="booked value to the horizon over CAC (marketing-only unless sales cost "
                   "is supplied)",
         missing="the inputs missing for finance.ltv and finance.cac"),

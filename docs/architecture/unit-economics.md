@@ -284,9 +284,9 @@ specification section 4.8):
 
 | Event | When | MRR after |
 |---|---|---|
-| `start` | a contract is signed while the account has no active subscription | contract amount / `term_months`, rounded up |
+| `start` | a contract is signed while the account has no active subscription | contract amount / `term_months`, exact (persisted as an integer numerator and denominator; a full term accrues exactly the contract amount) |
 | `expansion` | a contract is signed while it is active (co-termed) | + that contract's MRR |
-| `renewal`, `contraction`, `churn` | the first tick at or after each term end; one counter-RNG draw (stream `sales_pipeline.subscription`, mechanism `term_decision`, keyed by account and decision ordinal) | unchanged; lowered by `contraction_bp`; 0 |
+| `renewal`, `contraction`, `churn` | the first tick at or after each term end; one counter-RNG draw (stream `sales_pipeline.subscription`, mechanism `term_decision`, keyed by account and decision ordinal) | unchanged; x (1 - `contraction_bp` / 10 000), exact; 0 |
 
 Every event is immutable, names its account, owner (`SubscriptionLifecycle.owner`),
 provenance and the contracts it comes from, and takes effect at its `created_at`. The

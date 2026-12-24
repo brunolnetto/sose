@@ -162,19 +162,21 @@ simulation position. Entity timestamps are never copied into attributes.
   Recorded only when the configuration sets `subscriptions`; canonical runs record
   none.
 - **Recorded:** `account_id`, `sequence` (0-based per account), `kind` (`start`,
-  `renewal`, `expansion`, `contraction`, `churn`), `mrr_minor` (the monthly recurring
-  revenue after the event; 0 only after a churn), `currency`, `contract_ids` (the
+  `renewal`, `expansion`, `contraction`, `churn`), `mrr_minor_numerator` and
+  `mrr_minor_denominator` (the monthly recurring revenue after the event, in minor
+  units, as an exact fraction in lowest terms; 0 only after a churn), `currency`, `contract_ids` (the
   signed contracts that started or expanded the subscription; empty for a term
   decision), `owner` and `provenance` (from the configuration). The time the event
   takes effect is its `created_at`.
 - **Rule (`subscriptions.py`):** each account has one co-termed subscription. A
   contract signed while the account has no active subscription starts one, with MRR =
-  contract amount / `term_months` rounded up to a whole minor unit; a contract signed
+  contract amount / `term_months`, exact (never rounded, so a full term accrues exactly
+  the contract amount); a contract signed
   while it is active expands it by its own MRR. At the first tick at or after the end
   of each term (`term_months` x 365.2425 / 12 days from the start, then every term,
   counted from the exact term end) one seeded draw of stream
   `sales_pipeline.subscription`, mechanism `term_decision`, keyed by the account and the
-  decision ordinal, decides churn (`churn_probability`), contraction by
+  decision ordinal, decides churn (`churn_probability`), exact contraction by
   `contraction_bp` (`contraction_probability`) or renewal. A contract signed at the
   tick of a term decision renews the subscription with that contract added (one
   expansion, no draw); contracts signed at one instant are one event.

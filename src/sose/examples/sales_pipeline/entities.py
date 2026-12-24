@@ -96,7 +96,8 @@ SCHEMAS: Mapping[str, Mapping[str, Check]] = {
                  "list_amount_minor": _positive, "contract_amount_minor": _positive,
                  "term_months": _positive},
     v.SUBSCRIPTION_EVENT: {**_PIPELINE, "account_id": _text, "sequence": _count,
-                           "kind": _one_of(v.SUBSCRIPTION_KINDS), "mrr_minor": _count, "currency": _text,
+                           "kind": _one_of(v.SUBSCRIPTION_KINDS), "mrr_minor_numerator": _count,
+                           "mrr_minor_denominator": _positive, "currency": _text,
                            "contract_ids": _texts, "owner": _text,
                            "provenance": _text},
 }

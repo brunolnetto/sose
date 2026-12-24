@@ -219,3 +219,12 @@ def test_a_cost_period_need_only_be_observed_through_its_own_end(store) -> None:
                  for item in _direct())
     result = _measure(store, late)["finance.ltv"]
     assert result.status is Status.NOT_CALCULABLE and "not observed" in result.reason
+
+
+def test_an_uneven_contract_accrues_exactly_its_amount_over_its_term() -> None:
+    from sose.unit_economics import SubscriptionEvent
+    from sose.unit_economics.subscriptions import accrued_minor
+
+    event = SubscriptionEvent("e", "a", "start", START, Fraction(100_001, 12), "USD", OWNER, COR)
+    term = Window(START, START + 12 * AVERAGE_MONTH)
+    assert accrued_minor((event,), term) == 100_001  # not 8 334 x 12 = 100 008

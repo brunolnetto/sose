@@ -10,7 +10,7 @@
   `contraction_probability`, `contraction_bp`). Each account's signed contracts then
   become one co-termed subscription, recorded as immutable `sales_subscription_event`
   records: `start` and `expansion` from signed contracts (MRR = contract amount /
-  `term_months`), and at each term end a seeded counter-RNG draw (stream
+  `term_months`, exact: a full term accrues exactly the contract amount), and at each term end a seeded counter-RNG draw (stream
   `sales_pipeline.subscription`) that decides `renewal`, `contraction` or `churn`.
   `sose.unit_economics.sources` adds `sales_subscriptions` (the events as
   `SubscriptionFacts`) and `cost_of_revenue_by_month` (cost of goods sold of each

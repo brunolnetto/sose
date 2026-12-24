@@ -9,6 +9,7 @@ replay-safe events with owner and provenance.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from fractions import Fraction
 
 import pytest
 from pydantic import ValidationError
@@ -76,16 +77,16 @@ def test_the_lifecycle_configuration_is_validated(fields, message) -> None:
 
 
 def test_start_expansion_and_each_term_decision() -> None:
-    # MRR = 12 000 / 12 = 1 000 (start), + 7 / 2 rounded up = 4 (expansion).
+    # MRR = 12 000 / 12 = 1 000 (start), + 7 / 2 = 3.5 (expansion, exact).
     contracts = [_contract("c1", T, 12_000, 12), _contract("c2", T + MONTH, 7, 2)]
     year = 12 * MONTH
     draws = _draws(0.9, 0.3, 0.1)  # renewal, contraction (0.2 <= u < 0.5), churn
     steps = timeline(contracts, T + 3 * year, LIFECYCLE, draws, _exact)
     assert _kinds(steps) == [
         ("start", T, 1_000, ("c1",)),
-        ("expansion", T + MONTH, 1_004, ("c2",)),
-        ("renewal", T + year, 1_004, ()),
-        ("contraction", T + 2 * year, 753, ()),
+        ("expansion", T + MONTH, Fraction(2_007, 2), ("c2",)),
+        ("renewal", T + year, Fraction(2_007, 2), ()),
+        ("contraction", T + 2 * year, Fraction(2_007, 2) * Fraction(3, 4), ()),
         ("churn", T + 3 * year, 0, ()),
     ]
 
@@ -112,9 +113,14 @@ def test_a_contract_signed_at_a_term_decision_renews_without_a_draw() -> None:
                              ("renewal", T + 2 * MONTH, 13_000, ())]
 
 
-def test_a_contraction_that_cannot_lower_the_mrr_is_a_renewal() -> None:
-    steps = timeline([_contract("c1", T, 1)], T + MONTH, LIFECYCLE, _draws(0.3), _exact)
-    assert [step.kind for step in steps] == ["start", "renewal"]
+def test_an_uneven_contract_accrues_exactly_its_amount_over_its_term() -> None:
+    # 100 001 over 12 months: rounding the MRR up would accrue 8 334 x 12 = 100 008.
+    steps = timeline([_contract("c1", T, 100_001, 12)], T, LIFECYCLE, _draws(), _exact)
+    assert steps[0].mrr_minor == Fraction(100_001, 12)
+    assert steps[0].mrr_minor * 12 == 100_001
+    lowered = timeline([_contract("c1", T, 1)], T + MONTH, LIFECYCLE, _draws(0.3), _exact)
+    assert [(step.kind, step.mrr_minor) for step in lowered] == [
+        ("start", 1), ("contraction", Fraction(3, 4))]
 
 
 def test_a_term_decision_waits_for_the_next_tick_without_drifting() -> None:
@@ -133,7 +139,8 @@ def test_a_recorded_event_is_never_rewritten() -> None:
     def event(mrr: int) -> Entity:
         return Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="", created_at=T,
                       updated_at=T, attributes={"account_id": "a", "sequence": 0,
-                                                "kind": "start", "mrr_minor": mrr,
+                                                "kind": "start", "mrr_minor_numerator": mrr,
+                                                "mrr_minor_denominator": 1,
                                                 "contract_ids": ["c1"]})
 
     assert missing_events({}, [event(5)])[0].id == "e"
@@ -144,13 +151,15 @@ def test_a_recorded_event_is_never_rewritten() -> None:
 
 def test_a_subscription_event_is_validated() -> None:
     attributes = {"pipeline_id": "p", "account_id": "a", "sequence": 0, "kind": "start",
-                  "mrr_minor": 5, "currency": "USD", "contract_ids": ["c"], "owner": "o",
+                  "mrr_minor_numerator": 5, "mrr_minor_denominator": 1, "currency": "USD", "contract_ids": ["c"], "owner": "o",
                   "provenance": "x"}
     entity = Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="", created_at=T,
                     updated_at=T, attributes=attributes)
     assert validate_entity(entity) is entity
-    entity.attributes = {**attributes, "contract_ids": [""], "kind": "pause"}
-    with pytest.raises(SalesEntityError, match=r"\['contract_ids', 'kind'\]"):
+    entity.attributes = {**attributes, "contract_ids": [""], "kind": "pause",
+                         "mrr_minor_denominator": 0}
+    with pytest.raises(SalesEntityError,
+                       match=r"\['contract_ids', 'kind', 'mrr_minor_denominator'\]"):
         validate_entity(entity)
 
 
@@ -204,7 +213,8 @@ def test_a_configured_run_records_each_accounts_lifecycle(configured) -> None:
             "org-1", "billing system of record")
         assert attributes["pipeline_id"] == JOB and attributes["currency"] == "USD"
         by_account.setdefault(attributes["account_id"], []).append(
-            (attributes["kind"], attributes["mrr_minor"]))
+            (attributes["kind"], Fraction(attributes["mrr_minor_numerator"],
+                                          attributes["mrr_minor_denominator"])))
     # account-a signs 4 050 000 (start), then its expansion 1 500 000 (both 1-month terms).
     assert by_account[account_a][:2] == [("start", 4_050_000), ("expansion", 5_550_000)]
     assert {kind for events in by_account.values() for kind, _ in events} == set(
