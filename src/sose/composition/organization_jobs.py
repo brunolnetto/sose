@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from sose.core.randomness import organization_component_seed
 from sose.jobs.model import OrganizationJobAttestation
 from sose.jobs.persistent import PersistentJobRunner
 from sose.jobs.runner import SimulationJob, scheduled_trigger_id
@@ -46,6 +47,28 @@ class AttestedComponentJob:
     component: ProcessComponent
     attestation: OrganizationJobAttestation
     runner: PersistentJobRunner
+    seed: int | None = None
+
+    def seeded_config(self, config=None):
+        """``config`` with this component's derived seed (#943 part 2).
+
+        Without an organization root seed (``seed`` is ``None``) the config is
+        returned untouched. A ``random_seed`` the config sets explicitly wins over
+        the derived seed; the seed manifest then records it as ``explicit``.
+        """
+        if self.seed is None:
+            return config
+        if config is None:
+            return {"random_seed": self.seed}
+        if isinstance(config, dict):
+            return config if "random_seed" in config else {**config, "random_seed": self.seed}
+        if "random_seed" in config.model_fields_set:
+            return config
+        return config.model_copy(update={"random_seed": self.seed})
+
+    def initialize(self, config=None, **kwargs):
+        """Register the job with :meth:`seeded_config` applied to ``config``."""
+        return self.runner.initialize(self.seeded_config(config), **kwargs)
 
     def trigger_id_for(self, scheduled_for: datetime) -> str:
         """The stable trigger identity of one scheduled slot, in this job's namespace.
@@ -100,6 +123,7 @@ def build_attested_component_jobs(
     ticks_per_trigger: int = 1,
     transition_authority=None,
     physical_ledger: bool = False,
+    root_seed: int | None = None,
 ) -> tuple[AttestedComponentJob, ...]:
     """Admit ``definition``, then build one attested runner per declared job.
 
@@ -109,6 +133,11 @@ def build_attested_component_jobs(
     ``worker_id`` names the lease holder (the process running the jobs), not an
     organizational owner. With ``transition_authority`` every job's Engine issues
     HMAC transition receipts (#545), which ``snapshot_organization`` can verify.
+
+    ``root_seed`` (opt-in, #943 part 2) gives each job the seed
+    ``organization_component_seed(root_seed, organization_id, component_id)``,
+    applied by ``AttestedComponentJob.initialize``. Without it every job keeps its
+    domain's default seed and nothing changes.
     """
     if not isinstance(worker_id, str) or not worker_id.strip():
         raise ValueError("worker_id must be nonempty")
@@ -131,8 +160,15 @@ def build_attested_component_jobs(
         built.append(AttestedComponentJob(
             scheduled=scheduled, component=component, attestation=attestation,
             runner=PersistentJobRunner(job=job, owner_id=worker_id),
+            seed=_component_seed(root_seed, definition.organization_id, component.component_id),
         ))
     return tuple(built)
+
+
+def _component_seed(root_seed: int | None, organization_id: str, component_id: str) -> int | None:
+    if root_seed is None:
+        return None
+    return organization_component_seed(root_seed, organization_id, component_id)
 
 
 def _writing_owner_jobs(
