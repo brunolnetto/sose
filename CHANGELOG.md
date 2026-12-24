@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- Subscription lifecycle feed for unit economics (#963, sub-issue of #941):
+  `sales_pipeline` accepts an opt-in `subscriptions` configuration
+  (`SubscriptionLifecycle`: `owner`, `provenance`, `churn_probability`,
+  `contraction_probability`, `contraction_bp`). Each account's signed contracts then
+  become one co-termed subscription, recorded as immutable `sales_subscription_event`
+  records: `start` and `expansion` from signed contracts (MRR = contract amount /
+  `term_months`), and at each term end a seeded counter-RNG draw (stream
+  `sales_pipeline.subscription`) that decides `renewal`, `contraction` or `churn`.
+  `sose.unit_economics.sources` adds `sales_subscriptions` (the events as
+  `SubscriptionFacts`) and `cost_of_revenue_by_month` (cost of goods sold of each
+  month from the #740 report, as accrual pools). With the feed and cost of revenue
+  per account, `finance.ltv`, `finance.cac_payback_months` and `finance.ltv_cac_ratio`
+  are derived from observed accrual margin; a report pool is allocated (proxy);
+  without cost they are `not_calculable`, never zero-filled. `finance.ltv_projected`
+  moves from not derivable to proxy on main and is never reported as observed. A cost
+  of revenue period now needs to be observed only through its own end, so horizons of
+  several closed months are calculable. Off by default, so canonical bytes are
+  unchanged.
+
 ## 0.14.0 — 2026-12-24
 
 Release note: `docs/releases/v0.14.0.md`. The adoption-oriented minor: the public API

@@ -7,7 +7,8 @@ discount of a contract, stage durations) are never stored. Adapters other than
 memory return plain ``Entity`` objects, so ``validate_entity`` checks by
 ``entity_type``.
 
-Accounts, reps and quotas have no lifecycle and keep an empty ``state``. A quota is
+Accounts, reps, quotas and subscription events (#963, opt-in) have no lifecycle
+and keep an empty ``state``; a subscription event is immutable once recorded. A quota is
 an exogenous input (``source = "exogenous"``): the simulation never writes it.
 """
 
@@ -42,6 +43,10 @@ def _marketing_lead(value: object) -> bool:
     """Absent, or the bridged marketing lead with its owner and provenance (#962)."""
     return value is None or (isinstance(value, dict) and set(value) == set(MARKETING_LEAD_KEYS)
                              and all(_text(item) for item in value.values()))
+
+
+def _texts(value: object) -> bool:
+    return isinstance(value, list) and all(_text(item) for item in value)
 
 
 def _positive(value: object) -> bool:
@@ -90,6 +95,10 @@ SCHEMAS: Mapping[str, Mapping[str, Check]] = {
     v.CONTRACT: {**_PIPELINE, "opportunity_id": _text, "account_id": _text, "currency": _text,
                  "list_amount_minor": _positive, "contract_amount_minor": _positive,
                  "term_months": _positive},
+    v.SUBSCRIPTION_EVENT: {**_PIPELINE, "account_id": _text, "sequence": _count,
+                           "kind": _one_of(v.SUBSCRIPTION_KINDS), "mrr_minor": _count, "currency": _text,
+                           "contract_ids": _texts, "owner": _text,
+                           "provenance": _text},
 }
 # Attributes a transition records, and the state from which each must be present.
 RECORDED: Mapping[str, Mapping[str, tuple[Check, frozenset[str]]]] = {
@@ -104,11 +113,11 @@ RECORDED: Mapping[str, Mapping[str, tuple[Check, frozenset[str]]]] = {
     },
 }
 STATES: Mapping[str, tuple[str, ...]] = {
-    v.ACCOUNT: ("",), v.REP: ("",), v.QUOTA: ("",),
+    v.ACCOUNT: ("",), v.REP: ("",), v.QUOTA: ("",), v.SUBSCRIPTION_EVENT: ("",),
     v.LEAD: v.LEAD_STATES, v.OPPORTUNITY: v.OPPORTUNITY_STATES, v.CONTRACT: v.CONTRACT_STATES,
 }
 INITIAL_STATES: Mapping[str, str] = {
-    v.ACCOUNT: "", v.REP: "", v.QUOTA: "",
+    v.ACCOUNT: "", v.REP: "", v.QUOTA: "", v.SUBSCRIPTION_EVENT: "",
     v.LEAD: "new", v.OPPORTUNITY: "qualification", v.CONTRACT: "drafted",
 }
 
@@ -143,8 +152,14 @@ class SalesContract(Entity):
     entity_type: str = v.CONTRACT
 
 
+@dataclass(slots=True)
+class SalesSubscriptionEvent(Entity):
+    entity_type: str = v.SUBSCRIPTION_EVENT
+
+
 ENTITY_CLASSES: Mapping[str, type[Entity]] = {
     v.ACCOUNT: SalesAccount, v.REP: SalesRep, v.QUOTA: SalesQuota,
+    v.SUBSCRIPTION_EVENT: SalesSubscriptionEvent,
     v.LEAD: SalesLead, v.OPPORTUNITY: SalesOpportunity, v.CONTRACT: SalesContract,
 }
 CHARTS = {v.LEAD: LeadChart, v.OPPORTUNITY: OpportunityChart, v.CONTRACT: ContractChart}

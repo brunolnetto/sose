@@ -28,10 +28,12 @@ def test_every_metric_is_fully_specified() -> None:
 
 def test_nothing_is_claimed_derived_on_main() -> None:
     # #960: FTE terms make hr.revenue_per_fte a proxy (bookings), derived with recognized revenue.
+    # #963: the opt-in sales_pipeline subscription lifecycle makes the projection computable;
+    # it is a proxy by construction, never observed.
     assert {metric.metric_id: metric.on_main for metric in METRICS} == {
         **dict.fromkeys(CATALOG_IDS, Derivability.PROXY),
         "hr.revenue_per_fte": Derivability.PROXY,
-        "finance.ltv_projected": Derivability.NOT_DERIVABLE}
+        "finance.ltv_projected": Derivability.PROXY}
     for metric in METRICS:
         if metric.on_main is Derivability.PROXY:
             assert metric.assumptions and metric.proxy_for

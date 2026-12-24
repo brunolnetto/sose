@@ -173,7 +173,7 @@ def test_without_a_subscription_source_ltv_stays_the_bookings_proxy() -> None:
     assert results["finance.ltv"].derivability is Derivability.PROXY
     projected = results["finance.ltv_projected"]
     assert projected.status is Status.NOT_CALCULABLE
-    assert projected.derivability is Derivability.NOT_DERIVABLE
+    assert projected.derivability is Derivability.PROXY  # a projection, never derived
     assert "no subscription lifecycle source" in projected.reason
 
 
