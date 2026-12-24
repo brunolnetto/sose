@@ -131,9 +131,11 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         # Immutable releases are enabled, so assets can only be attached while the
         # release is a draft: create a draft, upload the wheel and sdist, then publish.
-        # A published release is never touched; a draft left by a failed run only
-        # gains the assets it lacks, and an asset name already attached fails the
-        # job instead of being replaced (no --clobber anywhere).
+        # A published release is never touched. A draft left by a failed run is
+        # resumed: an asset already attached with the same name and size is skipped,
+        # a missing one is uploaded, and a same-name asset of another size fails the
+        # job instead of being replaced (no --clobber anywhere). Any lookup error
+        # other than "release not found" fails the job.
         run: |
           set -euo pipefail
           notes="docs/releases/${RELEASE_TAG}.md"
@@ -145,21 +147,36 @@ jobs:
             exit 1
           fi
           assets=("${wheels[0]}" "${sdists[0]}")
-          if is_draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
-            if [ "$is_draft" != "true" ]; then
+          if view="$(gh release view "$RELEASE_TAG" --json isDraft,assets \
+              --jq '(.isDraft|tostring), (.assets[] | "\(.name)\t\(.size)")' 2>view.err)"; then
+            if [ "$(head -n1 <<<"$view")" != "true" ]; then
               echo "::error::release $RELEASE_TAG is already published; published releases are immutable and are never changed"
               exit 1
             fi
-            existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+            existing="$(tail -n +2 <<<"$view")"
+            pending=()
             for asset in "${assets[@]}"; do
-              if grep -qxF "$(basename "$asset")" <<<"$existing"; then
-                echo "::error::draft release $RELEASE_TAG already has $(basename "$asset"); refusing to overwrite it"
+              name="$(basename "$asset")"
+              size="$(stat -c %s "$asset")"
+              attached="$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' <<<"$existing")"
+              if [ -z "$attached" ]; then
+                pending+=("$asset")
+              elif [ "$attached" = "$size" ]; then
+                echo "draft release $RELEASE_TAG already has $name ($size bytes); skipping"
+              else
+                echo "::error::draft release $RELEASE_TAG has $name with $attached bytes, built $size; refusing to overwrite it"
                 exit 1
               fi
             done
-          else
+          elif grep -q "release not found" view.err; then
             gh release create "$RELEASE_TAG" --draft \
               --verify-tag --title "SOSE $RELEASE_TAG" --notes-file "$notes"
+            pending=("${assets[@]}")
+          else
+            echo "::error::could not look up release $RELEASE_TAG: $(cat view.err)"
+            exit 1
           fi
-          gh release upload "$RELEASE_TAG" "${assets[@]}"
+          if [ "${#pending[@]}" -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${pending[@]}"
+          fi
           gh release edit "$RELEASE_TAG" --draft=false

@@ -157,9 +157,12 @@ What the workflow enforces:
   gets `contents: write`.
 - **Draft, then publish.** The release is created as a draft, the wheel and sdist are
   uploaded to it, and only then is it published. Assets are never added to a published
-  release: if the tag already has a published release, the job fails. A draft left by
-  a failed run only gains the assets it lacks; an asset name already attached fails the
-  job. Nothing passes `--clobber`.
+  release: if the tag already has a published release, the job fails.
+- **Resumable draft, no overwrite.** A draft left by a failed run is resumed: an asset
+  already attached with the same name and size is skipped, a missing one is uploaded,
+  and a same-name asset of a different size fails the job. Nothing passes `--clobber`.
+- **Lookup errors fail.** Only a "release not found" answer leads to creating the
+  release; any other error looking it up (authentication, network) fails the job.
 
 `test_release_candidate_contract.py` checks these properties against `release.yml`.
 

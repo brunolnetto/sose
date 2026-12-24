@@ -149,10 +149,29 @@ def test_release_workflow_attaches_assets_only_to_a_draft_then_publishes():
     assert sum(line.startswith("gh release upload") for line in lines) == 1
     assert sum(line.startswith("gh release edit") for line in lines) == 1
     # An existing release reaches the upload only while it is still a draft.
-    assert 'if [ "$is_draft" != "true" ]; then' in script
-    refusal = lines.index('if [ "$is_draft" != "true" ]; then')
+    refusal = lines.index('if [ "$(head -n1 <<<"$view")" != "true" ]; then')
     assert lines[refusal + 1].startswith('echo "::error::') and lines[refusal + 2] == "exit 1"
     assert refusal < upload
+
+
+def test_release_workflow_resumes_a_draft_and_fails_on_lookup_errors():
+    """A leftover draft gains only missing assets; same name and size is skipped, else fail."""
+    publish_steps = _release_workflow()["jobs"]["publish"]["steps"]
+    script = next(
+        step["run"] for step in publish_steps if "gh release create" in step.get("run", "")
+    )
+    lines = [line.strip() for line in script.splitlines()]
+    assert 'gh release upload "$RELEASE_TAG" "${pending[@]}"' in lines, "upload only pending assets"
+    assert 'elif [ "$attached" = "$size" ]; then' in lines, "a same-size asset is skipped"
+    mismatch = lines.index('elif [ "$attached" = "$size" ]; then') + 3
+    assert lines[mismatch - 1] == "else" and "refusing to overwrite" in lines[mismatch]
+    assert lines[mismatch + 1] == "exit 1"
+    # Only "release not found" creates a release; any other lookup error fails.
+    not_found = lines.index('elif grep -q "release not found" view.err; then')
+    assert lines[not_found + 1].startswith("gh release create")
+    other = lines.index("else", not_found)
+    assert "could not look up release" in lines[other + 1] and lines[other + 2] == "exit 1"
+    assert "2>/dev/null" not in script, "lookup errors must not be swallowed"
 
 
 def test_supported_python_versions_are_explicit_and_tested():
