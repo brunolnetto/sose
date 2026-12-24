@@ -16,6 +16,7 @@ from sose.core.entity_reads import entity_reads_of
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
 
+from .assortment import seed_assortment
 from .foundation import SESSION, act, require, seed_listings, session_id, sku_id
 from .script import Action, parse_action, parse_after_purchase
 from .shopping import start, step
@@ -29,8 +30,9 @@ class StorefrontEntities:
 
 
 def seed_reference(persistence, config, owner_id: str) -> StorefrontEntities:
-    return StorefrontEntities(seed_listings(persistence, owner_id=owner_id, now=config.start_at,
-                                            skus=config.skus))
+    listings = seed_listings(persistence, owner_id=owner_id, now=config.start_at, skus=config.skus)
+    seed_assortment(persistence, owner_id=owner_id, config=config)
+    return StorefrontEntities(listings)
 
 
 def _scripted(scripted):
