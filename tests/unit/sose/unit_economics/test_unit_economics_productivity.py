@@ -19,6 +19,8 @@ from sose.unit_economics import (
     Derivability,
     EmployeeSpan,
     FteTerm,
+    OrganizationBinding,
+    OwnershipFacts,
     RevenueFigure,
     SourceRef,
     Status,
@@ -54,8 +56,17 @@ WORKFORCE = WorkforceFacts(PEOPLE, STAFF)
 REVENUE = RevenueFigure("recognized", "USD", WINDOW, 13_000, BOOKS)
 
 
-def _measure(revenue=REVENUE, workforce=WORKFORCE):
-    return measure_unit_economics(WINDOW, revenue=revenue, workforce=workforce)
+# One admitted organization owns the order_to_cash job "org-1" (the posting owner of
+# REVENUE) and the workforce job "wf-1" (#964).
+ADMITTED = ("org:acme", "a" * 64, 0)
+SHARED = OwnershipFacts("org-1", "wf-1",
+                        OrganizationBinding("org-1", "order_to_cash", "o2c", *ADMITTED),
+                        OrganizationBinding("wf-1", "workforce_recruiting", "people", *ADMITTED))
+
+
+def _measure(revenue=REVENUE, workforce=WORKFORCE, ownership=SHARED):
+    return measure_unit_economics(WINDOW, revenue=revenue, workforce=workforce,
+                                  ownership=ownership)
 
 
 def test_revenue_per_employee_divides_by_time_weighted_headcount() -> None:
@@ -64,8 +75,9 @@ def test_revenue_per_employee_divides_by_time_weighted_headcount() -> None:
     assert (result.status, result.value, result.currency) == (Status.VALUE, 6_000, "USD")
     assert (result.derivability, result.evidence) == (Derivability.DERIVED,
                                                       EvidenceClass.INFERABLE)
-    assert result.population == 3 and result.coverage == {"employees_in_window": 3}
-    assert "never as an FTE" in result.reason
+    assert result.population == 3
+    assert result.coverage == {"employees_in_window": 3, "owner_bound_sources": 2}
+    assert "never as an FTE" in result.reason and "share owner org:acme" in result.reason
     assert result.sources == (BOOKS, PEOPLE)
     # Wrong: the point headcount at the end, or dropping the leaver (survivorship).
     at_end = sum(1 for item in STAFF if item.hired_at < WINDOW.end
@@ -79,8 +91,10 @@ def test_revenue_per_fte_weights_each_employee_by_its_fte() -> None:
     result = _measure()["hr.revenue_per_fte"]
     assert result.value == Fraction(13_000 * 6, 11)
     assert result.value != _measure()["hr.revenue_per_employee"].value  # FTE is not headcount
-    assert (result.derivability, result.reason) == (Derivability.DERIVED, "")
-    assert result.coverage == {"employees_in_window": 3, "fte_terms_in_window": 3}
+    assert result.derivability is Derivability.DERIVED
+    assert result.reason == f"revenue and workforce share owner org:acme ({SHARED.revenue.provenance})"
+    assert result.coverage == {"employees_in_window": 3, "owner_bound_sources": 2,
+                               "fte_terms_in_window": 3}
 
 
 def test_effective_dated_terms_weigh_their_share_of_the_window() -> None:
@@ -130,8 +144,10 @@ def test_a_missing_fte_is_never_taken_as_one() -> None:
 
 
 def test_bookings_as_revenue_is_a_proxy() -> None:
-    bookings = RevenueFigure("bookings", "USD", WINDOW, 13_000, PEOPLE)
-    results = _measure(revenue=bookings)
+    pipeline = SourceRef("sales_pipeline", "org-1", EvidenceClass.OBSERVED, FAR)
+    bookings = RevenueFigure("bookings", "USD", WINDOW, 13_000, pipeline)
+    seller = OrganizationBinding("org-1", "sales_pipeline", "sales", *ADMITTED)
+    results = _measure(revenue=bookings, ownership=dataclasses.replace(SHARED, revenue=seller))
     result = results["hr.revenue_per_employee"]
     assert (result.value, result.derivability) == (6_000, Derivability.PROXY)
     assert "bookings" in result.reason

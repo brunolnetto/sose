@@ -79,6 +79,10 @@ HEADCOUNT_BASIS = ("headcount basis: every employee is a headcount of 1 and neve
 FTE_TERMS = ("FTE = contracted weekly hours / standard weekly hours of the effective-dated "
              "contract terms workforce_recruiting records when contract_terms is configured "
              "(#960, opt-in: the canonical run records none); a missing FTE is never taken as 1")
+SAME_OWNER = ("one owner: the revenue job and the workforce_recruiting job are components of "
+              "one admitted organization (#496), read from their job attestations (#964); "
+              "with ownership supplied and no shared owner the metric is not calculable, and "
+              "without it no owner is established, so the value stays a proxy")
 
 METRICS: tuple[UnitEconomicsMetric, ...] = (
     UnitEconomicsMetric(
@@ -136,19 +140,21 @@ METRICS: tuple[UnitEconomicsMetric, ...] = (
         "none (a period ratio)", "revenue of the owner in the window; employees of the "
                                  "workforce source",
         "revenue in the window / time-weighted mean headcount in the window",
-        Derivability.PROXY, (HEADCOUNT_BASIS,),
-        proxy_for="with bookings as revenue; derived when revenue is recognized revenue from "
-                  "the #740 financial report",
-        missing="recognized revenue of the same owner as the workforce (no SOSE domain "
-                "records both)"),
+        Derivability.PROXY, (HEADCOUNT_BASIS, SAME_OWNER),
+        proxy_for="with bookings as revenue, or without a shared owner; derived only when "
+                  "revenue is recognized revenue from the #740 financial report and its "
+                  "order_to_cash job shares the admitted organization of the workforce job",
+        missing="a composition that binds order_to_cash and workforce_recruiting to one "
+                "organization: the canonical runs compose neither (#964 supplies the check)"),
     UnitEconomicsMetric(
         "hr.revenue_per_fte", "minor currency units per FTE", WINDOW,
         "as hr.revenue_per_employee, each weighted by its FTE", "none (a period ratio)",
         "as hr.revenue_per_employee", "revenue in the window / time-weighted mean FTE",
-        Derivability.PROXY, (FTE_TERMS,),
-        proxy_for="with bookings as revenue; derived when revenue is recognized revenue from "
-                  "the #740 financial report and every employee of the window has FTE terms",
-        missing="recognized revenue of the same owner as the workforce, and contract terms "
-                "recorded by the workforce run", catalog=False),
+        Derivability.PROXY, (FTE_TERMS, SAME_OWNER),
+        proxy_for="with bookings as revenue, or without a shared owner; derived only as "
+                  "hr.revenue_per_employee and when every employee of the window has FTE terms",
+        missing="a composition that binds order_to_cash and workforce_recruiting to one "
+                "organization, and contract terms recorded by the workforce run",
+        catalog=False),
 )
 BY_ID: Mapping[str, UnitEconomicsMetric] = {metric.metric_id: metric for metric in METRICS}

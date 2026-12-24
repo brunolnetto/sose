@@ -8,6 +8,11 @@ hire. An absence does not end employment. Headcount and FTE are never mixed:
 needs a recorded FTE for all the employed time of every employee of the window
 (a missing FTE is never taken as 1). FTE terms are effective-dated (#960): each
 weighs the share of the window it was in force.
+
+Revenue and workforce must have one owner (#964): with ``ownership``, both jobs
+must be components of one admitted organization, else the metric is not
+calculable; without it, no owner is established, so the value stays a proxy.
+Only recognized revenue of a shared owner is ``derived``.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from fractions import Fraction
 
 from .catalog import Derivability
 from .facts import EmployeeSpan, RevenueFigure, SourceRef, Window, WorkforceFacts, as_fraction
+from .ownership import OrganizationBinding, OwnershipFacts, shared_owner
 from .results import (
     NotCalculable,
     Status,
@@ -34,6 +40,7 @@ from .results import (
 class ProductivityInputs:
     revenue: RevenueFigure | None = None
     workforce: WorkforceFacts | None = None
+    ownership: OwnershipFacts | None = None
 
 
 def _employed(workforce: WorkforceFacts, window: Window) -> list[tuple[EmployeeSpan, Fraction]]:
@@ -99,12 +106,26 @@ def _refs(inputs: ProductivityInputs) -> tuple[SourceRef, ...]:
     return tuple(item.source for item in found if item is not None)
 
 
-def _caveats(metric_id: str, revenue: RevenueFigure) -> list[str]:
+def _owner(inputs: ProductivityInputs, revenue: RevenueFigure,
+           workforce: WorkforceFacts) -> OrganizationBinding | None:
+    """The shared owner, ``None`` when no ownership was supplied; raises if they differ."""
+    if inputs.ownership is None:
+        return None
+    return shared_owner(inputs.ownership, revenue, workforce)
+
+
+def _caveats(metric_id: str, revenue: RevenueFigure,
+             owner: OrganizationBinding | None) -> list[str]:
     caveats = []
     if metric_id == "hr.revenue_per_employee":
         caveats.append("headcount basis: every employee counts as 1, never as an FTE")
     if revenue.basis == "bookings":
         caveats.append("bookings (signed contract value) stand in for revenue")
+    if owner is None:
+        caveats.append("no composition binds revenue and workforce to one owner")
+    else:
+        caveats.append(f"revenue and workforce share owner {owner.organization_id} "
+                       f"({owner.provenance})")
     return caveats
 
 
@@ -115,13 +136,17 @@ def _measure(metric_id: str, inputs: ProductivityInputs, window: Window,
         revenue = _revenue(inputs, window)
         workforce = _workforce(inputs)
         require_coverage(refs, window.end)
+        owner = _owner(inputs, revenue, workforce)
         people = denominator(workforce, window)
         value = ratio(revenue.amount_minor, people, "nobody was employed in the window")
     except (Undefined, NotCalculable) as error:
         return failed(metric_id, window, error, refs)
-    derivability = Derivability.DERIVED if revenue.basis == "recognized" else Derivability.PROXY
-    reason = "; ".join(_caveats(metric_id, revenue))
+    derived = revenue.basis == "recognized" and owner is not None
+    derivability = Derivability.DERIVED if derived else Derivability.PROXY
+    reason = "; ".join(_caveats(metric_id, revenue, owner))
     coverage = {"employees_in_window": len(_employed(workforce, window))}
+    if owner is not None:
+        coverage["owner_bound_sources"] = 2
     if metric_id == "hr.revenue_per_fte":
         coverage["fte_terms_in_window"] = _terms_in_window(workforce, window)
     return UnitEconomicsResult(metric_id, Status.VALUE, value, derivability, weakest(refs),
