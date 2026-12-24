@@ -340,7 +340,7 @@ stay with `itsm`.
 | `hr.involuntary_turnover_rate` | 3 | `workforce_recruiting` (#734): involuntary `workforce_separation` exits / mean headcount |
 | `hr.offer_acceptance_rate` | 3 | `workforce_recruiting` (#734): `workforce_offer` accept / resolved; workload `offer_response` decision |
 | `hr.retention_rate` | 3 | `workforce_recruiting` (#734): employed at window start and end |
-| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) time-weighted headcount with #741 revenue: derived from #740 recognized revenue, proxy with bookings; headcount basis (revenue per FTE from opt-in contract terms, #960) |
+| `hr.revenue_per_employee` | 3 | `workforce_recruiting` (#734) time-weighted headcount with #741 revenue: derived from #740 recognized revenue when a composition binds it and the workforce to one owner (#964), proxy with bookings or without that owner; headcount basis (revenue per FTE from opt-in contract terms, #960) |
 | `hr.time_to_fill` | 3 | `workforce_recruiting` (#734): requisition `created_at` to `fill` |
 | `hr.time_to_hire` | 3 | `workforce_recruiting` (#734): application `created_at` to `hire` |
 | `hr.voluntary_turnover_rate` | 3 | `workforce_recruiting` (#734): voluntary `workforce_separation` exits / mean headcount |

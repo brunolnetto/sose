@@ -459,11 +459,8 @@ def test_customer_pilot_reproduces_the_real_state() -> None:
     # Mapping contract §5: the seven WF/WM/O2C/Logistics flows lie on cycles; the
     # payment and journal flows do not.
     assert cycles == {f"MF_{i}" for i in range(7)}
-    unregistered = [d for d in result.diagnostics
-                    if d.code == NOT_ADMITTED and d.element_id == "P_order_to_cash"]
-    assert [d.message for d in unregistered] == [
-        "unregistered StateChart for order_to_cash: ['order_to_cash_unregistered_chart']"]
-    for admissible in ("P_warehouse_fulfillment", "P_warehouse_management"):
+    # #964: Order to Cash declares its registered StateCharts, so it is admissible.
+    for admissible in ("P_order_to_cash", "P_warehouse_fulfillment", "P_warehouse_management"):
         assert NOT_ADMITTED not in by_element.get(admissible, set()), admissible
 
 

@@ -71,13 +71,15 @@ because no `OrganizationDefinition` exists for this organization. The result is
 | `A2`, `A3`, `A7`, `A8` | `NOT_ADMITTED` | cyclic organizational boundary requires liveness admission: the cycle O2C → WF → Logistics → O2C, reported on each of its flows (mapping contract M8) |
 | `A4`, `A5`, `A6` | `NOT_ADMITTED` | the same refusal for the cycle WF ⇄ WM |
 | `A3` | `CONTRACT_MISMATCH` | warehouse_fulfillment declares ingress of `o2c.fulfillment_requested` at [1], not v2: no manifest attests v2 |
+| `A2`, `A3` | `NOT_ADMITTED` | missing egress manifest for order_to_cash: no manifest attests `o2c.fulfillment_requested` egress |
 | `A4`, `A6` | `NOT_ADMITTED` | missing ingress manifest for warehouse_management |
 | `A5` | `NOT_ADMITTED` | missing egress manifest for warehouse_management |
-| `A2`, `A3`, `A7`, `A8`, `A9`, `A10` | `NOT_ADMITTED` | an endpoint's component is refused because its domain registers no StateChart: O2C for A2, A3 and A9, Logistics for A7 and A8, Payments for A10 |
-| `P_order_to_cash`, `P_logistics`, `P_cards_payments`, `P_record_to_report` | `NOT_ADMITTED` | unregistered StateChart for the domain (for O2C, the chart refusal) |
+| `A7`, `A8`, `A9`, `A10` | `NOT_ADMITTED` | an endpoint's component is refused because its domain registers no StateChart: Logistics for A7 and A8, Payments for A9 and A10 |
+| `P_logistics`, `P_cards_payments`, `P_record_to_report` | `NOT_ADMITTED` | unregistered StateChart for the domain |
 | `A12` | `INCOMPLETE_EVIDENCE` (warning) | documented only: reported, not checked |
 
-Warehouse Fulfillment and Warehouse Management are admissible on their own. The pinned
+Warehouse Fulfillment, Warehouse Management and Order to Cash (which declares its
+registered StateCharts since #964) are admissible on their own. The pinned
 result, with a message fragment per finding, is
 `tests/fixtures/bpmn/conformance/expected.json` (#924); a test checks that this table names
 the same elements and codes.

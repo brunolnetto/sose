@@ -4,6 +4,26 @@
 
 ### Added
 
+- Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
+  `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
+  each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and
+  `measure_unit_economics(..., ownership=OwnershipFacts)` checks that the revenue job
+  (`order_to_cash` for recognized revenue, `sales_pipeline` for bookings) and the
+  `workforce_recruiting` job are components of one admitted organization, under the same
+  definition fingerprint and config epoch. `hr.revenue_per_employee` and
+  `hr.revenue_per_fte` are `derived` only with recognized revenue of such a shared owner,
+  and `not_calculable`, with the reason, when the jobs are unbound, bound to other
+  organizations, definitions or epochs, or bound to other sources, or when the
+  `OwnershipFacts` were not read by `ownership()`. Their coverage adds
+  `owner_bound_sources`. Both stay `proxy` on main: no canonical run composes
+  `order_to_cash` with `workforce_recruiting`. Read-only, so canonical bytes are unchanged.
+- `order_to_cash` declares its `registered_entity_types` (`sales_order`, `receivable`,
+  `collection_case`, the charts its runtime already registers), so organization admission
+  accepts an `order_to_cash` component (#964). Runs and canonical bytes are unchanged. The
+  Trading Company customer BPMN pilot now reports the next refusal of its O2C flows (missing
+  egress manifest) instead of the chart refusal; its pin, scenario document and the
+  regenerated mapping-contract table follow.
+
 - Subscription lifecycle feed for unit economics (#963, sub-issue of #941):
   `sales_pipeline` accepts an opt-in `subscriptions` configuration
   (`SubscriptionLifecycle`: `owner`, `provenance`, `churn_probability`,
@@ -29,6 +49,12 @@
   `workflow_dispatch` and never changes a published release. Release tags (`v*`) are
   protected by a tag ruleset and releases are immutable; the first release published this
   way is the next tag.
+
+### Changed
+
+- Unit economics (#964): without `ownership`, revenue per employee and per FTE from
+  recognized revenue are now `proxy`, not `derived`: no owner is established, and the
+  `reason` says that no composition binds revenue and workforce to one owner.
 
 ## 0.14.0 — 2026-12-24
 

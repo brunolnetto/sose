@@ -146,8 +146,8 @@ admissible SOSE.
 
 | Flow | Producer | Consumer | Contract | Result | Diagnostics |
 |---|---|---|---|---|---|
-| `trading_customer` | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v1` | unmapped | `COMPONENT_NOT_ADMISSIBLE`, `EGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
-| `trading_customer` | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v2` | unmapped | `COMPONENT_NOT_ADMISSIBLE`, `EGRESS_NOT_ATTESTED`, `INGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
+| `trading_customer` | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v1` | unmapped | `EGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
+| `trading_customer` | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v2` | unmapped | `EGRESS_NOT_ATTESTED`, `INGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
 | `trading_customer` | `warehouse_fulfillment` | `warehouse_management` | `warehouse.inventory_reservation_requested.v1` | unmapped | `INGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
 | `trading_customer` | `warehouse_management` | `warehouse_fulfillment` | `warehouse.inventory_reserved.v1` | unmapped | `EGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
 | `trading_customer` | `warehouse_fulfillment` | `warehouse_management` | `warehouse.inventory_consumption_requested.v1` | unmapped | `INGRESS_NOT_ATTESTED`, `NOT_ADMITTED` |
