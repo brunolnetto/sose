@@ -4,6 +4,12 @@
 
 ### Added
 
+- ADR-0023 (OLAP outside SOSE) accepted (maintainer decision 2026-12-24). Catalog
+  metrics live in a separate dbt + DuckDB repository that reads the canonical export
+  through ODCS contracts derived from the manifest and bindings, never the store;
+  every metric must trace to SOSE row keys. `sose.unit_economics` becomes a test
+  oracle, and its new metrics stop. Semantic registries move to schema-validated
+  data. Documentation only; no code changes.
 - Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
   `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
   each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and
