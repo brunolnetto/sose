@@ -24,7 +24,8 @@ class EntityReader(Protocol):
 class TransactionEntityReads:
     """A core-only persistence with ``entity_reads`` answered by its units of work.
 
-    Every other attribute is the wrapped persistence's own.
+    A store that has one of the two methods keeps it; every other attribute is the
+    wrapped persistence's own.
     """
 
     def __init__(self, persistence: Any) -> None:
@@ -36,10 +37,16 @@ class TransactionEntityReads:
         return getattr(self.persistence, name)
 
     def entity(self, entity_type: str, entity_id: str) -> Any:
+        own = getattr(self.persistence, "entity", None)  # a partial reader keeps its own
+        if callable(own):
+            return own(entity_type, entity_id)
         with self.persistence.transaction() as uow:
             return uow.get_entity(entity_type, entity_id)
 
     def entities(self) -> tuple[Any, ...]:
+        own = getattr(self.persistence, "entities", None)
+        if callable(own):
+            return own()
         with self.persistence.transaction() as uow:
             return tuple(uow.entities())
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .identity import adjustment_id, close_task_id
@@ -54,6 +55,7 @@ def _required_entity(
     entity_type: str,
     entity_id: str,
 ):
+    persistence = entity_reads_of(persistence)
     entity = persistence.entity(entity_type, entity_id)
     if entity is None:
         raise RuntimeError(f"{entity_type} was not persisted: {entity_id}")
@@ -107,6 +109,7 @@ def record_to_report_projection(
 ) -> RecordToReportProjection:
     """Project current R2R durable truth without mutating process state."""
 
+    persistence = entity_reads_of(persistence)
     period = _required_entity(persistence, "accounting_period", entities.period_id)
     journal = _required_entity(persistence, "journal_entry", entities.journal_id)
     reconciliation = _required_entity(

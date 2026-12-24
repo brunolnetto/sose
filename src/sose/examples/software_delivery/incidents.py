@@ -18,6 +18,7 @@ The responder is held until the incident is restored.
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .delivery import open_change
@@ -52,6 +53,7 @@ def open_incident(step, failed: Entity) -> Entity:
 
 
 def _hotfix_failed(persistence, incident: Entity) -> bool:
+    persistence = entity_reads_of(persistence)
     change = persistence.entity(CHANGE, hotfix_change_id(incident.id))
     if change is None:
         return False

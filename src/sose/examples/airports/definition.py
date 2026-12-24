@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -34,6 +35,7 @@ def _seed(persistence: Persistence, config: AirportsConfig, owner_id: str):
     )
 
 def _turnaround_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     turnaround = persistence.entity(
         "airport_flight_turnaround",
         entities.turnaround_id,
@@ -44,6 +46,7 @@ def _turnaround_or_error(persistence, entities):
 
 
 def _refresh_turnaround(persistence, entities):
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "airport_flight_turnaround",
         entities.turnaround_id,

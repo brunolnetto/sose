@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .entities import MarketingConversion, MarketingLead, MarketingSession
@@ -64,6 +65,7 @@ def attributed_campaign(persistence, source: str, start_at: datetime) -> str | N
     A campaign can only bring a visitor while it is live: traffic from a source
     whose campaign is not live, or ends before the session starts, is direct.
     """
+    persistence = entity_reads_of(persistence)
     if source == DIRECT:
         return None
     campaign = persistence.entity(CAMPAIGN, campaign_id(source))
@@ -77,6 +79,7 @@ def attributed_campaign(persistence, source: str, start_at: datetime) -> str | N
 
 def first_day(persistence, visitor_id: str) -> int | None:
     """The calendar day of the visitor's first session; ``None`` before it is planned."""
+    persistence = entity_reads_of(persistence)
     first = persistence.entity(SESSION, session_id(visitor_id, 0))
     return None if first is None else int(first.attributes["calendar_day"])
 
@@ -104,6 +107,7 @@ def _session_entities(persistence, engine, config, visitor_id: str, plan: Sessio
 
 def plan_session(persistence, engine, config, visitor_id: str, plan: SessionPlan) -> Entity:
     """Create the session (and its conversion) once, then schedule what is still due."""
+    persistence = entity_reads_of(persistence)
     if plan.start_at < engine.context.clock.now:
         raise ValueError("a session cannot be planned in the past")
     sid = session_id(visitor_id, plan.day)
@@ -138,6 +142,7 @@ def schedule_session(persistence, engine, visitor_id: str, sid: str) -> None:
 
 def ensure_first_session(persistence, engine, visitor_id: str, plan) -> None:
     """Plan the day-0 session once; after a crash, finish scheduling what it still owes."""
+    persistence = entity_reads_of(persistence)
     if persistence.entity(SESSION, session_id(visitor_id, 0)) is None:
         plan()
     else:
@@ -146,6 +151,7 @@ def ensure_first_session(persistence, engine, visitor_id: str, plan) -> None:
 
 def recorded_conversion(persistence, visitor_id: str, last_day: int) -> Entity | None:
     """The visitor's recorded conversion in its sessions of days ``0..last_day``, if any."""
+    persistence = entity_reads_of(persistence)
     for day in range(last_day + 1):
         session = persistence.entity(SESSION, session_id(visitor_id, day))
         cid = None if session is None else session.attributes["conversion_id"]
@@ -157,6 +163,7 @@ def recorded_conversion(persistence, visitor_id: str, last_day: int) -> Entity |
 
 def open_lead(persistence, engine, config, conversion: Entity) -> Entity:
     """Open the visitor's lead from a recorded lead-form conversion (once)."""
+    persistence = entity_reads_of(persistence)
     visitor_id = conversion.attributes["visitor_id"]
     existing = persistence.entity(LEAD, lead_id(visitor_id))
     if existing is not None:

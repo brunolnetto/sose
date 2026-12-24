@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.events import DomainEvent
 from sose.core.runtime import ResourceDefinition
 from sose.domain.entity import Entity
@@ -274,6 +275,7 @@ def advance_od5a_durable(store: Persistence, *, job_id: str) -> bool:
 
 
 def od5a_durable_state(store: Persistence, *, job_id: str) -> dict[str, Any]:
+    store = entity_reads_of(store)
     entity = store.entity(_KIND, job_id)
     if entity is None:
         raise KeyError(job_id)

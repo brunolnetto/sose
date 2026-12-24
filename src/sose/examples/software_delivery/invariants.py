@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections import Counter
 
+from sose.core.entity_reads import entity_reads_of
+
 from .identity import (
     CHANGE,
     CI_RUNNER,
@@ -41,6 +43,7 @@ def capacity_respected(persistence) -> Result:
 def work_holds_its_resource(persistence) -> Result:
     """Running CI, an active deployment and a mitigated incident each hold their resource,
     and nothing else holds one."""
+    persistence = entity_reads_of(persistence)
     held = {r.request_id for r in persistence.resource_reservations()}
     holding = set()
     for entity in persistence.entities():
@@ -55,6 +58,7 @@ def work_holds_its_resource(persistence) -> Result:
 
 def shipped_changes_passed_ci(persistence) -> Result:
     """A merged change has a passed CI run for its last build."""
+    persistence = entity_reads_of(persistence)
     for change in persistence.entities():
         if change.entity_type == CHANGE and change.state in _SHIPPED:
             last = persistence.entity(PIPELINE_RUN, run_id(change.id, int(change.attributes["builds"]) - 1))
@@ -65,6 +69,7 @@ def shipped_changes_passed_ci(persistence) -> Result:
 
 def incidents_follow_failures(persistence) -> Result:
     """Every incident was opened by a failed deployment, after it failed."""
+    persistence = entity_reads_of(persistence)
     for incident in persistence.entities():
         if incident.entity_type != INCIDENT:
             continue

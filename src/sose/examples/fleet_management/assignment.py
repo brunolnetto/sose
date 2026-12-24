@@ -27,6 +27,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any, ClassVar
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from . import identity
@@ -152,6 +153,7 @@ def validate_assignment(entity: Entity) -> FleetAssignment:
 def assignments(persistence: Any, tenant: str, *, vehicle_id: str | None = None,
                 driver_id: str | None = None) -> tuple[FleetAssignment, ...]:
     """The current records of a tenant's assignments, by ``(valid_from, ordinal)``."""
+    persistence = entity_reads_of(persistence)
     found = (as_assignment(entity) for entity in persistence.entities()
              if entity.entity_type == ASSIGNMENT_TYPE
              and entity.attributes.get("tenant_id") == tenant)

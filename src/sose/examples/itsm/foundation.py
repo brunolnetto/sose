@@ -9,6 +9,7 @@ from sose.backends.simpy import SimPyBackend
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
@@ -87,6 +88,7 @@ def create_incident(
 
 
 def _incident(persistence: MemoryPersistence, incident_id: str) -> Incident:
+    persistence = entity_reads_of(persistence)
     incident = persistence.entity("itsm_incident", incident_id)
     if incident is None:
         raise RuntimeError(f"incident was not persisted: {incident_id}")
@@ -97,6 +99,7 @@ def _escalation(
     persistence: MemoryPersistence,
     incident_id: str,
 ) -> Escalation | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("itsm_escalation", escalation_id(incident_id))
 
 

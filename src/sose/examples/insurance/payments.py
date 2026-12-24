@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import Payment, Reserve
 from .foundation import (
     PAYMENT_DELAY,
@@ -17,6 +19,7 @@ from .foundation import (
 
 
 def ensure_reserve(persistence, engine, *, entities, amount=None):
+    persistence = entity_reads_of(persistence)
     claim = _claim(persistence, entities)
     existing = persistence.entity("insurance_reserve", reserve_id(claim.id))
     if existing is not None:
@@ -63,6 +66,7 @@ def ensure_reserve(persistence, engine, *, entities, amount=None):
 
 
 def ensure_payment(persistence, engine, *, entities):
+    persistence = entity_reads_of(persistence)
     claim = _claim(persistence, entities)
     existing = persistence.entity("insurance_payment", payment_id(claim.id))
     if existing is not None:
@@ -221,6 +225,7 @@ def reconcile_payment(
 
 
 def _latest_approved_assessment(persistence, *, claim_id: str):
+    persistence = entity_reads_of(persistence)
     return next(
         (
             candidate

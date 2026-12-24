@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.examples.warehouse_fulfillment import simulation as fulfillment
 from sose.persistence.memory import MemoryPersistence
@@ -109,6 +110,7 @@ def _requests_and_reservations(
 def _v2_shipment_id(
     persistence: MemoryPersistence, request: BoundaryMessage, requests: list[BoundaryMessage],
 ) -> str:
+    persistence = entity_reads_of(persistence)
     shipment_id = request.payload().get("shipment_id")
     if not isinstance(shipment_id, str) or not shipment_id:
         raise ValueError("v2 fulfillment request lacks shipment identity")
@@ -126,6 +128,7 @@ def _v2_shipment_id(
 
 def _single_instance_shipment_id(persistence: MemoryPersistence) -> str:
     """Contract v1 is the single-instance reference flow: exactly one shipment exists."""
+    persistence = entity_reads_of(persistence)
     shipment_ids = [
         entity.id for entity in persistence.entities()
         if entity.entity_type == "shipment"
@@ -164,6 +167,7 @@ def _order_owned_allocation(
     reservation_reference: str,
 ):
     """The single order-owned WM allocation, or None when it does not match the reservation."""
+    persistence = entity_reads_of(persistence)
     if len(allocation_ids) != 1:
         raise ValueError("shipped composed order needs one durable WM allocation")
     allocation = persistence.entity("warehouse_allocation", str(allocation_ids[0]))
@@ -186,6 +190,7 @@ def _pick_is_committed(
     allocation_ids: tuple,
     reservation_reference: str,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     all_allocations = [
         persistence.entity("warehouse_allocation", str(aid))
         for aid in allocation_ids
@@ -220,6 +225,7 @@ def _publish_dispatch_if_consumed(
     # Durable pick completion authorizes consumption, but Logistics
     # dispatch is *separately* gated on terminal shipment and WM-owned
     # consumed reservation truth.
+    persistence = entity_reads_of(persistence)
     if order.state != "shipped":
         return True
     stock = persistence.entity("warehouse_management_stock", stock_id)
@@ -259,6 +265,7 @@ def _reconcile_reservation(
     reservation: BoundaryMessage,
 ) -> bool:
     """Emit the egress of one accepted reservation; False stops the whole reconciliation."""
+    persistence = entity_reads_of(persistence)
     details = reservation.payload()
     order_id = str(details["fulfillment_order_id"])
     order = persistence.entity("warehouse_fulfillment_order", order_id)

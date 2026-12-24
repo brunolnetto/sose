@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     Payment,
 )
@@ -40,6 +42,7 @@ def _ensure_posted_payment(
     amount: float,
     correlation_id: str,
 ):
+    persistence = entity_reads_of(persistence)
     pid = payment_id(installment.id, payment_ordinal)
     payment = persistence.entity("loan_payment", pid)
     _validate_payment_against_installment(installment, payment)

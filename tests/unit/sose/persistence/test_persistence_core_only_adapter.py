@@ -194,6 +194,18 @@ def test_entity_reads_of_keeps_a_capable_store_and_wraps_a_core_only_one() -> No
         object.__new__(TransactionEntityReads).anything
 
 
+def test_a_partial_entity_reader_keeps_the_method_it_has() -> None:
+    class EntityOnly(CoreOnlyPersistence):
+        def entity(self, entity_type, entity_id):
+            return ("own", entity_type, entity_id)
+
+    store = _with_entities(EntityOnly())
+    view = entity_reads_of(store)
+    assert isinstance(view, TransactionEntityReads)
+    assert view.entity("order", "e1") == ("own", "order", "e1")
+    assert sorted(e.id for e in view.entities()) == ["e1", "p1"]
+
+
 @pytest.mark.parametrize("store", [CoreOnlyPersistence, MemoryPersistence])
 def test_entity_reading_helpers_work_on_a_core_only_store(store) -> None:
     store = _with_entities(store())

@@ -19,6 +19,7 @@ in the expected state, and the lock is released before anything moves on.
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .entities import DeliveryDeployment, DeliveryRelease
@@ -75,6 +76,7 @@ def _ensure_attempt(step, release_entity: Entity, attempt: int) -> Entity:
 
 def attempts(persistence, release_entity: Entity) -> list[Entity]:
     """Every deployment attempt of a release, in order."""
+    persistence = entity_reads_of(persistence)
     found = []
     while (attempt := persistence.entity(DEPLOYMENT, deployment_id(release_entity.id, len(found)))):
         found.append(attempt)

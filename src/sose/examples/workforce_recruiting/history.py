@@ -13,6 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .entities import ABSENCE, APPLICATION, EMPLOYEE, OFFER, REQUISITION, SEPARATION
@@ -59,6 +60,7 @@ class WorkforceHistory:
 
 def load_history(persistence: Persistence, *, owner_id: str | None = None) -> WorkforceHistory:
     """Every workforce entity of the store with its transitions, ordered by time."""
+    persistence = entity_reads_of(persistence)
     transitions: dict[tuple[str, str], list[Transition]] = defaultdict(list)
     for event in persistence.events():
         if event.name != TRANSITION or event.entity_type not in DOMAIN_TYPES:

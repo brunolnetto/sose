@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     CreditDecision,
     Installment,
@@ -29,6 +31,7 @@ def _ensure_credit_decision(
     *,
     application,
 ) -> CreditDecision:
+    persistence = entity_reads_of(persistence)
     decision = persistence.entity("credit_decision", credit_decision_id(application.id))
     if decision is not None:
         return decision
@@ -179,6 +182,7 @@ def reconcile_underwriting(
 
 
 def ensure_loan(persistence, engine, *, entities):
+    persistence = entity_reads_of(persistence)
     existing = persistence.entity("loan", loan_id(entities.application_id))
     if existing is not None:
         return existing
@@ -214,6 +218,7 @@ def disburse_and_schedule(
     first_due_delay: timedelta = FIRST_DUE_DELAY,
     installment_interval: timedelta = INSTALLMENT_INTERVAL,
 ):
+    persistence = entity_reads_of(persistence)
     loan = ensure_loan(persistence, engine, entities=entities)
     correlation_id = flow_correlation_id(entities.application_id)
     if loan.state == "approved":

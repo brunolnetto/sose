@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import NoShowOccurrence, Reservation
@@ -133,6 +134,7 @@ def record_no_show_occurrence(
     *,
     reservation_id_value: str,
 ) -> NoShowOccurrence:
+    persistence = entity_reads_of(persistence)
     reservation = _reservation_entity(persistence, reservation_id_value)
     booking = _booking(persistence, reservation.id)
     if reservation.state != "no_show_recorded" or booking.state != "no_show_recorded":

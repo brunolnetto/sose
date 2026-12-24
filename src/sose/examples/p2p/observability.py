@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .simulation import P2PEntities
@@ -44,6 +45,7 @@ class P2PKpis:
 
 
 def _entity(persistence: Persistence, entity_type: str, entity_id: str):
+    persistence = entity_reads_of(persistence)
     entity = persistence.entity(entity_type, entity_id)
     if entity is None:
         raise RuntimeError(f"{entity_type} was not persisted: {entity_id}")

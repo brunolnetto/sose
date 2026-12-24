@@ -12,12 +12,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from . import vocabulary as v
 from .entities import SalesEntityError, validate_entity
 from .history import PipelineFacts, open_pipeline, read_facts
 
 
 def _records(persistence: Any, pipeline: str) -> dict[str, Any]:
+    persistence = entity_reads_of(persistence)
     return {entity.id: entity for entity in persistence.entities()
             if entity.entity_type in v.ENTITY_TYPES
             and entity.attributes.get("pipeline_id") == pipeline}

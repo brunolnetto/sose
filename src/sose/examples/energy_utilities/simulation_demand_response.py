@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import (
@@ -176,6 +177,7 @@ def _load_or_create_demand_response_event(
     duration: timedelta,
     target_service_point_ids: tuple[str, ...] | None,
 ) -> tuple[DemandResponseEvent, DemandResponseParticipation, datetime, datetime]:
+    persistence = entity_reads_of(persistence)
     event = persistence.entity("utility_dr_event", dr_event_id(event_key))
     if event is None:
         start_at = backend.now + start_delay

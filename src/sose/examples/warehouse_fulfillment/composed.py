@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 
@@ -263,6 +264,7 @@ def _pick_composed_allocation(
     order: FulfillmentOrder,
     allocation_id_value: str,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     allocation = _allocation_entity(persistence, allocation_id_value)
     if allocation.attributes.get("inventory_owner") != "warehouse_management":
         raise ValueError("composed pick cannot consume local inventory")

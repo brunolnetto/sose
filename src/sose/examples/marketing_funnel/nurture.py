@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .entities import MarketingEmail
@@ -60,6 +61,7 @@ def plan_email(persistence, engine, config, lead: Entity, ordinal: int, response
 
     No email is sent while the nurture campaign is not live at the send time.
     """
+    persistence = entity_reads_of(persistence)
     eid = email_id(lead.id, ordinal)
     if persistence.entity(EMAIL, eid) is None:
         nurture_day = config.nurture_email_days[ordinal]
@@ -105,6 +107,7 @@ def _fold_email(config, attributes: dict, email: Entity) -> None:
 
 def fold_finished_days(persistence, engine, config, lead: Entity) -> Entity:
     """Fold every finished, not yet folded nurture day into the lead's score."""
+    persistence = entity_reads_of(persistence)
     now = engine.context.clock.now
     attributes = lead.attributes
     capture_day, day = int(attributes["capture_day"]), int(attributes["next_fold_day"])

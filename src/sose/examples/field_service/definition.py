@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
@@ -31,6 +32,7 @@ def _seed(persistence: Persistence, config: FieldServiceConfig, owner_id: str):
     )
 
 def _work_order_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     work_order = persistence.entity("field_work_order", entities.work_order_id)
     if work_order is None:
         raise RuntimeError("configured field work order was not persisted")
@@ -60,6 +62,7 @@ def _ensure_active_appointment(persistence, engine, backend, config, *, entities
 
 
 def _active_appointment(persistence, *, entities):
+    persistence = entity_reads_of(persistence)
     work_order = persistence.entity("field_work_order", entities.work_order_id)
     active_id = None if work_order is None else work_order.attributes.get("active_appointment_id")
     if active_id is None:

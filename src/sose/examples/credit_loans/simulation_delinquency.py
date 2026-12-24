@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     CollectionCase,
     DelinquencyCase,
@@ -17,6 +19,7 @@ from .simulation_runtime import (
 
 
 def ensure_delinquency(persistence, engine, *, installment_id_value):
+    persistence = entity_reads_of(persistence)
     installment = _entity(persistence, "loan_installment", installment_id_value)
     if installment.state != "overdue":
         raise RuntimeError("delinquency requires overdue installment")
@@ -61,6 +64,7 @@ def reconcile_collection(
     installment_id_value,
     promise: bool = False,
 ):
+    persistence = entity_reads_of(persistence)
     delinquency = ensure_delinquency(
         persistence, engine, installment_id_value=installment_id_value
     )
@@ -148,6 +152,7 @@ def reconcile_collection(
 
 
 def cure_delinquency(persistence, engine, *, installment_id_value):
+    persistence = entity_reads_of(persistence)
     installment = _entity(persistence, "loan_installment", installment_id_value)
     if installment.state != "paid":
         raise RuntimeError("cure requires paid installment")

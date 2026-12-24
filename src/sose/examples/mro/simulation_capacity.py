@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 if TYPE_CHECKING:
@@ -23,6 +24,7 @@ def _discard_granted_capacity_if_terminal(
     reservation,
     preemptive: bool,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     work_order = persistence.entity("work_order", work_order_id)
     if work_order is None or work_order.state not in {"cancelled", "closed"}:
         return

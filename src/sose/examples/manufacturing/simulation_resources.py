@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .simulation_runtime import (
@@ -25,6 +26,7 @@ def reconcile_setup_resources(
 ) -> bool:
     """Advance into setup only while machine and operator are durably held."""
 
+    persistence = entity_reads_of(persistence)
     machine_request = f"machine:{entities.production_order_id}"
     operator_request = f"operator:{entities.production_order_id}"
 
@@ -114,6 +116,7 @@ def reconcile_breakdown(
 ) -> bool:
     """Preempt production capacity and make the breakdown durable in business state."""
 
+    persistence = entity_reads_of(persistence)
     repair_request = f"machine-repair:{entities.production_order_id}"
     repair = engine.preemptive_resources.ensure_requested(
         backend,
@@ -169,6 +172,7 @@ def reconcile_repair(
 ) -> bool:
     """Release emergency repair and reacquire machine before resuming production."""
 
+    persistence = entity_reads_of(persistence)
     repair_request = f"machine-repair:{entities.production_order_id}"
     production_request = f"machine:{entities.production_order_id}"
 

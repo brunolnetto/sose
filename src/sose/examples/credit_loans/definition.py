@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -43,6 +44,7 @@ def _seed(persistence: Persistence, config: CreditLoansConfig, owner_id: str):
     )
 
 def _application_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     application = persistence.entity(
         "loan_application",
         entities.application_id,
@@ -133,6 +135,7 @@ def _reconcile_application_state(
     entities,
     application,
 ):
+    persistence = entity_reads_of(persistence)
     if application.state in {"submitted", "under_analysis"}:
         reconcile_underwriting(
             persistence,
@@ -170,6 +173,7 @@ def _reconcile_installments(
     *,
     loan,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     for ordinal in range(1, int(loan.attributes["installment_count"]) + 1):
         installment = persistence.entity(
             "loan_installment",

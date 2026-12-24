@@ -48,11 +48,13 @@ Option (c) of #978, a capability split. The following is mandatory.
    `sose.core.entity_reads.entity_reads_of()` returns the persistence when it has the
    capability, else a view that answers `entity`/`entities` through one core unit of
    work per read. `SimulationJob` applies it to the persistence it hands to domain
-   code (`job.persistence`, `job.domain_persistence`), which covers every domain,
-   composition and organizational call made in a job; the workload driver,
-   observation and forecast, `accounting.financial_report` and the projector apply
-   it themselves, and `unit_economics` uses a local copy (`stored_entities`,
-   ADR-0021 forbids it `core`).
+   code (`job.persistence`, `job.domain_persistence`). Every function in `src` that
+   reads `entity`/`entities` on a `persistence` or `store` parameter also applies it
+   on entry (330 functions across the examples, composition, organizational,
+   workload and accounting readers, inserted mechanically), so public readers such as
+   the example history and metrics modules work on a core-only store outside a job
+   too. `unit_economics` uses a local copy (`stored_entities`; ADR-0021 forbids it
+   `core`). The check costs one `isinstance` (about 3 µs) per call on a capable store.
 
    | Registry flag | `Persistence` side | `UnitOfWork` side |
    |---|---|---|

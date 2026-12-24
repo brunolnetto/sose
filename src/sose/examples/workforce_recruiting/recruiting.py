@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .config import WorkforceRecruitingConfig
@@ -53,6 +54,7 @@ def arrive_applications(
     entities: WorkforceEntities,
 ) -> None:
     """Create each application whose arrival time has come, while the posting is open."""
+    persistence = entity_reads_of(persistence)
     requisition = entity_or_error(persistence, REQUISITION, entities.requisition_id)
     if requisition.state not in OPEN_REQUISITION_STATES:
         return
@@ -76,6 +78,7 @@ def arrive_applications(
 
 def applications(persistence: Persistence, config: WorkforceRecruitingConfig):
     """The arrived applications with their configured paths, in arrival order."""
+    persistence = entity_reads_of(persistence)
     for ordinal, path in enumerate(config.candidate_paths, start=1):
         application = persistence.entity(APPLICATION, application_id(ordinal))
         if application is not None:
@@ -154,6 +157,7 @@ def advance_applications(
 def _next_offer_candidate(persistence, config):
     """An application already offered but not yet recorded on the requisition (a crash
     between the two steps), else the earliest shortlisted one."""
+    persistence = entity_reads_of(persistence)
     ranked = [application for application, _ in applications(persistence, config)]
     offered = [application for application in ranked if application.state == "offered"
                and persistence.entity(OFFER, offer_id(application.id)).state == "extended"]
@@ -162,6 +166,7 @@ def _next_offer_candidate(persistence, config):
 
 
 def _extend_offer(persistence, engine, config, requisition, now) -> None:
+    persistence = entity_reads_of(persistence)
     application = _next_offer_candidate(persistence, config)
     if application is None:
         return

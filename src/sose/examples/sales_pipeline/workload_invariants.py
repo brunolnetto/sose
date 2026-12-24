@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.observation import TRANSITION, WorkloadObservation, observe_workload
 from sose.workload.spec import WorkloadSpec
 
@@ -44,6 +45,7 @@ def capacity_respected(persistence) -> Result:
 
 def open_deals_hold_their_rep(persistence) -> Result:
     """A deal with an open opportunity holds one unit of its rep's capacity."""
+    persistence = entity_reads_of(persistence)
     held = {r.request_id for r in persistence.resource_reservations()}
     for case in persistence.entities():
         if case.entity_type == CASE_TYPE and case.state in OPEN_STAGES and (
@@ -110,6 +112,7 @@ def outcomes_follow_contracts(persistence, observation: WorkloadObservation) -> 
 
     A contract is the deal's amount less its discount, never more than the list amount.
     """
+    persistence = entity_reads_of(persistence)
     log = _contract_log(persistence)
     for case in observation.cases:
         if case.entity is None or case.entity.state not in TERMINAL_STATES:

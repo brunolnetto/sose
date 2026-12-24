@@ -19,6 +19,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import CART, CHECKOUT, ORDER, PAYMENT, SESSION
 from .metric_catalog import BY_ID, METRICS
 
@@ -76,6 +78,7 @@ def _read_entity(records: StoreRecords, entity) -> None:
 
 
 def read_records(persistence, *, start_at: datetime, observed_until: datetime) -> StoreRecords:
+    persistence = entity_reads_of(persistence)
     records = StoreRecords(start_at=start_at, observed_until=observed_until)
     for entity in persistence.entities():
         _read_entity(records, entity)

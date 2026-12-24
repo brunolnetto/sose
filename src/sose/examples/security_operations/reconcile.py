@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.domain.entity import Entity
 
@@ -101,6 +102,7 @@ class ScriptedResponder:
 
 
 def _detections(store: Any, threat: Entity) -> list[Entity]:
+    store = entity_reads_of(store)
     found, ordinal = [], 0
     while (detection := store.entity(v.DETECTION, identity.detection_id(threat.id, ordinal))):
         found.append(detection)

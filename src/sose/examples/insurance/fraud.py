@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import FraudInvestigation
 from .foundation import _claim, _dispatch, flow_correlation_id, fraud_investigation_id
 
 
 def ensure_fraud_investigation(persistence, engine, *, entities):
+    persistence = entity_reads_of(persistence)
     claim = _claim(persistence, entities)
     existing = persistence.entity(
         "insurance_fraud_investigation",
@@ -114,6 +117,7 @@ def _progress_fraud_investigation(
     confirm: bool,
     correlation_id: str,
 ):
+    persistence = entity_reads_of(persistence)
     if investigation.state == "opened":
         _dispatch(
             engine,

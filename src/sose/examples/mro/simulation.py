@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import (
     ContainerDefinition,
     PreemptiveResourceDefinition,
@@ -118,6 +119,7 @@ def reconcile_start(
     entities: MROEntities,
     quantity: float,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     if wo is None:
         raise RuntimeError("work order was not persisted")
@@ -190,6 +192,7 @@ def reconcile_scenario_emergency(
 ) -> bool:
     """Apply or unwind scenario-owned emergency pressure durably."""
 
+    persistence = entity_reads_of(persistence)
     prefix = f"bay-emergency-scenario:{entities.work_order_id}:"
     active = engine.context.scenarios.attribute("mro.asset.emergency", False)
 
@@ -260,6 +263,7 @@ def reconcile_emergency_interrupt(
 ) -> bool:
     """Preempt an active bay or reconcile an already-committed preemption."""
 
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     if wo is None:
         raise RuntimeError("work order was not persisted")

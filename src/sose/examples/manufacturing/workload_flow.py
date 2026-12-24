@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
@@ -83,6 +84,7 @@ def _schedule(engine, case, event: str, due_at: datetime) -> None:
 
 def open_cases(persistence, engine, run) -> list[Entity]:
     """Every arrived order that has not reached a terminal state, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = []
@@ -130,6 +132,7 @@ def _move(engine, backend, *, container: str, operation: str, request_id: str, a
 
 
 def _finish_round(persistence, engine, backend, case, run) -> None:
+    persistence = entity_reads_of(persistence)
     if case.state == "inspection":
         _release_resources(engine, backend, case)
         run.decide(engine, case, INSPECTION.name, visit=case.version)
@@ -155,6 +158,7 @@ def _begin_setup(persistence, engine, backend, case) -> None:
 
 
 def _end_setup(persistence, engine, case, run) -> None:
+    persistence = entity_reads_of(persistence)
     now = engine.context.clock.now
     if now < case.updated_at + _minutes(case, "setup_minutes"):
         return
@@ -172,6 +176,7 @@ def _resume_rework(engine, backend, case) -> None:
 
 
 def _start_round(persistence, engine, backend, case, run) -> None:
+    persistence = entity_reads_of(persistence)
     if case.state == "planned":
         run.decide(engine, case, RELEASE.name, visit=case.version)
         case = persistence.entity(CASE_TYPE, case.id)
@@ -189,6 +194,7 @@ def _start_round(persistence, engine, backend, case, run) -> None:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Advance every open order: finish rounds first, then start rounds."""
+    persistence = entity_reads_of(persistence)
     cases = open_cases(persistence, engine, run)
     for case in cases:
         _finish_round(persistence, engine, backend, case, run)

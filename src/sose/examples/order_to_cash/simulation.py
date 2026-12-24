@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.persistence.memory import MemoryPersistence
 
@@ -73,6 +74,7 @@ def seed_reference(
 
 
 def _order(persistence: MemoryPersistence, order_id: str) -> SalesOrder:
+    persistence = entity_reads_of(persistence)
     value = persistence.entity("sales_order", order_id)
     if value is None:
         raise RuntimeError(f"sales order was not persisted: {order_id}")
@@ -83,6 +85,7 @@ def _receivable(
     persistence: MemoryPersistence,
     order_id: str,
 ) -> Receivable | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("receivable", receivable_id(order_id))
 
 
@@ -90,6 +93,7 @@ def _collection_case(
     persistence: MemoryPersistence,
     receivable_id_value: str,
 ) -> CollectionCase | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "collection_case",
         collection_case_id(receivable_id_value),

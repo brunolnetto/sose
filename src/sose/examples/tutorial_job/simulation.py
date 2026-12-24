@@ -12,6 +12,7 @@ from sose.api import (
     SimulationContext,
 )
 from sose.backends.simpy import SimPyBackend
+from sose.core.entity_reads import entity_reads_of
 from sose.core.randomness import CounterRandomSource
 
 from .entities import TutorialJob
@@ -64,6 +65,7 @@ def start_and_schedule_completion(
     job_id: str,
     complete_at: datetime,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     job = persistence.entity("tutorial_job", job_id)
     if job is None:
         raise RuntimeError(f"tutorial job not found: {job_id}")

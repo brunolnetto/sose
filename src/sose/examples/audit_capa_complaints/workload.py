@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from sose.api import Entity, EntityType
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.decisions import DecisionPoint, decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
@@ -124,6 +125,7 @@ def arrived_cases(persistence: Any, engine: Any, run: WorkloadRun) -> list[Entit
     The driver schedules each arrival within the tick that creates the case, so a
     case has arrived by the time the tick reconciles.
     """
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     return [persistence.entity(CASE_TYPE, workload_case_id(engine.owner_id, run.domain, run.spec,
@@ -133,6 +135,7 @@ def arrived_cases(persistence: Any, engine: Any, run: WorkloadRun) -> list[Entit
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Advance every open CAPA, then every open complaint."""
+    persistence = entity_reads_of(persistence)
     flow = Flow(engine, backend, config, ComplaintRun(engine, run))
     cases = [case for case in arrived_cases(persistence, engine, run) if case.state not in SETTLED]
     advance_capas(flow, (persistence.entity(v.CAPA, identity.capa_id(case.id)) for case in cases))

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .simulation import (
@@ -52,6 +53,7 @@ def order_to_cash_projection(
 ) -> OrderToCashProjection:
     """Project O2C process truth without mutating operational state."""
 
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("sales_order", entities.order_id)
     if order is None:
         raise RuntimeError("sales order was not persisted")

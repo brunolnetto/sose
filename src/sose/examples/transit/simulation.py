@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import ScheduledTrip, TripUpdateOccurrence, Vehicle
@@ -112,6 +113,7 @@ def record_trip_update(
     sequence: int,
     delay_seconds: int,
 ) -> TripUpdateOccurrence | None:
+    persistence = entity_reads_of(persistence)
     if sequence <= 0:
         raise ValueError("trip update sequence must be positive")
     if delay_seconds < 0:

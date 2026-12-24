@@ -14,6 +14,8 @@ from collections.abc import Callable, Iterator
 from datetime import datetime
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
+
 from . import identity
 from . import vocabulary as v
 from .config import SecurityOperationsConfig
@@ -30,6 +32,7 @@ class Run:
 
     def __init__(self, store: Any, owner: str, config: SecurityOperationsConfig,
                  threat_type: str) -> None:
+        store = entity_reads_of(store)
         self.store, self.config, self.threat_type = store, config, threat_type
         self.facts: SecurityFacts = read_facts(store, owner)
         self.records = {e.id: e for e in store.entities()

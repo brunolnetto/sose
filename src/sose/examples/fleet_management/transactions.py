@@ -24,6 +24,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any, ClassVar
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from . import identity, vocabulary
@@ -258,6 +259,7 @@ def transactions(persistence: Any, tenant: str, entity_type: str, *,
     With ``vehicle_id``, only the records attributed to it; ``unattributed`` reads
     the records whose vehicle did not resolve.
     """
+    persistence = entity_reads_of(persistence)
     if entity_type not in TRANSACTION_CLASSES:
         raise FleetTransactionError(f"{entity_type!r} is not a Fleet transaction type")
     found = (as_transaction(entity) for entity in persistence.entities()

@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -43,6 +44,7 @@ def _seed(persistence: Persistence, config: ManufacturingConfig, owner_id: str):
     )
 
 def _order_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     order = persistence.entity(
         "production_order",
         entities.production_order_id,
@@ -53,6 +55,7 @@ def _order_or_error(persistence, entities):
 
 
 def _refresh_order(persistence, entities):
+    persistence = entity_reads_of(persistence)
     return persistence.entity(
         "production_order",
         entities.production_order_id,

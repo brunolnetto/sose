@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .foundation import CONVERSION, DAY, LEAD, day_index, dispatch, lead_id
@@ -49,6 +50,7 @@ def _converted(persistence, engine, config, visitor: Entity, conversion: Entity,
 
 
 def _conversion(persistence, visitor: Entity, today: int):
+    persistence = entity_reads_of(persistence)
     lead = persistence.entity(LEAD, lead_id(visitor.id))
     if lead is not None:
         return persistence.entity(CONVERSION, lead.attributes["conversion_id"])

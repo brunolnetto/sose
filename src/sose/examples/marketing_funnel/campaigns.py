@@ -8,6 +8,8 @@ queued is discarded. Recorded sessions, conversions and emails stay as they are.
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .foundation import (
     CAMPAIGN,
     CONVERSION,
@@ -40,6 +42,7 @@ def _discard_email(engine, email) -> None:
 
 def stop_campaign(persistence, engine, key: str):
     """Stop campaign ``key`` now: end it if live, cancel it if planned."""
+    persistence = entity_reads_of(persistence)
     campaign = require(persistence, CAMPAIGN, campaign_id(key))
     if campaign.state not in {"planned", "live"}:
         return campaign

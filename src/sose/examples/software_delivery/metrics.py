@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from statistics import median
 
+from sose.core.entity_reads import entity_reads_of
+
 from .identity import CHANGE, DEPLOYMENT, INCIDENT, RELEASE, ROLLBACK
 from .metric_catalog import METRICS
 
@@ -71,6 +73,7 @@ def _read_entity(records: DeliveryRecords, entity) -> None:
 
 
 def read_records(persistence, *, start_at: datetime, observed_until: datetime) -> DeliveryRecords:
+    persistence = entity_reads_of(persistence)
     records = DeliveryRecords(start_at=start_at, observed_until=observed_until)
     for entity in persistence.entities():
         _read_entity(records, entity)

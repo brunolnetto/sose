@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.observation import WorkloadObservation, observe_workload
 from sose.workload.spec import WorkloadSpec
 
@@ -53,6 +54,7 @@ def capacity_respected(persistence) -> tuple[bool, str | None]:
 
 def in_progress_holds_capacity(persistence) -> tuple[bool, str | None]:
     """A work order in progress holds a technician and a bay."""
+    persistence = entity_reads_of(persistence)
     technicians = {r.request_id for r in persistence.resource_reservations()}
     bays = {r.request_id for r in persistence.preemptive_resource_reservations()}
     for case in persistence.entities():
@@ -104,6 +106,7 @@ def _amounts(persistence) -> dict[str, tuple[str, float]]:
 
 
 def _issue_violation(persistence, case, amounts) -> str | None:
+    persistence = entity_reads_of(persistence)
     issued = amounts.get(issue_request_id(case.case_id))
     triggers = _triggers(case)
     if triggers["start"] and issued != ("get", part_quantity(case.entity)):
@@ -117,6 +120,7 @@ def _issue_violation(persistence, case, amounts) -> str | None:
 
 
 def _restock_violation(persistence, case, amounts) -> str | None:
+    persistence = entity_reads_of(persistence)
     restocked = amounts.get(restock_request_id(case.case_id))
     if restocked is None:
         return None

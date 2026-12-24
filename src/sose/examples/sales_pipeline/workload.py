@@ -40,6 +40,7 @@ from datetime import timedelta
 from typing import Any
 
 from sose.api import Entity, EntityType
+from sose.core.entity_reads import entity_reads_of
 from sose.workload.decisions import decide
 from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
@@ -263,6 +264,7 @@ STEPS: dict[str, Step] = {
 
 def _open_cases(persistence, engine, run: WorkloadRun) -> list[Entity]:
     """Every created deal that is not settled, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = []
@@ -276,6 +278,7 @@ def _open_cases(persistence, engine, run: WorkloadRun) -> list[Entity]:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Advance every open deal, in arrival order, by every step due at ``now``."""
+    persistence = entity_reads_of(persistence)
     deal = DealRun(engine, backend, config, run)
     for case in _open_cases(persistence, engine, run):
         # Every step changes a record and a deal has finitely many, so this ends.

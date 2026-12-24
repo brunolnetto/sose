@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import Allocation, FulfillmentOrder, InventoryLot
@@ -20,6 +21,7 @@ def _resolve_existing_allocations(
     persistence: MemoryPersistence,
     order: FulfillmentOrder,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     existing_ids = list(order.attributes.get("allocation_ids", []))
     if not existing_ids:
         return False

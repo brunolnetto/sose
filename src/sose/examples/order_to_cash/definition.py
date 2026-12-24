@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -43,6 +44,7 @@ def _seed(persistence: Persistence, config: OrderToCashConfig, owner_id: str):
     )
 
 def _order_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     order = persistence.entity("sales_order", entities.order_id)
     if order is None:
         raise RuntimeError("sales order was not persisted")
@@ -50,6 +52,7 @@ def _order_or_error(persistence, entities):
 
 
 def _receivable_or_create(persistence, engine, *, entities):
+    persistence = entity_reads_of(persistence)
     receivable = persistence.entity(
         "receivable",
         receivable_id(entities.order_id),

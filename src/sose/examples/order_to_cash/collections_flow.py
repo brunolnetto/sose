@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from sose.backends.simpy import SimPyBackend
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 from .entities import CollectionCase
@@ -56,6 +57,7 @@ def reconcile_collection(
     entities: O2CEntities,
     promise: bool = False,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     case = _sim().ensure_collection_case(
         persistence,
         engine,

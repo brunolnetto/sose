@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -49,6 +50,7 @@ def _seed(persistence: Persistence, config: InsuranceConfig, owner_id: str):
     )
 
 def _claim_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     claim = persistence.entity("insurance_claim", entities.claim_id)
     if claim is None:
         raise RuntimeError("insurance claim was not persisted")
@@ -63,6 +65,7 @@ def _maybe_satisfy_documents(
     entities,
     claim,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     if claim.state != "pending_documents":
         return False
     request = persistence.entity(
@@ -91,6 +94,7 @@ def _maybe_assess_claim(
     entities,
     claim,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     if claim.state != "assessing":
         return False
     assessment = persistence.entity(
@@ -118,6 +122,7 @@ def _maybe_reconcile_payment(
     entities,
     claim,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     if claim.state != "payment_scheduled":
         return
     payment = persistence.entity(

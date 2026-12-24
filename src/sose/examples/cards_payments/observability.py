@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.persistence.base import Persistence
 
@@ -79,6 +80,7 @@ def cards_payments_projection(
 ) -> CardsPaymentsProjection:
     """Project payment/dispute truth without mutating operational state."""
 
+    persistence = entity_reads_of(persistence)
     payment = persistence.entity("card_payment", entities.payment_id)
     if payment is None:
         raise RuntimeError(f"card payment was not persisted: {entities.payment_id}")

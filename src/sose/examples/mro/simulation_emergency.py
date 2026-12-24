@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 if TYPE_CHECKING:
@@ -144,6 +145,7 @@ def reconcile_emergency_resume(
 ) -> bool:
     """Release emergency capacity and reacquire the bay only for interrupted work."""
 
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     if wo is None:
         raise RuntimeError("work order was not persisted")

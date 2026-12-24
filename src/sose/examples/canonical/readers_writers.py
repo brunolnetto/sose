@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pydantic import Field, model_validator
 
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.domain.config import DomainDefinition
 
@@ -128,6 +129,7 @@ def _reconcile_active_action(persistence, engine, backend, *, current, action, r
 
 
 def reconcile(persistence, engine, backend, config, case):
+    persistence = entity_reads_of(persistence)
     if not config.enabled:
         return
     current = persistence.entity("canonical_case", case.id)

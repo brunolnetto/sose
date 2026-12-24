@@ -36,6 +36,7 @@ from datetime import datetime, timedelta
 from statemachine import State, StateChart
 
 from sose.api import Entity, EntityType, probabilistic_transitions
+from sose.core.entity_reads import entity_reads_of
 from sose.core.runtime import ResourceDefinition
 from sose.workload.decisions import DecisionPoint
 from sose.workload.driver import CURSOR_TYPE, cursor_id
@@ -153,6 +154,7 @@ def _save(persistence, case) -> None:
 
 def _open_cases(persistence, engine, run) -> list[Entity]:
     """Every created order that is not yet settled, in arrival order."""
+    persistence = entity_reads_of(persistence)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(engine.owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
     cases = []
@@ -166,6 +168,7 @@ def _open_cases(persistence, engine, run) -> list[Entity]:
 
 def _release(persistence, engine, backend, case, stage: Stage) -> None:
     """End the stage's reservation and record when it ended."""
+    persistence = entity_reads_of(persistence)
     if stage.name == "pick":
         stock.consume_picked(persistence, engine, case)
     elif stage.name == "ship":
@@ -186,6 +189,7 @@ def _finish(persistence, engine, backend, case) -> None:
 
 def _start(persistence, engine, backend, case, stage: Stage, config):
     """Queue the order for the stage's resource; start the stage once it is granted."""
+    persistence = entity_reads_of(persistence)
     if case.state == stage.ready:
         granted = engine.resources.ensure_requested(
             backend, resource_name=stage.resource, request_id=request_id(stage.resource, case.id),
@@ -214,6 +218,7 @@ def _start(persistence, engine, backend, case, stage: Stage, config):
 
 
 def _advance(persistence, engine, backend, case, config, run) -> None:
+    persistence = entity_reads_of(persistence)
     if case.state == "requested":
         event = stock.allocate(persistence, engine, case, allow_substitute=config.allow_substitute,
                                default_units=config.requested_quantity)
@@ -231,6 +236,7 @@ def _advance(persistence, engine, backend, case, config, run) -> None:
 
 def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None:
     """Advance every open order: free ended stages, then allocate, decide and queue."""
+    persistence = entity_reads_of(persistence)
     cases = _open_cases(persistence, engine, run)
     for case in cases:
         _finish(persistence, engine, backend, case)

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from .entities import DeliveryChange, DeliveryPipelineRun
@@ -49,6 +50,7 @@ def open_change(step, *, key: tuple, flow_id: str | None, kind: str, submit_at: 
 
 
 def current_run(persistence, change: Entity) -> Entity | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity(PIPELINE_RUN, run_id(change.id, int(change.attributes["builds"])))
 
 

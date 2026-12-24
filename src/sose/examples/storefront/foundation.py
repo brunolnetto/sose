@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
@@ -121,6 +122,7 @@ def seed_listings(persistence, *, owner_id: str, now: datetime, skus: Iterable) 
 
 
 def require(persistence, entity_type: str, entity_id_: str) -> Entity:
+    persistence = entity_reads_of(persistence)
     entity = persistence.entity(entity_type, entity_id_)
     if entity is None:
         raise RuntimeError(f"{entity_type} was not persisted: {entity_id_}")

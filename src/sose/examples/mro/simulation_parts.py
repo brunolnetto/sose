@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.memory import MemoryPersistence
 
 if TYPE_CHECKING:
@@ -79,6 +80,7 @@ def reconcile_material_availability(
 ) -> bool:
     """Expose spare-part shortage before acquiring constrained maintenance capacity."""
 
+    persistence = entity_reads_of(persistence)
     if _part_issue_complete(persistence):
         return True
 
@@ -189,6 +191,7 @@ def _dispatch_part_demand_progress(
     *,
     entities: MROEntities,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     demand = persistence.entity("part_demand", entities.part_demand_id)
     if demand is not None and demand.state in {"open", "waiting_inventory"}:
         engine.dispatch(
@@ -219,6 +222,7 @@ def reconcile_part_issue(
     entities: MROEntities,
     quantity: float,
 ) -> bool:
+    persistence = entity_reads_of(persistence)
     wo = persistence.entity("work_order", entities.work_order_id)
     demand = persistence.entity("part_demand", entities.part_demand_id)
     if wo is None or demand is None:
@@ -279,6 +283,7 @@ def _reconcile_material_shortage(
     wo,
     demand,
 ) -> None:
+    persistence = entity_reads_of(persistence)
     if wo.state == "waiting_resource":
         release_capacity(
             persistence,

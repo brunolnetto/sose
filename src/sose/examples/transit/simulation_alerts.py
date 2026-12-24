@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.persistence.memory import MemoryPersistence
 
@@ -140,6 +141,7 @@ def _load_or_create_service_alert(
     start_at: datetime,
     end_at: datetime,
 ) -> tuple[ServiceAlert, datetime, datetime]:
+    persistence = entity_reads_of(persistence)
     alert = persistence.entity("transit_service_alert", service_alert_id(alert_key))
     if alert is None:
         alert = engine.context.entities.create(

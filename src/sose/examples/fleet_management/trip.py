@@ -25,6 +25,7 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any, ClassVar
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.entity import Entity
 
 from . import identity
@@ -178,6 +179,7 @@ def _in_order(values: list[str | None]) -> bool:
 def trips(persistence: Any, tenant: str, *, vehicle_id: str | None = None,
           assignment_id: str | None = None) -> tuple[FleetTrip, ...]:
     """The current records of a tenant's trips, by ``(vehicle_id, ordinal)``."""
+    persistence = entity_reads_of(persistence)
     found = (as_trip(entity) for entity in persistence.entities()
              if entity.entity_type == TRIP_TYPE and entity.attributes.get("tenant_id") == tenant)
     return tuple(sorted(

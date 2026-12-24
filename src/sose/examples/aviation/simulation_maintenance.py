@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sose.core.entity_reads import entity_reads_of
+
 from .entities import (
     MaintenanceWorkOrder,
     PartDemand,
@@ -25,6 +27,7 @@ def ensure_maintenance(
     entities,
     flight_id,
 ):
+    persistence = entity_reads_of(persistence)
     work_id = maintenance_work_order_id(flight_id)
     work = persistence.entity("aviation_maintenance_work_order", work_id)
     demand = persistence.entity("aviation_part_demand", part_demand_id(flight_id))

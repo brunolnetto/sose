@@ -29,6 +29,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from sose.core.entity_reads import entity_reads_of
 from sose.organizational.domain_reference_ground_truth import (
     GroundTruthClaim,
     GroundTruthComparisonKind,
@@ -77,6 +78,7 @@ def _decisions(persistence: Any, branch: Branch) -> list[Any]:
 
 
 def _assignment_open(persistence: Any, event: Any) -> bool:
+    persistence = entity_reads_of(persistence)
     vehicle = persistence.entity(VEHICLE_TYPE, event.entity_id)
     return any(item.state in {"active", "ended"} and item.interval.contains(event.occurred_at)
                for item in assignments(persistence, vehicle.attributes["tenant_id"],

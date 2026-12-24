@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from sose.core.clock import SimulationClock
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
+from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
@@ -69,6 +70,7 @@ def build_runtime(
     )
 
 def _payment(persistence: MemoryPersistence, entities: PaymentEntities) -> Payment:
+    persistence = entity_reads_of(persistence)
     payment = persistence.entity("card_payment", entities.payment_id)
     if payment is None:
         raise RuntimeError("payment was not persisted")
@@ -76,6 +78,7 @@ def _payment(persistence: MemoryPersistence, entities: PaymentEntities) -> Payme
 
 
 def _dispute(persistence: MemoryPersistence) -> Dispute | None:
+    persistence = entity_reads_of(persistence)
     return persistence.entity("payment_dispute", dispute_entity_id())
 
 def _processor_available(engine: Engine) -> bool:

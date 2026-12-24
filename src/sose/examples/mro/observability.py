@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sose.core.entity_reads import entity_reads_of
 from sose.persistence.base import Persistence
 
 from .simulation import MROEntities, flow_correlation_id
@@ -44,6 +45,7 @@ def mro_projection(
 ) -> MROProjection:
     """Project durable MRO process truth without mutating operational state."""
 
+    persistence = entity_reads_of(persistence)
     work_order = persistence.entity("work_order", entities.work_order_id)
     part_demand = persistence.entity("part_demand", entities.part_demand_id)
     if work_order is None or part_demand is None:

@@ -16,6 +16,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
+
 from .checkout import abandon, begin, decline, open_checkout
 from .entities import StorefrontCart, StorefrontSession
 from .foundation import (
@@ -56,6 +58,7 @@ def step_index(session, now: datetime, interval) -> int | None:
 
 
 def cart_of(persistence, session_id_: str):
+    persistence = entity_reads_of(persistence)
     return persistence.entity(CART, cart_id(session_id_))
 
 

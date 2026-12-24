@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
@@ -25,6 +26,7 @@ def _seed(persistence: Persistence, config: SubscriptionSaaSConfig, owner_id: st
     )
 
 def _subscription_or_error(persistence, entities):
+    persistence = entity_reads_of(persistence)
     subscription = persistence.entity(
         "saas_subscription",
         entities.subscription_id,
@@ -61,6 +63,7 @@ def _request_initial_plan_change(
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities):
+    persistence = entity_reads_of(persistence)
     if not config.auto_progress_plan_change:
         return
     subscription = _subscription_or_error(persistence, entities)
