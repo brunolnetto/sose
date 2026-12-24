@@ -37,6 +37,7 @@ from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
 from sose.workload.support import WorkloadSupport
 
+from .assortment import seed_assortment
 from .foundation import SESSION, act, seed_listings, session_id
 from .script import Action
 from .shopping import cart_of, start, step
@@ -59,6 +60,7 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
 
 def seed(persistence, config, *, owner_id: str) -> None:
     seed_listings(persistence, owner_id=owner_id, now=config.start_at, skus=config.skus)
+    seed_assortment(persistence, owner_id=owner_id, config=config)
 
 
 def _pick(run, index: int, mechanism: str, weights: dict[str, float]) -> str:

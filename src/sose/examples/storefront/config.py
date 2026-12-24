@@ -12,8 +12,16 @@ A shopper acts once per ``step_interval`` from the start of its session, so
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from sose.domain.config import DomainConfig
 
@@ -23,15 +31,41 @@ from .vocabulary import CANCEL_REASONS, DECLINE_REASONS, RETURN_REASONS
 ORIGIN = datetime(2027, 6, 7, 9, tzinfo=UTC)
 
 
-class SkuSpec(BaseModel):
-    """One listing: its price in minor units, its sellable allocation and its view weight."""
+KEY = r"^[a-z][a-z0-9_]*$"
+
+
+class CategorySpec(BaseModel):
+    """One node of the catalog's category tree (#1022): a root when ``parent`` is unset."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=64)
+    key: str = Field(pattern=KEY, max_length=64)
+    parent: str | None = Field(default=None, pattern=KEY, max_length=64)
+
+
+class SkuSpec(BaseModel):
+    """One listing: its price in minor units, its sellable allocation and its view weight.
+
+    ``brand`` and ``category`` are opt-in catalog data of the catalog owner
+    (#1022), omitted from the serialized configuration when unset.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    key: str = Field(pattern=KEY, max_length=64)
     unit_price_minor: int = Field(gt=0)
     allocation: int = Field(ge=0)
     weight: float = Field(default=1.0, ge=0, allow_inf_nan=False)
+    brand: str | None = Field(default=None, min_length=1, max_length=64)
+    category: str | None = Field(default=None, pattern=KEY, max_length=64)
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_catalog_data(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        for name in ("brand", "category"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
+        return data
 
 
 DEFAULT_SKUS = (
@@ -70,6 +104,9 @@ class StorefrontConfig(DomainConfig):
     random_seed: int = 7371
 
     skus: tuple[SkuSpec, ...] = DEFAULT_SKUS
+    # Opt-in category tree of the catalog (#1022); omitted from the serialized
+    # configuration when empty, so existing configurations are unchanged.
+    categories: tuple[CategorySpec, ...] = ()
     step_interval: timedelta = Field(default=5 * M, gt=timedelta(0), le=timedelta(hours=1))
     session_timeout_steps: int = Field(default=30, ge=2, le=1000)
 
@@ -88,11 +125,19 @@ class StorefrontConfig(DomainConfig):
     # Canonical sessions (workload mode samples instead).
     sessions: tuple[ScriptedSession, ...] = DEFAULT_SCRIPT
 
+    @model_serializer(mode="wrap")
+    def _omit_unset_categories(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if not self.categories:
+            data.pop("categories", None)
+        return data
+
     @model_validator(mode="after")
     def _consistent(self) -> StorefrontConfig:
         if self.tick_step > self.step_interval or self.step_interval % self.tick_step:
             raise ValueError("tick_step must divide step_interval so every shopper step is a planning boundary")
         _check_skus(self.skus)
+        _check_categories(self.categories, self.skus)
         _check_windows(self)
         for name, vocabulary in (("decline_reasons", DECLINE_REASONS), ("cancel_reasons", CANCEL_REASONS),
                                  ("return_reasons", RETURN_REASONS)):
@@ -107,6 +152,11 @@ class StorefrontConfig(DomainConfig):
     def sku(self, key: str) -> SkuSpec:
         return next(sku for sku in self.skus if sku.key == key)
 
+    @property
+    def catalogued(self) -> bool:
+        """Whether the catalog data of #1022 is configured (categories or a brand)."""
+        return bool(self.categories) or any(sku.brand or sku.category for sku in self.skus)
+
 
 def _check_skus(skus: tuple[SkuSpec, ...]) -> None:
     keys = [sku.key for sku in skus]
@@ -114,6 +164,56 @@ def _check_skus(skus: tuple[SkuSpec, ...]) -> None:
         raise ValueError("skus must be a non-empty set of unique keys")
     if not any(sku.weight > 0 for sku in skus):
         raise ValueError("at least one SKU needs a positive view weight")
+
+
+def _check_categories(categories: tuple[CategorySpec, ...], skus: tuple[SkuSpec, ...]) -> None:
+    """Unique keys, known parents and SKU categories, and no cycle; errors name the field."""
+    parents = _category_parents(categories)
+    _check_known_parents(categories, parents)
+    _check_acyclic(categories, parents)
+    for index, sku in enumerate(skus):
+        if sku.category is not None and sku.category not in parents:
+            raise ValueError(f"skus[{index}].category: unknown category {sku.category!r}")
+
+
+def _category_parents(categories: tuple[CategorySpec, ...]) -> dict[str, str | None]:
+    parents: dict[str, str | None] = {}
+    for index, category in enumerate(categories):
+        if category.key in parents:
+            raise ValueError(f"categories[{index}].key: duplicate category {category.key!r}")
+        parents[category.key] = category.parent
+    return parents
+
+
+def _check_known_parents(categories: tuple[CategorySpec, ...],
+                         parents: dict[str, str | None]) -> None:
+    for index, category in enumerate(categories):
+        if category.parent is not None and category.parent not in parents:
+            raise ValueError(f"categories[{index}].parent: unknown category {category.parent!r}")
+
+
+def _check_acyclic(categories: tuple[CategorySpec, ...], parents: dict[str, str | None]) -> None:
+    on_cycle = _cycle_nodes(parents)
+    for index, category in enumerate(categories):
+        if category.key in on_cycle:
+            raise ValueError(f"categories[{index}].parent: the category tree has a cycle "
+                             f"through {category.key!r}")
+
+
+def _cycle_nodes(parents: dict[str, str | None]) -> set[str]:
+    """The keys that lie on a cycle; each node is walked once (linear in the tree size)."""
+    done: set[str] = set()
+    on_cycle: set[str] = set()
+    for start in parents:
+        path: list[str] = []
+        node: str | None = start
+        while node is not None and node not in done and node not in path:
+            path.append(node)
+            node = parents[node]
+        if node is not None and node in path:
+            on_cycle.update(path[path.index(node):])
+        done.update(path)
+    return on_cycle
 
 
 def _check_windows(config: StorefrontConfig) -> None:
