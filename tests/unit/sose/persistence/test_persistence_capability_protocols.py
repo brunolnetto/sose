@@ -21,7 +21,7 @@ import pytest
 
 from sose.accounting import durable as accounting_durable
 from sose.accounting import r2r
-from sose.core import preemption_history, resource_history
+from sose.core import entity_reads, preemption_history, resource_history
 from sose.persistence import base
 from sose.persistence.capabilities import (
     PERSISTENCE_PROTOCOLS,
@@ -111,9 +111,17 @@ def test_the_core_protocols_are_frozen_at_the_v0_13_0_method_sets() -> None:
     assert methods(base.UnitOfWorkCore) == FROZEN_UNIT_OF_WORK_CORE
 
 
+# Capabilities split out after the composites were frozen: standalone, never composed.
+STANDALONE = {"entity_reads"}
+
+
 def test_the_composites_are_the_core_plus_exactly_the_mapped_capabilities() -> None:
-    reads = {p for persistence_side, _ in EXPECTED_FLAGS.values() for p in persistence_side}
-    writes = {p for _, uow_side in EXPECTED_FLAGS.values() for p in uow_side}
+    composed = {flag: sides for flag, sides in EXPECTED_FLAGS.items() if flag not in STANDALONE}
+    reads = {p for persistence_side, _ in composed.values() for p in persistence_side}
+    writes = {p for _, uow_side in composed.values() for p in uow_side}
+    for flag in STANDALONE:
+        for protocol in (*EXPECTED_FLAGS[flag][0], *EXPECTED_FLAGS[flag][1]):
+            assert protocol not in base.Persistence.__mro__ + base.UnitOfWork.__mro__
     assert methods(base.Persistence) == FROZEN_PERSISTENCE_CORE.union(*map(methods, reads))
     assert methods(base.UnitOfWork) == FROZEN_UNIT_OF_WORK_CORE.union(*map(methods, writes))
     assert set(base.Persistence.__mro__) >= {base.PersistenceCore, *reads}
@@ -181,6 +189,9 @@ def test_builtin_adapters_satisfy_the_protocols_their_flags_promise(name, tmp_pa
 # ``domain.entity`` (ADR-0021), so its twin returns ``Any``.
 ALLOWED_ANNOTATION_DIFFERENCES = {
     ("get_entity_for_share", "return"): ("Any", "Entity | None"),
+    # ``core`` may not import ``domain.entity`` either.
+    ("entity", "return"): ("Any", "Entity | None"),
+    ("entities", "return"): ("Any", "tuple[Entity, ...]"),
 }
 
 
@@ -208,6 +219,7 @@ def assert_same_signatures(twin: type, canonical: type) -> None:
         (accounting_durable.PostingUnitOfWork, base.PostingLedgerUnitOfWork),
         (r2r.SharedEntityReader, base.SharedEntityReads),
         (resource_history.OccupancyHistoryWriter, base.OccupancyHistoryUnitOfWork),
+        (entity_reads.EntityReader, base.EntityReads),
     ],
 )
 def test_structural_twins_below_persistence_match_the_canonical_signatures(

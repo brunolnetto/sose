@@ -748,14 +748,6 @@
           "kind": "method",
           "signature": "(self, at: datetime) -> tuple[ScheduledWork, ...]"
         },
-        "entities": {
-          "kind": "method",
-          "signature": "(self) -> tuple[Entity, ...]"
-        },
-        "entity": {
-          "kind": "method",
-          "signature": "(self, entity_type: str, entity_id: str) -> Entity | None"
-        },
         "events": {
           "kind": "method",
           "signature": "(self) -> tuple[DomainEvent, ...]"

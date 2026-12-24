@@ -22,7 +22,9 @@
   `occupancy_history` (`OccupancyHistoryReads`, `OccupancyHistoryUnitOfWork`),
   `shared_entity_reads` (`SharedEntityReads`) and `scheduled_sequence_query`
   (`ScheduledSequenceQuery`). `entity`/`entities`, used everywhere but never declared,
-  become `entity_reads` (`EntityReads`). Flags and mappings live in
+  become `entity_reads` (`EntityReads`, standalone, not composed into `Persistence`;
+  `sose.core.entity_reads.entity_reads_of` falls back to a core unit of work, and
+  `SimulationJob` applies it to the persistence it hands to domain code). Flags and mappings live in
   `sose.persistence.capabilities`; `PersistenceRegistry.create()` refuses a flag the
   adapter does not back. `Persistence` and `UnitOfWork` stay the composites of the
   built-in adapters; `Engine`, the durable managers, `collect_runtime_diagnostics`

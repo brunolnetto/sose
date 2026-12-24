@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Generic
 
-from sose.core.attestation_chain import AttributeAttestingPersistence
 from sose.core.transition_authority import ReceiptAuthority
 from sose.domain.config import ConfigT, DomainDefinition, SeedT
 from sose.domain.outbox import DomainMutationOutbox
-from sose.domain.storage import DomainPersistence
 from sose.domain.warehouse import DomainWarehouse
+from sose.jobs.domain_access import domain_persistence, job_persistence
 from sose.jobs.model import (
     CompletedJobTrigger,
     OrganizationJobAttestation,
@@ -65,18 +64,6 @@ class JobTriggerResult:
     run_count: int
 
 
-def _domain_persistence(persistence, domain_warehouse, transition_authority, job_id):
-    """The persistence handed to domain code; under an authority it attests
-    attribute-only saves too (#494)."""
-    if transition_authority is not None:
-        return AttributeAttestingPersistence(
-            persistence, authority=transition_authority, owner_id=job_id,
-        )
-    if domain_warehouse is not None:
-        return DomainPersistence(persistence, domain_warehouse)
-    return persistence
-
-
 class SimulationJob(
     _JobLifecycleMixin,
     _BatchTriggerMixin,
@@ -125,14 +112,14 @@ class SimulationJob(
                 "ticks_per_trigger cannot exceed max_ticks_per_trigger"
             )
         self.definition = definition
-        self.persistence = persistence
+        self.persistence = job_persistence(persistence)
         self.backend_factory = backend_factory
         self.ticks_per_trigger = ticks_per_trigger
         self.max_ticks_per_trigger = max_ticks_per_trigger
         self.sink_bindings = sink_bindings
         self.domain_warehouse = domain_warehouse
-        self.domain_persistence = _domain_persistence(
-            persistence, domain_warehouse, transition_authority, job_id,
+        self.domain_persistence = domain_persistence(
+            self.persistence, domain_warehouse, transition_authority, job_id,
         )
         self.domain_outbox = (
             DomainMutationOutbox(persistence, domain_warehouse)

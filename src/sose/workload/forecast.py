@@ -26,6 +26,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
+from sose.core.entity_reads import entity_reads_of
 from sose.forecast import (
     Actual,
     ErrorSummary,
@@ -89,6 +90,7 @@ def demand_series(persistence, *, owner_id: str, run: WorkloadRun, config, targe
     origin = config.start_at
     limit = origin + end_index * period
     series = dict.fromkeys(range(start_index, end_index), 0.0)
+    persistence = entity_reads_of(persistence)  # entity_reads or a core fallback (#978)
     cursor = persistence.entity(CURSOR_TYPE, cursor_id(owner_id))
     created = 0 if cursor is None else cursor.attributes["next_index"]
 

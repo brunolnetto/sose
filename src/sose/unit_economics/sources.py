@@ -78,9 +78,22 @@ def marketing_costs(persistence: Any, window: Window, *, currency: str,
     return tuple(costs)
 
 
+def stored_entities(persistence: Any) -> tuple[Any, ...]:
+    """Committed entities, through ``entity_reads`` or one core unit of work (#978).
+
+    ``unit_economics`` may not import ``core`` or ``persistence`` (ADR-0021): this is
+    the local copy of ``sose.core.entity_reads.entity_reads_of(...).entities()``.
+    """
+    reader = getattr(persistence, "entities", None)
+    if callable(reader):
+        return tuple(reader())
+    with persistence.transaction() as uow:
+        return tuple(uow.entities())
+
+
 def _contracts(persistence: Any, facts: PipelineFacts) -> dict[str, list[Contract]]:
     pipeline_id = facts.pipeline_id
-    stored = {entity.id: entity.attributes for entity in persistence.entities()
+    stored = {entity.id: entity.attributes for entity in stored_entities(persistence)
               if entity.entity_type == sales.CONTRACT
               and entity.attributes.get("pipeline_id") == pipeline_id}
     by_account: dict[str, list[Contract]] = defaultdict(list)

@@ -43,7 +43,16 @@ Option (c) of #978, a capability split. The following is mandatory.
    `CAPABILITY_PROTOCOLS`), re-exported by `registry.py`. `entity` and `entities`
    were offered by every adapter and called across the code base (the domain
    projector, the examples), but the v0.13.0 protocol never declared them. They are
-   not core, which stays exactly v0.13.0, but the `entity_reads` capability.
+   not core, which stays exactly v0.13.0, but the `entity_reads` capability. It is a
+   standalone protocol, never composed into `Persistence` (rule 3).
+   `sose.core.entity_reads.entity_reads_of()` returns the persistence when it has the
+   capability, else a view that answers `entity`/`entities` through one core unit of
+   work per read. `SimulationJob` applies it to the persistence it hands to domain
+   code (`job.persistence`, `job.domain_persistence`), which covers every domain,
+   composition and organizational call made in a job; the workload driver,
+   observation and forecast, `accounting.financial_report` and the projector apply
+   it themselves, and `unit_economics` uses a local copy (`stored_entities`,
+   ADR-0021 forbids it `core`).
 
    | Registry flag | `Persistence` side | `UnitOfWork` side |
    |---|---|---|
@@ -55,7 +64,7 @@ Option (c) of #978, a capability split. The following is mandatory.
 
    Each flag defaults to `False`, so a third-party `PersistenceCapabilities(...)` that
    never heard of it stays valid and honest. Every built-in adapter sets all five.
-3. **Composites stay.** `Persistence` is `PersistenceCore` plus the three read
+3. **Composites stay.** `Persistence` is `PersistenceCore` plus the two read
    capabilities, and its `transaction()` yields a `UnitOfWork`, which is
    `UnitOfWorkCore` plus the four unit-of-work capabilities. They describe the
    built-in adapters and keep every existing annotation valid. Entry points that need
@@ -64,8 +73,9 @@ Option (c) of #978, a capability split. The following is mandatory.
    domain storage, entity store, outbox and projector, and the sink outbox. A
    `PersistenceFactory` may return a `PersistenceCore`. `PersistenceRegistry.create()`
    keeps its `Persistence` return annotation, since narrowing a return type is
-   breaking; for a third-party adapter that value may be core-only, so callers still
-   check capabilities. `DomainDefinition` callbacks keep `Persistence`: changing a
+   breaking, and returns the factory's result through a `cast` (its docstring says
+   so): for a third-party adapter that value may be core-only, so callers check a
+   capability with `isinstance` before calling a capability method. `DomainDefinition` callbacks keep `Persistence`: changing a
    callback parameter type would break callbacks written against it. They are frozen with
    the core: a capability added later is its own protocol and is **not** composed into
    them.
@@ -103,9 +113,15 @@ Option (c) of #978, a capability split. The following is mandatory.
 6. **Flags are verified.** `PersistenceRegistry.create()` refuses, with a `TypeError`
    naming the flag and protocol, an adapter whose True flag promises a
    `Persistence`-side protocol it lacks, and closes the adapter it created.
-   Unit-of-work-side protocols cannot be checked without opening a transaction;
-   `verify_unit_of_work()` checks them wherever a unit of work is at hand, and the
-   conformance tests do so for every built-in adapter. A capability's methods present
+   Unit-of-work-side protocols (`shared_entity_reads`, `scheduled_sequence_query` and
+   the write sides of `posting_ledger` and `occupancy_history`) cannot be checked
+   without opening a transaction, and a probe transaction is not side-effect free
+   (a snapshot adapter rewrites its file on commit, PostgreSQL opens a connection,
+   owner fencing applies). So SOSE checks them only on demand:
+   `verify_unit_of_work()` is a public helper that no SOSE code path calls, and the
+   conformance tests call it for every built-in adapter. A false unit-of-work flag
+   is not caught at `create()`; the callers' `isinstance` checks still refuse or fall
+   back. A capability's methods present
    while its flag is False is allowed: callers branch on `isinstance`, never on the
    flag alone, so the flag is a promise, not a gate.
 
@@ -187,11 +203,13 @@ calls a newer method through `Persistence`.
 
 No persisted data changes. `sose.api` gains `PersistenceCore`, `UnitOfWorkCore` and the
 seven capability protocols; `PersistenceCapabilities` gains five defaulted fields.
-`Persistence` gains the declared `entity` and `entities` (an addition) and
-`UnitOfWork` keeps its exact member set. `Engine` and `collect_runtime_diagnostics`
+`Persistence` and `UnitOfWork` keep their exact member sets. `Engine` and `collect_runtime_diagnostics`
 widen their `persistence` parameter from `Persistence` to `PersistenceCore`; the
 snapshot classifier (`tests/support/public_api_surface.py`, `PARAMETER_WIDENINGS`)
-labels exactly that widening, and `UnitOfWork` to `UnitOfWorkCore`, as compatible. `PersistenceCapabilities.names()`
+labels exactly that widening, and `UnitOfWork` to `UnitOfWorkCore`, as compatible,
+and only for parameters of functions and of non-protocol classes. On a protocol member
+the same widening stays incompatible, because every implementer would have to accept
+more. `PersistenceCapabilities.names()`
 of built-in adapters now lists the five new flags (visible in `sose` CLI adapter
 listings). An adapter written against v0.13.0 that implements only the core keeps
 working: the callers above degrade or refuse with a clear error instead of an

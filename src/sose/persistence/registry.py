@@ -75,6 +75,13 @@ class PersistenceRegistry:
         *,
         base_dir: Path,
     ) -> Persistence:
+        """Build the named adapter and refuse flags it does not back (ADR-0022).
+
+        The return is cast to ``Persistence``, the built-in composite, because
+        narrowing the annotation would be incompatible. A third-party factory may
+        return a core-only adapter: check a capability (``isinstance`` against its
+        protocol) before calling a capability method on the result.
+        """
         adapter = self.adapter(name)
         try:
             persistence = adapter.factory(options or {}, base_dir)
@@ -90,8 +97,6 @@ class PersistenceRegistry:
         except TypeError:
             getattr(persistence, "close", lambda: None)()
             raise
-        # Typed as the built-in composite for compatibility (ADR-0022): a third-party
-        # adapter may be core-only, so callers still check capabilities before use.
         return cast(Persistence, persistence)
 
 

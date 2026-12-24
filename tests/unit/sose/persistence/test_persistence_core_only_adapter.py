@@ -13,7 +13,9 @@ from datetime import UTC, datetime
 
 import pytest
 
+from sose.accounting.financial_report import read_period_states
 from sose.backends.simpy import SimPyBackend
+from sose.core.entity_reads import TransactionEntityReads, entity_reads_of
 from sose.core.resource_history import OccupancyHistoryUnavailable
 from sose.core.resources import DurableResourceManager
 from sose.core.runtime import (
@@ -35,6 +37,8 @@ from sose.persistence.registry import (
 )
 from sose.sinks.canonical_export.occupancy_datasets import occupancy_rows
 from sose.sinks.canonical_export.preemption_datasets import preemption_rows
+from sose.unit_economics.sources import stored_entities
+from sose.workload.driver import tick_case_ids
 from tests.support.core_only_persistence import CoreOnlyPersistence, protocol_methods
 
 T0 = datetime(2026, 1, 1, tzinfo=UTC)
@@ -164,3 +168,45 @@ def test_unit_of_work_flags_are_verified_on_a_unit_of_work(flag) -> None:
             verify_unit_of_work("core_only", uow, capabilities)
     with MemoryPersistence().transaction() as uow:
         verify_unit_of_work("memory", uow, capabilities)
+
+
+# --- entity_reads callers (#978 re-review): a fallback, never an AttributeError ---
+
+
+def _with_entities(store):
+    with store.transaction() as uow:
+        uow.save_entity(Entity(id="e1", entity_type="order", state="open"))
+        uow.save_entity(Entity(id="p1", entity_type="accounting_period", state="open",
+                               attributes={"period": "2026-09"}))
+    return store
+
+
+def test_entity_reads_of_keeps_a_capable_store_and_wraps_a_core_only_one() -> None:
+    memory = _with_entities(MemoryPersistence())
+    assert entity_reads_of(memory) is memory
+    view = entity_reads_of(_with_entities(CoreOnlyPersistence()))
+    assert isinstance(view, TransactionEntityReads)
+    assert isinstance(view, base.EntityReads) and entity_reads_of(view) is view
+    assert view.entity("order", "e1").id == "e1" and view.entity("order", "x") is None
+    assert sorted(e.id for e in view.entities()) == sorted(e.id for e in memory.entities())
+    assert view.events() == ()  # everything else is the wrapped store's
+    with pytest.raises(AttributeError):
+        object.__new__(TransactionEntityReads).anything
+
+
+@pytest.mark.parametrize("store", [CoreOnlyPersistence, MemoryPersistence])
+def test_entity_reading_helpers_work_on_a_core_only_store(store) -> None:
+    store = _with_entities(store())
+    assert tick_case_ids(store, owner_id=OWNER, spec=None, support=None, domain="d") == ()
+    assert read_period_states(store, {"2026-09": "p1", "2026-10": "absent"}) == {
+        "2026-09": "open"}
+    assert sorted(e.id for e in stored_entities(store)) == ["e1", "p1"]
+
+
+def test_a_workload_job_runs_on_a_core_only_adapter_like_on_memory() -> None:
+    from tests.unit.sose.workload.test_workload_ground_truth import _job, _observation
+
+    core = _observation(_job(store=CoreOnlyPersistence(), triggers=2))
+    memory = _observation(_job(triggers=2))
+    assert core.created == memory.created > 0
+    assert [case.case_id for case in core.cases] == [case.case_id for case in memory.cases]

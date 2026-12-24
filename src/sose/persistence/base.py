@@ -302,16 +302,16 @@ class EntityReads(Protocol):
     """Capability ``entity_reads``: committed entity reads outside a unit of work.
 
     Every built-in adapter has offered these since before v0.13.0, but the v0.13.0
-    protocol never declared them, so they are a capability, not core (ADR-0022).
+    protocol never declared them, so they are a capability, not core. Like every
+    capability added after the split, it is not composed into ``Persistence``
+    (ADR-0022); ``sose.core.entity_reads.entity_reads_of`` gives callers a fallback.
     """
 
     def entity(self, entity_type: str, entity_id: str) -> Entity | None: ...
     def entities(self) -> tuple[Entity, ...]: ...
 
 
-class Persistence(
-    PersistenceCore, PostingLedgerReads, OccupancyHistoryReads, EntityReads, Protocol
-):
+class Persistence(PersistenceCore, PostingLedgerReads, OccupancyHistoryReads, Protocol):
     """The persistence of the built-in adapters: the core plus the read capabilities.
 
     Its units of work are full :class:`UnitOfWork` objects. Frozen with the core: a

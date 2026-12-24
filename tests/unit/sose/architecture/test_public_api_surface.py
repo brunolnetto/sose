@@ -232,3 +232,22 @@ def test_widening_a_persistence_parameter_to_its_core_is_a_compatible_change() -
     assert not surface.is_compatible_extension(
         "(p: PersistenceCore) -> None", "(p: Persistence) -> None")
     assert not surface.is_compatible_extension("() -> Persistence", "() -> PersistenceCore")
+
+
+def test_a_widened_protocol_member_parameter_stays_incompatible(live) -> None:
+    """Implementers of a protocol would have to accept more: no widening exception."""
+    changed = json.loads(json.dumps(live))
+    member = changed["names"]["PersistenceCore"]["members"]["transaction"]
+    old_signature = member["signature"]
+    member["signature"] = old_signature.replace("(self)", "(self, uow: UnitOfWork)")
+    widened = json.loads(json.dumps(changed))
+    widened["names"]["PersistenceCore"]["members"]["transaction"]["signature"] = (
+        old_signature.replace("(self)", "(self, uow: UnitOfWorkCore)"))
+    _, _, changes = surface.drift(changed, widened)
+    assert changes == ["PersistenceCore.transaction"]
+    assert surface.classify_changes(changed, widened, changes) == ([], changes)
+    # The same widening on a plain function parameter is compatible.
+    function = _with_signature(live, "(job_id: Persistence, scheduled_for: datetime) -> str")
+    target = _with_signature(live, "(job_id: PersistenceCore, scheduled_for: datetime) -> str")
+    _, _, changes = surface.drift(function, target)
+    assert surface.classify_changes(function, target, changes) == (["scheduled_trigger_id"], [])
