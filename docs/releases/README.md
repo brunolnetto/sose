@@ -26,6 +26,7 @@ See:
 - [v0.8.0](v0.8.0.md)
 - [v0.8.0 plan/history](v0.8.0-plan.md)
 - [v0.9.0 plan](v0.9.0-plan.md)
+- [v0.14.0 plan](v0.14.0-plan.md) (adoption-oriented minor, #983)
 - [release policy](release-policy.md)
 
 ## Release-note rule

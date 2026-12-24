@@ -183,6 +183,35 @@
   container from its reopened level. The previous minor writes these records without
   an owner, so this covers unstamped records. A unit test runs both fixture scripts on
   the current tree. The 1.0 readiness §2 row moves from gap to met. No runtime change.
+- 0.14 is the adoption-oriented minor (#983, maintainer decision 2026-12-23). From
+  the v0.14.0 tag until 1.0, the public-API snapshot takes no removal and no
+  incompatible signature change; additions and compatible extensions are reviewed.
+  Recorded in `docs/releases/release-policy.md` and `docs/releases/v0.14.0-plan.md`.
+  `docs/architecture/public-api-adoption.v1.json` holds the adoption baseline: while
+  `sose.__version__` is below 0.14, regenerating the snapshot refreshes it; from 0.14
+  it is frozen, and `test_public_api_surface.py` fails on any removal or incompatible
+  change against it that is not listed under `breaking_changes` with a reason. The
+  1.0 readiness §1 row moves from gap to "decided; evidence pending" until 0.14 has
+  run its full minor. No runtime change.
+- Unpromoted abstractions decided for 1.0 (#999, maintainer decision 2026-12-23).
+  TemporalCapacity, QualifiedResource and the inventory ledger stay out of core.
+  Money stays out of core too, and its two representations stay separate, with no
+  unification before 1.0: `sose.accounting`'s `amount_minor: int` plus `currency` is
+  an exact ledger value, and `CustomerSettlementBinding`'s `amount: float` plus
+  `currency` is recorded identity evidence that is compared, never computed with.
+  `docs/architecture/reference-money-semantics.md` documents both. The four 1.0
+  readiness §8 abstraction rows move from gap to met. No runtime change.
+- ADR-0021 (package import rules) accepted (#1000, maintainer decision 2026-12-23). No
+  debt edge must be removed before 1.0. The baseline in
+  `docs/architecture/import-rules.v1.json` is frozen and may only shrink:
+  `docs/architecture/import-rules-ceiling.v1.json` records its debt at acceptance (18
+  runtime pairs against the target order with 119 statements, 1 `TYPE_CHECKING` pair),
+  and `test_package_import_rules.py` now fails when the baseline holds a pair against
+  the target order outside that ceiling or a debt pair with more statements in total
+  than its ceiling. A pair that follows the target order still enters the baseline with
+  a reviewer sign-off (ADR-0021 §4). The `persistence` →
+  composition/jobs/sinks edges are revisited with #978. The 1.0 readiness §8 import-rules
+  row moves from gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer

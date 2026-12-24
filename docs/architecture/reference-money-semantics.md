@@ -175,3 +175,29 @@ tax allocation, or immutable ledger posting that cannot be expressed cleanly
 with the existing domain-local contracts.
 
 Until then, adding a core Money value object is explicitly out of scope.
+
+## 1.0 decision: two representations, kept separate (#999)
+
+Maintainer decision, 2026-12-23: Money stays out of core for 1.0, and the two
+representations of money outside the References stay separate. They are not
+unified before 1.0, because unifying them now would be a breaking change; the
+question can be revisited for 2.0. 1.0 readiness §8
+([version-1-readiness.md](version-1-readiness.md#8-architecture-restraint)) records
+the decision, and `tests/unit/sose/architecture/test_unpromoted_abstractions.py`
+fails if a `Money` type appears in `sose.core` or `sose.api.__all__`.
+
+Each representation has its own meaning:
+
+| Representation | Where | Semantics |
+|---|---|---|
+| `amount_minor: int` plus `currency: str` | `sose.accounting` (`SourceEffect`, `PostingLine`, ledger balances; [ADR-0017](decisions/adr-0017-chart-of-accounts-and-posting-contract.md)) | **Exact ledger value.** An integer count of the currency's minor unit; the chart of accounts gives each currency's exponent, and a currency outside the chart is refused. `to_minor_units` converts a persisted amount exactly, reading a float through its shortest `repr`, and refuses a value with more decimals than the exponent instead of rounding. Posting lines are strictly positive, and an entry balances in one currency. Sums and balances are integer arithmetic; no FX conversion. |
+| `amount: float` plus `currency: str` | `sose.composition.bindings.CustomerSettlementBinding` (and the Reference attributes it mirrors) | **Recorded identity evidence, not arithmetic.** The amount and currency that the bound order, payment and journal carry, copied as persisted. It must be finite and positive and the currency non-empty. It is only compared for equality with the bound entities and the settlement egress payload, to fail closed on a conflict; nothing is summed, split or rounded in it. Matching amounts never prove identity: the binding is keyed by IDs. |
+
+Rules that follow:
+
+- Do not mix the two: code that needs ledger arithmetic converts a float amount
+  with `to_minor_units` against the chart's exponent, and refuses what does not
+  convert exactly.
+- A new money-bearing surface picks one of the two by its purpose (exact ledger value
+  or recorded evidence) and documents which one it uses. A third representation,
+  or a shared `Money` value type, needs a new maintainer decision.
