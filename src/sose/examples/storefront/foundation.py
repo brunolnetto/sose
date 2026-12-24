@@ -15,6 +15,12 @@ from sose.core.scheduler import Scheduler
 from sose.domain.entity import Entity
 from sose.domain.registry import DomainRegistry, EntityType
 
+from .account_chart import (
+    ACCOUNT,
+    ACCOUNT_REVISION,
+    StorefrontAccountChart,
+    StorefrontAccountRevisionChart,
+)
 from .entities import StorefrontSku
 from .statecharts import (
     StorefrontCartChart,
@@ -45,6 +51,12 @@ REGISTERED_ENTITY_TYPES = (
     EntityType(RESERVATION, StorefrontReservationChart),
     EntityType(PAYMENT, StorefrontPaymentChart),
     EntityType(ORDER, StorefrontOrderChart),
+)
+
+# Registered only when the opt-in accounts are configured (#1021).
+ACCOUNT_ENTITY_TYPES = (
+    EntityType(ACCOUNT, StorefrontAccountChart),
+    EntityType(ACCOUNT_REVISION, StorefrontAccountRevisionChart),
 )
 
 
@@ -94,6 +106,7 @@ def build_runtime(
     tick: int = 0,
     step: timedelta = timedelta(minutes=5),
     random_seed: int = 7371,
+    accounts: bool = False,
 ) -> tuple[SimulationContext, Engine]:
     context = SimulationContext(
         clock=SimulationClock(now=now, step=step, tick=tick),
@@ -101,7 +114,7 @@ def build_runtime(
         scheduler=Scheduler(),
     )
     registry = DomainRegistry()
-    for entity_type in REGISTERED_ENTITY_TYPES:
+    for entity_type in (*REGISTERED_ENTITY_TYPES, *(ACCOUNT_ENTITY_TYPES if accounts else ())):
         registry.register(entity_type)
     return context, Engine(context=context, registry=registry, persistence=persistence, owner_id=owner_id)
 

@@ -144,7 +144,8 @@ def test_mechanistic_claims_are_eligible_and_pass(population):
     assert claims["ecommerce.return_rate"].claim.claim.expected == pytest.approx(0.12 / 0.94)
     cancellation = claims["storefront.order_cancellation_rate"]
     assert cancellation.claim.claim.expected == pytest.approx(0.06) and "below the minimum" in cancellation.detail
-    assert claims["ecommerce.purchasers"].detail == "not derivable by this domain"
+    assert claims["ecommerce.purchasers"].detail == "derived downstream from the export (ADR-0023), not by SOSE"
+    assert claims["ecommerce.refund_rate"].detail == "not derivable by this domain"
     assert violations(store) == []
 
 

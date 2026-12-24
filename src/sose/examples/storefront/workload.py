@@ -21,6 +21,8 @@ keyed by the case and the session step (ADR-0012 §3), never by tick or worker;
 each decision command is consumed at most once. The visit ``departs`` when its
 session ends. The weights are assumed model parameters (EvidenceClass
 ``assumed``); the ``authorization`` weights stand for the payment provider.
+With the opt-in customer accounts (#1021), a visit may sign in to an account
+before its session starts (``accounts.py``).
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
 from sose.workload.support import WorkloadSupport
 
+from .accounts import link_account
 from .foundation import SESSION, act, seed_listings, session_id
 from .script import Action
 from .shopping import cart_of, start, step
@@ -156,7 +159,9 @@ def _advance(persistence, engine, config, case, run) -> None:
     persistence = entity_reads_of(persistence)
     session = persistence.entity(SESSION, session_id(case.id))
     if session is None or session.state == "scheduled":
-        start(persistence, engine, case.id, {"case_id": case.id})
+        account = link_account(persistence, engine, config.accounts, run, case)
+        signed_in = {} if account is None else {"account_id": account}
+        start(persistence, engine, case.id, {"case_id": case.id, **signed_in})
     step(persistence, engine, config, case.id, _Visit(persistence, engine, config, run, case.id).choose)
     session = persistence.entity(SESSION, session_id(case.id))
     if session.state == "ended":

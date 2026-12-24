@@ -261,15 +261,15 @@ The Tier column uses the numbers defined above.
 | `ecommerce.cart_add_rate` | 3 | `storefront` (#737): sessions with an add / sessions ended; mechanistic ground truth in workload mode |
 | `ecommerce.checkout_completion_rate` | 3 | `storefront` (#737): completed / ended checkout attempts |
 | `ecommerce.conversion_rate` | 3 | `storefront` (#737): sessions that placed an order / sessions ended |
-| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.customer_lifetime_orders` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#1021): derivable downstream from the export with the opt-in customer accounts (order `account_id`), computed outside SOSE (ADR-0023) |
 | `ecommerce.discount_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): no promotion model |
 | `ecommerce.gross_merchandise_value` | 1 | order_to_cash sales orders; `storefront` (#737): value of orders placed |
 | `ecommerce.items_per_order` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): units / orders placed |
 | `ecommerce.net_merchandise_value` | 2 | order_to_cash + discounts and returns; `storefront` (#737): proxy, GMV net of cancellations and returns (no discounts) |
 | `ecommerce.orders` | 1 | order_to_cash sales orders; `storefront` (#737): orders placed |
-| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.purchasers` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#1021): derivable downstream from the export with the opt-in customer accounts (order `account_id`), computed outside SOSE (ADR-0023) |
 | `ecommerce.refund_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): refunds belong to cards_payments |
-| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; not derivable in `storefront` (#737): anonymous visits |
+| `ecommerce.repeat_purchase_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#1021): derivable downstream from the export with the opt-in customer accounts (order `account_id`), computed outside SOSE (ADR-0023) |
 | `ecommerce.return_rate` | 2 | order_to_cash + customer id, items, discounts, refunds, returns; `storefront` (#737): return requests / delivered orders with a closed return window |
 
 #### Engineering

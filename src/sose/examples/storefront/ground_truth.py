@@ -114,6 +114,7 @@ def _result(observation, metric, p, measured, rule, censored) -> ClaimResult:
 
 def _no_expectation(observation, metric) -> ClaimResult:
     reason = ("not derivable by this domain" if metric.derivability == "not_derivable"
+              else "derived downstream from the export (ADR-0023), not by SOSE" if metric.downstream
               else "no closed-form expectation of this metric follows from the configuration")
     claim = _claim(observation, target=metric.metric_id, expected=0.0, rule=_EXACT,
                    assumptions=("a mechanistic claim needs an expectation derived from the configuration",),

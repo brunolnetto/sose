@@ -4,6 +4,24 @@
 
 ### Added
 
+- Storefront customer accounts with repeat purchase and a dated registration history
+  (#1021, part of #1020): `StorefrontConfig` accepts an opt-in `accounts` block
+  (`AccountPopulation`: `size`, `link_probability`, `regions`, `segments`, `birth_years`,
+  `birth_year_missing_probability`, `change_probability`, `region_change_share`), read
+  by workload mode only. A visit may sign in to one account of the population, so an
+  account returns and buys again; its session and orders carry `account_id`. The
+  first linked visit registers the `storefront_account` (stable identity, birth year
+  or `null`, never 0) before its session starts, so no linked order predates it.
+  Region and segment live in `storefront_account_revision` records: a later visit may
+  change one of them, and the new revision's `take_effect` and its predecessor's
+  `supersede` share one logical instant, so the exported `state_entry` rows rebuild
+  SCD2 versions with no gap or overlap. Draws are keyed by visit index and account
+  number (stream `storefront.accounts`); restarts and crashes recover to the records
+  of a continuous run (memory and SQLite tested). New invariants SF-07 and SF-08.
+  Under ADR-0023, `ecommerce.purchasers`, `ecommerce.repeat_purchase_rate` and
+  `ecommerce.customer_lifetime_orders` move from not derivable to derived downstream
+  from the export; `metrics.py` reports them as `downstream`, with no value. Off by
+  default: canonical configurations, charts and bytes are unchanged.
 - Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
   `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
   each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and

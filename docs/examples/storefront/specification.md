@@ -38,7 +38,7 @@ of its own.
 | capture, settlement, chargebacks, refunds | `cards_payments`, `order_to_cash` | the storefront records the authorization request (`amount_minor`) and the provider's answer, nothing after it |
 | the product master | `warehouse_management` / catalogue owner | the storefront owns its listings (price, listed or delisted), keyed by SKU |
 | traffic acquisition | marketing funnel (#733) | a workload visit carries a `traffic_source` label for attribution joins; it changes no behaviour |
-| customer accounts | `order_to_cash` tier-2 attributes | none: visits are anonymous, which is why per-customer metrics are not derivable (section 14) |
+| customer accounts | `storefront` (maintainer decision on #1021) | opt-in, workload mode only (`accounts`, section 13): a visit may sign in to an account the storefront owns; `order_to_cash` refers to it by a boundary message (ADR-0006) when composed, which is not implemented yet. Without accounts, visits are anonymous |
 
 ## 2. Operational story
 
@@ -108,6 +108,21 @@ and the provider's answer: `authorized` or `declined` (reason).
 units, `placed_at`; its storefront lifecycle and the cancellation or return
 reason. **Does not own:** shipment, invoice, payment capture or refund.
 
+### StorefrontAccount (`storefront_account`, opt-in)
+
+**Responsibility:** a customer account of workload mode (#1021): its stable
+identity (`account_number` in the configured population) and the holder's
+`birth_year`, `null` when missing (never 0). It is created and `registered` by
+its first linked visit, before that visit's session starts, and never changes
+afterwards. A linked session and the orders it places carry its `account_id`.
+
+### StorefrontAccountRevision (`storefront_account_revision`, opt-in)
+
+**Responsibility:** one version of an account's `region` and `segment`, with
+its `revision` number (from 1), its `cause` (`registration`, `region_change`,
+`segment_change`) and the `visit_id` that caused it. It takes effect at its
+logical instant and is superseded when the next revision takes effect.
+
 ### Workload visit (`storefront_workload_visit`)
 
 **Responsibility:** one arrival of workload mode and its sampled decisions
@@ -125,6 +140,9 @@ erDiagram
     SKU ||--o{ RESERVATION : "allocation is held by"
     CHECKOUT ||--o| PAYMENT : "makes one attempt"
     CHECKOUT ||--o| ORDER : "places"
+    ACCOUNT ||--o{ SESSION : "signs in (opt-in)"
+    ACCOUNT ||--o{ ORDER : "account_id (opt-in)"
+    ACCOUNT ||--|{ ACCOUNT_REVISION : "region and segment over time"
 ```
 
 Relationships are deterministic identities, not foreign keys: a cart is keyed
@@ -162,6 +180,8 @@ stock, so availability is derived from the reservation records (section 9).
 | order and its value | order record (`placed_at` = checkout `complete`) |
 | what will happen to an order | `ScheduledWork` + `Command`, written at placement |
 | a sampled decision (workload) | the visit's decision transition, consumed once |
+| an account and its birth year (opt-in) | account record, `register` transition |
+| an account's region and segment at an instant (opt-in) | account revisions: `take_effect` and `supersede` transitions |
 
 ## 5. StateCharts
 
@@ -254,6 +274,45 @@ weights, all **assumed**:
 step (`visit`), which the chart keeps in `choices` so that a retried step
 replays its decisions. No metric reads a decision.
 
+### 5.3 Account charts (opt-in, `account_chart.py`)
+
+Registered only when `accounts` is configured, so canonical runs keep their
+chart registry.
+
+```mermaid
+stateDiagram-v2
+    state "storefront_account" as account {
+        [*] --> pending
+        pending --> registered : register
+    }
+    state "storefront_account_revision" as revision {
+        [*] --> rpending
+        rpending --> effective : take_effect
+        effective --> superseded : supersede
+    }
+```
+
+A linked visit, at its first step and before its session starts:
+
+1. draws `account_link` (linked with `link_probability`) and `account_pick`
+   (one of `size` accounts, uniform), keyed by the visit's workload index;
+2. registers the account if it is new: `birth_year` (missing with
+   `birth_year_missing_probability`), `region` and `segment` are drawn on stream
+   `storefront.accounts`, keyed by the account number, and revision 1 takes
+   effect at the registration;
+3. otherwise draws `profile_change` (with `change_probability`),
+   `profile_change_kind` (region with `region_change_share`, else segment) and
+   `profile_change_value` (another label of that dimension, by weight). A change
+   creates the next revision, which takes effect now, and supersedes the current
+   one at the same instant. No change is taken when the current revision took
+   effect at this instant (one revision per instant), or when the dimension has
+   no other label.
+
+So the exported `state_entry` rows of the revisions give each account's region
+and segment at any instant from its registration: `entered_at` of `effective`
+to `entered_at` of `superseded` (open while current), with no gap and no
+overlap. A consumer rebuilds SCD2 versions from them; SOSE builds none.
+
 ## 6. Process specifications
 
 ### 6.1 Happy path (canonical default configuration)
@@ -326,6 +385,12 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   gives the records of one uninterrupted run (tested by performing every step twice).
 - **SF-06** No metric reads a reason, a decision, or an attribute that says how a
   record ended (tested by stripping them).
+- **SF-07** (opt-in accounts) An order linked to an account names a registered
+  account, the same as its session's, and is not placed before the account's
+  creation (`invariants.violations`).
+- **SF-08** (opt-in accounts) An account's revisions are numbered 1..n; the first
+  takes effect at the registration, each later one when its predecessor is
+  superseded, no two at one instant, and only the last is effective.
 
 ## 9. Durable truth and ownership
 
@@ -355,7 +420,9 @@ before `reserve`; after an order was saved and before its units were committed;
 after any step's effects; after a sampled decision and before the step's
 effects. A job restarted at every trigger, and a job that crashed and recovered
 at those boundaries, persist the same entities and events as a continuous job,
-on memory, SQLite and PostgreSQL, in canonical and in workload mode.
+on memory, SQLite and PostgreSQL, in canonical and in workload mode. With
+accounts, a crash before any `register`, `take_effect` or `supersede` also
+recovers to the same records: a visit that began a revision resumes it.
 
 ## 11. Scenario specification
 
@@ -394,6 +461,19 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `return_window` / `return_after` / `return_transit` | 14 / 5 / 4 days | return policy and a returning shopper's timing |
 | `decline_reasons`, `cancel_reasons`, `return_reasons` | uniform over each vocabulary | reason mixes of workload mode (labels only) |
 | `sessions` | the six scripts of section 6.1 | canonical sessions: key, `start_offset`, `actions`, `after_purchase` |
+| `accounts` | unset | opt-in customer accounts of workload mode (`AccountPopulation`, below); omitted from the serialized configuration when unset |
+
+`AccountPopulation` (#1021), all **assumed**:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `size` | 40 | accounts in the population |
+| `link_probability` | 0.7 | share of visits signed in to an account |
+| `regions` / `segments` | uniform over `north`, `south`, `east`, `west` / `consumer`, `small_business`, `corporate` | label weights, at registration and for a change |
+| `birth_years` | (1950, 2007) | inclusive range of the drawn birth year |
+| `birth_year_missing_probability` | 0.15 | share of accounts without a birth year (`null`) |
+| `change_probability` | 0.2 | chance that a returning visit changes the account |
+| `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
 
 Scripted actions: `view:<sku>`, `add:<sku>[:<quantity>]` (a viewed SKU),
 `remove:<sku>`, `checkout`, `pay:authorize`, `pay:decline:<reason>`, `leave`;
@@ -402,6 +482,7 @@ checked at configuration time as if every reservation succeeds.
 
 Workload attribute: `traffic_source` (categorical or constant), a label for
 attribution joins with the marketing funnel (#733). Decision points: section 5.2.
+Account draws: section 5.3.
 
 ## 14. Metrics: derivability, formula, timestamps and evidence
 
@@ -421,15 +502,15 @@ every parameter that generated it is **assumed**, so no value is empirical truth
 | `ecommerce.cart_add_rate` | derived | sessions with an `add_item` / sessions ended in the window | session end, add_item | **mechanistic** |
 | `ecommerce.checkout_completion_rate` | derived | completed / ended checkout attempts (completed, declined, refused, abandoned) | checkout ends | none |
 | `ecommerce.conversion_rate` | derived | sessions that placed an order / sessions ended in the window | session end, `placed_at` | none |
-| `ecommerce.customer_lifetime_orders` | **not derivable** | — | — | — |
+| `ecommerce.customer_lifetime_orders` | derived **downstream** | orders of an account from its registration to the window end | account orders' `placed_at` | none |
 | `ecommerce.discount_rate` | **not derivable** | — | — | — |
 | `ecommerce.gross_merchandise_value` | derived | Σ merchandise value of orders placed in the window | `placed_at` | none |
 | `ecommerce.items_per_order` | derived | Σ units / orders placed in the window | `placed_at` | none |
 | `ecommerce.net_merchandise_value` | **proxy** | GMV minus the value of those orders cancelled or returned before the window end | `placed_at`, cancel, receive_return | none |
 | `ecommerce.orders` | derived | orders placed in the window | `placed_at` | none |
-| `ecommerce.purchasers` | **not derivable** | — | — | — |
+| `ecommerce.purchasers` | derived **downstream** | distinct `account_id` of orders placed in the window | account orders' `placed_at` | none |
 | `ecommerce.refund_rate` | **not derivable** | — | — | — |
-| `ecommerce.repeat_purchase_rate` | **not derivable** | — | — | — |
+| `ecommerce.repeat_purchase_rate` | derived **downstream** | accounts with two or more orders / purchasers, orders placed in the window | account orders' `placed_at` | none |
 | `ecommerce.return_rate` | derived | return requests / orders delivered whose return window ended in the window | deliver, request_return | **mechanistic** |
 | `storefront.order_cancellation_rate` | derived | cancelled / orders placed whose cancellation window ended in the window | `placed_at`, cancel | **mechanistic** |
 | `storefront.payment_authorization_rate` | derived | authorized / answered payment attempts | authorize / decline | **mechanistic** |
@@ -441,9 +522,15 @@ every parameter that generated it is **assumed**, so no value is empirical truth
   finite window.
 - **Proxy.** `net_merchandise_value` assumes no discount (none is modelled) and
   whole-order returns.
-- **Not derivable.** `customer_lifetime_orders`, `purchasers` and
-  `repeat_purchase_rate` need a customer identity across visits; visits are
-  anonymous (order_to_cash tier-2 customer attributes). `discount_rate` needs a
+- **Derived downstream (ADR-0023).** `customer_lifetime_orders`, `purchasers`
+  and `repeat_purchase_rate` are derivable from the export when the opt-in
+  accounts are configured: `entity.storefront_order.account_id` links an order to
+  its account, and the account's revisions date its region and segment. SOSE
+  computes no new metric, so `metrics.py` reports them as `downstream`, never
+  with a value. Guest orders and runs without accounts have no customer, so the
+  metrics are not derivable from them. The integration test derives all three
+  from the exported files only.
+- **Not derivable.** `discount_rate` needs a
   promotion model. `refund_rate` needs the refund, a payment movement owned by
   `cards_payments` and `order_to_cash`.
 - **Mechanistic ground truth (workload mode, `ground_truth.py`).** With `s` the

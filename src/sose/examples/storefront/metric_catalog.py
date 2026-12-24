@@ -8,6 +8,11 @@ read from persisted simulated records (``observed``); every behavioural
 parameter that generated those records is assumed, so no value is empirical
 truth. A proxy names its assumption. A metric that is not derivable names the
 missing source and is reported as not derivable, never as 0.
+
+Under ADR-0023 "derivable" is judged from exported facts, and SOSE computes no
+new metric. A ``downstream`` metric is derivable from the canonical export
+under the condition it states, and is computed by the OLAP layer, not here:
+``metrics.py`` reports it as ``downstream``, never with a value.
 """
 
 from __future__ import annotations
@@ -21,8 +26,11 @@ Derivability = Literal["derived", "proxy", "not_derivable"]
 
 SESSION_END = "occurred_at of the session's end transition"
 PLACED = "placed_at of the order (the checkout's complete transition)"
-_NO_CUSTOMER = ("sessions are anonymous visits: no customer identity links two sessions or two "
-                "orders; needs customer accounts (order_to_cash tier-2 attributes)")
+ACCOUNT_ORDERS = "placed_at of the account's orders (entity.storefront_order, account_id set)"
+_ACCOUNTS = ("derived downstream from the export (ADR-0023), with the opt-in customer accounts of "
+             "workload mode (StorefrontConfig.accounts, #1021): entity.storefront_order.account_id links "
+             "an order to its account; guest orders and runs without accounts have no customer, so the "
+             "metric is not derivable from them")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +44,7 @@ class MetricDefinition:
     assumptions: tuple[str, ...] = ()
     missing_source: str | None = None
     ground_truth: str = "none"
+    downstream: str | None = None
 
     def __post_init__(self) -> None:
         if (self.derivability == "not_derivable") != (self.missing_source is not None):
@@ -44,10 +53,16 @@ class MetricDefinition:
             raise ValueError(f"{self.metric_id}: a non-derivable metric has no evidence class")
         if self.derivability == "proxy" and not self.assumptions:
             raise ValueError(f"{self.metric_id}: a proxy must state the assumption it rests on")
+        if self.derivability == "not_derivable" and self.downstream is not None:
+            raise ValueError(f"{self.metric_id}: a non-derivable metric is not derived downstream")
 
 
 def _d(metric_id, formula, unit, timestamps, *, ground_truth="none") -> MetricDefinition:
     return MetricDefinition(metric_id, "derived", formula, unit, tuple(timestamps), ground_truth=ground_truth)
+
+
+def _downstream(metric_id, formula, unit) -> MetricDefinition:
+    return MetricDefinition(metric_id, "derived", formula, unit, (ACCOUNT_ORDERS,), downstream=_ACCOUNTS)
 
 
 def _missing(metric_id, formula, unit, source) -> MetricDefinition:
@@ -70,8 +85,8 @@ METRICS: tuple[MetricDefinition, ...] = (
        "share of checkout attempts", ("occurred_at of the checkout's complete / decline / reject / abandon",)),
     _d("ecommerce.conversion_rate", "sessions that placed an order / sessions, over sessions that ended "
        "in the window", "share of sessions", (SESSION_END, PLACED)),
-    _missing("ecommerce.customer_lifetime_orders", "orders per customer over its lifetime",
-             "orders per customer", _NO_CUSTOMER),
+    _downstream("ecommerce.customer_lifetime_orders", "orders placed by an account from its registration "
+                "to the window end, per account with an order", "orders per customer"),
     _missing("ecommerce.discount_rate", "discount value / gross merchandise value", "share of GMV",
              "no promotion, coupon or discount is modelled; prices are list prices"),
     _d("ecommerce.gross_merchandise_value", "sum(merchandise value at placement) over orders placed in "
@@ -86,12 +101,12 @@ METRICS: tuple[MetricDefinition, ...] = (
         assumptions=("no discount is granted, so net differs from gross only by cancellations and returns",
                      "a return takes back the whole order")),
     _d("ecommerce.orders", "orders placed in the window", "orders", (PLACED,)),
-    _missing("ecommerce.purchasers", "distinct customers with an order", "customers", _NO_CUSTOMER),
+    _downstream("ecommerce.purchasers", "distinct account_id over orders placed in the window", "customers"),
     _missing("ecommerce.refund_rate", "refunded orders / orders", "share of orders",
              "refunds are payment movements owned by cards_payments and order_to_cash; the storefront "
              "records the returned goods, not the money"),
-    _missing("ecommerce.repeat_purchase_rate", "customers with two or more orders / purchasers",
-             "share of purchasers", _NO_CUSTOMER),
+    _downstream("ecommerce.repeat_purchase_rate", "accounts with two or more orders placed in the window "
+                "/ purchasers in the window", "share of purchasers"),
     _d("ecommerce.return_rate", "orders with a return request / orders delivered, over orders whose "
        "return window (delivery + return_window) ended before the window end", "share of delivered orders",
        ("occurred_at of the order's deliver / request_return",),
