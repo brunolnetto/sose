@@ -103,6 +103,18 @@
   only) are declared in `sose.examples.workload_characterization`, whose command
   writes the report as JSON and Markdown, byte-identical for the same seed list
   (TRD-0007 §14.4). Generator semantics and canonical bytes are unchanged.
+- 1.0 supported persistence adapters decided (#996): `sqlite`, `sqlite_incremental`
+  and `postgres` carry the 1.x persistence compatibility promise; `duckdb`,
+  `ducklake` and `jsonl` are experimental (no storage-format or conformance promise;
+  removing a public adapter class still follows the deprecation cycle), `clickhouse`
+  is an experimental write-only mirror and `memory` is in-process only. Recorded in
+  the release policy, the adapter roadmap and a new `support_tiers` field of the
+  capability matrix, whose test fails if a supported adapter has a
+  guaranteed-but-untested cell.
+- Compatibility windows of the legacy durable read paths decided (#992):
+  `sose migrate-owners`, the SQLite codec 1 stamp and the schema migrations stay
+  for the whole of 1.x and are removed no earlier than 2.0. Recorded in the release
+  policy and `docs/architecture/legacy-read-paths.md`.
 - Persistence capability and conformance matrix (#907):
   `docs/architecture/persistence-capability-matrix.md` and its machine-readable
   `.v1.json` state, for each of the eight registered adapters, whether atomic commit,

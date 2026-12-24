@@ -59,6 +59,47 @@ Release notes must distinguish:
 The canonical classification is maintained in
 `docs/architecture/public-api.md` once that contract is introduced.
 
+## Persistence compatibility in 1.x
+
+### Supported persistence adapters
+
+Maintainer decision of 2026-12-23 (#996). From 1.0 the supported persistence
+adapters are `sqlite`, `sqlite_incremental` and `postgres`. A store that a supported
+adapter wrote under a 1.x release opens in every later 1.x release, migrated on open
+where its schema changed; breaking that needs a major version.
+
+- `duckdb`, `ducklake` and `jsonl` are **experimental**: no promise on their storage
+  format or conformance level. A minor release may change either, and a store one
+  of them wrote need not open in a later release.
+- `clickhouse` is an **experimental write-only mirror**: committed state is appended
+  for analytics and never read back, so it is not a source of truth.
+- `memory` is **in-process only**: nothing outlives the process.
+
+The experimental tiers waive only the storage and conformance promise. Removing or
+renaming an adapter class still follows the deprecation cycle
+([ADR-0011](../architecture/decisions/adr-0011-deprecation-policy.md)) wherever it
+is public API; `JSONLJournalPersistence`, for one, is
+in the frozen `sose.api` surface.
+
+The tier of each adapter is recorded in the
+[persistence capability matrix](../architecture/persistence-capability-matrix.md#support-tiers),
+whose test fails if a supported adapter has a guaranteed-but-untested cell.
+
+### Legacy durable read paths
+
+Maintainer decision of 2026-12-23 (#992). These paths stay for the whole of 1.x and
+are removed no earlier than 2.0:
+
+- `sose migrate-owners`, the offline conversion of unowned SOSE ≤ 0.8 SQLite state;
+- the SQLite codec 1 stamp, which accepts a codec 1 owner-qualified snapshot and
+  stamps it codec 2 on open;
+- the schema migrations of the supported adapters (SQLite 1 → 2, SQLite incremental
+  1 and 2 → 3, PostgreSQL 1 → 2), run once on open.
+
+Removing one is a breaking change: it ships only in a major version, with the
+migration tool and a release-note entry. Every path, its window and its guard test
+are listed in [legacy durable read paths](../architecture/legacy-read-paths.md).
+
 ## Tagging gate
 
 A release tag is created only after:
