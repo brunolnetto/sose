@@ -134,3 +134,17 @@ def test_known_limitations_render_each_item_or_none_recorded(matrix):
 
     assert limitations_section([]) == "None recorded."
     assert limitations_section(["first", "second"]) == "- first\n- second"
+
+
+def test_every_adapter_has_a_support_tier_and_supported_ones_are_tested(matrix):
+    """#996: a supported adapter has no guaranteed-but-untested cell and tests migration."""
+    tiers = matrix["support_tiers"]
+    assert set(tiers["adapters"]) == set(matrix["adapters"])
+    assert set(tiers["adapters"].values()) <= set(tiers["tiers"])
+    supported = [name for name, tier in tiers["adapters"].items() if tier == "supported"]
+    assert supported
+    for guarantee, adapter, cell in _cells(matrix):
+        if adapter in supported:
+            assert cell["status"] != "untested", f"{guarantee['id']}/{adapter}"
+    for adapter in supported:
+        assert matrix["cells"]["migration"][adapter]["status"] == "tested", adapter

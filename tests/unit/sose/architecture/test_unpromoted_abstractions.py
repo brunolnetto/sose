@@ -4,6 +4,12 @@
 TemporalCapacity, QualifiedResource and a generic inventory ledger enter core only
 on a recorded decision. This tripwire fails when one appears in `sose.core` or in
 `sose.api.__all__`, so the promotion has to update §8 and this list in review.
+
+Decision (maintainer, 2026-12-23, #999): all four stay out of core for 1.0. Money
+keeps its two representations separate, each documented in
+`docs/architecture/reference-money-semantics.md` (1.0 decision): `sose.accounting`'s
+exact `amount_minor` plus `currency`, and the composition settlement binding's
+`amount: float` plus `currency`, which is compared, never computed with.
 """
 
 from __future__ import annotations

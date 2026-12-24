@@ -14,6 +14,26 @@ def scoped_seed(root_seed: int, *scope: object) -> int:
     return int.from_bytes(digest, "big", signed=False)
 
 
+#: The largest derived seed: the tightest ``random_seed`` bound of any domain config
+#: (Fleet, ``0 <= random_seed <= 2**63 - 1``), also a signed 64-bit integer.
+MAX_DERIVED_SEED = 2**63 - 1
+
+
+def organization_component_seed(root_seed: int, organization_id: str, component_id: str) -> int:
+    """A component's seed derived from its organization's root seed (#943 part 2).
+
+    ``scoped_seed(root_seed, organization_id, component_id) & MAX_DERIVED_SEED``:
+    deterministic, distinct per component, and local, so adding or removing a
+    sibling changes no other seed. The mask keeps the seed within the tightest
+    domain bound (Fleet's ``random_seed`` is at most ``2**63 - 1``); ``scoped_seed``
+    itself is unchanged. Opt-in: a composition without a root seed keeps each
+    domain's default.
+    """
+    if type(root_seed) is not int:
+        raise TypeError("root_seed must be an int")
+    return scoped_seed(root_seed, organization_id, component_id) & MAX_DERIVED_SEED
+
+
 @dataclass(frozen=True, slots=True)
 class RandomSource:
     """Legacy scoped mutable RNG factory retained for compatibility."""

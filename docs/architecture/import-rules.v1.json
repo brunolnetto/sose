@@ -1,5 +1,5 @@
 {
-  "$comment": "Package import rules for src/sose (ADR-0021). Checked by tests/unit/sose/architecture/test_package_import_rules.py. Contracts are hard; the baseline only shrinks; layers are the target, reported but not enforced.",
+  "$comment": "Package import rules for src/sose (ADR-0021). Checked by tests/unit/sose/architecture/test_package_import_rules.py. Contracts are hard; the baseline only shrinks, and its debt (pairs against the target order) is frozen under import-rules-ceiling.v1.json (ADR-0021 accepted, #1000); layers are the target, reported but not enforced.",
   "version": 1,
   "package": "sose",
   "edge_definition": "A -> B when a module under top-level package/module A statically imports a name under sose.B (module- or function-level, absolute or relative). Imports inside `if TYPE_CHECKING:` are type_checking edges, ratcheted separately; a pair imported both ways is runtime only. The root package is named `sose`, loose modules by their stem.",

@@ -17,6 +17,13 @@ SOSE registers eight persistence adapters (`sose.persistence.registry`):
 
 The [persistence capability and conformance matrix](persistence-capability-matrix.md) says which of them guarantee, test or do not provide each capability: atomic commit, idempotent retry, crash recovery, isolation, ordering, concurrent writers, migration and export byte identity. Use it as the source of truth, not this page.
 
+**1.0 support (#996, decided 2026-12-23).** The supported adapters are `sqlite`,
+`sqlite_incremental` and `postgres`; only they carry the 1.x persistence
+compatibility promise ([release policy](../releases/release-policy.md#supported-persistence-adapters)).
+`duckdb`, `ducklake` and `jsonl` are experimental, `clickhouse` is an experimental
+write-only mirror, and `memory` is in-process only. Promoting an experimental adapter
+follows the *Adapter promotion rule* below and changes its tier in the matrix.
+
 The public Persistence protocol and reusable conformance suite are the contract;
 database-specific storage layout is not.
 

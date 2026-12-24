@@ -143,3 +143,14 @@ def test_parent_validation(kwargs: dict, error: type[Exception]) -> None:
     base = {"parent_id": "org", "children": (_child("a"),)}
     with pytest.raises(error):
         ParentSeedManifest(**{**base, **kwargs})
+
+
+def test_golden_digest_with_a_root_seed() -> None:
+    # A composition run with an organization root seed (#943 part 2); the golden
+    # digests above, without one, are unchanged by it.
+    child = _child("a", 0x183EECA646BFA617, "derived", config_fingerprint="sha256:ab")
+    assert child.digest() == "sha256:1311031c729f446d2113471226c69a27134286eba315368e8c72bd0b4ec19484"
+    parent = ParentSeedManifest("org", (child,), root_seed=7, root_source="explicit")
+    assert parent.digest() == "sha256:202dbcc605bc5d7f46b9d9aa0454d35a66c85f9c2a5720beea42af2f8b29f0ad"
+    assert parent.to_dict()["root_seed"] == 7
+    assert parent.to_dict()["root_source"] == "explicit"

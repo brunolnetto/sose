@@ -45,6 +45,16 @@
   on Python 3.12–3.15. A second test checks that `import sose.api` loads no optional
   backend. The §1 status table in `docs/architecture/version-1-readiness.md` records
   each criterion. Runtime behaviour is unchanged.
+- Organization root seed and cross-owner correlation (#965, #966; #943 parts 2
+  and 3 of 4). Opt-in: `build_attested_component_jobs(..., root_seed=...)` runs each
+  component job on `organization_component_seed(root, organization_id,
+  component_id)` (`scoped_seed` over that name path, masked to 63 bits to fit every
+  domain's seed bound) unless its config sets `random_seed`, and
+  `composition_seed_manifest(..., root_seed=...)` records the root and marks those
+  children `derived`. Without a root seed, seeds, persisted bytes and
+  manifest digests are unchanged (#702); `MANIFEST_VERSION` stays 1. The owner stays
+  out of the draw identity: two owners with the same domain and seed draw identical
+  streams, as a new test shows and `docs/architecture/seed-map.md` documents.
 - Seed manifest and parent digest (#943, part 4 of 4), for provenance: a
   `ComponentSeedManifest` records the seed a run actually used, its source
   (`domain_default` or `explicit`; `derived` is reserved for an organization root
@@ -123,6 +133,18 @@
   only) are declared in `sose.examples.workload_characterization`, whose command
   writes the report as JSON and Markdown, byte-identical for the same seed list
   (TRD-0007 §14.4). Generator semantics and canonical bytes are unchanged.
+- 1.0 supported persistence adapters decided (#996): `sqlite`, `sqlite_incremental`
+  and `postgres` carry the 1.x persistence compatibility promise; `duckdb`,
+  `ducklake` and `jsonl` are experimental (no storage-format or conformance promise;
+  removing a public adapter class still follows the deprecation cycle), `clickhouse`
+  is an experimental write-only mirror and `memory` is in-process only. Recorded in
+  the release policy, the adapter roadmap and a new `support_tiers` field of the
+  capability matrix, whose test fails if a supported adapter has a
+  guaranteed-but-untested cell.
+- Compatibility windows of the legacy durable read paths decided (#992):
+  `sose migrate-owners`, the SQLite codec 1 stamp and the schema migrations stay
+  for the whole of 1.x and are removed no earlier than 2.0. Recorded in the release
+  policy and `docs/architecture/legacy-read-paths.md`.
 - Persistence capability and conformance matrix (#907):
   `docs/architecture/persistence-capability-matrix.md` and its machine-readable
   `.v1.json` state, for each of the eight registered adapters, whether atomic commit,
@@ -191,6 +213,35 @@
   container from its reopened level. The previous minor writes these records without
   an owner, so this covers unstamped records. A unit test runs both fixture scripts on
   the current tree. The 1.0 readiness §2 row moves from gap to met. No runtime change.
+- 0.14 is the adoption-oriented minor (#983, maintainer decision 2026-12-23). From
+  the v0.14.0 tag until 1.0, the public-API snapshot takes no removal and no
+  incompatible signature change; additions and compatible extensions are reviewed.
+  Recorded in `docs/releases/release-policy.md` and `docs/releases/v0.14.0-plan.md`.
+  `docs/architecture/public-api-adoption.v1.json` holds the adoption baseline: while
+  `sose.__version__` is below 0.14, regenerating the snapshot refreshes it; from 0.14
+  it is frozen, and `test_public_api_surface.py` fails on any removal or incompatible
+  change against it that is not listed under `breaking_changes` with a reason. The
+  1.0 readiness §1 row moves from gap to "decided; evidence pending" until 0.14 has
+  run its full minor. No runtime change.
+- Unpromoted abstractions decided for 1.0 (#999, maintainer decision 2026-12-23).
+  TemporalCapacity, QualifiedResource and the inventory ledger stay out of core.
+  Money stays out of core too, and its two representations stay separate, with no
+  unification before 1.0: `sose.accounting`'s `amount_minor: int` plus `currency` is
+  an exact ledger value, and `CustomerSettlementBinding`'s `amount: float` plus
+  `currency` is recorded identity evidence that is compared, never computed with.
+  `docs/architecture/reference-money-semantics.md` documents both. The four 1.0
+  readiness §8 abstraction rows move from gap to met. No runtime change.
+- ADR-0021 (package import rules) accepted (#1000, maintainer decision 2026-12-23). No
+  debt edge must be removed before 1.0. The baseline in
+  `docs/architecture/import-rules.v1.json` is frozen and may only shrink:
+  `docs/architecture/import-rules-ceiling.v1.json` records its debt at acceptance (18
+  runtime pairs against the target order with 119 statements, 1 `TYPE_CHECKING` pair),
+  and `test_package_import_rules.py` now fails when the baseline holds a pair against
+  the target order outside that ceiling or a debt pair with more statements in total
+  than its ceiling. A pair that follows the target order still enters the baseline with
+  a reviewer sign-off (ADR-0021 §4). The `persistence` →
+  composition/jobs/sinks edges are revisited with #978. The 1.0 readiness §8 import-rules
+  row moves from gap to met. No runtime change.
 - Package import rules (ADR-0021, Proposed). `docs/architecture/import-rules.v1.json`
   holds six hard contracts that hold today, a baseline of every current direct edge
   between top-level `sose` packages (126 runtime, 1 `TYPE_CHECKING`), and a target layer

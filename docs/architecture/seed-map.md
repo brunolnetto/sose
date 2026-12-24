@@ -41,7 +41,7 @@ starts or stops consuming a stream, mechanism or entity type.
   scenario draw sites are exercised today by Fleet's standalone scenarios and by tests.
 - Workload draws are keyed by `(domain, case index)`, so two domains that share a
   root seed still draw independently. The same domain run twice with the same seed,
-  for example for two owners, draws the same values (#943 part 3).
+  for example for two owners, draws the same values; this is intended (#966, below).
 - Not mapped yet: Fleet (draws outside `SimulationJob`) and the `sose.organizational`
   reference experiments; see the last table.
 
@@ -72,10 +72,13 @@ report.
   composes a parent, and `write_seed_manifest(manifest, directory)` writes
   `seed-manifest.json` next to other run outputs.
 - `source` is `domain_default` when `random_seed` equals the config model's default,
-  `explicit` when the configuration set another value, and `derived` for a seed
-  derived from a parent root seed. Nothing produces `derived` yet: it is reserved for
-  the organization root seed (part 2), which will also fill the parent's
-  `root_seed` and `root_source`. Both stay `None` today.
+  `explicit` when the configuration set another value (the source is read from
+  the value: an explicit `random_seed` equal to the default is recorded as
+  `domain_default`, because the checkpointed config stores every field), and `derived` for a seed
+  derived from a parent root seed (part 2, below): a child is `derived` when it ran
+  on the seed its organization root derived for it. A parent built with a root seed
+  records it as `root_seed` with `root_source` `explicit`; without one both stay
+  `None`, so the parent encoding, and the golden digests, are exactly as before.
 - `config_fingerprint` is `sha256:<hex>` of `encode_deterministic_parts(config)`
   over `model_dump(mode="json")`; mappings are encoded sorted by key, so field order
   does not matter. A config change with the same seed changes the digest too.
@@ -95,11 +98,53 @@ Changing any child's seed, source, domain or config changes its digest and there
 the parent's. `tests/unit/sose/core/test_seed_manifest_digest.py` pins this encoding with
 golden digests for fixed inputs.
 
-## Remaining work in #943
+## Organization root seed (part 2, #965)
 
-Parts 2 and 3 are not done here: an organization root seed with per-component
-derivation (changes composed-run bytes, needs an opt-in or a #702 decision) and the
-owner in the draw identity (needs a decision).
+Opt-in. A composition of attested component jobs takes one optional root seed, and
+each component derives its own:
+
+```python
+organization_component_seed(root_seed, organization_id, component_id)
+    == scoped_seed(root_seed, organization_id, component_id) & (2**63 - 1)
+```
+
+The mask (`MAX_DERIVED_SEED`) keeps every derived seed within the tightest
+`random_seed` bound of any domain config, Fleet's `0 <= random_seed <= 2**63 - 1`;
+no other domain config bounds it more tightly. `scoped_seed` and its other uses are
+unchanged.
+
+- `build_attested_component_jobs(..., root_seed=None)` stores the derived seed on
+  each `AttestedComponentJob` (`seed`), and `AttestedComponentJob.initialize(config)`
+  adds it as `random_seed` unless the config sets `random_seed` itself. An explicit
+  seed wins and the manifest records it as `explicit`, as for a common-random-numbers
+  override.
+- The derivation is a name path, never arithmetic over seeds, so it is local: adding,
+  removing or renaming a component changes no sibling's seed. The same root gives the
+  same organization run; another root varies every component.
+- `composition_seed_manifest(parent_id, jobs, root_seed=...)` records the root and
+  checks each attested job against the seed derived for its component.
+- **Without a root seed nothing changes** (#702): `seed` is `None`, configs pass
+  through untouched, every component keeps its domain's default `random_seed`, and
+  the persisted bytes and manifest digests are those of main.
+  `MANIFEST_VERSION` stays `1`: the parent encoding already carried `root_seed` and
+  `root_source` as `None`.
+- Tests: `tests/unit/sose/core/test_organization_component_seed.py` (golden derived
+  seeds), `tests/integration/sose/composition/test_organization_root_seed.py`, and a
+  golden digest with a root in `tests/unit/sose/core/test_seed_manifest_digest.py`.
+
+## The owner is not in the draw identity (part 3, #966)
+
+Decision: option (b). A draw is keyed by root seed, stream, entity, mechanism and
+index, never by owner, and the catalog domains' entity ids do not include the owner
+either. Two owners running the same domain with the same seed therefore draw
+**identical streams**: they are perfectly correlated. This keeps workload bytes
+stable. Give them distinct seeds to separate them, for example two organizations
+with different root seeds (part 2), since the organization id is in the derivation.
+`tests/unit/sose/jobs/test_cross_owner_draw_correlation.py` demonstrates the
+correlation and its separation by seed.
+
+Reopen (a) if a use case needs divergence: adding the owner to the draw identity
+would change the bytes of every workload run and needs a #702 decision and an ADR.
 
 <!-- BEGIN GENERATED from seed-map.v1.json -->
 

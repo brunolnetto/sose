@@ -21,6 +21,32 @@ The goal of the 0.x line is to discover and stabilize the public contract. 1.0
 will mean that the supported public API follows ordinary semantic-versioning
 compatibility expectations.
 
+## Adoption-oriented minor: 0.14 until 1.0
+
+Maintainer decision, 2026-12-23 (#983): **0.14 is the adoption-oriented minor**
+that 1.0 readiness §1 requires (`docs/architecture/version-1-readiness.md`).
+
+From the v0.14.0 tag until 1.0, the public-API snapshot
+(`docs/architecture/public-api.v1.json`) shows no removal and no incompatible
+signature change against the v0.14.0 surface. Additions and compatible extensions
+(new parameters or fields with defaults) are still allowed, and are reviewed as
+compatibility changes.
+
+This is enforced by
+`tests/unit/sose/architecture/test_public_api_surface.py`. The frozen v0.14.0
+surface is the `baseline` in `docs/architecture/public-api-adoption.v1.json`.
+While `sose.__version__` is below 0.14, regenerating the snapshot also refreshes
+that baseline, so at the tag it equals the v0.14.0 surface. From 0.14 on it is
+frozen, and a removal or incompatible change fails unless it is listed under
+`breaking_changes` with its reason. The release PR that bumps the version to
+0.14.0 pins the baseline's sha256 in `ADOPTION_BASELINE_SHA256`
+(`tests/support/public_api_surface.py`); from then on an edited baseline fails. Such an entry is an exception to this
+decision: it needs the maintainer's sign-off and release-note migration guidance.
+The deprecation rules above still apply on top.
+
+At the end of 0.14, the snapshot diff since v0.14.0 is recorded as evidence in
+version-1-readiness.md §1.
+
 ## Release artifacts
 
 A release candidate should produce and validate:
@@ -58,6 +84,47 @@ Release notes must distinguish:
 
 The canonical classification is maintained in
 `docs/architecture/public-api.md` once that contract is introduced.
+
+## Persistence compatibility in 1.x
+
+### Supported persistence adapters
+
+Maintainer decision of 2026-12-23 (#996). From 1.0 the supported persistence
+adapters are `sqlite`, `sqlite_incremental` and `postgres`. A store that a supported
+adapter wrote under a 1.x release opens in every later 1.x release, migrated on open
+where its schema changed; breaking that needs a major version.
+
+- `duckdb`, `ducklake` and `jsonl` are **experimental**: no promise on their storage
+  format or conformance level. A minor release may change either, and a store one
+  of them wrote need not open in a later release.
+- `clickhouse` is an **experimental write-only mirror**: committed state is appended
+  for analytics and never read back, so it is not a source of truth.
+- `memory` is **in-process only**: nothing outlives the process.
+
+The experimental tiers waive only the storage and conformance promise. Removing or
+renaming an adapter class still follows the deprecation cycle
+([ADR-0011](../architecture/decisions/adr-0011-deprecation-policy.md)) wherever it
+is public API; `JSONLJournalPersistence`, for one, is
+in the frozen `sose.api` surface.
+
+The tier of each adapter is recorded in the
+[persistence capability matrix](../architecture/persistence-capability-matrix.md#support-tiers),
+whose test fails if a supported adapter has a guaranteed-but-untested cell.
+
+### Legacy durable read paths
+
+Maintainer decision of 2026-12-23 (#992). These paths stay for the whole of 1.x and
+are removed no earlier than 2.0:
+
+- `sose migrate-owners`, the offline conversion of unowned SOSE ≤ 0.8 SQLite state;
+- the SQLite codec 1 stamp, which accepts a codec 1 owner-qualified snapshot and
+  stamps it codec 2 on open;
+- the schema migrations of the supported adapters (SQLite 1 → 2, SQLite incremental
+  1 and 2 → 3, PostgreSQL 1 → 2), run once on open.
+
+Removing one is a breaking change: it ships only in a major version, with the
+migration tool and a release-note entry. Every path, its window and its guard test
+are listed in [legacy durable read paths](../architecture/legacy-read-paths.md).
 
 ## Tagging gate
 
