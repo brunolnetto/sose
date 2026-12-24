@@ -41,7 +41,7 @@ cannot.
    catalog of over 200 metrics. SOSE has no dbt dependency and runs no dbt in its CI.
    SOSE computes no catalog metric in its product code. This narrows ADR-0005 without
    conflicting with it. ADR-0005 still owns the metrics surface of the canonical data
-   product: its envelope, identities and provenance. Catalog formulas were already
+   product: its meaning, identity, versioning and relationships. Catalog formulas were already
    downstream (the bindings registry, #753); this ADR also moves the computation
    there.
 2. **The interface is the canonical export, not the store.** dbt sources read the
