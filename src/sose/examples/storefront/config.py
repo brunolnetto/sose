@@ -168,32 +168,52 @@ def _check_skus(skus: tuple[SkuSpec, ...]) -> None:
 
 def _check_categories(categories: tuple[CategorySpec, ...], skus: tuple[SkuSpec, ...]) -> None:
     """Unique keys, known parents and SKU categories, and no cycle; errors name the field."""
-    parents: dict[str, str | None] = {}
-    for index, category in enumerate(categories):
-        if category.key in parents:
-            raise ValueError(f"categories[{index}].key: duplicate category {category.key!r}")
-        parents[category.key] = category.parent
-    for index, category in enumerate(categories):
-        if category.parent is not None and category.parent not in parents:
-            raise ValueError(f"categories[{index}].parent: unknown category {category.parent!r}")
-    for index, category in enumerate(categories):
-        if _in_cycle(category.key, parents):
-            raise ValueError(f"categories[{index}].parent: the category tree has a cycle "
-                             f"through {category.key!r}")
+    parents = _category_parents(categories)
+    _check_known_parents(categories, parents)
+    _check_acyclic(categories, parents)
     for index, sku in enumerate(skus):
         if sku.category is not None and sku.category not in parents:
             raise ValueError(f"skus[{index}].category: unknown category {sku.category!r}")
 
 
-def _in_cycle(key: str, parents: dict[str, str | None]) -> bool:
-    """Whether walking up from ``key`` comes back to ``key`` (it lies on a cycle)."""
-    seen, node = set(), parents[key]
-    while node is not None and node not in seen:
-        if node == key:
-            return True
-        seen.add(node)
-        node = parents[node]
-    return False
+def _category_parents(categories: tuple[CategorySpec, ...]) -> dict[str, str | None]:
+    parents: dict[str, str | None] = {}
+    for index, category in enumerate(categories):
+        if category.key in parents:
+            raise ValueError(f"categories[{index}].key: duplicate category {category.key!r}")
+        parents[category.key] = category.parent
+    return parents
+
+
+def _check_known_parents(categories: tuple[CategorySpec, ...],
+                         parents: dict[str, str | None]) -> None:
+    for index, category in enumerate(categories):
+        if category.parent is not None and category.parent not in parents:
+            raise ValueError(f"categories[{index}].parent: unknown category {category.parent!r}")
+
+
+def _check_acyclic(categories: tuple[CategorySpec, ...], parents: dict[str, str | None]) -> None:
+    on_cycle = _cycle_nodes(parents)
+    for index, category in enumerate(categories):
+        if category.key in on_cycle:
+            raise ValueError(f"categories[{index}].parent: the category tree has a cycle "
+                             f"through {category.key!r}")
+
+
+def _cycle_nodes(parents: dict[str, str | None]) -> set[str]:
+    """The keys that lie on a cycle; each node is walked once (linear in the tree size)."""
+    done: set[str] = set()
+    on_cycle: set[str] = set()
+    for start in parents:
+        path: list[str] = []
+        node: str | None = start
+        while node is not None and node not in done and node not in path:
+            path.append(node)
+            node = parents[node]
+        if node is not None and node in path:
+            on_cycle.update(path[path.index(node):])
+        done.update(path)
+    return on_cycle
 
 
 def _check_windows(config: StorefrontConfig) -> None:

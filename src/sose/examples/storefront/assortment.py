@@ -27,17 +27,27 @@ from .foundation import (
 )
 
 
-def _depth(category: CategorySpec, parents: dict[str, str | None]) -> int:
-    depth, node = 0, category.parent
-    while node is not None:
-        depth, node = depth + 1, parents[node]
-    return depth
+def _depths(categories: tuple[CategorySpec, ...]) -> dict[str, int]:
+    """Depth of every category, each computed once from its parent's (validated acyclic)."""
+    parents = {category.key: category.parent for category in categories}
+    depths: dict[str, int] = {}
+    for key in parents:
+        path: list[str] = []
+        node: str | None = key
+        while node is not None and node not in depths:
+            path.append(node)
+            node = parents[node]
+        depth = -1 if node is None else depths[node]
+        for pending in reversed(path):
+            depth += 1
+            depths[pending] = depth
+    return depths
 
 
 def parents_first(categories: tuple[CategorySpec, ...]) -> list[CategorySpec]:
     """The categories by depth, in configuration order within a depth."""
-    parents = {category.key: category.parent for category in categories}
-    return sorted(categories, key=lambda category: _depth(category, parents))
+    depths = _depths(categories)
+    return sorted(categories, key=lambda category: depths[category.key])
 
 
 def seed_assortment(persistence, *, owner_id: str, config: StorefrontConfig) -> None:
