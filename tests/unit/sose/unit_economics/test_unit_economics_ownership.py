@@ -17,6 +17,7 @@ from sose.persistence.memory import MemoryPersistence
 from sose.unit_economics import (
     Derivability,
     OrganizationBinding,
+    OwnershipFacts,
     RevenueFigure,
     SourceRef,
     Status,
@@ -26,15 +27,18 @@ from sose.unit_economics.ownership import organization_binding, ownership
 from sose.unit_economics.sources import workforce_employees
 from tests.support.unit_economics import WINDOW
 from tests.support.unit_economics_organization import (
+    ADMITTED,
     ORGANIZATION,
     OTHER_ORGANIZATION,
     OTHER_PEOPLE,
     PEOPLE,
     SELLER,
+    AttestedJobs,
+    attestation,
     run_organizations,
 )
 from tests.unit.sose.unit_economics.test_unit_economics_productivity import (
-    ADMITTED,
+    ATTESTED,
     REVENUE,
     SHARED,
     WORKFORCE,
@@ -63,32 +67,44 @@ def test_without_ownership_no_owner_is_established_and_the_value_stays_a_proxy()
     assert _measure(SHARED)["hr.revenue_per_employee"].derivability is Derivability.DERIVED
 
 
-def _seller(**changes) -> OrganizationBinding:
-    return dataclasses.replace(SHARED.revenue, **changes)
+def _read(revenue_job_id="org-1", workforce_job_id="wf-1", **changes):
+    """Ownership read from attested checkpoints; ``changes`` replace or drop (``None``) one."""
+    found = {**ATTESTED, **changes}
+    store = AttestedJobs({job: item for job, item in found.items() if item is not None})
+    return ownership(store, revenue_job_id=revenue_job_id, workforce_job_id=workforce_job_id)
 
 
-def _people(**changes) -> OrganizationBinding:
-    return dataclasses.replace(SHARED.workforce, **changes)
+OTHER = ("org:other", "a" * 64, 0)
+CASES = {
+    "revenue unbound": (lambda: _read(**{"org-1": None}), "job 'org-1' is not a component"),
+    "workforce unbound": (lambda: _read(**{"wf-1": None}), "job 'wf-1' is not a component"),
+    "other organization": (lambda: _read(**{"wf-1": attestation(
+        "wf-1", "workforce_recruiting", "people", OTHER)}), "different owners"),
+    "other definition": (lambda: _read(**{"wf-1": attestation(
+        "wf-1", "workforce_recruiting", "people", ("org:acme", "b" * 64, 0))}),
+        "different owners"),
+    "other epoch": (lambda: _read(**{"org-1": attestation(
+        "org-1", "order_to_cash", "o2c", ("org:acme", "a" * 64, 1))}), "different owners"),
+    "revenue domain": (lambda: _read(**{"org-1": attestation("org-1", "sales_pipeline", "s")}),
+                       "not as the order_to_cash source"),
+    "workforce domain": (lambda: _read(**{"wf-1": attestation("wf-1", "order_to_cash", "o")}),
+                         "not as the workforce_recruiting source"),
+    "attested owner": (lambda: _read(**{"org-1": attestation("org-2", "order_to_cash", "o2c")}),
+                       "bound as"),
+    "revenue source": (lambda: _read("org-2", **{"org-2": ATTESTED["org-1"]}),
+                       "the revenue source is 'org-1'"),
+    "workforce source": (lambda: _read(workforce_job_id="wf-2"),
+                         "the workforce source is 'wf-1'"),
+    "built by hand": (lambda: OwnershipFacts("org-1", "wf-1", SHARED.revenue, SHARED.workforce),
+                      "not read from a store"),
+    "copied": (lambda: dataclasses.replace(SHARED), "not read from a store"),
+}
 
 
-@pytest.mark.parametrize(("facts", "reason"), [
-    (dataclasses.replace(SHARED, revenue=None), "job 'org-1' is not a component"),
-    (dataclasses.replace(SHARED, workforce=None), "job 'wf-1' is not a component"),
-    (dataclasses.replace(SHARED, workforce=_people(organization_id="org:other")),
-     "different owners"),
-    (dataclasses.replace(SHARED, workforce=_people(definition_fingerprint="b" * 64)),
-     "different owners"),
-    (dataclasses.replace(SHARED, revenue=_seller(config_epoch=1)), "different owners"),
-    (dataclasses.replace(SHARED, revenue=_seller(domain="sales_pipeline")),
-     "not as the order_to_cash source"),
-    (dataclasses.replace(SHARED, workforce=_people(domain="order_to_cash")),
-     "not as the workforce_recruiting source"),
-    (dataclasses.replace(SHARED, revenue=_seller(job_id="org-2")), "bound as"),
-    (dataclasses.replace(SHARED, revenue_job_id="org-2"), "the revenue source is 'org-1'"),
-    (dataclasses.replace(SHARED, workforce_job_id="wf-2"), "the workforce source is 'wf-1'"),
-])
-def test_revenue_and_workforce_without_one_owner_are_not_calculable(facts, reason) -> None:
-    for result in (_measure(facts)[metric_id] for metric_id in METRICS):
+@pytest.mark.parametrize("case", sorted(CASES))
+def test_revenue_and_workforce_without_one_owner_are_not_calculable(case) -> None:
+    facts, reason = CASES[case]
+    for result in (_measure(facts())[metric_id] for metric_id in METRICS):
         assert (result.status, result.value) == (Status.NOT_CALCULABLE, None)
         assert result.derivability is Derivability.PROXY  # the metric's state on main
         assert reason in result.reason

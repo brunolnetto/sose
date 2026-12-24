@@ -6,12 +6,20 @@ config epoch, component, owner, domain) kept in the job's checkpoint. Two jobs
 share an owner when both checkpoints attest the same organization under the same
 admitted definition and epoch. That is the only owner revenue per employee
 accepts: SOSE has no other cross-domain identity, and an owner is never inferred
-from names, times or a caller's word.
+from names or times.
+
+What is enforced: ``OwnershipFacts`` are trusted only when ``ownership`` read them
+from a store; facts built by hand or copied with ``dataclasses.replace`` are
+refused. What is not: the revenue and workforce facts are matched to the bound
+jobs by their ``SourceRef`` labels, which this module does not authenticate; read
+them with the ``sources.py`` adapters from the same store.
 
 - ``organization_binding``: the attestation of one job, read from its checkpoint
   (``job_state``, a method of the persistence core, so no capability is needed);
-  ``None`` for a job that is not a component of an admitted organization.
-- ``ownership``: the bindings of the revenue job and the workforce job.
+  ``None`` for a job that is not a component of an admitted organization. Its
+  ``job_id`` is the owner the attestation names.
+- ``ownership``: the bindings of the revenue job and the workforce job, sealed as
+  read from the store.
 - ``shared_owner``: the organization both sources belong to, or ``NotCalculable``
   naming why they do not share one.
 
@@ -23,7 +31,7 @@ attestation is read as stored: canonical bytes are unchanged.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .facts import RevenueFigure, SourceRef, WorkforceFacts
@@ -60,12 +68,16 @@ class OrganizationBinding:
 
 @dataclass(frozen=True, slots=True)
 class OwnershipFacts:
-    """The bindings of the revenue and workforce jobs; ``None``: the job is not composed."""
+    """The bindings of the revenue and workforce jobs; ``None``: the job is not composed.
+
+    Only ``ownership`` seals them; unsealed facts are never taken as an owner.
+    """
 
     revenue_job_id: str
     workforce_job_id: str
     revenue: OrganizationBinding | None = None
     workforce: OrganizationBinding | None = None
+    sealed: bool = field(default=False, init=False, repr=False, compare=False)
 
 
 def organization_binding(persistence: Any, job_id: str) -> OrganizationBinding | None:
@@ -73,15 +85,17 @@ def organization_binding(persistence: Any, job_id: str) -> OrganizationBinding |
     attestation = None if state is None else state.organization_attestation
     if attestation is None:
         return None
-    return OrganizationBinding(job_id, attestation.domain_name, attestation.component_id,
-                               attestation.organization_id, attestation.definition_fingerprint,
-                               attestation.config_epoch)
+    return OrganizationBinding(attestation.owner_id, attestation.domain_name,
+                               attestation.component_id, attestation.organization_id,
+                               attestation.definition_fingerprint, attestation.config_epoch)
 
 
 def ownership(persistence: Any, *, revenue_job_id: str, workforce_job_id: str) -> OwnershipFacts:
-    return OwnershipFacts(revenue_job_id, workforce_job_id,
-                          organization_binding(persistence, revenue_job_id),
-                          organization_binding(persistence, workforce_job_id))
+    facts = OwnershipFacts(revenue_job_id, workforce_job_id,
+                           organization_binding(persistence, revenue_job_id),
+                           organization_binding(persistence, workforce_job_id))
+    object.__setattr__(facts, "sealed", True)
+    return facts
 
 
 def _source_owner(ref: SourceRef) -> str:
@@ -102,6 +116,9 @@ def _bound(binding: OrganizationBinding | None, job_id: str, domain: str) -> Org
 def shared_owner(facts: OwnershipFacts, revenue: RevenueFigure,
                  workforce: WorkforceFacts) -> OrganizationBinding:
     """The workforce binding when both sources belong to one admitted organization."""
+    if not facts.sealed:
+        raise NotCalculable("ownership facts were not read from a store by ownership(): "
+                            "an owner is never taken from facts built by hand")
     read = {"revenue": (_source_owner(revenue.source), facts.revenue_job_id),
             "workforce": (workforce.source.source_id, facts.workforce_job_id)}
     for side, (source, job_id) in read.items():

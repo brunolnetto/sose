@@ -19,8 +19,6 @@ from sose.unit_economics import (
     Derivability,
     EmployeeSpan,
     FteTerm,
-    OrganizationBinding,
-    OwnershipFacts,
     RevenueFigure,
     SourceRef,
     Status,
@@ -30,6 +28,8 @@ from sose.unit_economics import (
     mean_headcount,
     measure_unit_economics,
 )
+from sose.unit_economics.ownership import ownership
+from tests.support.unit_economics_organization import AttestedJobs, attestation
 
 WINDOW = Window(datetime(2026, 4, 1, tzinfo=UTC), datetime(2026, 5, 1, tzinfo=UTC))  # 30 days
 FAR = datetime(2026, 6, 1, tzinfo=UTC)
@@ -58,10 +58,9 @@ REVENUE = RevenueFigure("recognized", "USD", WINDOW, 13_000, BOOKS)
 
 # One admitted organization owns the order_to_cash job "org-1" (the posting owner of
 # REVENUE) and the workforce job "wf-1" (#964).
-ADMITTED = ("org:acme", "a" * 64, 0)
-SHARED = OwnershipFacts("org-1", "wf-1",
-                        OrganizationBinding("org-1", "order_to_cash", "o2c", *ADMITTED),
-                        OrganizationBinding("wf-1", "workforce_recruiting", "people", *ADMITTED))
+ATTESTED = {"org-1": attestation("org-1", "order_to_cash", "o2c"),
+            "wf-1": attestation("wf-1", "workforce_recruiting", "people")}
+SHARED = ownership(AttestedJobs(ATTESTED), revenue_job_id="org-1", workforce_job_id="wf-1")
 
 
 def _measure(revenue=REVENUE, workforce=WORKFORCE, ownership=SHARED):
@@ -146,8 +145,9 @@ def test_a_missing_fte_is_never_taken_as_one() -> None:
 def test_bookings_as_revenue_is_a_proxy() -> None:
     pipeline = SourceRef("sales_pipeline", "org-1", EvidenceClass.OBSERVED, FAR)
     bookings = RevenueFigure("bookings", "USD", WINDOW, 13_000, pipeline)
-    seller = OrganizationBinding("org-1", "sales_pipeline", "sales", *ADMITTED)
-    results = _measure(revenue=bookings, ownership=dataclasses.replace(SHARED, revenue=seller))
+    seller = AttestedJobs({**ATTESTED, "org-1": attestation("org-1", "sales_pipeline", "sales")})
+    results = _measure(revenue=bookings, ownership=ownership(
+        seller, revenue_job_id="org-1", workforce_job_id="wf-1"))
     result = results["hr.revenue_per_employee"]
     assert (result.value, result.derivability) == (6_000, Derivability.PROXY)
     assert "bookings" in result.reason

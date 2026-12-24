@@ -248,11 +248,17 @@ never assumed. When the owner is shared, the result's `reason` names it, its
 `coverage` adds `owner_bound_sources` (2), and recognized revenue makes the metric
 `derived` (bookings keep it a proxy). Without `ownership` no owner is established: the
 value is still computed, labelled `proxy`, and the `reason` says that no composition
-binds the two sides. The test fixture `tests/support/unit_economics_organization.py`
-admits `order_to_cash` and `workforce_recruiting` in one organization through
-`build_attested_component_jobs`; it binds the `SalesOrderChart` of `order_to_cash`,
-which declares no `registered_entity_types` on main, and a PC0 process manifest for
-`workforce_recruiting`, which has no audited one.
+binds the two sides. `OwnershipFacts` count only when `ownership()` read them from a store: facts built by
+hand, or copied with `dataclasses.replace`, are `not_calculable`. The revenue and
+workforce facts are matched to the bound jobs by their `SourceRef` labels, which are not
+authenticated; read them with the `sources.py` adapters from the same store.
+
+The test fixture `tests/support/unit_economics_organization.py` admits `order_to_cash`
+and `workforce_recruiting` in one organization through `build_attested_component_jobs`,
+from shipped inputs only: `order_to_cash` declares its registered charts (#964), and
+`workforce_recruiting` comes from `metric_domain_catalog` with its audited PC5 process
+manifest (`workforce_recruiting/process_audit.py`). Both stay out of the #702-pinned
+`builtin_catalog` and `builtin_process_manifests`, so an admission catalog adds them.
 
 ## Subscription lifecycle source (#963)
 
@@ -310,9 +316,8 @@ horizon end, cost items and pooled cost items.
   `subscription_saas` opt-in, or a new domain) and, if canonical runs change, an
   explicit canonical-bytes decision (#702).
 - **Revenue per employee as `derived` on main:** the owner check exists (#964), but no
-  canonical run composes `order_to_cash` with `workforce_recruiting`. Admitting them
-  needs `order_to_cash` to declare its `registered_entity_types` and an audited process
-  manifest for `workforce_recruiting`; the test fixture supplies both.
+  canonical run composes `order_to_cash` with `workforce_recruiting`; a composition
+  can admit both from shipped inputs, as the test fixture does.
 - **Revenue per FTE:** the FTE source exists (#960, opt-in `contract_terms`); the
   metric is `derived` only with recognized revenue of a shared owner, as above.
 

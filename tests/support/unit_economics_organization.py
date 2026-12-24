@@ -2,33 +2,27 @@
 
 The definition goes through the existing composition and admission rules
 (``build_attested_component_jobs`` runs ``validate_organization_admission``), so
-each job's checkpoint carries its ``OrganizationJobAttestation``. Two inputs are
-supplied here, as other composition tests do, because main does not ship them:
-
-- ``order_to_cash`` declares no ``registered_entity_types``, so admission could not
-  see its ``SalesOrderChart``; the catalog binds the domain's own chart;
-- ``workforce_recruiting`` is a metric-catalog domain (#711) without an audited
-  process manifest; a PC0 manifest marked assessed admits it with no boundary.
+each job's checkpoint carries its ``OrganizationJobAttestation``. Every input is
+shipped: ``order_to_cash`` from ``builtin_catalog`` (it declares its registered
+charts), ``workforce_recruiting`` from ``metric_domain_catalog`` with its audited
+PC5 process manifest. That domain stays out of ``builtin_catalog`` and
+``builtin_process_manifests``, which the #702 byte-identity baseline pins, so the
+admission catalog and manifests add it here, unchanged.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace
+from types import SimpleNamespace
 
 from sose.backends.simpy import SimPyBackend
 from sose.composition.boundary import BoundaryConsumerRegistry
 from sose.composition.organization import OrganizationDefinition, ProcessComponent, ScheduledJob
 from sose.composition.organization_jobs import build_attested_component_jobs
 from sose.domain.config import DomainCatalog
-from sose.domain.registry import EntityType
 from sose.examples.catalog import builtin_catalog, metric_domain_catalog
-from sose.examples.order_to_cash.statecharts import SalesOrderChart
-from sose.examples.process_manifest import (
-    PROCESS_MATURITY_REQUIREMENTS,
-    ProcessManifest,
-    ProcessMaturity,
-    builtin_process_manifests,
-)
+from sose.examples.process_manifest import builtin_process_manifests
+from sose.examples.workforce_recruiting.process_audit import process_manifest as workforce_manifest
+from sose.jobs.model import OrganizationJobAttestation
 from tests.support.unit_economics import START, TICKS
 
 ORGANIZATION, OTHER_ORGANIZATION = "org:acme", "org:other"
@@ -37,17 +31,13 @@ SELLER, PEOPLE, OTHER_PEOPLE = "acme:o2c", "acme:people", "other:people"
 
 def catalog() -> DomainCatalog:
     domains = DomainCatalog()
-    domains.register(replace(builtin_catalog().get("order_to_cash"),
-                             registered_entity_types=(EntityType("sales_order", SalesOrderChart),)))
+    domains.register(builtin_catalog().get("order_to_cash"))
     domains.register(metric_domain_catalog().get("workforce_recruiting"))
     return domains
 
 
 def admission() -> dict:
-    manifests = builtin_process_manifests()
-    manifests["workforce_recruiting"] = ProcessManifest(
-        "workforce_recruiting", PROCESS_MATURITY_REQUIREMENTS[ProcessMaturity.PC0_REGISTERED],
-        assessment_complete=True)
+    manifests = {**builtin_process_manifests(), "workforce_recruiting": workforce_manifest()}
     return {"catalog": catalog(), "manifests": manifests, "consumers": BoundaryConsumerRegistry()}
 
 
@@ -84,3 +74,24 @@ def run_organizations(store) -> None:
         job.initialize({})
     for index in range(TICKS):
         jobs[PEOPLE].runner.run_trigger(trigger_id=f"{PEOPLE}-{index}", triggered_at=START)
+
+
+ADMITTED = ("org:acme", "a" * 64, 0)
+
+
+def attestation(job_id: str, domain: str, component_id: str,
+                admitted: tuple[str, str, int] = ADMITTED) -> OrganizationJobAttestation:
+    organization_id, fingerprint, epoch = admitted
+    return OrganizationJobAttestation(organization_id, fingerprint, epoch, component_id, job_id,
+                                      domain)
+
+
+class AttestedJobs:
+    """A store read through ``job_state`` only: the checkpoints of attested jobs."""
+
+    def __init__(self, attestations: dict[str, OrganizationJobAttestation]) -> None:
+        self._attestations = attestations
+
+    def job_state(self, job_id: str):
+        found = self._attestations.get(job_id)
+        return None if found is None else SimpleNamespace(organization_attestation=found)

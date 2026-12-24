@@ -20,6 +20,13 @@ from .statecharts import CollectionCaseChart, ReceivableChart, SalesOrderChart
 DUE_DELAY = timedelta(hours=2)
 OVERDUE_DELAY = timedelta(hours=2)
 COLLECTION_FOLLOWUP_DELAY = timedelta(hours=1)
+# The charts build_runtime registers, declared side-effect free so that organization
+# admission can see them without building a runtime (#496, #964).
+REGISTERED_ENTITY_TYPES = (
+    EntityType("sales_order", SalesOrderChart),
+    EntityType("receivable", ReceivableChart),
+    EntityType("collection_case", CollectionCaseChart),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,9 +74,8 @@ def build_runtime(
         scheduler=Scheduler(),
     )
     registry = DomainRegistry()
-    registry.register(EntityType("sales_order", SalesOrderChart))
-    registry.register(EntityType("receivable", ReceivableChart))
-    registry.register(EntityType("collection_case", CollectionCaseChart))
+    for entity_type in REGISTERED_ENTITY_TYPES:
+        registry.register(entity_type)
     return context, Engine(
         context=context,
         registry=registry,

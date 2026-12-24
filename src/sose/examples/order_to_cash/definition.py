@@ -5,6 +5,7 @@ from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
 from .config import OrderToCashConfig
+from .records import REGISTERED_ENTITY_TYPES
 from .simulation import (
     build_runtime,
     collect_receivable,
@@ -172,5 +173,6 @@ definition = DomainDefinition(
     build_runtime=_build,
     seed=_seed,
     reconcile_tick=_reconcile_tick,
+    registered_entity_types=REGISTERED_ENTITY_TYPES,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_collect","collection_promise","partial_fulfillment","due_delay","overdue_delay"]),
 )
