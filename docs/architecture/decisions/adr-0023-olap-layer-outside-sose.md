@@ -39,7 +39,11 @@ cannot.
 1. **SOSE is the OLTP producer. OLAP lives in a separate repository.** A dbt project
    on DuckDB holds every metric model: staging, marts and the semantic layer for the
    catalog of over 200 metrics. SOSE has no dbt dependency and runs no dbt in its CI.
-   SOSE computes no catalog metric in its product code.
+   SOSE computes no catalog metric in its product code. This narrows ADR-0005 without
+   conflicting with it. ADR-0005 still owns the metrics surface of the canonical data
+   product: its envelope, identities and provenance. Catalog formulas were already
+   downstream (the bindings registry, #753); this ADR also moves the computation
+   there.
 2. **The interface is the canonical export, not the store.** dbt sources read the
    Hive-partitioned JSON Lines export (`sose_export/v1/run_id=…/next_tick=…/`), and
    only partitions committed by a `manifest.json`. The store's tables are internal:
@@ -49,7 +53,7 @@ cannot.
      is a derived artifact, like the bindings, and never a second schema source.
    - The OLAP repository declares its dbt sources and source tests from these
      contracts.
-   - A contract change follows the export's schema evolution rules (TRD-0008 §9): a
+   - A contract change follows the export's schema evolution rules ([canonical-export-contract.md](../canonical-export-contract.md) §9): a
      new column is a minor, a changed meaning is a major.
 4. **Every catalog metric is traceable to its source rows.** The OLAP repository
    proves the chain:
@@ -63,10 +67,14 @@ cannot.
    - A metric whose inputs SOSE does not export stays *not derivable*. It is never
      zero-filled. The catalog lists it with the dataset it lacks.
 5. **The export grows to carry the facts the catalog needs.** Unit economics already
-   reads facts that no dataset exports. These include posting entries (ADR-0017),
-   organization attestations (the owner binding of #964), and the opt-in
+   reads facts that no dataset exports: posting entries (ADR-0017) and the opt-in
    subscription events of #963. Each one becomes an export dataset kind, with its
-   semantics and its ODCS contract, in its own issue.
+   semantics and its ODCS contract, in its own issue. Each export manifest already
+   carries its job's organization attestation (`run.organization`, contract §3).
+   What #964 needs downstream is the join across exports: proof that the revenue
+   job and the workforce job share one admitted organization. The issue for that
+   join decides whether the manifest field is enough, or whether a dataset of
+   attested components is needed.
 6. **`sose.unit_economics` becomes a test oracle.** The module is internal: it is not
    in `sose.api.__all__` and not an advanced surface (`public-api.md`), so moving it
    breaks no compatibility promise.
@@ -90,7 +98,8 @@ cannot.
 - **SOSE's contract surface is the export:** its manifest, its bindings and the ODCS
   contracts. Store migrations stay internal.
 - **Some metrics wait for export work.** Unit-economics metrics stay *not derivable*
-  downstream until posting, attestation and subscription datasets are exported
+  downstream until posting and subscription datasets are exported, and until the
+  cross-export owner join of #964 is specified
   (decision 5).
 - **Exactness is checked across repositories,** through published oracle values
   instead of a shared runtime. The OLAP repository pins the SOSE export contract
