@@ -102,7 +102,9 @@ is refused at receipt.
 `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork` adds a Warehouse
 Management job with a `network` to the pair: the shipments leave from the
 network's warehouses and the network picks their units (see the Warehouse
-Management specification).
+Management specification). A message delivered after a later stock movement is
+booked at that movement's instant, so its pick may fall on a later day than its
+`shipped_at`; the daily snapshot follows the movement's `moved_at`.
 
 Each tick still reads the whole event log (to find new releases) and every boundary
 delivery (to find due ones), so the cost grows with the horizon. A durable cursor needs an

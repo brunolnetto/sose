@@ -264,3 +264,29 @@ def test_a_shipment_whose_units_disagree_with_its_items_is_refused():
     BoundaryService(store).publish(_message(1, "a", [{"line": 0, "sku": "tee", "quantity": 1}], at, extra=1))
     with pytest.raises(ValueError, match="declares 2 units"):
         job.run_trigger(trigger_id="t1")
+
+
+def test_a_paused_network_is_refused():
+    with pytest.raises(ValidationError, match="network requires auto_progress_transfer"):
+        WarehouseManagementConfig(network={}, auto_progress_transfer=False)
+    assert WarehouseManagementConfig(auto_progress_transfer=False).network is None
+
+
+def test_a_receipt_due_before_its_order_is_announced_is_still_booked(monkeypatch):
+    """A crash after the reorder commits and before its announcement, with a lead time under a tick."""
+    from sose.examples.warehouse_management import network as tick
+
+    store = MemoryPersistence()
+    job = _job(store, step=6 * H)  # the lead time is 2-4 hours
+    monkeypatch.setattr(tick, "announce", lambda persistence, engine: None)
+    job.run_trigger(trigger_id="t0")
+    (order,) = [o for o in _of(store, REPLENISHMENT_TYPE) if o.attributes["warehouse"] == "c"]
+    assert order.state == "pending"
+    monkeypatch.undo()
+    job.run_trigger(trigger_id="t1")
+    order = store.entity(REPLENISHMENT_TYPE, order.id)
+    assert order.state == "received" and order.attributes["applied"]
+    assert _position(store, "c", "mug").attributes["on_hand"] == 4
+    receipts = [m for m in _of(store, MOVEMENT_TYPE) if m.attributes["cause_id"] == order.id]
+    assert [m.attributes["moved_at"] for m in receipts] == [order.attributes["due_at"]]
+    assert {m.state for m in _of(store, MOVEMENT_TYPE)} == {"recorded"}

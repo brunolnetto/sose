@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any
 
-from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from sose.domain.config import DomainConfig
 
@@ -25,6 +25,13 @@ class WarehouseManagementConfig(DomainConfig):
     # the configured transfer. Omitted from the serialized configuration when
     # unset, so canonical configurations are unchanged.
     network: WarehouseNetwork | None = None
+
+    @model_validator(mode="after")
+    def _network_progresses(self) -> "WarehouseManagementConfig":
+        if self.network is not None and not self.auto_progress_transfer:
+            raise ValueError("network requires auto_progress_transfer=true: a paused job would book "
+                             "no stock movement")
+        return self
 
     @model_serializer(mode="wrap")
     def _omit_unset_network(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:

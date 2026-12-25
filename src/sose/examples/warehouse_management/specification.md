@@ -193,7 +193,10 @@ an assumed model parameter.
     `[-adjustment_max_units, adjustment_max_units]` without 0.
 - **Rules.** `on_hand` never goes below zero: a pick takes what is there, a count
   never removes more than is there, a transfer takes at most what its source
-  holds. `moved_at` never decreases along `sequence`. After the tick's facts, a
+  holds. `moved_at` never decreases along `sequence`: a fact older than the last
+  movement (a shipment message delivered late) is booked at that movement's
+  instant, so its movement may fall on a later day than the pick's `shipped_at`.
+  The snapshot follows `moved_at`. After the tick's facts, a
   position whose `on_hand + on_order + in_transit` is at or below its reorder
   point orders `reorder_quantity` (a transfer: at most what the source holds).
 - **Draws.** Counter draws from `random_seed`, stream
@@ -209,7 +212,10 @@ an assumed model parameter.
 
 Records are saved `pending` and announced by their first transition right after
 the fact that creates them commits, so the canonical export selects them; an
-interrupted tick announces what it left first. The tests rebuild the stock from the
+interrupted tick announces what it left first. A replenishment or transfer whose
+receipt falls due while it is still `pending` is received from `pending`, and
+its announcement is then skipped. `network` requires `auto_progress_transfer=true`:
+the configuration refuses a paused network job, which would book nothing. The tests rebuild the stock from the
 exported files alone and compare it with the simulated stock after every tick, check
 every day of the snapshot, and check that a SQLite run reopened before every trigger
 equals a continuous one. `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork`
