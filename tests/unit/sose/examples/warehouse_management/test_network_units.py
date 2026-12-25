@@ -272,21 +272,56 @@ def test_a_paused_network_is_refused():
     assert WarehouseManagementConfig(auto_progress_transfer=False).network is None
 
 
-def test_a_receipt_due_before_its_order_is_announced_is_still_booked(monkeypatch):
-    """A crash after the reorder commits and before its announcement, with a lead time under a tick."""
+def _exported_rows(job, root) -> dict[str, list[dict]]:
+    import json
+
+    from sose.sinks.canonical_export import export_job
+
+    result = export_job(job, root)
+    return {entry.schema.name: [json.loads(line) for line in (result.path / entry.path).read_text().splitlines()]
+            for entry in result.manifest.datasets}
+
+
+def _network_run(root, *, crash: bool, monkeypatch):
+    """Three six-hour ticks (lead times are 2-4 hours); ``crash`` fails the first tick once,
+    right after its first reorder commits and before the order is announced, then recovers it."""
     from sose.examples.warehouse_management import network as tick
 
     store = MemoryPersistence()
-    job = _job(store, step=6 * H)  # the lead time is 2-4 hours
-    monkeypatch.setattr(tick, "announce", lambda persistence, engine: None)
-    job.run_trigger(trigger_id="t0")
-    (order,) = [o for o in _of(store, REPLENISHMENT_TYPE) if o.attributes["warehouse"] == "c"]
-    assert order.state == "pending"
-    monkeypatch.undo()
-    job.run_trigger(trigger_id="t1")
-    order = store.entity(REPLENISHMENT_TYPE, order.id)
-    assert order.state == "received" and order.attributes["applied"]
-    assert _position(store, "c", "mug").attributes["on_hand"] == 4
-    receipts = [m for m in _of(store, MOVEMENT_TYPE) if m.attributes["cause_id"] == order.id]
-    assert [m.attributes["moved_at"] for m in receipts] == [order.attributes["due_at"]]
-    assert {m.state for m in _of(store, MOVEMENT_TYPE)} == {"recorded"}
+    job = _job(store, step=6 * H)
+    if crash:
+        def interrupted(persistence, engine, config, line):
+            if ledger._place(persistence, engine, config, line) is not None:
+                raise RuntimeError("crash after the reorder committed")
+
+        monkeypatch.setattr(tick, "reorder", interrupted)
+        with pytest.raises(RuntimeError, match="crash after the reorder"):
+            job.run_trigger(trigger_id="t0")
+        monkeypatch.undo()
+        assert {o.state for o in _of(store, REPLENISHMENT_TYPE)} == {"pending"}
+        job.run_trigger(trigger_id="t0", recover=True)
+    else:
+        job.run_trigger(trigger_id="t0")
+    for index in (1, 2):
+        job.run_trigger(trigger_id=f"t{index}")
+    return store, _exported_rows(job, root)
+
+
+def test_a_crash_between_reorder_and_announcement_leaves_the_history_of_an_uncrashed_run(
+        monkeypatch, tmp_path):
+    """The order's announcement is scheduled with the order, ahead of its receipt, so the
+    crashed run keeps the ``order`` event at the reorder instant, like the uncrashed one."""
+    from tests.support.storefront import data
+
+    clean, clean_rows = _network_run(tmp_path / "clean", crash=False, monkeypatch=monkeypatch)
+    crashed, crashed_rows = _network_run(tmp_path / "crashed", crash=True, monkeypatch=monkeypatch)
+    received = [o for o in _of(clean, REPLENISHMENT_TYPE) if o.state == "received"]
+    assert received
+    for order in received:
+        triggers = [(e.payload["trigger"], e.occurred_at.isoformat()) for e in clean.events()
+                    if e.entity_id == order.id and e.name == "entity.state_transition"]
+        assert triggers == [("order", order.attributes["ordered_at"]), ("receive", order.attributes["due_at"])]
+    assert data(crashed) == data(clean)
+    assert crashed_rows.keys() == clean_rows.keys()
+    for name in clean_rows:
+        assert crashed_rows[name] == clean_rows[name], name

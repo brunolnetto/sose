@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from sose.core.durable import DurableScheduledItem
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.domain.entity import Entity
@@ -269,26 +270,41 @@ def _order_transfer(engine, book: Book, config, position: Entity) -> tuple[Entit
     return order, "arrive"
 
 
-def reorder(persistence, engine, config, line) -> None:
-    """Replenish one position whose stock, on order and in transit is at or below its reorder point."""
+def _place(persistence, engine, config, line):
+    """Place one order when the position needs it; return its scheduled announcement, if any."""
     with persistence.transaction() as uow:
         book = Book(engine, uow)
         position = book.position(line.warehouse, line.sku)
         values = position.attributes
         if int(values["on_hand"]) + int(values["on_order"]) + int(values["in_transit"]) > int(
                 values["reorder_point"]):
-            return
+            return None
         placed = (_order_supplier(engine, book, config, position) if line.replenish_from is None
                   else _order_transfer(engine, book, config, position))
         if placed is None:
-            return
+            return None
         order, event = placed
-        book.touch(position)
-        book.created(order)
+        book.touch(position, order)
         book.ledger.attributes["open_orders"] = [*book.ledger.attributes["open_orders"],
                                                  [order.entity_type, order.id]]
         book.save()
-        engine.scheduler.schedule_in(uow, (_command(engine, order, event, _at(order.attributes["due_at"])),))
+        birth = _command(engine, order, BIRTH[order.entity_type], engine.context.clock.now)
+        works = engine.scheduler.schedule_in(uow, (birth, _command(engine, order, event,
+                                                                   _at(order.attributes["due_at"]))))
+    return DurableScheduledItem(work=works[0], command=birth)
+
+
+def reorder(persistence, engine, config, line) -> None:
+    """Replenish one position whose stock, on order and in transit is at or below its reorder point.
+
+    The order's announcement is durable work scheduled at the reorder instant in the
+    order's own transaction, ahead of its arrival, and run at once after the commit.
+    After a crash in between, the recovered tick runs it at the same instant, before
+    anything else: the history is that of an uncrashed run.
+    """
+    announcement = _place(persistence, engine, config, line)
+    if announcement is not None:
+        engine.dispatch_scheduled(announcement)
 
 
 def announce(persistence, engine) -> None:

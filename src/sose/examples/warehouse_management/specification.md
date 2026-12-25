@@ -212,9 +212,11 @@ an assumed model parameter.
 
 Records are saved `pending` and announced by their first transition right after
 the fact that creates them commits, so the canonical export selects them; an
-interrupted tick announces what it left first. A replenishment or transfer whose
-receipt falls due while it is still `pending` is received from `pending`, and
-its announcement is then skipped. `network` requires `auto_progress_transfer=true`:
+interrupted tick announces what it left first. A replenishment's or transfer's
+announcement (`order`, `depart`) is durable work scheduled at the reorder instant in
+the transaction that places it, ahead of its arrival, and run right after the commit;
+after a crash in between, the recovered tick runs it at the same instant first, so the
+history equals that of an uncrashed run. `network` requires `auto_progress_transfer=true`:
 the configuration refuses a paused network job, which would book nothing. The tests rebuild the stock from the
 exported files alone and compare it with the simulated stock after every tick, check
 every day of the snapshot, and check that a SQLite run reopened before every trigger

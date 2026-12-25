@@ -3,7 +3,8 @@
 Registered only by jobs whose configuration sets ``network``, so the canonical
 chart registry and its bytes stay unchanged. Every record is saved ``pending``
 and announced by its first transition (``BIRTH``), which places it in the run
-the canonical export selects.
+the canonical export selects. A replenishment's or transfer's announcement is
+scheduled, due at once, in the transaction that places it, ahead of its arrival.
 
 - ``warehouse_network_site`` and ``warehouse_network_route``: the configured
   network (``operational``, ``open``).
@@ -101,8 +102,7 @@ class ReplenishmentChart(StateChart):
     received = State(final=True)
 
     order = pending.to(ordered)
-    # A receipt due before the order was announced (a crash in between) is still received.
-    receive = ordered.to(received) | pending.to(received)
+    receive = ordered.to(received)
 
 
 @probabilistic_transitions({}, excluded_events={"depart", "arrive"})
@@ -114,7 +114,7 @@ class TransferChart(StateChart):
     arrived = State(final=True)
 
     depart = pending.to(in_transit)
-    arrive = in_transit.to(arrived) | pending.to(arrived)
+    arrive = in_transit.to(arrived)
 
 
 @probabilistic_transitions({})
