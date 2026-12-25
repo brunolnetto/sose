@@ -12,3 +12,75 @@ See [specification.md](specification.md) for the authoritative domain contract.
 The reference implementation includes durable pickup scheduling, hub Store queues,
 capacity-gated movement, distinct failed/retry attempt identities, finite courier
 capacity disruption/recovery, and restart-equivalence evidence.
+
+## Fulfillment shipments (population mode, opt-in)
+
+With `fulfillment_intake` in the configuration (#1026), the job delivers the
+shipments [Warehouse Fulfillment](../warehouse-fulfillment/README.md#storefront-orders-opt-in)
+hands over instead of its one reference shipment. It then has no hub queues,
+courier resource or delivery attempts.
+
+- **Handover.** A `warehouse_shipment` that leaves (its `ship` transition)
+  becomes one immutable boundary message (ADR-0006),
+  `warehouse_fulfillment.shipment_shipped` v1, from `warehouse_fulfillment` to
+  `logistics`. It is caused by the durable `ship` transition event and carries
+  the shipment id, the storefront order id, the shipment's sequence, the origin
+  warehouse, the departure time, the units and the items.
+  `sose.examples.warehouse_fulfillment.shipment_handoff.publish_shipments`
+  publishes them; publishing twice is a no-op.
+- **Receipt.** At each tick the job consumes, in departure order, every message
+  produced by then, through the durable claim/consume protocol, and creates one
+  `logistics_delivery` per shipment in the same transaction. The delivery
+  records the shipment and storefront order ids, the message id, `handed_at`
+  (the departure), `received_at`, the units and items, the carrier and the
+  `promised_at` the carrier promised (the hand-over plus its
+  `promised_transit`). The delivery is `handed_over`, then `in_transit` (pickup
+  reading), `out_for_delivery` (last-mile reading) and `delivered`.
+- **Route readings.** Each reading is a `logistics_route_reading` record with
+  its `sequence`, `kind` (`picked_up`, `hub_arrival`, `carrier_handoff`,
+  `hub_departure`, `out_for_delivery`, `delivered`), `location`, `carrier`,
+  `observed_at` and `causation_id`. Readings have strictly increasing instants,
+  the first strictly after the hand-over, and a delivered delivery has exactly
+  one `delivered` reading, the last. Another carrier may take the last mile at
+  the hub (`carrier_change_probability`): a `carrier_handoff` reading names it,
+  and the readings after it carry it.
+- **Two times per fact.** `observed_at` is the logical instant of the reading.
+  The reading is `recorded` in the first tick that reaches that instant: the
+  `entered_at` of its exported state entry is when the fact reached the job.
+  History is never reordered. Whether ADR-0015's `late_arrival` fault covers late
+  readings for consumers is left to the integrated run (#1029).
+- **Causation.** A reading's `causation_id` is the reading before it, or the
+  hand-over boundary message for the first one. A cause is never later than
+  its effect, and no chain crosses deliveries, so the causal graph has no cycle.
+- **Freight.** The carrier's bill arrives a drawn delay after the hand-over
+  (`freight_delay_min`/`freight_delay_max`). It is then recorded as a
+  `logistics_freight_charge` with `carrier`, `amount_minor` (an integer in minor
+  units: `freight_base_minor + freight_per_unit_minor * units`), `currency` and
+  `billed_at`. Before that the freight is unknown, and there is no record: never
+  a zero.
+- **Delivery notice.** `sose.examples.logistics.delivery_notice.publish_delivery_notices`
+  turns each `deliver` transition into a `logistics.shipment_delivered` v1
+  boundary message to `storefront`, with the observed `delivered_at` and the
+  `promised_at`. The storefront does not consume it yet; replacing its assumed
+  delivery with it is part of the integrated run (#1029).
+- **Draws.** The whole route is a pure function of `random_seed`, the shipment
+  and the configuration: counter draws on stream `logistics/fulfillment_intake`,
+  keyed by `("logistics_delivery", <shipment id>)` and a mechanism (`carrier`,
+  `carrier_change`, `last_mile_carrier`, `hub`, `pickup_delay`, `leg:<n>`,
+  `delay:<n>`, `delay_length:<n>`, `freight_delay`). They never depend on the
+  tick, the worker or a restart.
+
+`sose.examples.storefront_delivery.StorefrontDelivery` runs the storefront,
+fulfillment and logistics jobs on one persistence and tick grid. The example
+population in `tests/support/storefront_delivery.py` has deliveries on time,
+late and still on their way at the cut, a carrier change and freight bills not
+yet arrived. Its tests check the acceptance criteria of #1026, the canonical
+export of the three record types, and that a SQLite run reopened before every
+trigger equals a continuous run. The mode adds facts only: lateness and freight
+totals are metrics of the analytical layer (ADR-0023). Canonical configurations
+omit `fulfillment_intake` and the population charts are registered only when it
+is set, so canonical runs keep their bytes. The mode requires
+`auto_progress_shipment=true`.
+
+Like the fulfillment intake, each tick reads every boundary delivery and every
+delivery record, so the cost grows with the horizon.

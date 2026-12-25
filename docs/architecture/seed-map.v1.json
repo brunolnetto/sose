@@ -278,6 +278,78 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "fulfillment_intake": {
+          "draws": [
+            [
+              "logistics/fulfillment_intake",
+              "carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "carrier_change",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay_length:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "freight_delay",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "hub",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "last_mile_carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "leg:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "pickup_delay",
+              "logistics_delivery"
+            ]
+          ],
+          "mechanisms": [
+            "carrier",
+            "carrier_change",
+            "delay:<n>",
+            "delay_length:<n>",
+            "freight_delay",
+            "hub",
+            "last_mile_carrier",
+            "leg:<n>",
+            "pickup_delay"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 126,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "logistics/fulfillment_intake"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.logistics.config.LogisticsConfig"
@@ -960,6 +1032,42 @@
           "root_seeds": [],
           "streams": []
         },
+        "storefront_intake": {
+          "draws": [
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "backorder_delay",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "first_part",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "split",
+              "warehouse_storefront_order"
+            ]
+          ],
+          "mechanisms": [
+            "backorder_delay",
+            "first_part",
+            "split"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1429,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_fulfillment/storefront_intake"
+          ]
+        },
         "workload": {
           "draws": [
             [
@@ -1071,6 +1179,14 @@
       "horizon": "full #702 canonical byte-identity horizon",
       "job_id": "canonical-byte-identity",
       "triggers": 12
+    },
+    "composed": {
+      "logistics": {
+        "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams"
+      },
+      "warehouse_fulfillment": {
+        "storefront_intake": "the tests.support.storefront_fulfillment chain (storefront workload, warehouse_fulfillment storefront_intake); draws of warehouse_fulfillment/* streams"
+      }
     },
     "entity_type": "transition: the entity type; scenario-activation: trigger kind; workload/*: workload-case; otherwise the Python type of the key",
     "mechanism": "numeric segments (visit counters, item indices) folded to <n>",

@@ -427,6 +427,7 @@ The recurring Logistics reference uses `LogisticsConfig`.
 | `hub_queue_capacity` | 10 | capacity of each durable hub Store queue, minimum 1 | no |
 | `pickup_delay` | 1 hour | positive delay before scheduled pickup | no |
 | `auto_progress_shipment` | true | allow recurring reconciliation to progress legal stages | yes |
+| `fulfillment_intake` | unset (omitted) | opt-in population mode (#1026): deliver the fulfillment shipments received by boundary message, with carriers, promise, freight and route readings; see the [README](README.md#fulfillment-shipments-population-mode-opt-in) | no |
 
 The runtime-mutable fields are exactly `tick_step`, `random_seed`, and
 `auto_progress_shipment`.
