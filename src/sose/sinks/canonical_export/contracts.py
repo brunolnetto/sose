@@ -45,10 +45,18 @@ def partition_contracts(directory: Path | str, bindings: Mapping | Path | str) -
 
 def write_contracts(directory: Path | str, output: Path | str,
                     bindings: Mapping | Path | str) -> dict[str, dict]:
-    """Write one contract file per dataset of the export at ``directory`` into ``output``."""
+    """Write one contract file per dataset of the export at ``directory`` into ``output``.
+
+    A ``*.odcs.yaml`` file of ``output`` that names no dataset of this export, left
+    by an earlier run, is removed; no other file is touched.
+    """
     contracts = partition_contracts(directory, bindings)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
+    current = {contract_file(name) for name in contracts}
+    for stale in output.glob(f"*{CONTRACT_SUFFIX}"):
+        if stale.name not in current:
+            stale.unlink()
     for name, contract in contracts.items():
         (output / contract_file(name)).write_bytes(to_yaml(contract))
     return contracts

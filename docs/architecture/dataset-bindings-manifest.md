@@ -219,8 +219,13 @@ selects columns by `semanticId` and refuses any with `consumable: false`. A `pro
 
 `check_contracts(contracts, bindings, manifest_raw, files)` first runs
 `check_bindings` on the published export, then rebuilds every contract and fails on a
-missing or extra contract and on the first field that differs. A column changed in
-the manifest without regenerating the contracts fails the check.
+missing or extra contract and on the first field that differs. The comparison is
+exact and type-strict, for both bindings and contracts: a leaf must match the rebuilt
+value in JSON type as well as value (`required: 1` is not `true`), and a key present
+on one side only fails even when its value is null. A column changed in the manifest
+without regenerating the contracts fails the check. `write_contracts` removes any
+`*.odcs.yaml` file of its output directory that names no dataset of the export, and
+touches no other file.
 
 ### Encoding
 

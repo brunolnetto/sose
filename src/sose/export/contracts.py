@@ -12,12 +12,11 @@ files.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 
 import yaml
 
-from .bindings import _first_difference, check_bindings
+from .bindings import _first_difference, _plain, check_bindings
 from .manifest import CONTRACT, DatasetEntry, Manifest
 from .schema import Column, ExportContractError
 
@@ -160,9 +159,7 @@ def contract_file(name: str) -> str:
 
 def to_yaml(contract: Mapping) -> bytes:
     """Contract bytes: block-style YAML in field order, UTF-8, a final newline."""
-    # A JSON round trip turns every mapping and tuple into plain YAML types.
-    plain = json.loads(json.dumps(contract))
-    return yaml.safe_dump(plain, sort_keys=False, allow_unicode=True, width=88).encode("utf-8")
+    return yaml.safe_dump(_plain(contract), sort_keys=False, allow_unicode=True, width=88).encode("utf-8")
 
 
 def check_contracts(contracts: Mapping[str, Mapping], bindings: Mapping, manifest_raw: bytes,
@@ -180,7 +177,7 @@ def check_contracts(contracts: Mapping[str, Mapping], bindings: Mapping, manifes
         raise ExportContractError(
             f"contracts {sorted(contracts)} do not match the datasets {sorted(expected)}")
     for name, contract in expected.items():
-        difference = _first_difference(contract, contracts[name])
+        difference = _first_difference(_plain(contract), contracts[name])
         if difference is not None:
             raise ExportContractError(f"contract {name} disagrees with the export at {difference}")
     return manifest

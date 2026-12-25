@@ -63,6 +63,8 @@ dev = [
   "pytest-cov>=7,<8",
   "pytest-json-report>=1.5.0,<2",
   "coverage>=7.16,<8",
+  # Validates the ODCS contracts against the vendored official schema (#1031).
+  "jsonschema>=4.18,<5",
   "ruff==0.17.8",
   "mypy>=2.3,<3",
   "codebase-stats>=0.1,<0.2",

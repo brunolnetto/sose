@@ -235,3 +235,24 @@ def test_first_difference_names_the_path():
     assert _first_difference({"a": [1]}, {"a": [1, 2]}) == "$.a"
     assert _first_difference({"a": 1}, {"a": 1}) is None
     assert _first_difference(copy.deepcopy(_document()), _document()) is None
+
+
+@pytest.mark.parametrize(("change", "where"), [
+    (lambda d: d["datasets"][0]["bindings"][0].update(nullable=0), r"bindings\[0\]\.nullable"),
+    (lambda d: d["datasets"][0].update(row_count=2.0), r"\.row_count"),
+    (lambda d: d.update(extra=None), r"\$\.extra"),
+    (lambda d: d["export"].update(extra="x"), r"\$\.export\.extra"),
+])
+def test_the_check_is_exact_and_type_strict(change, where):
+    raw, _, files = _published()
+    document = _document()
+    change(document)
+    with pytest.raises(ExportContractError, match=where):
+        check_bindings(document, raw, files)
+
+
+def test_first_difference_tells_json_types_and_absent_keys_apart():
+    assert _first_difference({"a": True}, {"a": 1}) == "$.a"
+    assert _first_difference({"a": 1}, {"a": 1.0}) == "$.a"
+    assert _first_difference({}, {"a": None}) == "$.a"
+    assert _first_difference({"a": None}, {}) == "$.a"

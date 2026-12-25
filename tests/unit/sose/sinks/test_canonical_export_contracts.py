@@ -80,6 +80,17 @@ def test_a_stale_or_extra_contract_file_is_refused(tmp_path):
         check_published_contracts(output, bindings, path)
 
 
+def test_rewriting_removes_stale_contract_files_only(tmp_path):
+    path, bindings, output = _published(tmp_path)
+    output.mkdir()
+    (output / "entity.renamed.odcs.yaml").write_text("stale", "utf-8")
+    (output / "notes.yaml").write_text("kept", "utf-8")
+    contracts = write_contracts(path, output, bindings)
+    assert sorted(p.name for p in output.iterdir()) == sorted(
+        [*(f"{name}.odcs.yaml" for name in contracts), "notes.yaml"])
+    assert check_published_contracts(output, bindings, path)
+
+
 def test_a_missing_contract_directory_is_refused(tmp_path):
     path, bindings, output = _published(tmp_path)
     with pytest.raises(ExportContractError, match="not a directory of contracts"):

@@ -232,3 +232,21 @@ def test_bindings_that_do_not_describe_the_manifest_are_refused(change, message)
     change(bindings)
     with pytest.raises(ExportContractError, match=message):
         build_contracts(_published()[1], bindings)
+
+
+@pytest.mark.parametrize(("change", "where"), [
+    # ``1 == True`` in Python, but ODCS wants a boolean: the check is type-strict.
+    (lambda c: c["schema"][0]["properties"][3].update(required=1),
+     r"properties\[3\]\.required"),
+    (lambda c: c.update(foo="bar"), r"\$\.foo"),
+    # An extra key is refused even when its value is null.
+    (lambda c: c.update(foo=None), r"\$\.foo"),
+    (lambda c: c["schema"][0]["properties"][0].update(unique=None),
+     r"properties\[0\]\.unique"),
+])
+def test_the_check_is_exact_and_type_strict(change, where):
+    raw, _, files = _published()
+    contracts = json.loads(json.dumps(_contracts()))
+    change(contracts["job_trigger"])
+    with pytest.raises(ExportContractError, match=where):
+        check_contracts(contracts, _bindings(), raw, files)
