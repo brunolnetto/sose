@@ -4,6 +4,29 @@
 
 ### Added
 
+- Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
+  #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
+  `warehouses` with `country` and an optional `substitute`, directed `routes` with
+  `hours`, `stock` positions with `opening`, `reorder_point`, `reorder_quantity` and
+  `replenish_from`, supplier lead times and daily cycle-count adjustments). The job then
+  books every change of on-hand stock as a `warehouse_stock_movement` with its own
+  `moved_at`, warehouse, SKU, signed integer `quantity` and `kind` (`receipt`, `pick`,
+  `transfer_out`, `transfer_in`, `adjustment`); positions export `opening_on_hand`,
+  `on_order` and `in_transit`, and `warehouse_replenishment` / `warehouse_transfer` /
+  `warehouse_stock_pick` record the causes. Stock never goes below zero: units neither the
+  origin nor its substitute holds are `short` on the pick. Under ADR-0023 the daily
+  snapshot is not an export dataset: the opening units plus the movements up to a day's end
+  give it, and a test rebuilds it from the exported files alone, for every day, and checks
+  it against the simulated stock after every tick. Warehouse Fulfillment's
+  `StorefrontIntake` accepts an opt-in `origin_warehouses` (one drawn per order), and
+  `sose.examples.warehouse_fulfillment.stock_handoff.publish_shipments` publishes each
+  shipment's departure as a `warehouse_fulfillment.shipment_shipped` v1 boundary message
+  to `warehouse_management`. `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork`
+  runs storefront, fulfillment and network on one persistence. Draws use the stream
+  `warehouse_management/network` (in the seed map, whose opt-in runs may now be runs
+  without workload) and the intake's new `origin` mechanism; a SQLite run reopened before
+  every trigger equals a continuous run. Off by default: canonical configurations, charts
+  and bytes are unchanged.
 - Storefront customer accounts with repeat purchase and a dated registration history
   (#1021, part of #1020): `StorefrontConfig` accepts an opt-in `accounts` block
   (`AccountPopulation`: `size`, `link_probability`, `regions`, `segments`, `birth_years`,

@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta
+from typing import Any
 
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
 
 from sose.domain.config import DomainConfig
 
+from .network_config import WarehouseNetwork
 from .simulation import ORIGIN
 
 
@@ -18,3 +20,15 @@ class WarehouseManagementConfig(DomainConfig):
     forklift_count: int = Field(default=2, ge=1)
     planned_completion_hours: float = Field(default=4.0, gt=0.0)
     auto_progress_transfer: bool = True
+
+    # Opt-in (#1027): a network of warehouses with daily stock by SKU, instead of
+    # the configured transfer. Omitted from the serialized configuration when
+    # unset, so canonical configurations are unchanged.
+    network: WarehouseNetwork | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_network(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.network is None:
+            data.pop("network", None)
+        return data

@@ -12,11 +12,13 @@ Receiving an order (at the tick's logical time, never before its release):
 - creates the ``warehouse_storefront_order``, with the storefront order id, the
   release time, the boundary message id and the items (``line``, SKU key and
   quantity, the storefront's own keys);
-- plans its shipments from ``origin_warehouse``. A line of two or more units is
-  split with probability ``split_probability``; its first part is drawn in
-  ``[1, quantity - 1]``. Shipment 1 carries every unsplit line and every first
-  part and leaves ``handling_time`` after receipt; shipment 2 carries the
-  back-ordered rest and leaves after a delay drawn per order;
+- plans its shipments from ``origin_warehouse``, or from one of
+  ``origin_warehouses`` drawn per order when they are set (#1027). A line of
+  two or more units is split with probability ``split_probability``; its first
+  part is drawn in ``[1, quantity - 1]``. Shipment 1 carries every unsplit
+  line and every first part and leaves ``handling_time`` after receipt;
+  shipment 2 carries the back-ordered rest and leaves after a delay drawn per
+  order;
 - schedules each shipment's ``ship`` and the order's ``ship_partially`` /
   ``ship_fully`` at those exact times.
 
@@ -66,6 +68,15 @@ def split_items(items, *, storefront_order_id: str, intake, seed: int) -> tuple[
     return first, later
 
 
+def origin_warehouse(intake, *, storefront_order_id: str, seed: int) -> str:
+    """The warehouse an order's shipments leave from."""
+    origins = intake.origin_warehouses
+    if origins is None:
+        return intake.origin_warehouse
+    u = _uniform(seed, (INTAKE_ORDER_TYPE, storefront_order_id), "origin")
+    return origins[min(int(u * len(origins)), len(origins) - 1)]
+
+
 def backorder_delay(intake, *, storefront_order_id: str, seed: int) -> timedelta:
     u = _uniform(seed, (INTAKE_ORDER_TYPE, storefront_order_id), "backorder_delay")
     return intake.backorder_delay_min + (intake.backorder_delay_max - intake.backorder_delay_min) * u
@@ -90,6 +101,7 @@ class _Receive:
         payload = message.payload()
         storefront_order_id = str(payload["storefront_order_id"])
         now = self.engine.context.clock.now
+        origin = origin_warehouse(self.intake, storefront_order_id=storefront_order_id, seed=self.seed)
         first, later = split_items(payload["items"], storefront_order_id=storefront_order_id,
                                    intake=self.intake, seed=self.seed)
         departures = [(first, now + self.intake.handling_time)]
@@ -99,12 +111,12 @@ class _Receive:
         order = self._create(INTAKE_ORDER_TYPE, (storefront_order_id,), "received", {
             "storefront_order_id": storefront_order_id, "message_id": message.message_id,
             "released_at": payload["released_at"], "received_at": now.isoformat(),
-            "origin_warehouse": self.intake.origin_warehouse, "items": payload["items"]})
+            "origin_warehouse": origin, "items": payload["items"]})
         shipments, commands = [], []
         for sequence, (items, leaves_at) in enumerate(departures, start=1):
             shipment = self._create(SHIPMENT_TYPE, (storefront_order_id, sequence), "planned", {
                 "order_id": order.id, "storefront_order_id": storefront_order_id, "sequence": sequence,
-                "origin_warehouse": self.intake.origin_warehouse, "planned_ship_at": leaves_at.isoformat(),
+                "origin_warehouse": origin, "planned_ship_at": leaves_at.isoformat(),
                 "items": items, "units": sum(int(item["quantity"]) for item in items)})
             shipments.append(shipment)
             commands.append(self._command(shipment, "ship", leaves_at, message.correlation_id))

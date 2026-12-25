@@ -68,8 +68,9 @@ the middle, as the Trading Company composition does, is a later opt-in.
   received twice. `warehouse_storefront_order` records the storefront order id,
   the message id, the release and receipt times and the items.
 - **Shipments.** `warehouse_shipment` is one parcel, with its items (line, SKU,
-  quantity), its `units` and its `origin_warehouse` (one configured label until
-  the warehouse network of #1027). A line of two or more units is split with
+  quantity), its `units` and its `origin_warehouse`: the configured label, or,
+  when `origin_warehouses` is set (#1027), one of those warehouses drawn per
+  order (mechanism `origin`, equal weights). A line of two or more units is split with
   probability `split_probability`, the first part drawn in `[1, quantity - 1]`.
   Shipment 1 carries every unsplit line and every first part and leaves
   `handling_time` after receipt. Shipment 2 carries the back-ordered rest and
@@ -94,6 +95,17 @@ run. The mode adds facts only; metrics over them belong to the analytical layer
 keep their bytes. The intake requires `auto_progress_fulfillment=true`: the configuration
 refuses a paused intake job, which would receive nothing. A line with a non-positive quantity
 is refused at receipt.
+
+**Stock of a warehouse network (#1027).** `stock_handoff.publish_shipments`
+turns every `ship` of a `warehouse_shipment` into one
+`warehouse_fulfillment.shipment_shipped` v1 boundary message to
+`warehouse_management`, caused by the `ship` transition event, with the shipment
+id, storefront order id, origin warehouse, ship time and items. Nothing runs it
+inside the fulfillment tick, so fulfillment runs keep their bytes.
+`sose.examples.fulfillment_network.StorefrontFulfillmentNetwork` adds a Warehouse
+Management job with a `network` to the pair: the shipments leave from the
+network's warehouses and the network picks their units (see the Warehouse
+Management specification).
 
 Each tick still reads the whole event log (to find new releases) and every boundary
 delivery (to find due ones), so the cost grows with the horizon. A durable cursor needs an

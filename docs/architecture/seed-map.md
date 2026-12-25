@@ -200,6 +200,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `warehouse_fulfillment` | builtin | 1429 | canonical | — | — | — | 0 | 0 |
 | `warehouse_fulfillment` | builtin | 1429 | workload | 1429 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `warehouse_management` | builtin | 5505 | canonical | — | — | — | 0 | 0 |
+| `warehouse_management` | builtin | 5505 | network | 5505 (domain_default) | counter | `warehouse_management/network` | 3 | 3 |
 | `workforce_recruiting` | metric | 734 | canonical | — | — | — | 0 | 0 |
 | `workforce_recruiting` | metric | 734 | workload | 734 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
 
@@ -377,6 +378,18 @@ Default `random_seed` 1429, declared in `sose.examples.warehouse_fulfillment.con
 |---|---|---|
 | `workload/arrivals` | `decision:confirmation:<n>` | `workload-case` |
 | `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `warehouse_management`
+
+Default `random_seed` 5505, declared in `sose.examples.warehouse_management.config.WarehouseManagementConfig`.
+
+**network** — root seed 5505 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `warehouse_management/network` | `adjustment` | `warehouse_stock_position` |
+| `warehouse_management/network` | `adjustment_units` | `warehouse_stock_position` |
+| `warehouse_management/network` | `lead_time` | `warehouse_replenishment` |
 
 ### `workforce_recruiting`
 

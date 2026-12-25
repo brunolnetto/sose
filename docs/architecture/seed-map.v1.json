@@ -1003,6 +1003,42 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "network": {
+          "draws": [
+            [
+              "warehouse_management/network",
+              "adjustment",
+              "warehouse_stock_position"
+            ],
+            [
+              "warehouse_management/network",
+              "adjustment_units",
+              "warehouse_stock_position"
+            ],
+            [
+              "warehouse_management/network",
+              "lead_time",
+              "warehouse_replenishment"
+            ]
+          ],
+          "mechanisms": [
+            "adjustment",
+            "adjustment_units",
+            "lead_time"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 5505,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_management/network"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.warehouse_management.config.WarehouseManagementConfig"
@@ -1086,9 +1122,34 @@
             "step_interval": "PT1H",
             "tick_step": "PT1H"
           }
+        },
+        "warehouse_management": {
+          "network": {
+            "network": {
+              "adjustment_probability": 1.0,
+              "stock": [
+                {
+                  "opening": 0,
+                  "reorder_point": 1,
+                  "reorder_quantity": 4,
+                  "sku": "tee",
+                  "warehouse": "dc-north"
+                },
+                {
+                  "opening": 0,
+                  "reorder_point": 1,
+                  "reorder_quantity": 2,
+                  "replenish_from": "dc-north",
+                  "sku": "tee",
+                  "warehouse": "dc-south"
+                }
+              ]
+            },
+            "tick_step": "PT4H"
+          }
         }
       },
-      "spec": "the workload spec"
+      "spec": "the workload spec; none for a domain without workload support"
     },
     "seed_sources": {
       "derived": "any other root seed (e.g. scoped from another seed)",

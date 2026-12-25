@@ -16,7 +16,8 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
   appear in the map;
 - for opt-in features that draw only when configured (``OPT_IN``), one more
-  workload run with that configuration, so their streams appear too.
+  workload run with that configuration, so their streams appear too. A domain
+  without workload support runs it as a canonical-length run without workload.
 
 ``docs/architecture/seed-map.v1.json`` is the committed result and the
 generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
@@ -61,6 +62,14 @@ OPT_IN = {
         # #1021: hourly ticks so one account registers and returns, changing its profile.
         "workload_accounts": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
             "size": 1, "link_probability": 1.0, "change_probability": 1.0}},
+    },
+    "warehouse_management": {
+        # #1027: four-hour ticks so two daily counts find differences, and two empty
+        # positions so a supplier order and a transfer are placed.
+        "network": {"tick_step": "PT4H", "network": {"adjustment_probability": 1.0, "stock": [
+            {"warehouse": "dc-north", "sku": "tee", "opening": 0, "reorder_point": 1, "reorder_quantity": 4},
+            {"warehouse": "dc-south", "sku": "tee", "opening": 0, "reorder_point": 1, "reorder_quantity": 2,
+             "replenish_from": "dc-north"}]}},
     },
 }
 NOT_MAPPED = {
@@ -166,7 +175,7 @@ def run(definition, *, workload: dict | None = None, config: dict | None = None)
     job = SimulationJob(job_id=JOB_ID, definition=definition, persistence=persistence,
                         backend_factory=lambda at: SimPyBackend(origin=at))
     if workload is None:
-        job.initialize({})
+        job.initialize(config or {})
         triggers, prefix = TRIGGERS, "canonical"
     else:
         job.initialize(config or {}, workload=workload)
@@ -247,7 +256,8 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             runs: dict[str, object] = {}
             modes = [("canonical", None, None)] + (
                 [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
-                (mode, WORKLOAD, config) for mode, config in OPT_IN.get(name, {}).items()]
+                (mode, None if definition.workload is None else WORKLOAD, config)
+                for mode, config in OPT_IN.get(name, {}).items()]
             for mode, workload, config in modes:
                 recorder = DrawRecorder()
                 # #702 baseline digests already pin the builtin canonical runs.
@@ -273,7 +283,8 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "spec": WORKLOAD,
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
-            "opt_in": {"spec": "the workload spec", "config": OPT_IN},
+            "opt_in": {"spec": "the workload spec; none for a domain without workload support",
+                       "config": OPT_IN},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",

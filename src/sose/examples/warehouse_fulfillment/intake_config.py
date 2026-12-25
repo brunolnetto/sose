@@ -2,8 +2,9 @@
 
 Every number here is an assumed model parameter (EvidenceClass ``assumed``):
 
-- ``origin_warehouse`` is the warehouse every shipment leaves from. It is one
-  configured label until the warehouse network exists (#1027);
+- ``origin_warehouse`` is the warehouse every shipment leaves from, unless
+  ``origin_warehouses`` is set (#1027): then each order's shipments leave from
+  one of those warehouses, drawn per order with equal weights;
 - ``handling_time`` is how long after the order is received its first shipment
   leaves;
 - ``split_probability`` is the chance that a line of two or more units is split
@@ -16,8 +17,18 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
+
+WAREHOUSE = r"^[a-z][a-z0-9_-]*$"
 
 
 class StorefrontIntake(BaseModel):
@@ -25,7 +36,9 @@ class StorefrontIntake(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    origin_warehouse: str = Field(default="dc-main", pattern=r"^[a-z][a-z0-9_-]*$", max_length=64)
+    origin_warehouse: str = Field(default="dc-main", pattern=WAREHOUSE, max_length=64)
+    # Opt-in (#1027): the warehouses of the network. Omitted when unset.
+    origin_warehouses: tuple[Annotated[str, Field(pattern=WAREHOUSE, max_length=64)], ...] | None = None
     handling_time: timedelta = Field(default=timedelta(hours=2), gt=timedelta(0))
     split_probability: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
     backorder_delay_min: timedelta = Field(default=timedelta(hours=12), gt=timedelta(0))
@@ -38,4 +51,14 @@ class StorefrontIntake(BaseModel):
         if self.backorder_delay_min <= self.handling_time:
             raise ValueError("a back-ordered part leaves after the first shipment: "
                              "backorder_delay_min must exceed handling_time")
+        origins = self.origin_warehouses
+        if origins is not None and (not origins or len(set(origins)) != len(origins)):
+            raise ValueError("origin_warehouses must be a non-empty set of unique names")
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_origins(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.origin_warehouses is None:
+            data.pop("origin_warehouses", None)
+        return data
