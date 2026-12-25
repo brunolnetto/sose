@@ -19,6 +19,10 @@
   #1023): returned units never exceed the delivered units of an order item, a
   refund due never exceeds the price of the returned units, and a promise never
   precedes its order (``return_audit.py``).
+- **SF-12** (opt-in campaign contacts, #1024): an order is linked, from its
+  first transition, to exactly the contacts its account (or, for a guest, its
+  visit) recorded before the placement; each linked contact is at or before its
+  recording and has the campaign identity of its link (``contact_links.py``).
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from collections import Counter, defaultdict
 from sose.core.entity_reads import entity_reads_of
 
 from .accounts import account_violations
+from .contact_links import contact_violations
 from .foundation import CART, CHECKOUT, ORDER, PAYMENT, RESERVATION, SKU, cart_id, payment_id
 from .return_audit import return_violations
 
@@ -113,4 +118,5 @@ def violations(persistence) -> list[str]:
     persistence = entity_reads_of(persistence)
     orders = [e for e in persistence.entities() if e.entity_type == ORDER]
     return [*_allocation(persistence), *(p for o in orders for p in _order(persistence, o)),
-            *_checkouts(persistence), *account_violations(persistence), *return_violations(persistence)]
+            *_checkouts(persistence), *account_violations(persistence), *return_violations(persistence),
+            *contact_violations(persistence)]

@@ -956,6 +956,84 @@
             "workload/arrivals"
           ]
         },
+        "workload_campaign_contacts": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "contact_campaign:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "contact_count",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "contact_offset:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:after_purchase:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:authorization:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:browse:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:cart:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:pay:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "sku:<n>",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "contact_campaign:<n>",
+            "contact_count",
+            "contact_offset:<n>",
+            "decision:after_purchase:<n>",
+            "decision:authorization:<n>",
+            "decision:browse:<n>",
+            "decision:cart:<n>",
+            "decision:pay:<n>",
+            "interarrival",
+            "sku:<n>"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7371,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
+        },
         "workload_item_returns": {
           "draws": [
             [
@@ -1421,6 +1499,17 @@
               "change_probability": 1.0,
               "link_probability": 1.0,
               "size": 1
+            },
+            "step_interval": "PT1H",
+            "tick_step": "PT1H"
+          },
+          "workload_campaign_contacts": {
+            "campaign_contacts": {
+              "count_weights": [
+                0.0,
+                0.0,
+                1.0
+              ]
             },
             "step_interval": "PT1H",
             "tick_step": "PT1H"

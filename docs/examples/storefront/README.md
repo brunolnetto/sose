@@ -29,6 +29,11 @@ the order it places, and the order's cancellation or return.
   by item (#1023, opt-in): an order may have two returns, each with items,
   quantities, a refund due (at most the price of the units) and an optional
   reason. The refund payment stays in `cards_payments`.
+- Workload mode can also record the campaign contacts that led to each visit and
+  link an order to the contacts that precede it (#1024, opt-in), with the
+  campaign identity `marketing_funnel` exports (`campaign_key`, `channel`) and
+  each contact's instant. An order has zero, one or several campaigns; the
+  attribution weights are the consumer's (ADR-0023).
 - Of the 15 catalog ecommerce metrics, 9 are derived from persisted events,
   3 (purchasers, repeat purchase rate, lifetime orders) are derivable downstream
   from the export with the opt-in accounts (ADR-0023), 1 is a labelled proxy and
