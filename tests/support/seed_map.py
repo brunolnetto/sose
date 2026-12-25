@@ -93,6 +93,13 @@ OPT_IN_DECISIONS = {
 # chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
 # only the draws of the domain's own streams (``<domain>/...``).
 COMPOSED = {
+    "warehouse_management": {
+        # #1027: the network picks the fulfillment's shipments, replenishes and counts.
+        "network": (("the tests.support.fulfillment_network chain (storefront workload, "
+                     "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                     "warehouse_management network); draws of warehouse_management/* streams"),
+                    "tests.support.fulfillment_network:seed_map_run"),
+    },
     "logistics": {
         # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
         "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
@@ -101,6 +108,11 @@ COMPOSED = {
                                "tests.support.storefront_delivery:seed_map_run"),
     },
     "warehouse_fulfillment": {
+        # #1027: shipments leave from the network's warehouses (the intake's origin draw).
+        "network_intake": (("the tests.support.fulfillment_network chain (storefront workload, "
+                            "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                            "warehouse_management network); draws of warehouse_fulfillment/* streams"),
+                           "tests.support.fulfillment_network:seed_map_run"),
         # #1025: storefront -> warehouse_fulfillment, by boundary messages.
         "storefront_intake": (("the tests.support.storefront_fulfillment chain (storefront "
                                "workload, warehouse_fulfillment storefront_intake); draws of "

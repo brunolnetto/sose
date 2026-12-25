@@ -1146,6 +1146,48 @@
           "root_seeds": [],
           "streams": []
         },
+        "network_intake": {
+          "draws": [
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "backorder_delay",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "first_part",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "origin",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "split",
+              "warehouse_storefront_order"
+            ]
+          ],
+          "mechanisms": [
+            "backorder_delay",
+            "first_part",
+            "origin",
+            "split"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1429,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_fulfillment/storefront_intake"
+          ]
+        },
         "storefront_intake": {
           "draws": [
             [
@@ -1225,6 +1267,42 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "network": {
+          "draws": [
+            [
+              "warehouse_management/network",
+              "adjustment",
+              "warehouse_stock_position"
+            ],
+            [
+              "warehouse_management/network",
+              "adjustment_units",
+              "warehouse_stock_position"
+            ],
+            [
+              "warehouse_management/network",
+              "lead_time",
+              "warehouse_replenishment"
+            ]
+          ],
+          "mechanisms": [
+            "adjustment",
+            "adjustment_units",
+            "lead_time"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 5505,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_management/network"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.warehouse_management.config.WarehouseManagementConfig"
@@ -1299,7 +1377,11 @@
         "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams"
       },
       "warehouse_fulfillment": {
+        "network_intake": "the tests.support.fulfillment_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network); draws of warehouse_fulfillment/* streams",
         "storefront_intake": "the tests.support.storefront_fulfillment chain (storefront workload, warehouse_fulfillment storefront_intake); draws of warehouse_fulfillment/* streams"
+      },
+      "warehouse_management": {
+        "network": "the tests.support.fulfillment_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network); draws of warehouse_management/* streams"
       }
     },
     "entity_type": "transition: the entity type; scenario-activation: trigger kind; workload/*: workload-case; otherwise the Python type of the key",

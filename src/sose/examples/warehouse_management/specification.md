@@ -158,6 +158,73 @@ The reference job exposes:
 
 This keeps the example suitable for parameter sweeps and persistent jobs rather than only a one-shot end-to-end demo.
 
+## Warehouse network (opt-in, #1027)
+
+With `network` in the configuration (`WarehouseNetwork`), the job keeps the stock of
+a network of warehouses instead of running the configured transfer. Every number is
+an assumed model parameter.
+
+- **Network.** `warehouses` (name, ISO 3166-1 alpha-2 `country`, optional
+  `substitute` that serves what the warehouse cannot pick) and `routes`, directed
+  legs between two warehouses with a duration in `hours`. A substitute and every
+  leg name another warehouse of the network; cycles are allowed, and so is a
+  warehouse without legs. The default network has `dc-north` and `dc-south`,
+  substitutes of each other with legs both ways, and `dc-west` with no leg.
+- **Positions.** `stock` lists one `warehouse_stock_position` per warehouse and
+  SKU: `opening` units, `reorder_point` and `reorder_quantity`, and
+  `replenish_from` (unset: the supplier; else a warehouse with a leg to this one).
+  The position carries `opening_on_hand`, `on_hand`, `on_order` (ordered from the
+  supplier and not received) and `in_transit` (transferred and not arrived).
+- **Movements.** Every change of `on_hand` is one `warehouse_stock_movement` with
+  its own `moved_at`, `warehouse`, `sku`, signed integer `quantity`, `kind`,
+  `balance_after`, `sequence` and cause (`cause_type`, `cause_id`; `null` for a
+  count):
+  - `receipt`: a `warehouse_replenishment` (`ordered` → `received`) at its due
+    time, `supplier_lead_time_min`..`supplier_lead_time_max` after the order;
+  - `transfer_out` / `transfer_in`: a `warehouse_transfer` (`in_transit` →
+    `arrived`) leaves the source when ordered and arrives `hours` later;
+  - `pick`: a fulfillment shipment, at its ship time. Each
+    `warehouse_fulfillment.shipment_shipped` v1 boundary message is consumed once
+    (claim, consume, acknowledge); its `warehouse_stock_pick` and movements commit
+    with the consumption. Units come from the origin, then its substitute; units
+    neither holds are `short` on the pick;
+  - `adjustment`: the daily cycle count at 00:00 UTC finds a difference with
+    probability `adjustment_probability`, drawn in
+    `[-adjustment_max_units, adjustment_max_units]` without 0.
+- **Rules.** `on_hand` never goes below zero: a pick takes what is there, a count
+  never removes more than is there, a transfer takes at most what its source
+  holds. `moved_at` never decreases along `sequence`: a fact older than the last
+  movement (a shipment message delivered late) is booked at that movement's
+  instant, so its movement may fall on a later day than the pick's `shipped_at`.
+  The snapshot follows `moved_at`. After the tick's facts, a
+  position whose `on_hand + on_order + in_transit` is at or below its reorder
+  point orders `reorder_quantity` (a transfer: at most what the source holds).
+- **Draws.** Counter draws from `random_seed`, stream
+  `warehouse_management/network`: `lead_time` keyed by the position and its
+  replenishment number, `adjustment` and `adjustment_units` keyed by the position
+  and the day. They never depend on the tick or on a restart.
+- **Daily snapshot (ADR-0023).** The snapshot is not an export dataset: the
+  consumer computes it. The stock of a position at the end of a day is its
+  `opening_on_hand` plus the `quantity` of its movements with `moved_at` before
+  the next 00:00 UTC, for every day from the run's start to the cut, with or
+  without movement. Units on order per SKU at a day are the replenishments
+  ordered by then and not received by then.
+
+Records are saved `pending` and announced by their first transition right after
+the fact that creates them commits, so the canonical export selects them; an
+interrupted tick announces what it left first. A replenishment's or transfer's
+announcement (`order`, `depart`) is durable work scheduled at the reorder instant in
+the transaction that places it, ahead of its arrival, and run right after the commit;
+after a crash in between, the recovered tick runs it at the same instant first, so the
+history equals that of an uncrashed run. `network` requires `auto_progress_transfer=true`:
+the configuration refuses a paused network job, which would book nothing. The tests rebuild the stock from the
+exported files alone and compare it with the simulated stock after every tick, check
+every day of the snapshot, and check that a SQLite run reopened before every trigger
+equals a continuous one. `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork`
+runs it with the storefront and Warehouse Fulfillment on one persistence and tick grid.
+Canonical configurations omit `network` and its charts are registered only when it is
+set, so canonical runs keep their bytes.
+
 ## Deliberate gaps for follow-up PRs
 
-The first canonical does not yet model yard slots, appointment scheduling, dock calendars, cross-docking, put-away/slotting, replenishment, picking waves, battery charging, forklift travel distance, labor shifts, trailer detention, multiple simultaneous shipments, or routing between more than two sites. Those should be added as explicit capacity/process semantics rather than UI-specific fields.
+The first canonical does not yet model yard slots, appointment scheduling, dock calendars, cross-docking, put-away/slotting, replenishment, picking waves, battery charging, forklift travel distance, labor shifts, trailer detention, or multiple simultaneous shipments. Replenishment and routing between more than two sites exist only in the opt-in network above. Those should be added as explicit capacity/process semantics rather than UI-specific fields.
