@@ -53,6 +53,13 @@ of the Procure-to-Pay domain, but they are intentionally outside the first execu
 slice. The initial implementation focuses on the supply-side operational mechanics that
 exercise SOSE's durable runtime.
 
+**Supplier population (opt-in, #1028).** `P2PConfig.population` replaces the single
+reference flow with a population of suppliers and supply contracts by SKU (price in
+integer minor units and currency, lead time, validity period) that buys the supplier
+reorders of a Warehouse Management network, linked by boundary messages both ways.
+See section 18 of the [specification](specification.md) and
+`sose.examples.procured_network.ProcuredFulfillmentNetwork`.
+
 ## Acceptance gates
 
 The domain is promoted from **Partial** to **Reference implementation**. The executable reference demonstrates:

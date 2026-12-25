@@ -79,24 +79,29 @@ class _Pick:
         return pick.id
 
 
-def due_deliveries(persistence, now: datetime) -> list[tuple[datetime, object]]:
-    """Unconsumed shipment messages for this domain produced by ``now``: (produced_at, delivery)."""
+def due_deliveries(persistence, now: datetime, *, contract: tuple[str, int] = CONTRACT,
+                   source_domain: str = SOURCE_DOMAIN) -> list[tuple[datetime, object]]:
+    """Unconsumed messages of ``contract`` for this domain produced by ``now``: (produced_at, delivery).
+
+    Shipment messages by default; the p2p receipts of #1028 pass their own contract.
+    """
     with persistence.transaction() as uow:
         due = []
         for delivery in uow.boundary_deliveries():
             if (delivery.destination_domain != DOMAIN or delivery.status is DeliveryStatus.CONSUMED
-                    or (delivery.contract_name, delivery.contract_version) != CONTRACT):
+                    or (delivery.contract_name, delivery.contract_version) != contract):
                 continue
             message = uow.get_boundary_message(delivery.message_id)
-            if message.source_domain == SOURCE_DOMAIN and message.produced_at <= now:
+            if message.source_domain == source_domain and message.produced_at <= now:
                 due.append((message.produced_at, delivery.delivery_id, delivery))
     return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
 
 
-def _lease(service: BoundaryService, delivery, *, owner_id: str, now, duration) -> BoundaryLease | None:
+def lease_delivery(service: BoundaryService, delivery, *, owner_id: str, now, duration,
+                   contract: tuple[str, int] = CONTRACT) -> BoundaryLease | None:
     """A fresh claim, or this owner's live claim left by an interrupted tick."""
     lease = service.claim_next(owner_id=owner_id, now=now, lease_duration=duration,
-                               destination_domain=DOMAIN, accepted_contracts=frozenset({CONTRACT}),
+                               destination_domain=DOMAIN, accepted_contracts=frozenset({contract}),
                                message_id=delivery.message_id)
     if lease is not None or delivery.claim_owner_id != owner_id:
         return lease
@@ -112,6 +117,6 @@ def pick_shipment(persistence, engine, config, delivery) -> None:
     registry.register(destination_domain=DOMAIN, contract_name=CONTRACT[0], contract_version=CONTRACT[1],
                       source_domain=SOURCE_DOMAIN, handler=_Pick(engine, config.network))
     service = BoundaryService(persistence)
-    lease = _lease(service, delivery, owner_id=engine.owner_id, now=now, duration=config.tick_step)
+    lease = lease_delivery(service, delivery, owner_id=engine.owner_id, now=now, duration=config.tick_step)
     if lease is not None:
         service.consume(lease=lease, registry=registry, now=now)

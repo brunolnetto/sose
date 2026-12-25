@@ -25,6 +25,53 @@
   run unchanged; a SQLite run reopened before every trigger, and a run crashed before
   every contact step, equal a continuous run. Off by default: canonical configurations,
   charts and bytes are unchanged.
+- Procure-to-Pay buys the warehouse network's supplier reorders from a population of
+  suppliers with contracts by SKU (#1028, part of #1020). `P2PConfig` accepts an opt-in
+  `population` (`SupplierPopulation`: `suppliers` with identity and `name`, `contracts`
+  between a supplier and a SKU with `unit_price_minor`, ISO 4217 `currency`, `lead_time`
+  and an optional `valid_from` / `valid_to`). The configuration refuses a contract that
+  does not start before it ends, overlapping contracts of one supplier and SKU, and the
+  happy-path fields the population would ignore. Each
+  `warehouse_management.replenishment_ordered` v1 boundary message (new
+  `warehouse_management.replenishment_handoff.publish_replenishments`) becomes one
+  `p2p_purchase_order` placed under a contract in force at its instant (one drawn with
+  equal weights when several are; stream `p2p/population`, recorded by a new composed
+  seed-map run), with `amount_minor = unit_price_minor * quantity` and `due_at`; without
+  a contract it is `unsourced` and its purchase values are null. Receipts go back as
+  `p2p.goods_received` v1 messages (`p2p.receipt_handoff.publish_receipts`), which a
+  network with the new opt-in `WarehouseNetwork.purchasing` (the P2P job id) books as
+  its receipt movements, so they reconcile one to one; declines go back as
+  `p2p.purchase_declined` v1 messages (`publish_declines`) carrying `retry_at`, the
+  next contract start for the SKU (null when none starts later); they cancel the
+  replenishment (`cancelled`, `cancelled_at`, `retry_at`), release its units on order
+  and hold the position until `retry_at` (for good when null), so it reorders once at
+  the next contract start instead of every tick. The network refuses a `purchasing`
+  job that is not an initialized P2P job with a population, or that has no contract
+  for a SKU its supplier replenishes; `StorefrontFulfillmentNetwork` refuses
+  `purchasing`. `p2p_supplier` and `p2p_supply_contract`
+  export the population. `sose.examples.procured_network.ProcuredFulfillmentNetwork`
+  runs storefront, fulfillment, network and P2P on one persistence. A crash right after
+  a consumption leaves the history of an uncrashed run, and a SQLite run reopened before
+  every trigger equals a continuous run. The network's `warehouse_replenishment.due_at`
+  column is now nullable (null until P2P receives a purchased order), and it gains
+  nullable `cancelled_at` and `retry_at` columns for a declined purchase: the
+  `warehouse_replenishment` export of #1027 (unreleased) therefore carries these two
+  columns, null, even in runs without `purchasing`. Off by default:
+  canonical configurations, charts and bytes are unchanged.
+- ODCS v3 contract per exported dataset (#1031, ADR-0023 decision 3).
+  `sose.export.build_contracts(manifest, bindings)` derives one Open Data Contract
+  Standard document per dataset (`apiVersion: v3.2.0`, `ODCS_API_VERSION`): schema,
+  nullability and the row key as `primaryKey` from `manifest.json`; semantic id, value
+  kind and fidelity from the bindings manifest, as `customProperties`. A `missing`
+  column is marked `consumable: false` with the tag `fidelity:missing`.
+  `check_contracts` checks the bindings, rebuilds every contract and fails on drift.
+  `sose write-contracts` writes one `<dataset>.odcs.yaml` per dataset outside the
+  partition and `sose check-contracts` checks them (`write_contracts`,
+  `check_published_contracts`, `partition_contracts` in `sose.sinks.canonical_export`).
+  The tests validate the contracts against the official ODCS v3.2.0 JSON Schema,
+  vendored under `tests/fixtures/odcs/v3.2.0/` with its Apache-2.0 license. The
+  `canonical-export/v1` contracts are committed in `docs/architecture/examples/odcs-contracts/v1/`.
+  Additive: export and bindings bytes are unchanged; no new dependency.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
   `warehouses` with `country` and an optional `substitute`, directed `routes` with
@@ -197,6 +244,13 @@
 - Unit economics (#964): without `ownership`, revenue per employee and per FTE from
   recognized revenue are now `proxy`, not `derived`: no owner is established, and the
   `reason` says that no composition binds revenue and workforce to one owner.
+
+### Fixed
+
+- Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
+  round-trip, as the Markdown test does, so running the documented regeneration on a
+  clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the
+  unsorted `collect()` order made a fresh regeneration fail the test.
 
 ## 0.14.0 — 2026-12-24
 

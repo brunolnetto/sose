@@ -750,6 +750,7 @@ The recurring P2P reference uses `P2PConfig`.
 | `quantity` | 10.0 | positive requested quantity; executable reference also bounds it by inventory capacity | no |
 | `receipt_outcome` | `accepted` | one of `accepted`, `partial`, `rejected` | yes |
 | `auto_consume_inventory` | true | reconcile stocked inventory through allocation/consumption automatically | yes |
+| `population` | unset (omitted) | opt-in supplier population (#1028, section 18); replaces the happy path; refuses a non-default `quantity`, `receipt_outcome` or `auto_consume_inventory` | no |
 
 The runtime-mutable fields are exactly those declared by the domain definition:
 `tick_step`, `random_seed`, `receipt_outcome`, and
@@ -768,3 +769,73 @@ This qualifies Procure-to-Pay as **PC5 — Observable**. It does not make the pr
 PC6-composable and does not authorize an Organizational Dynamics experiment. Cross-domain
 ingress/egress contracts and execution remain the PC6 gate, while official experiments
 additionally require their accepted domain-specific PRD/TRD and frozen preregistration.
+
+## 18. Supplier population (opt-in, #1028)
+
+With `population` in the configuration (`SupplierPopulation`), the job buys the
+supplier reorders of a Warehouse Management network (#1027) instead of running the
+happy path. Every value is an assumed model parameter.
+
+- **Suppliers.** `suppliers` lists each `p2p_supplier` (`registered`) with its
+  identity `supplier` and display `name`.
+- **Contracts.** `contracts` lists each `p2p_supply_contract` (`signed`) between a
+  supplier and a SKU: `unit_price_minor` (integer minor units) and its ISO 4217
+  `currency`, a fixed `lead_time` (exported as `lead_time_hours`) and a validity
+  period `[valid_from, valid_to)`. `valid_from` is null when the contract started
+  before the records, `valid_to` null while it has not ended. Every contract starts
+  before it ends, and contracts of the same supplier and SKU never overlap (the
+  configuration refuses both). A SKU may have several suppliers at once and change
+  supplier over time.
+- **Purchases.** Each `warehouse_management.replenishment_ordered` v1 boundary
+  message (a supplier reorder of the network, published to `p2p` by
+  `warehouse_management.replenishment_handoff.publish_replenishments`) is consumed
+  once (claim, consume, acknowledge). Its `p2p_purchase_order` commits with the
+  consumption, at the tick's instant (`ordered_at`), and keeps the reorder's
+  `replenishment_id`, `warehouse`, `sku`, `quantity` and `reordered_at`. Among the
+  contracts of the SKU in force at `ordered_at`, one is drawn with equal weights
+  (stream `p2p/population`, mechanism `supplier`, keyed by the reorder). The order is
+  `placed` with its `supplier`, `contract_id`, `unit_price_minor`, `currency` and
+  `amount_minor = unit_price_minor * quantity` (an exact integer product; no
+  rounding, see `docs/architecture/reference-money-semantics.md`), and `received`
+  at `due_at = ordered_at + lead_time`. Without a contract in force it is
+  `unsourced`: no purchase is made, and every purchase value is null, never 0.
+- **Receipts.** `p2p.receipt_handoff.publish_receipts` turns every `receive` into a
+  `p2p.goods_received` v1 boundary message to `warehouse_management`. A network
+  whose `purchasing` names this job books it as the replenishment's `receipt`
+  movement, so the network's receipt movements reconcile one to one with the
+  received purchase orders: same reorder, warehouse, SKU and units; the
+  replenishment's `due_at` is the order's `due_at`, and the movement's `moved_at`
+  (the replenishment's `received_at`) equals it unless the network had already
+  booked a later movement, whose instant it then takes (the ledger never goes back
+  in time).
+- **Declines.** An `unsourced` order carries `retry_at`, the next start of a
+  contract for the SKU (null when none starts later).
+  `p2p.receipt_handoff.publish_declines` turns every `decline` into a
+  `p2p.purchase_declined` v1 message with that `retry_at`. The network cancels the
+  replenishment (`cancelled`, `cancelled_at`, `retry_at`), releases its units on
+  order and holds the position until `retry_at` (for good when null), so it
+  reorders once at the next contract start instead of every tick.
+- **Durability.** The order's announcement (`place` or `decline`) and its receipt
+  are durable work scheduled in the consumption transaction, and so are the
+  network's `receive` and `cancel`; each runs right after its commit. After a crash in between, the recovered tick runs it at
+  the same instant first, so the history equals that of an uncrashed run. A SQLite
+  run reopened before every trigger equals a continuous one.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> placed: place
+    pending --> unsourced: decline
+    placed --> received: receive
+    received --> [*]
+    unsourced --> [*]
+```
+
+`sose.examples.procured_network.ProcuredFulfillmentNetwork` runs it with the
+storefront, Warehouse Fulfillment and the network on one persistence and tick grid:
+a reorder placed at one tick is bought at the next one. The P2P job is initialized
+first: the network refuses a `purchasing` that names no initialized P2P job with a
+population, or a SKU its supplier replenishes that no contract covers; and
+`StorefrontFulfillmentNetwork` refuses `purchasing`, since it runs no P2P job.
+Canonical configurations omit `population` and its charts are registered only when
+it is set, so canonical runs keep their bytes.

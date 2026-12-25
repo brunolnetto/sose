@@ -97,6 +97,14 @@ OPT_IN_DECISIONS = {
 # chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
 # only the draws of the domain's own streams (``<domain>/...``).
 COMPOSED = {
+    "p2p": {
+        # #1028: the supplier population buys the warehouse network's reorders.
+        "population": (("the tests.support.procured_network chain (storefront workload, "
+                        "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                        "warehouse_management network with purchasing=p2p, p2p population); "
+                        "draws of p2p/* streams"),
+                       "tests.support.procured_network:seed_map_run"),
+    },
     "warehouse_management": {
         # #1027: the network picks the fulfillment's shipments, replenishes and counts.
         "network": (("the tests.support.fulfillment_network chain (storefront workload, "
@@ -498,4 +506,9 @@ def write(document: dict | None = None) -> None:
     MAP_JSON.write_text(dumps(document), encoding="utf-8")
     markdown = MAP_MD.read_text(encoding="utf-8")
     head, tail = markdown[:markdown.index(BEGIN)], markdown[markdown.index(END):]
-    MAP_MD.write_text(f"{head}{BEGIN}\n\n{render(document)}\n{tail}", encoding="utf-8")
+    MAP_MD.write_text(f"{head}{BEGIN}\n\n{rendered(document)}\n{tail}", encoding="utf-8")
+
+
+def rendered(document: dict) -> str:
+    """``render`` of ``document`` as committed: the JSON round-trip sorts every key, as ``load`` does."""
+    return render(json.loads(dumps(document)))

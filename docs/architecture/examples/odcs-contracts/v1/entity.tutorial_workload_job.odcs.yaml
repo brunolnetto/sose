@@ -1,0 +1,483 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 43288ac8-3654-5edf-a8b1-f94ac3b635d4
+name: entity.tutorial_workload_job
+version: '1.0'
+status: active
+domain: tutorial_job
+tags:
+- sose
+- sose.canonical_export
+- entity
+description:
+  purpose: 'entity: one row per entity of the type that the run transitioned, as committed
+    at the cut.'
+  usage: 'Read only partitions committed by manifest.json. Select a column by its semanticId,
+    never by its name. A column whose fidelity is missing is not consumable: a metric may
+    not read it. A proxy or assumed column makes a metric at best a proxy (ADR-0023).'
+  limitations: Every timestamp is SOSE logical time (sose_logical_time), never wall-clock
+    time.
+schema:
+- name: entity.tutorial_workload_job
+  physicalName: entity.tutorial_workload_job.jsonl
+  physicalType: file
+  logicalType: object
+  dataGranularityDescription: one row per entity of the type that the run transitioned, as
+    committed at the cut
+  properties:
+  - name: run_id
+    physicalName: run_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Identity of the run (store namespace, job, domain).
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.run.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: export.run
+      vendor: sose
+  - name: entity_id
+    physicalName: entity_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Deterministic identity of the domain entity.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: entity.id
+      vendor: sose
+  - name: state
+    physicalName: state
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Lifecycle state at the cut.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.current_state
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.state
+      vendor: sose
+  - name: version
+    physicalName: version
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Committed revision counter of the entity at the cut.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.version
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.version
+      vendor: sose
+  - name: created_at
+    physicalName: created_at
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Logical time the entity was created.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.created_at
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.created_at
+      vendor: sose
+  - name: updated_at
+    physicalName: updated_at
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Logical time of the entity's last committed change at or before the cut.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.updated_at
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.updated_at
+      vendor: sose
+  - name: job_key
+    physicalName: job_key
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Attribute 'job_key' of tutorial_workload_job; meaning not declared by the
+      domain
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.attribute
+      vendor: sose
+    - property: valueKind
+      value: text
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.attributes
+      vendor: sose
+    - property: attribute
+      value:
+        domain: tutorial_job
+        entity_type: tutorial_workload_job
+        name: job_key
+        type_declared: true
+        meaning_declared: false
+        value_kind_declared: false
+      vendor: sose
+  - name: workload_index
+    physicalName: workload_index
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: 0-based position of the case in the workload's arrival sequence
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.attribute
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.attributes
+      vendor: sose
+    - property: attribute
+      value:
+        domain: tutorial_job
+        entity_type: tutorial_workload_job
+        name: workload_index
+        type_declared: true
+        meaning_declared: true
+        value_kind_declared: true
+      vendor: sose
+  - name: arrived_at
+    physicalName: arrived_at
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Logical arrival time of the case, stored when the workload driver creates
+      it
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.attribute
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.attributes
+      vendor: sose
+    - property: attribute
+      value:
+        domain: tutorial_job
+        entity_type: tutorial_workload_job
+        name: arrived_at
+        type_declared: true
+        meaning_declared: true
+        value_kind_declared: true
+      vendor: sose
+  - name: priority
+    physicalName: priority
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Attribute 'priority' of tutorial_workload_job; meaning not declared by the
+      domain
+    tags:
+    - fidelity:assumed
+    customProperties:
+    - property: semanticId
+      value: sose.entity.attribute
+      vendor: sose
+    - property: valueKind
+      value: text
+      vendor: sose
+    - property: fidelity
+      value: assumed
+      vendor: sose
+    - property: fidelityNote
+      value: column type inferred from the values at this cut; the domain declares no type
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.attributes
+      vendor: sose
+    - property: attribute
+      value:
+        domain: tutorial_job
+        entity_type: tutorial_workload_job
+        name: priority
+        type_declared: false
+        meaning_declared: false
+        value_kind_declared: false
+      vendor: sose
+  - name: effort
+    physicalName: effort
+    logicalType: number
+    physicalType: number
+    required: true
+    description: Attribute 'effort' of tutorial_workload_job; meaning not declared by the
+      domain
+    tags:
+    - fidelity:assumed
+    customProperties:
+    - property: semanticId
+      value: sose.entity.attribute
+      vendor: sose
+    - property: valueKind
+      value: quantity
+      vendor: sose
+    - property: fidelity
+      value: assumed
+      vendor: sose
+    - property: fidelityNote
+      value: column type inferred from the values at this cut; the domain declares no type
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: entity.attributes
+      vendor: sose
+    - property: attribute
+      value:
+        domain: tutorial_job
+        entity_type: tutorial_workload_job
+        name: effort
+        type_declared: false
+        meaning_declared: false
+        value_kind_declared: false
+      vendor: sose
+  - name: batch_id
+    physicalName: batch_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Identity of this dataset at this cut; export metadata, never a business fact.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.export.batch_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: operational
+      vendor: sose
+    - property: source
+      value: export.batch
+      vendor: sose
+  customProperties:
+  - property: kind
+    value: entity
+    vendor: sose
+  - property: entityType
+    value: tutorial_workload_job
+    vendor: sose
+  - property: family
+    value: entity.tutorial_workload_job@1
+    vendor: sose
+  - property: describes
+    value: entity
+    vendor: sose
+  - property: rowKey
+    value:
+    - run_id
+    - entity_id
+    vendor: sose
+  - property: schemaSha256
+    value: a3549c9e88488942f9bbc87b94986c08a0e98382047347455786ae65161413e6
+    vendor: sose
+  - property: fileFormat
+    value: jsonl
+    vendor: sose
+customProperties:
+- property: generator
+  value: sose.odcs_contracts
+  vendor: sose
+- property: generatorVersion
+  value: '1.0'
+  vendor: sose
+- property: exportContract
+  value: sose.canonical_export
+  vendor: sose
+- property: exportContractVersion
+  value: '1.0'
+  vendor: sose
+- property: exportId
+  value: a19bf676-fd46-5361-9972-4972514c506c
+  vendor: sose
+- property: manifestSha256
+  value: 2126b1dc023bc4e465a962b180a067c3fa3de82e6aa316ad79f141d35bf0d78a
+  vendor: sose
+- property: bindingsContract
+  value: sose.dataset_bindings
+  vendor: sose
+- property: bindingsContractVersion
+  value: '1.0'
+  vendor: sose
+- property: runId
+  value: 0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b
+  vendor: sose
+- property: jobId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: ownerId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: nextTick
+  value: 3
+  vendor: sose
+- property: logicalTime
+  value: '2026-01-05T03:00:00+00:00'
+  vendor: sose
+- property: timeBasis
+  value: sose_logical_time
+  vendor: sose
