@@ -19,7 +19,10 @@ def test_every_builtin_domain_description_is_json_serializable():
         # An opt-in block omitted from the serialized configuration when unset is
         # still described, with default None (DomainDefinition.describe_config).
         assert {name: value for name, value in defaults.items() if name in dumped} == dumped
-        assert all(value is None for name, value in defaults.items() if name not in dumped)
+        fields = definition.config_model.model_fields
+        for name in set(defaults) - set(dumped):
+            assert defaults[name] is None, (definition.name, name)
+            assert fields[name].default is None, (definition.name, name)
 
 
 def test_every_builtin_domain_description_covers_all_config_fields():
