@@ -14,14 +14,29 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
 - ``adjustment_probability``: the chance that the daily cycle count of a
   position finds a difference; the difference is drawn in
   ``[-adjustment_max_units, adjustment_max_units]`` without 0, and never takes
-  the position below zero.
+  the position below zero;
+- ``purchasing`` (opt-in, #1028): the job id of the Procure-to-Pay job, configured
+  with a supplier population, that buys every supplier replenishment. The network
+  hands its reorders to that job by boundary message and books the receipts (or
+  cancels the declined orders) it reports, instead of drawing a supplier lead time.
+  That job must be initialized first, and a contract must cover every SKU a supplier
+  replenishes (``network_purchases.check_purchasing``). Unset, the network draws its
+  own lead time, and the field is omitted from the serialized configuration.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 NAME = r"^[a-z][a-z0-9_-]*$"
 SKU = r"^[a-z][a-z0-9_]*$"
@@ -85,6 +100,7 @@ class WarehouseNetwork(_Frozen):
     supplier_lead_time_max: timedelta = Field(default=timedelta(hours=72), gt=timedelta(0))
     adjustment_probability: float = Field(default=0.05, ge=0, le=1, allow_inf_nan=False)
     adjustment_max_units: int = Field(default=2, ge=1)
+    purchasing: str | None = Field(default=None, min_length=1, max_length=128)
 
     @model_validator(mode="after")
     def _consistent(self) -> WarehouseNetwork:
@@ -93,7 +109,19 @@ class WarehouseNetwork(_Frozen):
         _check_stock(self.stock, names, legs)
         if self.supplier_lead_time_min > self.supplier_lead_time_max:
             raise ValueError("supplier_lead_time_min must not exceed supplier_lead_time_max")
+        if self.purchasing is not None:
+            for name in ("supplier_lead_time_min", "supplier_lead_time_max"):
+                if getattr(self, name) != type(self).model_fields[name].default:
+                    raise ValueError(f"purchasing={self.purchasing!r} ignores {name}: the purchase order's "
+                                     "supplier contract sets the lead time")
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_purchasing(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.purchasing is None:
+            data.pop("purchasing", None)
+        return data
 
     def route(self, origin: str, destination: str) -> NetworkRoute:
         return next(r for r in self.routes if (r.origin, r.destination) == (origin, destination))

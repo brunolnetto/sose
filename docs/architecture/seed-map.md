@@ -185,6 +185,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `mro` | builtin | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `order_to_cash` | builtin | 336 | canonical | — | — | — | 0 | 0 |
 | `p2p` | builtin | 42 | canonical | — | — | — | 0 | 0 |
+| `p2p` | builtin | 42 | population | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `product_usage` | metric | 7311 | canonical | — | — | — | 0 | 0 |
 | `product_usage` | metric | 7311 | workload | 7311 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
@@ -219,7 +220,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 
 | Root seed | Declared as default by | Drawn from by |
 |---|---|---|
-| 42 | `mro`, `p2p`, `sales_pipeline` | `mro`, `sales_pipeline` |
+| 42 | `mro`, `p2p`, `sales_pipeline` | `mro`, `p2p`, `sales_pipeline` |
 | 1701 | `dining_philosophers`, `job_shop`, `producer_consumer`, `readers_writers`, `sleeping_barber`, `tutorial_job` | — |
 
 ## Runs with no draws
@@ -306,6 +307,16 @@ Default `random_seed` 42, declared in `sose.examples.mro.config.MROConfig`.
 |---|---|---|
 | `workload/arrivals` | `decision:planning:<n>` | `workload-case` |
 | `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `p2p`
+
+Default `random_seed` 42, declared in `sose.examples.p2p.config.P2PConfig`.
+
+**population** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `p2p/population` | `supplier` | `p2p_purchase_order` |
 
 ### `product_usage`
 

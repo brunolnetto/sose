@@ -38,6 +38,9 @@ def _simpy(at):
 class StorefrontFulfillmentNetwork:
     """The storefront and fulfillment pair, and the warehouse network that holds the stock."""
 
+    # Only ProcuredFulfillmentNetwork (#1028) runs the P2P job a purchasing network needs.
+    _purchases_through_p2p = False
+
     def __init__(self, persistence, *, storefront_job_id: str = "storefront",
                  fulfillment_job_id: str = "warehouse_fulfillment",
                  management_job_id: str = "warehouse_management",
@@ -54,6 +57,9 @@ class StorefrontFulfillmentNetwork:
         """Initialize the three jobs; shipments leave from the network's warehouses."""
         management = dict(management_config or {})
         management["network"] = management.get("network") or {}
+        if management["network"].get("purchasing") is not None and not self._purchases_through_p2p:
+            raise ValueError("network.purchasing needs a P2P job that buys the reorders: use "
+                             "sose.examples.procured_network.ProcuredFulfillmentNetwork")
         parsed = management_definition.parse_config(management)
         fulfillment = dict(fulfillment_config or {})
         intake = dict(fulfillment.get("storefront_intake") or {})

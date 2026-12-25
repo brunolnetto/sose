@@ -1,11 +1,15 @@
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from sose.domain.config import DomainConfig
 
+from .population_config import SupplierPopulation
 from .simulation import ORIGIN
+
+# The canonical happy path's fields, which the supplier population does not read.
+_HAPPY_PATH_ONLY = {"quantity": 10.0, "receipt_outcome": "accepted", "auto_consume_inventory": True}
 
 
 class P2PConfig(DomainConfig):
@@ -15,3 +19,26 @@ class P2PConfig(DomainConfig):
     quantity: float = Field(default=10.0, gt=0)
     receipt_outcome: Literal["accepted", "partial", "rejected"] = "accepted"
     auto_consume_inventory: bool = True
+
+    # Opt-in (#1028): a population of suppliers with contracts by SKU that buys the
+    # reorders of a warehouse network, instead of the canonical happy path. Omitted
+    # from the serialized configuration when unset, so canonical configurations are
+    # unchanged.
+    population: SupplierPopulation | None = None
+
+    @model_validator(mode="after")
+    def _population_reads_its_own_fields(self) -> "P2PConfig":
+        if self.population is None:
+            return self
+        for name, default in _HAPPY_PATH_ONLY.items():
+            if getattr(self, name) != default:
+                raise ValueError(f"population ignores {name}: the supplier population buys the reorder's "
+                                 "quantity and receives it whole")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_population(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.population is None:
+            data.pop("population", None)
+        return data

@@ -225,6 +225,34 @@ runs it with the storefront and Warehouse Fulfillment on one persistence and tic
 Canonical configurations omit `network` and its charts are registered only when it is
 set, so canonical runs keep their bytes.
 
+**Purchased replenishment (opt-in, #1028).** With `purchasing` in the network (the job
+id of a P2P job with a supplier population), a supplier replenishment draws no lead
+time: it is placed with `due_at` null and
+`warehouse_management.replenishment_handoff.publish_replenishments` hands its `order`
+to Procure-to-Pay as a `warehouse_management.replenishment_ordered` v1 boundary
+message. P2P answers each one, and each answer is consumed once:
+
+- `p2p.goods_received` v1: the `receipt` movement commits with the consumption, the
+  replenishment's `due_at` becomes the reported receipt time and its `received_at`
+  the movement's instant. They are equal unless a later movement was booked first
+  (a receipt consumed late): `moved_at` never decreases, so the receipt takes that
+  later instant;
+- `p2p.purchase_declined` v1 (no supplier under contract): the replenishment is
+  `cancelled` (`cancelled_at`, and `retry_at`: the next start of a contract for the
+  SKU, null when none starts later) and its units on order are released. The
+  ledger holds the position until `retry_at`, or for good when it is null, so it
+  reorders at the next contract start rather than every tick; the hold commits with
+  the consumption and survives a restart.
+
+The `receive` or `cancel` transition is durable work scheduled in the consumption
+transaction and run right after it. A message for an unknown, settled or not
+purchased replenishment, or with another warehouse, SKU or quantity, is refused.
+Initialization refuses a `purchasing` that names no P2P job initialized before this
+one, a P2P job without a population, or a SKU replenished by its supplier that no
+contract covers. The configuration refuses `supplier_lead_time_min` or
+`supplier_lead_time_max` with `purchasing`, which would be ignored; unset,
+`purchasing` is omitted from the serialized network.
+
 ## Deliberate gaps for follow-up PRs
 
-The first canonical does not yet model yard slots, appointment scheduling, dock calendars, cross-docking, put-away/slotting, replenishment, picking waves, battery charging, forklift travel distance, labor shifts, trailer detention, or multiple simultaneous shipments. Replenishment and routing between more than two sites exist only in the opt-in network above. Those should be added as explicit capacity/process semantics rather than UI-specific fields.
+The first canonical does not yet model yard slots, appointment scheduling, dock calendars, cross-docking, put-away/slotting, replenishment, picking waves, battery charging, forklift travel distance, labor shifts, trailer detention, or multiple simultaneous shipments. Replenishment and routing between more than two sites exist only in the opt-in network above, and supplier purchasing under contract only with its opt-in `purchasing` (#1028). Those should be added as explicit capacity/process semantics rather than UI-specific fields.
