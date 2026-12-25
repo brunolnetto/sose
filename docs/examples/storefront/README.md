@@ -22,9 +22,13 @@ the order it places, and the order's cancellation or return.
 - Workload mode (ADR-0012, TRD-0007) runs a seeded population of visits whose
   browsing, cart, payment, authorization and after-purchase choices are
   sampled decisions with declared weights.
+- Workload mode can also sign visits in to an opt-in population of customer
+  accounts (#1021): a returning account buys again, and its region and segment
+  change through dated revisions that a consumer turns into SCD2 versions.
 - Of the 15 catalog ecommerce metrics, 9 are derived from persisted events,
-  1 is a labelled proxy and 5 are reported as not derivable; 3 storefront
-  process metrics are also derived
+  3 (purchasers, repeat purchase rate, lifetime orders) are derivable downstream
+  from the export with the opt-in accounts (ADR-0023), 1 is a labelled proxy and
+  2 are reported as not derivable; 3 storefront process metrics are also derived
   (`src/sose/examples/storefront/metric_catalog.py`).
 - An opt-in catalog (#1022) adds a brand and a category tree of any depth to
   the SKU listings. The export then carries `storefront_category` (each row with

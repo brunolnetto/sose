@@ -11,6 +11,7 @@ A shopper acts once per ``step_interval`` from the start of its session, so
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,7 +27,7 @@ from pydantic import (
 from sose.domain.config import DomainConfig
 
 from .script import ScriptedSession, check_script
-from .vocabulary import CANCEL_REASONS, DECLINE_REASONS, RETURN_REASONS
+from .vocabulary import CANCEL_REASONS, DECLINE_REASONS, REGIONS, RETURN_REASONS, SEGMENTS
 
 ORIGIN = datetime(2027, 6, 7, 9, tzinfo=UTC)
 
@@ -98,6 +99,40 @@ def _weights(vocabulary: tuple[str, ...]) -> dict[str, float]:
     return dict.fromkeys(vocabulary, 1.0)
 
 
+class AccountPopulation(BaseModel):
+    """Opt-in customer accounts of workload mode (#1021).
+
+    ``size`` accounts may sign in to the sampled visits: a visit is linked with
+    ``link_probability`` to one account drawn uniformly, so an account can return
+    and buy again. An account is registered by its first linked visit, with a
+    region and a segment drawn from ``regions`` and ``segments`` and a birth year
+    in ``birth_years`` (inclusive), missing with ``birth_year_missing_probability``.
+    A later visit changes the account's region (share ``region_change_share``) or
+    segment with ``change_probability``. Every number is an assumed model
+    parameter (EvidenceClass ``assumed``); the labels carry no behaviour.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    size: int = Field(default=40, ge=1, le=1_000_000)
+    link_probability: float = Field(default=0.7, ge=0.0, le=1.0, allow_inf_nan=False)
+    regions: dict[str, float] = Field(default_factory=lambda: _weights(REGIONS))
+    segments: dict[str, float] = Field(default_factory=lambda: _weights(SEGMENTS))
+    birth_years: tuple[int, int] = (1950, 2007)
+    birth_year_missing_probability: float = Field(default=0.15, ge=0.0, le=1.0, allow_inf_nan=False)
+    change_probability: float = Field(default=0.2, ge=0.0, le=1.0, allow_inf_nan=False)
+    region_change_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> AccountPopulation:
+        for name in ("regions", "segments"):
+            _check_labels(name, getattr(self, name))
+        low, high = self.birth_years
+        if not 1900 <= low <= high <= 2100:
+            raise ValueError("birth_years must be an ordered pair of years in 1900..2100")
+        return self
+
+
 class StorefrontConfig(DomainConfig):
     start_at: datetime = ORIGIN
     tick_step: timedelta = Field(default=5 * M, gt=timedelta(0))
@@ -125,11 +160,17 @@ class StorefrontConfig(DomainConfig):
     # Canonical sessions (workload mode samples instead).
     sessions: tuple[ScriptedSession, ...] = DEFAULT_SCRIPT
 
+    # Opt-in customer accounts (#1021), read by workload mode only; omitted from the
+    # serialized configuration when unset, so canonical configurations are unchanged.
+    accounts: AccountPopulation | None = None
+
     @model_serializer(mode="wrap")
-    def _omit_unset_categories(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
         if not self.categories:
             data.pop("categories", None)
+        if self.accounts is None:
+            data.pop("accounts", None)
         return data
 
     @model_validator(mode="after")
@@ -221,6 +262,17 @@ def _check_windows(config: StorefrontConfig) -> None:
         raise ValueError("cancel_after must fall inside the cancellation window")
     if config.return_after >= config.return_window:
         raise ValueError("return_after must fall inside the return window")
+
+
+_LABEL = re.compile(r"[a-z][a-z0-9_]{0,63}")
+
+
+def _check_labels(name: str, mix: dict[str, float]) -> None:
+    for label in mix:
+        if not _LABEL.fullmatch(label):
+            raise ValueError(f"{name} label {label!r} must be a lower-case snake_case word")
+    if not mix or any(weight < 0 for weight in mix.values()) or not 0 < sum(mix.values()) < float("inf"):
+        raise ValueError(f"{name} needs non-negative weights with a positive, finite total")
 
 
 def _check_mix(name: str, mix: dict[str, float], vocabulary: tuple[str, ...]) -> None:

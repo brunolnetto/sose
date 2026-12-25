@@ -14,6 +14,7 @@ from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 from sose.workload.support import case_export_columns
 
+from .account_chart import ACCOUNT, ACCOUNT_REVISION
 from .config import StorefrontConfig
 from .foundation import (
     CART,
@@ -33,7 +34,7 @@ from .workload_chart import CASE_TYPE
 
 def _build(persistence: Persistence, config: StorefrontConfig, now: datetime, tick: int, owner_id: str):
     return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
-                         random_seed=config.random_seed)
+                         random_seed=config.random_seed, accounts=config.accounts is not None)
 
 
 def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
@@ -72,6 +73,21 @@ definition = DomainDefinition(
         AttributeColumn(ORDER, "units", "integer", value_kind="count", meaning="Units in the order"),
         AttributeColumn(ORDER, "placed_at", "string", value_kind="text",
                         meaning="Placement time (ISO 8601 text), the checkout's complete transition"),
+        # Opt-in customer accounts (#1021): exported only by runs that register accounts.
+        AttributeColumn(ACCOUNT, "account_number", "integer", value_kind="ordinal",
+                        meaning="0-based number of the account in the configured population"),
+        AttributeColumn(ACCOUNT, "birth_year", "integer", nullable=True, value_kind="quantity",
+                        meaning="Birth year of the account holder; null when the account gave none"),
+        _id(ACCOUNT_REVISION, "account_id", "Account whose region and segment the revision holds"),
+        AttributeColumn(ACCOUNT_REVISION, "revision", "integer", value_kind="ordinal",
+                        meaning="1-based number of the revision within its account"),
+        AttributeColumn(ACCOUNT_REVISION, "region", "string", value_kind="category",
+                        meaning="Region of the account from the revision's take_effect until its supersede"),
+        AttributeColumn(ACCOUNT_REVISION, "segment", "string", value_kind="category",
+                        meaning="Segment of the account from the revision's take_effect until its supersede"),
+        AttributeColumn(ACCOUNT_REVISION, "cause", "string", value_kind="category",
+                        meaning="registration, region_change or segment_change"),
+        _id(ACCOUNT_REVISION, "visit_id", "Workload visit that registered or changed the account"),
         AttributeColumn(CATEGORY, "category_key", "string", value_kind="category",
                         meaning="Configured key of the catalog category"),
         AttributeColumn(CATEGORY, "parent_category_id", "string", nullable=True, value_kind="identifier",

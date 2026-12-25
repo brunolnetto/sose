@@ -15,3 +15,6 @@ DECLINE_REASONS = ("insufficient_funds", "suspected_fraud", "card_expired")
 CANCEL_REASONS = ("changed_mind", "found_cheaper", "ordered_by_mistake")
 # Why a shopper returned a delivered order.
 RETURN_REASONS = ("wrong_size", "damaged", "not_as_described", "changed_mind")
+# Default labels of the opt-in customer accounts (#1021): labels only, no behaviour.
+REGIONS = ("north", "south", "east", "west")
+SEGMENTS = ("consumer", "small_business", "corporate")

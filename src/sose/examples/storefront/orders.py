@@ -16,13 +16,15 @@ The intention is never stored on the order: only its scheduled commands carry
 it, and the metrics read the transitions they produce. ``release`` is the
 bridge to ``order_to_cash`` (its sales order starts there); ``deliver`` stands in
 for the delivery notice that fulfilment sends back after an assumed lead time.
+An order placed by a session signed in to a customer account (#1021, opt-in)
+carries its ``account_id``; a guest order has no such attribute.
 """
 
 from __future__ import annotations
 
 from .checkout import request_payment, reservations
 from .entities import StorefrontOrder
-from .foundation import CART, NAMESPACE, ORDER, act, order_id, require, save_new, schedule
+from .foundation import CART, NAMESPACE, ORDER, SESSION, act, order_id, require, save_new, schedule
 from .script import Action
 
 
@@ -57,11 +59,13 @@ def place(persistence, engine, config, checkout, step: int, after: Action):
     """Authorize the payment, place the order and schedule what becomes of it."""
     session = checkout.attributes["session_id"]
     act(engine, request_payment(persistence, engine, checkout), "authorize", session=session, step=step)
+    account = require(persistence, SESSION, session).attributes.get("account_id")
     order = engine.context.entities.create(StorefrontOrder, key=(NAMESPACE, checkout.id), state="placed",
                                            attributes={
         "session_id": session, "checkout_id": checkout.id, "lines": checkout.attributes["lines"],
         "merchandise_value_minor": checkout.attributes["merchandise_value_minor"],
-        "units": checkout.attributes["units"], "placed_at": engine.context.clock.now.isoformat()})
+        "units": checkout.attributes["units"], "placed_at": engine.context.clock.now.isoformat(),
+        **({} if account is None else {"account_id": account})})
     save_new(persistence, engine.owner_id, order)
     for reservation in reservations(persistence, checkout):
         act(engine, reservation, "commit", session=session, step=step)

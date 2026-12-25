@@ -45,3 +45,13 @@ class StorefrontPayment(Entity):
 @dataclass(slots=True)
 class StorefrontOrder(Entity):
     entity_type: str = "storefront_order"
+
+
+@dataclass(slots=True)
+class StorefrontAccount(Entity):
+    entity_type: str = "storefront_account"
+
+
+@dataclass(slots=True)
+class StorefrontAccountRevision(Entity):
+    entity_type: str = "storefront_account_revision"

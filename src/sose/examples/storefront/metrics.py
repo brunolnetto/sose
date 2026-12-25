@@ -10,7 +10,8 @@ wall-clock time is read.
 
 The window is ``[start_at, observed_until)``. A metric whose population is
 empty is ``not_computable`` with a reason; a metric the domain cannot derive is
-``not_derivable``. Neither is reported as 0.
+``not_derivable``. Neither is reported as 0. A metric derived downstream from
+the export (ADR-0023) is ``downstream``: SOSE computes no new metric.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ CHECKOUT_ENDS = ("complete", "decline", "reject", "abandon")
 @dataclass(frozen=True, slots=True)
 class MetricResult:
     metric_id: str
-    status: str  # "value", "not_computable" or "not_derivable"
+    status: str  # "value", "not_computable", "not_derivable" or "downstream" (ADR-0023)
     value: object = None
     sample_size: int | None = None
     detail: str | None = None
@@ -165,11 +166,12 @@ def _not_derivable(metric_id: str) -> MetricResult:
 
 def compute(records: StoreRecords, *, cancellation_window: timedelta,
             return_window: timedelta) -> dict[str, MetricResult]:
-    """Every declared storefront metric: a value, not computable, or not derivable."""
+    """Every declared storefront metric: a value, not computable, not derivable, or downstream."""
     results = [
         *_sessions(records), *_carts_and_checkouts(records), *_order_values(records),
         *_cohort_rates(records, cancellation_window, return_window),
         *(_not_derivable(m.metric_id) for m in METRICS if m.derivability == "not_derivable"),
+        *(MetricResult(m.metric_id, "downstream", detail=m.downstream) for m in METRICS if m.downstream),
     ]
     return dict(sorted((result.metric_id, result) for result in results))
 

@@ -14,7 +14,9 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   (default configuration, ``TRIGGERS`` triggers, ``MemoryPersistence``);
 - for domains with workload support, a shortened workload run (``WORKLOAD``,
   ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
-  appear in the map.
+  appear in the map;
+- for opt-in features that draw only when configured (``OPT_IN``), one more
+  workload run with that configuration, so their streams appear too.
 
 ``docs/architecture/seed-map.v1.json`` is the committed result and the
 generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
@@ -52,6 +54,15 @@ JOB_ID = canonical_identity.JOB_ID
 WORKLOAD = {"arrival": {"kind": "poisson", "rate": 2.0},
             "horizon": {"until": "PT24H", "max_cases": 12}}
 WORKLOAD_TRIGGERS = 6
+# Opt-in features that consume draws only when configured: one extra workload run
+# each, with ``WORKLOAD`` and the given configuration (domain -> run name -> config).
+OPT_IN = {
+    "storefront": {
+        # #1021: hourly ticks so one account registers and returns, changing its profile.
+        "workload_accounts": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
+            "size": 1, "link_probability": 1.0, "change_probability": 1.0}},
+    },
+}
 NOT_MAPPED = {
     "fleet_management": (
         "not a catalog domain: its population, telemetry and anomaly generators draw "
@@ -145,7 +156,7 @@ class DrawRecorder:
                     module.draw_uniform = original
 
 
-def run(definition, *, workload: dict | None = None) -> dict[str, list[str]]:
+def run(definition, *, workload: dict | None = None, config: dict | None = None) -> dict[str, list[str]]:
     """One reference run; the persisted collections, codec-encoded."""
     from sose.backends.simpy import SimPyBackend
     from sose.jobs.runner import SimulationJob
@@ -158,7 +169,7 @@ def run(definition, *, workload: dict | None = None) -> dict[str, list[str]]:
         job.initialize({})
         triggers, prefix = TRIGGERS, "canonical"
     else:
-        job.initialize({}, workload=workload)
+        job.initialize(config or {}, workload=workload)
         triggers, prefix = WORKLOAD_TRIGGERS, "workload"
     for index in range(triggers):
         job.run_trigger(trigger_id=f"{prefix}-{index}")
@@ -212,10 +223,10 @@ def _seed_declared_in(definition) -> str:
 Observer = Callable[[str, str, dict[str, list[str]], dict[str, list[str]] | None], None]
 
 
-def _observe(definition, *, workload, recorder, observer, run_id, prove) -> None:
-    baseline = run(definition, workload=workload) if prove else None
+def _observe(definition, *, workload, config, recorder, observer, run_id, prove) -> None:
+    baseline = run(definition, workload=workload, config=config) if prove else None
     with recorder.installed():
-        recorded = run(definition, workload=workload)
+        recorded = run(definition, workload=workload, config=config)
     if observer is not None:
         observer(run_id, digest(recorded), recorded, baseline)
 
@@ -234,13 +245,14 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             definition = catalog.get(name)
             default_seed = _default_seed(definition)
             runs: dict[str, object] = {}
-            modes = [("canonical", None)] + (
-                [("workload", WORKLOAD)] if definition.workload is not None else [])
-            for mode, workload in modes:
+            modes = [("canonical", None, None)] + (
+                [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
+                (mode, WORKLOAD, config) for mode, config in OPT_IN.get(name, {}).items()]
+            for mode, workload, config in modes:
                 recorder = DrawRecorder()
                 # #702 baseline digests already pin the builtin canonical runs.
                 twin = prove and not (catalog_name == "builtin" and mode == "canonical")
-                _observe(definition, workload=workload, recorder=recorder,
+                _observe(definition, workload=workload, config=config, recorder=recorder,
                          observer=observer, run_id=f"{name}/{mode}", prove=twin)
                 runs[mode] = summarize(recorder.draws, default_seed)
             domains[name] = {
@@ -261,6 +273,7 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "spec": WORKLOAD,
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
+            "opt_in": {"spec": "the workload spec", "config": OPT_IN},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",

@@ -8,6 +8,13 @@
   order's units are transferred; an order is cancelled only before its release.
 - **SF-04** A session has at most one open checkout, and a checkout that did not
   complete holds no unit.
+- **SF-07** (opt-in accounts, #1021) An order linked to an account names a
+  registered account, the same as its session's, and is not placed before the
+  account's creation.
+- **SF-08** (opt-in accounts) An account's revisions are numbered 1..n; the first
+  takes effect at the registration, each later one at the instant its
+  predecessor is superseded, no two at one instant, and only the last is
+  effective: no gap and no overlap.
 """
 
 from __future__ import annotations
@@ -16,6 +23,7 @@ from collections import Counter, defaultdict
 
 from sose.core.entity_reads import entity_reads_of
 
+from .accounts import account_violations
 from .foundation import CART, CHECKOUT, ORDER, PAYMENT, RESERVATION, SKU, cart_id, payment_id
 
 TRANSITION = "entity.state_transition"
@@ -100,4 +108,4 @@ def violations(persistence) -> list[str]:
     persistence = entity_reads_of(persistence)
     orders = [e for e in persistence.entities() if e.entity_type == ORDER]
     return [*_allocation(persistence), *(p for o in orders for p in _order(persistence, o)),
-            *_checkouts(persistence)]
+            *_checkouts(persistence), *account_violations(persistence)]

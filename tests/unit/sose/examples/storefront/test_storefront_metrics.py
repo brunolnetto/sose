@@ -54,11 +54,12 @@ def test_every_metric_is_classified_with_its_evidence_and_documented():
             assert metric.evidence_class is None and metric.missing_source
         else:
             assert metric.evidence_class is EvidenceClass.OBSERVED and metric.timestamps
-    assert sorted(by_status["not_derivable"]) == [
-        "ecommerce.customer_lifetime_orders", "ecommerce.discount_rate", "ecommerce.purchasers",
-        "ecommerce.refund_rate", "ecommerce.repeat_purchase_rate"]
+    assert sorted(by_status["not_derivable"]) == ["ecommerce.discount_rate", "ecommerce.refund_rate"]
     assert by_status["proxy"] == ["ecommerce.net_merchandise_value"]
-    assert len(by_status["derived"]) == 12
+    assert len(by_status["derived"]) == 15
+    # ADR-0023: derivable from the exported account facts (#1021), computed downstream.
+    assert sorted(m.metric_id for m in METRICS if m.downstream) == [
+        "ecommerce.customer_lifetime_orders", "ecommerce.purchasers", "ecommerce.repeat_purchase_rate"]
     assert {m.metric_id for m in METRICS if m.ground_truth != "none"} == {
         "ecommerce.cart_add_rate", "ecommerce.return_rate", "storefront.order_cancellation_rate",
         "storefront.payment_authorization_rate"}
@@ -68,6 +69,8 @@ def test_every_metric_is_classified_with_its_evidence_and_documented():
     ({"derivability": "derived", "missing_source": "x"}, "missing source"),
     ({"derivability": "not_derivable", "missing_source": "x"}, "no evidence class"),
     ({"derivability": "proxy"}, "assumption"),
+    ({"derivability": "not_derivable", "evidence_class": None, "missing_source": "x", "downstream": "y"},
+     "not derived downstream"),
 ])
 def test_a_metric_definition_must_be_consistent(kwargs, message):
     with pytest.raises(ValueError, match=message):
@@ -148,7 +151,9 @@ def test_an_empty_run_reports_reasons_and_never_a_rate_of_zero():
     results = compute_metrics(MemoryPersistence(), CONFIG, observed_until=ORIGIN)
     rates = {k: r for k, r in results.items() if k not in {
         "ecommerce.orders", "ecommerce.gross_merchandise_value", "ecommerce.net_merchandise_value"}}
-    assert {r.status for r in rates.values()} == {"not_computable", "not_derivable"}
+    assert {r.status for r in rates.values()} == {"not_computable", "not_derivable", "downstream"}
+    assert results["ecommerce.purchasers"].value is None
+    assert "ADR-0023" in results["ecommerce.purchasers"].detail
     assert results["ecommerce.conversion_rate"].detail == "no session ended in the window"
     assert results["ecommerce.orders"].value == 0
     assert results["ecommerce.refund_rate"].status == "not_derivable"
