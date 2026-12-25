@@ -24,6 +24,7 @@ from .account_chart import (
 from .entities import StorefrontSku
 from .statecharts import (
     StorefrontCartChart,
+    StorefrontCategoryChart,
     StorefrontCheckoutChart,
     StorefrontOrderChart,
     StorefrontPaymentChart,
@@ -36,6 +37,7 @@ DOMAIN = "storefront"
 NAMESPACE = "storefront"
 
 SKU = "storefront_sku"
+CATEGORY = "storefront_category"
 SESSION = "storefront_session"
 CART = "storefront_cart"
 CHECKOUT = "storefront_checkout"
@@ -51,6 +53,7 @@ REGISTERED_ENTITY_TYPES = (
     EntityType(RESERVATION, StorefrontReservationChart),
     EntityType(PAYMENT, StorefrontPaymentChart),
     EntityType(ORDER, StorefrontOrderChart),
+    EntityType(CATEGORY, StorefrontCategoryChart),
 )
 
 # Registered only when the opt-in accounts are configured (#1021).
@@ -66,6 +69,10 @@ def entity_id(entity_type: str, *key: object) -> str:
 
 def sku_id(key: str) -> str:
     return entity_id(SKU, key)
+
+
+def category_id(key: str) -> str:
+    return entity_id(CATEGORY, key)
 
 
 def session_id(shopper: str) -> str:

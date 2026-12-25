@@ -14,9 +14,15 @@ def test_every_builtin_domain_description_is_json_serializable():
         description = definition.describe_config()
         assert json.dumps(description)
         assert description["name"] == definition.name
-        assert description["defaults"] == (
-            definition.default_config().model_dump(mode="json")
-        )
+        dumped = definition.default_config().model_dump(mode="json")
+        defaults = description["defaults"]
+        # An opt-in block omitted from the serialized configuration when unset is
+        # still described, with default None (DomainDefinition.describe_config).
+        assert {name: value for name, value in defaults.items() if name in dumped} == dumped
+        fields = definition.config_model.model_fields
+        for name in set(defaults) - set(dumped):
+            assert defaults[name] is None, (definition.name, name)
+            assert fields[name].default is None, (definition.name, name)
 
 
 def test_every_builtin_domain_description_covers_all_config_fields():

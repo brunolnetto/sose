@@ -30,6 +30,10 @@ the order it places, and the order's cancellation or return.
   from the export with the opt-in accounts (ADR-0023), 1 is a labelled proxy and
   2 are reported as not derivable; 3 storefront process metrics are also derived
   (`src/sose/examples/storefront/metric_catalog.py`).
+- An opt-in catalog (#1022) adds a brand and a category tree of any depth to
+  the SKU listings. The export then carries `storefront_category` (each row with
+  its `parent_category_id`) and the classified `storefront_sku` listings; a
+  configuration without it records the same data as before.
 - Cart-add rate, return rate, cancellation rate and payment authorization rate
   have mechanistic ground truth in workload mode (`ground_truth.py`).
 

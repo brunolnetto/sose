@@ -33,10 +33,10 @@ of its own.
 
 | Concern | Owner | Bridge |
 |---|---|---|
-| picking, packing, shipping, invoicing, cash collection | `order_to_cash` (sales order, invoice), `warehouse_fulfillment` | the order's `release` hands it over: its id, session, lines, merchandise value and units are what an `order_to_cash` sales order is `submitted` with. The storefront then only waits for the delivery notice (`deliver`), which here comes after an **assumed** `delivery_lead_time`, never from a simulated fulfilment |
+| picking, packing, shipping, invoicing, cash collection | `order_to_cash` (sales order, invoice), `warehouse_fulfillment` | the order's `release` hands it over: its id, session, lines, merchandise value and units are what an `order_to_cash` sales order is `submitted` with. The storefront then only waits for the delivery notice (`deliver`), which here comes after an **assumed** `delivery_lead_time`, never from a simulated fulfilment. Opt-in (#1025): `release_handoff.publish_releases` turns each `release` into a `storefront.order_released` boundary message that `warehouse_fulfillment` with `storefront_intake` receives and ships, in parts (see its [README](../warehouse-fulfillment/README.md#storefront-orders-opt-in)); the delivery notice is still assumed |
 | physical stock, replenishment, the stock of returned goods | `warehouse_management` (inventory), `p2p` | each SKU's `allocation` is an exogenous input: the units the inventory owner makes sellable here. Reservations are soft holds against it; a return does not raise it |
 | capture, settlement, chargebacks, refunds | `cards_payments`, `order_to_cash` | the storefront records the authorization request (`amount_minor`) and the provider's answer, nothing after it |
-| the product master | `warehouse_management` / catalogue owner | the storefront owns its listings (price, listed or delisted), keyed by SKU |
+| the product master | `warehouse_management` / catalogue owner | the storefront owns its listings (price, listed or delisted), keyed by SKU. An opt-in brand and category tree (#1022) are the catalogue owner's data, configured as exogenous inputs and recorded on the listing as given |
 | traffic acquisition | marketing funnel (#733) | a workload visit carries a `traffic_source` label for attribution joins; it changes no behaviour |
 | customer accounts | `storefront` (maintainer decision on #1021) | opt-in, workload mode only (`accounts`, section 13): a visit may sign in to an account the storefront owns; `order_to_cash` refers to it by a boundary message (ADR-0006) when composed, which is not implemented yet. Without accounts, visits are anonymous |
 
@@ -70,7 +70,20 @@ delivery and is **returned** after the `return_transit`.
 ### StorefrontSku (`storefront_sku`)
 
 **Responsibility:** a listing: `sku_key`, `unit_price_minor`, `allocation`;
-`listed` until `delisted`. **Does not own:** stock levels or movements.
+`listed` until `delisted`. When the catalog is configured (#1022), seeding
+classifies it once (`classify`, `listed` to `listed`) with the catalog owner's
+`brand` and `category_id`, each written only when set. **Does not own:** stock
+levels or movements, nor the master product data: brand and category come from
+the catalog owner, as the allocation comes from the inventory owner.
+
+### StorefrontCategory (`storefront_category`)
+
+**Responsibility (opt-in, #1022):** one node of the configured category tree:
+`category_key` and `parent_category_id` (the parent's entity id, null for a
+root). Seeding publishes every node (`drafted` to `published`), parents before
+children, so the export carries the whole tree and every parent reference
+resolves to an exported row. A configuration without categories or brands
+records no category and no classification, and its data is unchanged.
 
 ### StorefrontSession (`storefront_session`)
 
@@ -143,6 +156,8 @@ erDiagram
     ACCOUNT ||--o{ SESSION : "signs in (opt-in)"
     ACCOUNT ||--o{ ORDER : "account_id (opt-in)"
     ACCOUNT ||--|{ ACCOUNT_REVISION : "region and segment over time"
+    CATEGORY |o--o{ CATEGORY : "parent of (opt-in)"
+    CATEGORY |o--o{ SKU : "classifies (opt-in, at most one)"
 ```
 
 Relationships are deterministic identities, not foreign keys: a cart is keyed
@@ -178,6 +193,8 @@ stock, so availability is derived from the reservation records (section 9).
 | units taken from an allocation | reservation records in `held`, `committed` or `transferred` |
 | payment answer | payment `authorize` / `decline` events |
 | order and its value | order record (`placed_at` = checkout `complete`) |
+| category tree (opt-in) | category records, published by their `publish` transition at seeding |
+| brand and category of a listing (opt-in) | SKU `brand` / `category_id`, written by its `classify` transition |
 | what will happen to an order | `ScheduledWork` + `Command`, written at placement |
 | a sampled decision (workload) | the visit's decision transition, consumed once |
 | an account and its birth year (opt-in) | account record, `register` transition |
@@ -219,6 +236,8 @@ stateDiagram-v2
 | Chart | State | Command | Guard / precondition | Next state | Durable evidence |
 |---|---|---|---|---|---|
 | sku | listed | delist | — | delisted | delist event |
+| sku | listed | classify(brand, category_id) | catalog configured; at seeding only (#1022) | listed | classify event, `brand`, `category_id` |
+| category | drafted | publish | at seeding, parents first (#1022) | published | publish event |
 | session | scheduled | start | its start boundary | browsing | start event |
 | session | browsing | view(sku) | a SKU key | browsing | view event, `views` |
 | session | browsing | end | the shopper left, ordered or timed out | ended | end event |
@@ -462,7 +481,8 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 
 | Field | Default | Meaning |
 |---|---|---|
-| `skus` | tee 2500 (500 units, weight 4), mug 1200 (500, 3), hoodie 6000 (200, 2), poster 3000 (1, 1) | listings: price in minor units, sellable allocation, view weight (workload) |
+| `skus` | tee 2500 (500 units, weight 4), mug 1200 (500, 3), hoodie 6000 (200, 2), poster 3000 (1, 1) | listings: price in minor units, sellable allocation, view weight (workload); optional `brand` and `category` (#1022), unset by default |
+| `categories` | none | opt-in category tree (#1022): each node a `key` and an optional `parent`; branches may have any depth |
 | `step_interval` / `tick_step` | 5 min / 5 min | one shopper step; `tick_step` must divide it |
 | `session_timeout_steps` | 30 | the shopper leaves at this step |
 | `cancellation_window` / `cancel_after` | 1 h / 20 min | hand-over delay; when a cancelling shopper cancels |
@@ -488,6 +508,13 @@ Scripted actions: `view:<sku>`, `add:<sku>[:<quantity>]` (a viewed SKU),
 `remove:<sku>`, `checkout`, `pay:authorize`, `pay:decline:<reason>`, `leave`;
 `after_purchase`: `keep`, `cancel:<reason>`, `return:<reason>`. A script is
 checked at configuration time as if every reservation succeeds.
+
+The category tree is checked at configuration time: a duplicate key, an unknown
+`parent`, a cycle or a SKU `category` that names no category is refused with an
+error that names the field (`categories[i].parent`, `skus[i].category`). Unset
+`brand`, `category` and an empty `categories` are omitted from the serialized
+configuration, so existing configurations keep their bytes. Nothing in the
+catalog is sampled.
 
 Workload attribute: `traffic_source` (categorical or constant), a label for
 attribution joins with the marketing funnel (#733). Decision points: section 5.2.

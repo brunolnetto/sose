@@ -18,6 +18,7 @@ from .account_chart import ACCOUNT, ACCOUNT_REVISION
 from .config import StorefrontConfig
 from .foundation import (
     CART,
+    CATEGORY,
     CHECKOUT,
     DOMAIN,
     ORDER,
@@ -87,5 +88,9 @@ definition = DomainDefinition(
         AttributeColumn(ACCOUNT_REVISION, "cause", "string", value_kind="category",
                         meaning="registration, region_change or segment_change"),
         _id(ACCOUNT_REVISION, "visit_id", "Workload visit that registered or changed the account"),
+        AttributeColumn(CATEGORY, "category_key", "string", value_kind="category",
+                        meaning="Configured key of the catalog category"),
+        AttributeColumn(CATEGORY, "parent_category_id", "string", nullable=True, value_kind="identifier",
+                        meaning="Parent category in the catalog tree; null for a root category"),
     ),
 )

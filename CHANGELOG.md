@@ -22,6 +22,39 @@
   `ecommerce.customer_lifetime_orders` move from not derivable to derived downstream
   from the export; `metrics.py` reports them as `downstream`, with no value. Off by
   default: canonical configurations, charts and bytes are unchanged.
+- Warehouse Fulfillment ships the orders the storefront releases, in parts (#1025, part of
+  #1020). `WarehouseFulfillmentConfig` accepts an opt-in `storefront_intake`
+  (`StorefrontIntake`: `origin_warehouse`, `handling_time`, `split_probability`,
+  `backorder_delay_min`, `backorder_delay_max`). The job then has no order or arrival process
+  of its own: each tick it consumes the `storefront.order_released` v1 boundary messages
+  (ADR-0006) produced by then and creates a `warehouse_storefront_order` and its
+  `warehouse_shipment` parcels, with the storefront's SKU keys, each item's `line`, quantity
+  and the origin warehouse. A line of several units may be split into two shipments; the
+  splits and the back-order delay are counter draws keyed by the storefront order and line.
+  `sose.examples.storefront.release_handoff.publish_releases` publishes a storefront job's
+  releases, caused by their `release` transition events, and
+  `sose.examples.storefront_fulfillment.StorefrontFulfillment` runs the two jobs on one
+  persistence. There is no `order_to_cash` in between. `examples` → `composition` joins the
+  ADR-0021 baseline (it follows the target order). Canonical configurations omit
+  `storefront_intake` and the intake charts are registered only when it is set, so canonical
+  runs keep their bytes. The intake requires `auto_progress_fulfillment=true` and refuses a
+  line with a non-positive quantity.
+- Storefront brand and category tree in the SKU catalog (#1022, part of #1020): `SkuSpec`
+  accepts an optional `brand` and `category`, and `StorefrontConfig` an opt-in
+  `categories` tree (`CategorySpec`: `key`, optional `parent`), with branches of any depth
+  and SKUs without a category. A duplicate key, an unknown parent or SKU category, or a
+  cycle is refused with an error that names the field. When configured, seeding publishes
+  each category (new entity type `storefront_category`, `drafted` to `published`, parents
+  first) and classifies each listing (`classify` on `storefront_sku`, writing `brand` and
+  `category_id`), so the export carries the tree with `parent_category_id` and no orphan
+  node. Nothing is sampled. Unset values are omitted from the serialized configuration, so
+  a configuration without them records the same data and exports the same bytes.
+- ADR-0023 (OLAP outside SOSE) accepted (maintainer decision 2026-12-24). Catalog
+  metrics live in a separate dbt + DuckDB repository that reads the canonical export
+  through ODCS contracts derived from the manifest and bindings, never the store;
+  every metric must trace to SOSE row keys. `sose.unit_economics` becomes a test
+  oracle, and its new metrics stop. Semantic registries move to schema-validated
+  data. Documentation only; no code changes.
 - Revenue and workforce under one owner for unit economics (#964, sub-issue of #941):
   `sose.unit_economics.ownership.ownership(store, revenue_job_id=, workforce_job_id=)` reads
   each job's `OrganizationJobAttestation` (#496) as an `OrganizationBinding`, and

@@ -24,9 +24,13 @@ def _text(value: object) -> bool:
     return isinstance(value, str) and bool(value)
 
 
-@probabilistic_transitions({}, excluded_events={"delist"})
+@probabilistic_transitions({}, excluded_events={"delist", "classify"})
 class StorefrontSkuChart(StateChart):
-    """A listing the storefront sells; a delisted SKU can no longer be reserved."""
+    """A listing the storefront sells; a delisted SKU can no longer be reserved.
+
+    ``classify`` records the catalog owner's brand and category of the listing
+    (#1022). It runs once, at seeding, and only when the catalog is configured.
+    """
 
     allow_event_without_transition = False
 
@@ -34,6 +38,25 @@ class StorefrontSkuChart(StateChart):
     delisted = State(final=True)
 
     delist = listed.to(delisted)
+    classify = listed.to.itself(on="record_classification")
+
+    def record_classification(self, brand: str | None = None, category_id: str | None = None,
+                              **_kwargs: object) -> None:
+        for name, value in (("brand", brand), ("category_id", category_id)):
+            if value is not None:
+                self.model.attributes[name] = value
+
+
+@probabilistic_transitions({}, excluded_events={"publish"})
+class StorefrontCategoryChart(StateChart):
+    """A node of the catalog's category tree (#1022), published at seeding, parents first."""
+
+    allow_event_without_transition = False
+
+    drafted = State(initial=True)
+    published = State(final=True)
+
+    publish = drafted.to(published)
 
 
 @probabilistic_transitions({}, excluded_events={"start", "view", "end"})

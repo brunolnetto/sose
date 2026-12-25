@@ -13,6 +13,11 @@ class StorefrontSku(Entity):
 
 
 @dataclass(slots=True)
+class StorefrontCategory(Entity):
+    entity_type: str = "storefront_category"
+
+
+@dataclass(slots=True)
 class StorefrontSession(Entity):
     entity_type: str = "storefront_session"
 

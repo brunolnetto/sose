@@ -10,6 +10,7 @@ from sose.examples.storefront.entities import StorefrontCart, StorefrontOrder
 from sose.examples.storefront.foundation import REGISTERED_ENTITY_TYPES, act, build_runtime
 from sose.examples.storefront.statecharts import (
     StorefrontCartChart,
+    StorefrontCategoryChart,
     StorefrontCheckoutChart,
     StorefrontOrderChart,
     StorefrontPaymentChart,
@@ -35,7 +36,8 @@ def test_the_domain_registers_every_canonical_chart_and_no_workload_chart():
 
 
 @pytest.mark.parametrize(("chart", "edges"), [
-    (StorefrontSkuChart, {("listed", "delist", "delisted")}),
+    (StorefrontSkuChart, {("listed", "delist", "delisted"), ("listed", "classify", "listed")}),
+    (StorefrontCategoryChart, {("drafted", "publish", "published")}),
     (StorefrontSessionChart, {("scheduled", "start", "browsing"), ("browsing", "view", "browsing"),
                               ("browsing", "end", "ended")}),
     (StorefrontCartChart, {("open", "add_item", "open"), ("open", "remove_item", "open"),

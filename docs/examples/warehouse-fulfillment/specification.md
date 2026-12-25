@@ -292,6 +292,7 @@ The recurring job uses `WarehouseFulfillmentConfig`.
 | `pack_duration` | 1 hour | configured pack service time | no |
 | `ship_duration` | 1 hour | configured ship service time | no |
 | `auto_progress_fulfillment` | true | recurring progression toggle | yes |
+| `storefront_intake` | unset (omitted from the serialized configuration) | opt-in (#1025): receive the storefront's released orders by boundary message and ship them in parts; `origin_warehouse` (`dc-main`), `handling_time` (2 h), `split_probability` (0.3), `backorder_delay_min` (12 h), `backorder_delay_max` (36 h). See the [README](README.md#storefront-orders-opt-in) | no |
 
 Configuration is an input contract and cannot bypass StateCharts, durable occurrences, resource ownership, or inventory invariants.
 
