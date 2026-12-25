@@ -99,6 +99,12 @@ class SupplierPopulation(_Frozen):
                                      "same supplier and SKU must not overlap")
         return self
 
+    def next_start(self, sku: str, instant: datetime) -> datetime | None:
+        """The earliest start of a contract for ``sku`` after ``instant``; None when none starts later."""
+        starts = [c.valid_from for c in self.contracts
+                  if c.sku == sku and c.valid_from is not None and c.valid_from > instant]
+        return min(starts, default=None)
+
     def in_force(self, sku: str, instant: datetime) -> tuple[tuple[int, SupplyContract], ...]:
         """The (index, contract) pairs for ``sku`` in force at ``instant``, in configuration order."""
         return tuple((index, contract) for index, contract in enumerate(self.contracts)

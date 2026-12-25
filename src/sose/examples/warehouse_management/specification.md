@@ -238,8 +238,11 @@ message. P2P answers each one, and each answer is consumed once:
   (a receipt consumed late): `moved_at` never decreases, so the receipt takes that
   later instant;
 - `p2p.purchase_declined` v1 (no supplier under contract): the replenishment is
-  `cancelled` (`cancelled_at`) and its units on order are released, so the same tick
-  reorders the position.
+  `cancelled` (`cancelled_at`, and `retry_at`: the next start of a contract for the
+  SKU, null when none starts later) and its units on order are released. The
+  ledger holds the position until `retry_at`, or for good when it is null, so it
+  reorders at the next contract start rather than every tick; the hold commits with
+  the consumption and survives a restart.
 
 The `receive` or `cancel` transition is durable work scheduled in the consumption
 transaction and run right after it. A message for an unknown, settled or not
@@ -249,3 +252,7 @@ one, a P2P job without a population, or a SKU replenished by its supplier that n
 contract covers. The configuration refuses `supplier_lead_time_min` or
 `supplier_lead_time_max` with `purchasing`, which would be ignored; unset,
 `purchasing` is omitted from the serialized network.
+
+## Deliberate gaps for follow-up PRs
+
+The first canonical does not yet model yard slots, appointment scheduling, dock calendars, cross-docking, put-away/slotting, replenishment, picking waves, battery charging, forklift travel distance, labor shifts, trailer detention, or multiple simultaneous shipments. Replenishment and routing between more than two sites exist only in the opt-in network above, and supplier purchasing under contract only with its opt-in `purchasing` (#1028). Those should be added as explicit capacity/process semantics rather than UI-specific fields.

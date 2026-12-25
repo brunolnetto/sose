@@ -21,7 +21,9 @@ The payload is stable:
   its correlation; ``produced_at`` is the transition time;
 - payload: the purchase order id, the warehouse reorder it settles
   (``replenishment_id``), the warehouse, the SKU, the units, the supplier (null
-  when declined) and the transition time (``received_at`` or ``declined_at``).
+  when declined) and the transition time (``received_at`` or ``declined_at``); a
+  decline also carries ``retry_at``, the next start of a contract for the SKU, or
+  null when none starts later.
 """
 
 from __future__ import annotations
@@ -66,7 +68,8 @@ def receipt_message(order, event, *, destination: str = DESTINATION) -> Boundary
         payload={"purchase_order_id": order.id, "replenishment_id": attributes["replenishment_id"],
                  "warehouse": attributes["warehouse"], "sku": attributes["sku"],
                  "quantity": attributes["quantity"], "supplier": attributes["supplier"],
-                 time_key: event.occurred_at.isoformat()},
+                 time_key: event.occurred_at.isoformat(),
+                 **({"retry_at": attributes["retry_at"]} if occurrence == DECLINED_OCCURRENCE else {})},
     )
 
 

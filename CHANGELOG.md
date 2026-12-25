@@ -20,9 +20,11 @@
   `p2p.goods_received` v1 messages (`p2p.receipt_handoff.publish_receipts`), which a
   network with the new opt-in `WarehouseNetwork.purchasing` (the P2P job id) books as
   its receipt movements, so they reconcile one to one; declines go back as
-  `p2p.purchase_declined` v1 messages (`publish_declines`), which cancel the
-  replenishment (`cancelled`, `cancelled_at`) and release its units on order, so the
-  position reorders until a contract is in force. The network refuses a `purchasing`
+  `p2p.purchase_declined` v1 messages (`publish_declines`) carrying `retry_at`, the
+  next contract start for the SKU (null when none starts later); they cancel the
+  replenishment (`cancelled`, `cancelled_at`, `retry_at`), release its units on order
+  and hold the position until `retry_at` (for good when null), so it reorders once at
+  the next contract start instead of every tick. The network refuses a `purchasing`
   job that is not an initialized P2P job with a population, or that has no contract
   for a SKU its supplier replenishes; `StorefrontFulfillmentNetwork` refuses
   `purchasing`. `p2p_supplier` and `p2p_supply_contract`
@@ -30,8 +32,10 @@
   runs storefront, fulfillment, network and P2P on one persistence. A crash right after
   a consumption leaves the history of an uncrashed run, and a SQLite run reopened before
   every trigger equals a continuous run. The network's `warehouse_replenishment.due_at`
-  column is now nullable (null until P2P receives a purchased order), and its new
-  nullable `cancelled_at` column records a declined purchase. Off by default:
+  column is now nullable (null until P2P receives a purchased order), and it gains
+  nullable `cancelled_at` and `retry_at` columns for a declined purchase: the
+  `warehouse_replenishment` export of #1027 (unreleased) therefore carries these two
+  columns, null, even in runs without `purchasing`. Off by default:
   canonical configurations, charts and bytes are unchanged.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:

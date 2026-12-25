@@ -16,7 +16,9 @@ consume, acknowledge). The consumption creates the reorder's
   in minor units of the contract's currency, with no rounding;
 - it is ``received`` the contract's ``lead_time`` later (``due_at``);
 - without a contract in force it is ``unsourced``: no supplier, no price, no
-  receipt; every purchase value is null.
+  receipt; every purchase value is null, and ``retry_at`` is the next start of a
+  contract for the SKU (null when none starts later), which the warehouse waits
+  for before it reorders.
 
 The order's announcement (``place`` or ``decline``) and its receipt are durable
 work scheduled in the consumption transaction, and the announcement runs at once
@@ -108,16 +110,17 @@ def choose_contract(population, seed: int, replenishment_id: str, sku: str, inst
     return candidates[min(int(drawn * len(candidates)), len(candidates) - 1)][1]
 
 
-def _terms(contract, quantity: int, now: datetime) -> dict[str, object]:
+def _terms(contract, quantity: int, now: datetime, retry_at: datetime | None) -> dict[str, object]:
     if contract is None:
         return {"supplier": None, "supplier_id": None, "contract_id": None, "unit_price_minor": None,
-                "currency": None, "amount_minor": None, "due_at": None}
+                "currency": None, "amount_minor": None, "due_at": None,
+                "retry_at": None if retry_at is None else retry_at.isoformat()}
     return {"supplier": contract.supplier,
             "supplier_id": population_id(SUPPLIER_TYPE, "supplier", contract.supplier),
             "contract_id": population_id(CONTRACT_TYPE, *_contract_key(contract)),
             "unit_price_minor": contract.unit_price_minor, "currency": contract.currency,
             "amount_minor": contract.unit_price_minor * quantity,
-            "due_at": (now + contract.lead_time).isoformat()}
+            "due_at": (now + contract.lead_time).isoformat(), "retry_at": None}
 
 
 class _Purchase:
@@ -144,7 +147,7 @@ class _Purchase:
             attributes={"replenishment_id": replenishment_id, "message_id": message.message_id,
                         "warehouse": str(payload["warehouse"]), "sku": sku, "quantity": quantity,
                         "reordered_at": str(payload["ordered_at"]), "ordered_at": now.isoformat(),
-                        **_terms(contract, quantity, now)})
+                        **_terms(contract, quantity, now, self.config.population.next_start(sku, now))})
         uow.save_entity(order)
         birth = self._command(order, "decline" if contract is None else "place", now, message.correlation_id)
         commands = (birth,) if contract is None else (

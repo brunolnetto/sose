@@ -808,11 +808,13 @@ happy path. Every value is an assumed model parameter.
   (the replenishment's `received_at`) equals it unless the network had already
   booked a later movement, whose instant it then takes (the ledger never goes back
   in time).
-- **Declines.** `p2p.receipt_handoff.publish_declines` turns every `decline` into a
-  `p2p.purchase_declined` v1 message. The network cancels the replenishment
-  (`cancelled`, `cancelled_at`) and releases its units on order, so the position
-  reorders at once and P2P tries again at the next tick, until a contract is in
-  force.
+- **Declines.** An `unsourced` order carries `retry_at`, the next start of a
+  contract for the SKU (null when none starts later).
+  `p2p.receipt_handoff.publish_declines` turns every `decline` into a
+  `p2p.purchase_declined` v1 message with that `retry_at`. The network cancels the
+  replenishment (`cancelled`, `cancelled_at`, `retry_at`), releases its units on
+  order and holds the position until `retry_at` (for good when null), so it
+  reorders once at the next contract start instead of every tick.
 - **Durability.** The order's announcement (`place` or `decline`) and its receipt
   are durable work scheduled in the consumption transaction, and so are the
   network's `receive` and `cancel`; each runs right after its commit. After a crash in between, the recovered tick runs it at

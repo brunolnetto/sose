@@ -281,6 +281,23 @@ def _order_transfer(engine, book: Book, config, position: Entity) -> tuple[Entit
     return order, "arrive"
 
 
+def _held(book: Book, position: Entity, now: datetime) -> bool:
+    """Whether P2P declined the position's last purchase and no contract has started since (#1028).
+
+    The ledger keeps the hold (``network_purchases``): the decline's ``retry_at``, or
+    null when no contract for the SKU starts later, which holds the position for good.
+    An expired hold is released by the order it lets through.
+    """
+    holds = book.ledger.attributes.get("held")
+    if not holds or position.id not in holds:
+        return False
+    retry_at = holds[position.id]
+    if retry_at is None or now < _at(retry_at):
+        return True
+    book.ledger.attributes["held"] = {key: value for key, value in holds.items() if key != position.id}
+    return False
+
+
 def _place(persistence, engine, config, line):
     """Place one order when the position needs it; return its scheduled announcement, if any."""
     with persistence.transaction() as uow:
@@ -289,6 +306,8 @@ def _place(persistence, engine, config, line):
         values = position.attributes
         if int(values["on_hand"]) + int(values["on_order"]) + int(values["in_transit"]) > int(
                 values["reorder_point"]):
+            return None
+        if line.replenish_from is None and _held(book, position, engine.context.clock.now):
             return None
         placed = (_order_supplier(engine, book, config, position) if line.replenish_from is None
                   else _order_transfer(engine, book, config, position))

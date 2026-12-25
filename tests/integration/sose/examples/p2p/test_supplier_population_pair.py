@@ -142,25 +142,50 @@ def test_purchases_follow_the_contracts_in_force_and_amounts_are_exact_minor_uni
         assert datetime.fromisoformat(values["due_at"]) == ordered_at + lead
 
 
-def test_a_declined_reorder_is_cancelled_and_placed_again_until_a_contract_is_in_force(pair):
+def test_a_declined_reorder_waits_for_the_next_contract_start_then_is_replenished(pair):
+    """Exactly one decline: the position is held until the contract starts, then reorders."""
     store, _, _ = pair
     hoodies = sorted((o for o in of_type(store, PURCHASE_TYPE) if o.attributes["sku"] == "hoodie"),
                      key=lambda o: o.attributes["ordered_at"])
     assert [o.state for o in hoodies] == ["unsourced", "received"]
-    assert datetime.fromisoformat(hoodies[-1].attributes["ordered_at"]) == HOODIE_FROM
-    for order in hoodies[:1]:
-        for name in ("supplier", "supplier_id", "contract_id", "unit_price_minor", "currency", "amount_minor",
-                     "due_at"):
-            assert order.attributes[name] is None, name
-        reorder = store.entity(REPLENISHMENT_TYPE, order.attributes["replenishment_id"])
-        # Cancelled at the purchase instant, when the decline reaches the network.
-        assert reorder.state == "cancelled" and reorder.attributes["due_at"] is None
-        assert reorder.attributes["cancelled_at"] == order.attributes["ordered_at"]
-        assert reorder.attributes["received_at"] is None
-        assert [e.payload["trigger"] for e in store.events()
-                if e.entity_id == reorder.id and e.name == "entity.state_transition"] == ["order", "cancel"]
+    declined, bought = hoodies
+    assert declined.attributes["retry_at"] == HOODIE_FROM.isoformat()
+    assert bought.attributes["retry_at"] is None
+    # The reorder is placed at the contract start, and bought at the next tick.
+    assert datetime.fromisoformat(bought.attributes["reordered_at"]) == HOODIE_FROM
+    for name in ("supplier", "supplier_id", "contract_id", "unit_price_minor", "currency", "amount_minor",
+                 "due_at"):
+        assert declined.attributes[name] is None, name
+    reorder = store.entity(REPLENISHMENT_TYPE, declined.attributes["replenishment_id"])
+    # Cancelled at the purchase instant, when the decline reaches the network.
+    assert reorder.state == "cancelled" and reorder.attributes["due_at"] is None
+    assert reorder.attributes["cancelled_at"] == declined.attributes["ordered_at"]
+    assert reorder.attributes["retry_at"] == HOODIE_FROM.isoformat()
+    assert reorder.attributes["received_at"] is None
+    assert [e.payload["trigger"] for e in store.events()
+            if e.entity_id == reorder.id and e.name == "entity.state_transition"] == ["order", "cancel"]
+    assert len([r for r in of_type(store, REPLENISHMENT_TYPE) if r.attributes["sku"] == "hoodie"]) == 2
     position = next(p for p in of_type(store, "warehouse_stock_position") if p.attributes["sku"] == "hoodie")
     assert (position.attributes["on_hand"], position.attributes["on_order"]) == (2, 0)
+
+
+def test_a_decline_without_a_later_contract_start_holds_the_position_for_good():
+    """Hoodie's only contract ended before the first purchase: one decline, then no more orders."""
+    store = MemoryPersistence()
+    network, procurement = _jobs(store)
+    ended = [c if c["sku"] != "hoodie" else {**c, "valid_from": None, "valid_to": (T0 + H / 2).isoformat()}
+             for c in POPULATION["contracts"]]
+    procurement.initialize({"start_at": T0.isoformat(), "population": {**POPULATION, "contracts": ended}})
+    network.initialize({"network": NETWORK})
+    for index in range(5):
+        _p2p_trigger(store, network, procurement, index)
+        _network_trigger(store, network, procurement, index)
+    (declined,) = [o for o in of_type(store, PURCHASE_TYPE) if o.attributes["sku"] == "hoodie"]
+    assert declined.state == "unsourced" and declined.attributes["retry_at"] is None
+    (reorder,) = [r for r in of_type(store, REPLENISHMENT_TYPE) if r.attributes["sku"] == "hoodie"]
+    assert reorder.state == "cancelled" and reorder.attributes["retry_at"] is None
+    position = next(p for p in of_type(store, "warehouse_stock_position") if p.attributes["sku"] == "hoodie")
+    assert (position.attributes["on_hand"], position.attributes["on_order"]) == (0, 0)
 
 
 def test_every_receipt_reconciles_with_the_network_receipt_movement(pair, tmp_path):

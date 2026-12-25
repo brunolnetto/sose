@@ -17,8 +17,12 @@ durable boundary protocol (claim, consume, acknowledge):
   stays the stock the network held, and the receipt is booked at that later
   instant;
 - ``p2p.purchase_declined`` v1 (no supplier under contract): the consumption
-  cancels the replenishment (``cancelled_at``) and releases its ``on_order``, so
-  the same tick may reorder the position.
+  cancels the replenishment (``cancelled_at``, and the decline's ``retry_at``: the
+  next start of a contract for the SKU, or null when none starts later) and
+  releases its ``on_order``. The ledger holds the position until ``retry_at``
+  (for good when it is null), so it reorders at the next contract start instead
+  of every tick; the hold commits with the consumption, so a restarted run keeps
+  it.
 
 Either way the replenishment's transition (``receive`` or ``cancel``) is durable
 work scheduled at the tick's instant in the consumption transaction, run at once
@@ -95,7 +99,9 @@ class _Settle:
         position.attributes["on_order"] = int(position.attributes["on_order"]) - quantity
         book.touch(position)
         if self.event == "cancel":
-            values["cancelled_at"] = self.engine.context.clock.now.isoformat()
+            retry_at = payload["retry_at"]
+            values.update(cancelled_at=self.engine.context.clock.now.isoformat(), retry_at=retry_at)
+            book.ledger.attributes["held"] = {**book.ledger.attributes.get("held", {}), position.id: retry_at}
             return
         received_at = datetime.fromisoformat(str(payload["received_at"]))
         moved_at = book.move(position, quantity, kind="receipt", at=received_at, cause=order)

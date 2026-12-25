@@ -131,6 +131,8 @@ NETWORK_COLUMNS = (
             nullable=True),
     _column(REPLENISHMENT_TYPE, "cancelled_at", "timestamp", "when P2P's decline cancelled the order (#1028)",
             "timestamp", nullable=True),
+    _column(REPLENISHMENT_TYPE, "retry_at", "timestamp", "when a cancelled order's position may reorder: the "
+            "next contract start; null when none starts later or not cancelled", "timestamp", nullable=True),
     _column(TRANSFER_TYPE, "departed_at", "timestamp", "when the units left the source warehouse", "timestamp"),
     _column(TRANSFER_TYPE, "due_at", "timestamp", "when the units arrive", "timestamp"),
     _column(TRANSFER_TYPE, "arrived_at", "timestamp", "when the arrival was booked", "timestamp", nullable=True),

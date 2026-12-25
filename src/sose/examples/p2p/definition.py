@@ -139,6 +139,8 @@ POPULATION_COLUMNS = (
             "unsourced", "quantity", nullable=True),
     _column(PURCHASE_TYPE, "due_at", "timestamp", "when the units are received; null when unsourced",
             "timestamp", nullable=True),
+    _column(PURCHASE_TYPE, "retry_at", "timestamp", "when unsourced, the next contract start for the SKU; "
+            "null when none starts later or when placed", "timestamp", nullable=True),
 )
 
 
