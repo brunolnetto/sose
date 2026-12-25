@@ -12,7 +12,8 @@ scheduled, due at once, in the transaction that places it, ahead of its arrival.
   opening units (``tracked``).
 - ``warehouse_stock_movement``: one signed change of a position (``recorded``).
 - ``warehouse_replenishment``: units ordered from the supplier, ``ordered`` until
-  they are ``received``.
+  they are ``received``; with ``purchasing`` (#1028), ``cancelled`` when P2P finds
+  no supplier under contract.
 - ``warehouse_transfer``: units moving along a leg, ``in_transit`` until they
   ``arrived``.
 - ``warehouse_stock_pick``: the picks of one fulfillment shipment (``picked``).
@@ -93,16 +94,19 @@ class PickChart(StateChart):
     pick = pending.to(picked)
 
 
-@probabilistic_transitions({}, excluded_events={"order", "receive"})
+@probabilistic_transitions({}, excluded_events={"order", "receive", "cancel"})
 class ReplenishmentChart(StateChart):
     allow_event_without_transition = False
 
     pending = State(initial=True)
     ordered = State()
     received = State(final=True)
+    # Only with purchasing (#1028): P2P found no supplier under contract.
+    cancelled = State(final=True)
 
     order = pending.to(ordered)
     receive = ordered.to(received)
+    cancel = ordered.to(cancelled)
 
 
 @probabilistic_transitions({}, excluded_events={"depart", "arrive"})

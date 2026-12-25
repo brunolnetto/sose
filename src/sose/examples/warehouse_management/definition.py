@@ -124,11 +124,13 @@ NETWORK_COLUMNS = (
     _column(MOVEMENT_TYPE, "cause_id", "string", "entity id of the movement's cause", "identifier",
             nullable=True),
     _column(REPLENISHMENT_TYPE, "ordered_at", "timestamp", "when the units were ordered", "timestamp"),
-    # Null while P2P has not received a purchased order (``purchasing="p2p"``, #1028).
+    # Null while P2P has not received a purchased order (``purchasing``, #1028).
     _column(REPLENISHMENT_TYPE, "due_at", "timestamp", "when the units are received", "timestamp",
             nullable=True),
     _column(REPLENISHMENT_TYPE, "received_at", "timestamp", "when the receipt was booked", "timestamp",
             nullable=True),
+    _column(REPLENISHMENT_TYPE, "cancelled_at", "timestamp", "when P2P's decline cancelled the order (#1028)",
+            "timestamp", nullable=True),
     _column(TRANSFER_TYPE, "departed_at", "timestamp", "when the units left the source warehouse", "timestamp"),
     _column(TRANSFER_TYPE, "due_at", "timestamp", "when the units arrive", "timestamp"),
     _column(TRANSFER_TYPE, "arrived_at", "timestamp", "when the arrival was booked", "timestamp", nullable=True),

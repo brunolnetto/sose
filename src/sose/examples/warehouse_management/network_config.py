@@ -15,16 +15,19 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
   position finds a difference; the difference is drawn in
   ``[-adjustment_max_units, adjustment_max_units]`` without 0, and never takes
   the position below zero;
-- ``purchasing`` (opt-in, #1028): ``"p2p"`` hands every supplier replenishment to
-  the Procure-to-Pay domain by boundary message and books its receipt when P2P
-  reports it, instead of drawing a supplier lead time. Unset, the network draws
-  its own lead time, and the field is omitted from the serialized configuration.
+- ``purchasing`` (opt-in, #1028): the job id of the Procure-to-Pay job, configured
+  with a supplier population, that buys every supplier replenishment. The network
+  hands its reorders to that job by boundary message and books the receipts (or
+  cancels the declined orders) it reports, instead of drawing a supplier lead time.
+  That job must be initialized first, and a contract must cover every SKU a supplier
+  replenishes (``network_purchases.check_purchasing``). Unset, the network draws its
+  own lead time, and the field is omitted from the serialized configuration.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -97,7 +100,7 @@ class WarehouseNetwork(_Frozen):
     supplier_lead_time_max: timedelta = Field(default=timedelta(hours=72), gt=timedelta(0))
     adjustment_probability: float = Field(default=0.05, ge=0, le=1, allow_inf_nan=False)
     adjustment_max_units: int = Field(default=2, ge=1)
-    purchasing: Literal["p2p"] | None = None
+    purchasing: str | None = Field(default=None, min_length=1, max_length=128)
 
     @model_validator(mode="after")
     def _consistent(self) -> WarehouseNetwork:

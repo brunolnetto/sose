@@ -801,12 +801,21 @@ happy path. Every value is an assumed model parameter.
   `unsourced`: no purchase is made, and every purchase value is null, never 0.
 - **Receipts.** `p2p.receipt_handoff.publish_receipts` turns every `receive` into a
   `p2p.goods_received` v1 boundary message to `warehouse_management`. A network
-  with `purchasing="p2p"` books it as the replenishment's `receipt` movement at the
-  receipt time, so the network's receipt movements reconcile one to one with the
-  received purchase orders (same reorder, warehouse, SKU, units and instant).
+  whose `purchasing` names this job books it as the replenishment's `receipt`
+  movement, so the network's receipt movements reconcile one to one with the
+  received purchase orders: same reorder, warehouse, SKU and units; the
+  replenishment's `due_at` is the order's `due_at`, and the movement's `moved_at`
+  (the replenishment's `received_at`) equals it unless the network had already
+  booked a later movement, whose instant it then takes (the ledger never goes back
+  in time).
+- **Declines.** `p2p.receipt_handoff.publish_declines` turns every `decline` into a
+  `p2p.purchase_declined` v1 message. The network cancels the replenishment
+  (`cancelled`, `cancelled_at`) and releases its units on order, so the position
+  reorders at once and P2P tries again at the next tick, until a contract is in
+  force.
 - **Durability.** The order's announcement (`place` or `decline`) and its receipt
-  are durable work scheduled in the consumption transaction; the announcement runs
-  right after the commit. After a crash in between, the recovered tick runs it at
+  are durable work scheduled in the consumption transaction, and so are the
+  network's `receive` and `cancel`; each runs right after its commit. After a crash in between, the recovered tick runs it at
   the same instant first, so the history equals that of an uncrashed run. A SQLite
   run reopened before every trigger equals a continuous one.
 
@@ -822,7 +831,9 @@ stateDiagram-v2
 
 `sose.examples.procured_network.ProcuredFulfillmentNetwork` runs it with the
 storefront, Warehouse Fulfillment and the network on one persistence and tick grid:
-a reorder placed at one tick is bought at the next one. An `unsourced` reorder stays
-on order in the network: the network does not yet learn that it will never arrive.
+a reorder placed at one tick is bought at the next one. The P2P job is initialized
+first: the network refuses a `purchasing` that names no initialized P2P job with a
+population, or a SKU its supplier replenishes that no contract covers; and
+`StorefrontFulfillmentNetwork` refuses `purchasing`, since it runs no P2P job.
 Canonical configurations omit `population` and its charts are registered only when
 it is set, so canonical runs keep their bytes.

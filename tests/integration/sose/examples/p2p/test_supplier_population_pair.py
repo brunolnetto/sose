@@ -17,7 +17,7 @@ from sose.composition.model import BoundaryMessage
 from sose.examples.p2p import population as p2p_tick
 from sose.examples.p2p.definition import definition as p2p_definition
 from sose.examples.p2p.population_chart import CONTRACT_TYPE, PURCHASE_TYPE, SUPPLIER_TYPE
-from sose.examples.p2p.receipt_handoff import CONTRACT_NAME, publish_receipts
+from sose.examples.p2p.receipt_handoff import CONTRACT_NAME, publish_declines, publish_receipts
 from sose.examples.warehouse_management import network as network_tick
 from sose.examples.warehouse_management.definition import definition as management_definition
 from sose.examples.warehouse_management.network_chart import MOVEMENT_TYPE, REPLENISHMENT_TYPE
@@ -35,14 +35,19 @@ STOCK = [{"warehouse": "a", "sku": "tee", "opening": 0, "reorder_point": 0, "reo
          {"warehouse": "b", "sku": "hoodie", "opening": 0, "reorder_point": 0, "reorder_quantity": 2}]
 NETWORK = {"warehouses": [{"name": "a", "country": "BR"}, {"name": "b", "country": "BR"}], "routes": [],
            "stock": STOCK, "adjustment_probability": 0.0, "purchasing": "p2p"}
-TEE = {"supplier": "s1", "sku": "tee", "unit_price_minor": 105, "currency": "BRL", "lead_time": "PT2H"}
-# tee: two suppliers at once; mug: s1 until the first purchase, s2 from then on; hoodie: none.
+# Lead times off the hour, so a receipt falls between ticks.
+TEE = {"supplier": "s1", "sku": "tee", "unit_price_minor": 105, "currency": "BRL", "lead_time": "PT2H30M"}
+HOODIE_FROM = T0 + 3 * H
+# tee: two suppliers at once; mug: s1 until the first purchase, s2 from then on;
+# hoodie: no contract until HOODIE_FROM, so its first reorders are declined.
 POPULATION = {"suppliers": [{"supplier": "s1", "name": "One"}, {"supplier": "s2", "name": "Two"}],
-              "contracts": [TEE, {**TEE, "supplier": "s2", "unit_price_minor": 99, "lead_time": "PT3H"},
+              "contracts": [TEE, {**TEE, "supplier": "s2", "unit_price_minor": 99, "lead_time": "PT3H30M"},
                             {**TEE, "sku": "mug", "valid_to": (T0 + H).isoformat()},
                             {**TEE, "sku": "mug", "supplier": "s2", "unit_price_minor": 77,
-                             "valid_from": (T0 + H).isoformat()}]}
-TRIGGERS = 6
+                             "valid_from": (T0 + H).isoformat()},
+                            {**TEE, "sku": "hoodie", "supplier": "s2", "unit_price_minor": 2100,
+                             "valid_from": HOODIE_FROM.isoformat()}]}
+TRIGGERS = 7
 
 
 def _backend(at):
@@ -56,8 +61,8 @@ def _jobs(store):
 
 def _initialize(store):
     network, procurement = _jobs(store)
-    network.initialize({"network": NETWORK})
     procurement.initialize({"start_at": T0.isoformat(), "population": POPULATION})
+    network.initialize({"network": NETWORK})
     return network, procurement
 
 
@@ -67,7 +72,8 @@ def _p2p_trigger(store, network, procurement, index, *, recover=False):
 
 
 def _network_trigger(store, network, procurement, index, *, recover=False):
-    publish_receipts(store, owner_id=procurement.job_id, until=procurement.state().logical_time)
+    for publish in (publish_receipts, publish_declines):
+        publish(store, owner_id=procurement.job_id, until=procurement.state().logical_time)
     network.run_trigger(trigger_id=f"t{index}", recover=recover)
 
 
@@ -87,6 +93,10 @@ def pair():
     return _run(MemoryPersistence())
 
 
+def _at(text: str) -> datetime:
+    return datetime.fromisoformat(text)
+
+
 def _rows(job, root) -> dict[str, list[dict]]:
     result = export_job(job, root)
     return {entry.schema.name: [json.loads(line) for line in (result.path / entry.path).read_text().splitlines()]
@@ -96,7 +106,7 @@ def _rows(job, root) -> dict[str, list[dict]]:
 def test_the_population_is_announced_and_every_purchase_order_points_to_a_reorder(pair):
     store, _, _ = pair
     assert {e.state for e in of_type(store, SUPPLIER_TYPE)} == {"registered"}
-    assert len(of_type(store, CONTRACT_TYPE)) == 4
+    assert len(of_type(store, CONTRACT_TYPE)) == 5
     assert {e.state for e in of_type(store, CONTRACT_TYPE)} == {"signed"}
     replenishments = {r.id: r for r in of_type(store, REPLENISHMENT_TYPE)}
     orders = of_type(store, PURCHASE_TYPE)
@@ -132,15 +142,25 @@ def test_purchases_follow_the_contracts_in_force_and_amounts_are_exact_minor_uni
         assert datetime.fromisoformat(values["due_at"]) == ordered_at + lead
 
 
-def test_a_reorder_without_a_contract_in_force_is_unsourced_and_never_received(pair):
+def test_a_declined_reorder_is_cancelled_and_placed_again_until_a_contract_is_in_force(pair):
     store, _, _ = pair
-    (order,) = [o for o in of_type(store, PURCHASE_TYPE) if o.attributes["sku"] == "hoodie"]
-    assert order.state == "unsourced"
-    for name in ("supplier", "supplier_id", "contract_id", "unit_price_minor", "currency", "amount_minor",
-                 "due_at"):
-        assert order.attributes[name] is None, name
-    reorder = store.entity(REPLENISHMENT_TYPE, order.attributes["replenishment_id"])
-    assert reorder.state == "ordered" and reorder.attributes["due_at"] is None
+    hoodies = sorted((o for o in of_type(store, PURCHASE_TYPE) if o.attributes["sku"] == "hoodie"),
+                     key=lambda o: o.attributes["ordered_at"])
+    assert [o.state for o in hoodies] == ["unsourced", "received"]
+    assert datetime.fromisoformat(hoodies[-1].attributes["ordered_at"]) == HOODIE_FROM
+    for order in hoodies[:1]:
+        for name in ("supplier", "supplier_id", "contract_id", "unit_price_minor", "currency", "amount_minor",
+                     "due_at"):
+            assert order.attributes[name] is None, name
+        reorder = store.entity(REPLENISHMENT_TYPE, order.attributes["replenishment_id"])
+        # Cancelled at the purchase instant, when the decline reaches the network.
+        assert reorder.state == "cancelled" and reorder.attributes["due_at"] is None
+        assert reorder.attributes["cancelled_at"] == order.attributes["ordered_at"]
+        assert reorder.attributes["received_at"] is None
+        assert [e.payload["trigger"] for e in store.events()
+                if e.entity_id == reorder.id and e.name == "entity.state_transition"] == ["order", "cancel"]
+    position = next(p for p in of_type(store, "warehouse_stock_position") if p.attributes["sku"] == "hoodie")
+    assert (position.attributes["on_hand"], position.attributes["on_order"]) == (2, 0)
 
 
 def test_every_receipt_reconciles_with_the_network_receipt_movement(pair, tmp_path):
@@ -148,7 +168,9 @@ def test_every_receipt_reconciles_with_the_network_receipt_movement(pair, tmp_pa
     p2p_rows = _rows(procurement, tmp_path / "p2p")
     wm_rows = _rows(network, tmp_path / "wm")
     received = [o for o in p2p_rows[f"entity.{PURCHASE_TYPE}"] if o["state"] == "received"]
-    assert len(received) == 3
+    assert len(received) == 4
+    cancelled = [r for r in wm_rows[f"entity.{REPLENISHMENT_TYPE}"] if r["state"] == "cancelled"]
+    assert len(cancelled) == 1 and all(r["cancelled_at"] for r in cancelled)
     movements = {m["cause_id"]: m for m in wm_rows[f"entity.{MOVEMENT_TYPE}"] if m["kind"] == "receipt"}
     replenishments = {r["entity_id"]: r for r in wm_rows[f"entity.{REPLENISHMENT_TYPE}"]}
     assert sorted(movements) == sorted(o["replenishment_id"] for o in received)
@@ -157,12 +179,15 @@ def test_every_receipt_reconciles_with_the_network_receipt_movement(pair, tmp_pa
         reorder = replenishments[order["replenishment_id"]]
         assert movement["quantity"] == order["quantity"]
         assert (movement["warehouse"], movement["sku"]) == (order["warehouse"], order["sku"])
-        assert movement["moved_at"] == order["due_at"] == reorder["due_at"] == reorder["received_at"]
+        # Booked at P2P's receipt time, or later if another movement came first (see the clamp test).
+        assert movement["moved_at"] == reorder["received_at"] and order["due_at"] == reorder["due_at"]
+        assert _at(movement["moved_at"]) >= _at(order["due_at"])
         assert reorder["state"] == "received"
-    assert {p["on_order"] for p in wm_rows["entity.warehouse_stock_position"] if p["sku"] != "hoodie"} == {0}
-    # Publishing again is a no-op: every reorder and receipt is already a durable message.
+    assert {p["on_order"] for p in wm_rows["entity.warehouse_stock_position"]} == {0}
+    # Publishing again is a no-op: every reorder, receipt and decline is already a durable message.
     assert publish_replenishments(store, owner_id="wm", until=network.state().logical_time) == ()
     assert publish_receipts(store, owner_id="p2p", until=procurement.state().logical_time) == ()
+    assert publish_declines(store, owner_id="p2p", until=procurement.state().logical_time) == ()
 
 
 def _receipt(store, order_id: str, **change) -> BoundaryMessage:
@@ -183,7 +208,7 @@ def test_a_receipt_that_does_not_match_its_open_reorder_is_refused(change, match
     for index in range(2):
         _p2p_trigger(store, network, procurement, index)
         _network_trigger(store, network, procurement, index)
-    order = next(o for o in of_type(store, PURCHASE_TYPE) if o.attributes["sku"] == "hoodie")
+    order = next(o for o in of_type(store, PURCHASE_TYPE) if o.state == "placed")
     BoundaryService(store).publish(_receipt(store, order.id, **change))
     with pytest.raises(ValueError, match=match):
         network.run_trigger(trigger_id="t2")
@@ -209,12 +234,12 @@ def _interrupt(monkeypatch, module, name):
     """Fail the first call of ``module.name`` right after its consumption commits, before its transition."""
     original = getattr(module, name)
 
-    def interrupted(persistence, engine, config, delivery):
+    def interrupted(persistence, engine, *args):
         def crash(item):
             raise RuntimeError("crash after the consumption committed")
 
         engine.dispatch_scheduled = crash
-        original(persistence, engine, config, delivery)
+        original(persistence, engine, *args)
 
     monkeypatch.setattr(module, name, interrupted)
 
@@ -224,7 +249,7 @@ def _crash_run(root, monkeypatch, crash):
     network, procurement = _initialize(store)
     for index in range(TRIGGERS):
         for step, (module, name), trigger in ((0, (p2p_tick, "purchase"), _p2p_trigger),
-                                              (1, (network_tick, "receive_purchase"), _network_trigger)):
+                                              (1, (network_tick, "settle_purchase"), _network_trigger)):
             if crash == (index, step):
                 _interrupt(monkeypatch, module, name)
                 with pytest.raises(RuntimeError, match="crash after the consumption"):
@@ -236,13 +261,15 @@ def _crash_run(root, monkeypatch, crash):
     return store, {**_rows(network, root / "wm"), **_rows(procurement, root / "p2p")}
 
 
-@pytest.mark.parametrize("crash", [(1, 0), (3, 1)], ids=["purchase", "network-receipt"])
+@pytest.mark.parametrize("crash", [(1, 0), (1, 1), (4, 1)], ids=["purchase", "network-cancel", "network-receipt"])
 def test_a_crash_after_a_consumption_leaves_the_history_of_an_uncrashed_run(monkeypatch, tmp_path, crash):
     """The transition that follows a consumption is durable work scheduled with it, so the
-    recovered tick fires it at the same instant as the uncrashed run."""
+    recovered tick fires it at the same instant as the uncrashed run; after a cancel, the
+    recovered tick also places the position's next reorder at the same instant."""
     clean, clean_rows = _crash_run(tmp_path / "clean", monkeypatch, None)
     crashed, crashed_rows = _crash_run(tmp_path / "crashed", monkeypatch, crash)
-    assert [o.state for o in of_type(clean, PURCHASE_TYPE)].count("received") == 3
+    assert [o.state for o in of_type(clean, PURCHASE_TYPE)].count("received") == 4
+    assert [r.state for r in of_type(clean, REPLENISHMENT_TYPE)].count("cancelled") == 1
     assert data(crashed) == data(clean)
     assert crashed_rows == clean_rows
 
@@ -300,3 +327,62 @@ def test_a_reorder_with_a_non_positive_quantity_is_refused():
                  "quantity": 0, "ordered_at": T0.isoformat()}))
     with pytest.raises(ValueError, match="non-positive quantity"):
         procurement.run_trigger(trigger_id="t1:p2p")
+
+
+def test_a_receipt_consumed_after_a_later_movement_is_booked_at_that_movement_instant():
+    """The ledger never goes back in time: the receipt keeps P2P's receipt time as ``due_at``
+    and is booked, and ``received_at`` set, at the later movement's instant."""
+    from sose.examples.warehouse_management import network_stock as ledger
+
+    store = MemoryPersistence()
+    network, procurement = _initialize(store)
+    for index in range(TRIGGERS):
+        _p2p_trigger(store, network, procurement, index)
+        if publish_receipts(store, owner_id=procurement.job_id, until=procurement.state().logical_time):
+            break
+        _network_trigger(store, network, procurement, index)
+    # Before the network books the receipts, a count moves stock at this tick's instant.
+    now = procurement.state().logical_time
+    position = store.simulation_position(owner_id=network.job_id)
+    parsed = management_definition.config_model.model_validate_json(network.state().config_json)
+    _, engine = management_definition.build_runtime(store, parsed, position.logical_time, position.logical_tick,
+                                                    network.job_id)
+    with store.transaction() as uow:
+        book = ledger.Book(engine, uow)
+        book.move(book.position("a", "mug"), 1, kind="adjustment", at=now, cause=None)
+        book.save()
+    _network_trigger(store, network, procurement, index)
+    received = [o for o in of_type(store, PURCHASE_TYPE) if o.state == "received"]
+    assert received
+    for order in received:
+        reorder = store.entity(REPLENISHMENT_TYPE, order.attributes["replenishment_id"])
+        (movement,) = [m for m in of_type(store, MOVEMENT_TYPE) if m.attributes["cause_id"] == reorder.id]
+        assert datetime.fromisoformat(order.attributes["due_at"]) < now
+        assert reorder.attributes["due_at"] == order.attributes["due_at"]
+        assert movement.attributes["moved_at"] == reorder.attributes["received_at"] == now.isoformat()
+        assert movement.attributes["quantity"] == order.attributes["quantity"]
+
+
+def test_a_purchasing_network_needs_an_initialized_p2p_job_with_a_contract_for_every_supplied_sku():
+    store = MemoryPersistence()
+    network, procurement = _jobs(store)
+    with pytest.raises(ValueError, match="network.purchasing='p2p' names no p2p job"):
+        network.initialize({"network": NETWORK})
+    store = MemoryPersistence()
+    network, procurement = _jobs(store)
+    procurement.initialize({"start_at": T0.isoformat()})
+    with pytest.raises(ValueError, match="without a population"):
+        network.initialize({"network": NETWORK})
+    store = MemoryPersistence()
+    network, procurement = _jobs(store)
+    procurement.initialize({"start_at": T0.isoformat(), "population": {
+        **POPULATION, "contracts": [c for c in POPULATION["contracts"] if c["sku"] != "hoodie"]}})
+    with pytest.raises(ValueError, match=r"network.stock\[3\].sku 'hoodie' is replenished by its supplier"):
+        network.initialize({"network": NETWORK})
+
+
+def test_the_storefront_network_without_p2p_refuses_a_purchasing_network():
+    from sose.examples.fulfillment_network import StorefrontFulfillmentNetwork
+
+    with pytest.raises(ValueError, match="network.purchasing needs a P2P job"):
+        StorefrontFulfillmentNetwork(MemoryPersistence()).initialize(management_config={"network": NETWORK})

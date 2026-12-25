@@ -5,7 +5,7 @@ with its own logical instant (``moved_at``), warehouse, SKU, signed integer
 ``quantity``, ``kind`` and cause, numbered by the job's ``sequence``:
 
 - ``receipt``: units of a supplier replenishment, at its due time (with
-  ``purchasing="p2p"``, at the receipt time P2P reports, ``network_purchases``);
+  ``purchasing``, at the receipt time P2P reports, ``network_purchases``);
 - ``transfer_out`` / ``transfer_in``: units leaving a warehouse along a leg, and
   arriving ``hours`` later at the other end;
 - ``pick``: units of a fulfillment shipment, at its ship time (``network_intake``);

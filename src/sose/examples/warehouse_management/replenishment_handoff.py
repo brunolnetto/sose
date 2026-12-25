@@ -2,8 +2,8 @@
 
 Opt-in and outside the Warehouse Management job's own tick: nothing here runs
 unless a composition calls :func:`publish_replenishments`, so network runs keep
-their bytes. It is meant for a network with ``purchasing="p2p"``, whose supplier
-replenishments wait for the receipt P2P reports (``network_purchases``).
+their bytes. It is meant for a network with ``purchasing``, whose supplier
+replenishments wait for the receipt or decline P2P reports (``network_purchases``).
 
 A ``warehouse_replenishment`` that is ordered (its ``order`` transition) becomes
 one immutable boundary message (ADR-0006)

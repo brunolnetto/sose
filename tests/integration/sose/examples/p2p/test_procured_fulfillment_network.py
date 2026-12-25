@@ -52,7 +52,7 @@ def test_contracts_start_before_they_end_and_never_overlap_for_one_supplier_and_
 def test_every_purchase_is_made_under_a_contract_in_force_at_its_instant(exported):
     contracts = {c["entity_id"]: c for c in exported[f"entity.{CONTRACT_TYPE}"]}
     orders = exported[f"entity.{PURCHASE_TYPE}"]
-    assert orders and all(o["state"] in {"placed", "received"} for o in orders)
+    assert orders and all(o["state"] in {"placed", "received"} for o in orders)  # no gap in the example
     for order in orders:
         contract = contracts[order["contract_id"]]
         ordered_at = _at(order["ordered_at"])
@@ -82,7 +82,10 @@ def test_every_purchase_order_buys_a_reorder_and_every_receipt_is_a_network_rece
         movement, reorder = receipts[order["replenishment_id"]], reorders[order["replenishment_id"]]
         assert (movement["warehouse"], movement["sku"], movement["quantity"]) == (
             order["warehouse"], order["sku"], order["quantity"])
-        assert movement["moved_at"] == order["due_at"] == reorder["received_at"]
+        assert movement["moved_at"] == reorder["received_at"] and order["due_at"] == reorder["due_at"]
+        assert _at(movement["moved_at"]) >= _at(order["due_at"])
     for order in orders:
-        if order["state"] == "placed":
+        if order["state"] != "received":
             assert reorders[order["replenishment_id"]]["received_at"] is None
+        if order["state"] == "unsourced":
+            assert reorders[order["replenishment_id"]]["state"] == "cancelled"
