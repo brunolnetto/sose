@@ -5,6 +5,8 @@ from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
 from .config import LogisticsConfig
+from .fulfillment_intake import reconcile_intake
+from .intake_chart import INTAKE_EXPORT_ATTRIBUTES, register_intake_types
 from .simulation import (
     build_runtime,
     reconcile_delivery_dispatch,
@@ -17,9 +19,16 @@ from .simulation import (
 
 
 def _build(persistence: Persistence, config: LogisticsConfig, now: datetime, tick: int, owner_id: str):
-    return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step, random_seed=config.random_seed)
+    context, engine = build_runtime(persistence, owner_id=owner_id, now=now, tick=tick,
+                                    step=config.tick_step, random_seed=config.random_seed)
+    if config.fulfillment_intake is not None:
+        register_intake_types(engine.registry)
+    return context, engine
 
 def _seed(persistence: Persistence, config: LogisticsConfig, owner_id: str):
+    if config.fulfillment_intake is not None:
+        # Deliveries come from Warehouse Fulfillment (#1026): no reference shipment.
+        return None
     return seed_reference(
         persistence, owner_id=owner_id,
         now=config.start_at,
@@ -106,6 +115,9 @@ def _reconcile_delivery_stage(persistence, engine, backend, *, entities, shipmen
 def _reconcile_tick(persistence, engine, backend, config, entities):
     if not config.auto_progress_shipment:
         return
+    if config.fulfillment_intake is not None:
+        reconcile_intake(persistence, engine, config)
+        return
     shipment = _shipment_or_error(persistence, entities)
     shipment = _reconcile_pickup_stage(
         persistence,
@@ -152,4 +164,6 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_progress_shipment"]),
+    # Types of the population mode's records only (#1026): canonical runs have none.
+    export_attributes=INTAKE_EXPORT_ATTRIBUTES,
 )

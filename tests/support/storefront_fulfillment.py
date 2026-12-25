@@ -54,3 +54,17 @@ def ordered_by_item(store) -> dict[tuple[str, int], int]:
     return {(order.id, line): int(quantity)
             for order in of_type(store, ORDER) if order.id in received
             for line, (_sku, quantity, _price) in enumerate(order.attributes["lines"])}
+
+
+# The full cut: an order is split and its back-ordered part waits, so the
+# ``first_part`` and ``backorder_delay`` draws appear in the seed map too.
+SEED_MAP_TRIGGERS = TRIGGERS
+
+
+def seed_map_run():
+    """The chain run of the seed map (``tests.support.seed_map.COMPOSED``)."""
+    from sose.persistence.memory import MemoryPersistence
+
+    store = MemoryPersistence()
+    run(store, triggers=SEED_MAP_TRIGGERS)
+    return store

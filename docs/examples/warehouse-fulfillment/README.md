@@ -99,6 +99,11 @@ Each tick still reads the whole event log (to find new releases) and every bound
 delivery (to find due ones), so the cost grows with the horizon. A durable cursor needs an
 incremental read of events and deliveries that the persistence port does not offer yet.
 
+Opt-in (#1026): `shipment_handoff.publish_shipments` turns each shipment's `ship` into a
+`warehouse_fulfillment.shipment_shipped` boundary message that Logistics with
+`fulfillment_intake` delivers (see its
+[README](../logistics/README.md#fulfillment-shipments-population-mode-opt-in)).
+
 ## Stopping rule
 
 The Reference stops after proving atomic allocation planning, substitution,

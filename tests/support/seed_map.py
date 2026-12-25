@@ -17,7 +17,10 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   appear in the map;
 - for opt-in features that draw only when configured (``OPT_IN``), one more
   workload run with that configuration (and the decision weights of
-  ``OPT_IN_DECISIONS``, when it needs them), so their streams appear too.
+  ``OPT_IN_DECISIONS``, when it needs them), so their streams appear too;
+- for opt-in features that run only in a chain of jobs (``COMPOSED``), one run
+  of that chain; the domain's run keeps the draws of its own streams
+  (``<domain>/...``), since the other domains' draws belong to their own runs.
 
 ``docs/architecture/seed-map.v1.json`` is the committed result and the
 generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
@@ -83,6 +86,26 @@ OPT_IN_DECISIONS = {
             "pay": {"submit_payment": 1.0, "abandon_checkout": 0.0},
             "authorization": {"authorize": 1.0, "decline": 0.0},
             "after_purchase": {"keep_order": 0.0, "cancel_order": 0.0, "return_order": 1.0}},
+    },
+}
+# Opt-in features that draw only inside a chain of jobs on one persistence:
+# domain -> run name -> (description, "module:function"). The function runs the
+# chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
+# only the draws of the domain's own streams (``<domain>/...``).
+COMPOSED = {
+    "logistics": {
+        # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
+        "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
+                                "workload, warehouse_fulfillment storefront_intake, logistics "
+                                "fulfillment_intake); draws of logistics/* streams"),
+                               "tests.support.storefront_delivery:seed_map_run"),
+    },
+    "warehouse_fulfillment": {
+        # #1025: storefront -> warehouse_fulfillment, by boundary messages.
+        "storefront_intake": (("the tests.support.storefront_fulfillment chain (storefront "
+                               "workload, warehouse_fulfillment storefront_intake); draws of "
+                               "warehouse_fulfillment/* streams"),
+                              "tests.support.storefront_fulfillment:seed_map_run"),
     },
 }
 NOT_MAPPED = {
@@ -198,6 +221,12 @@ def run(definition, *, workload: dict | None = None, config: dict | None = None)
     return canonical_identity._collections(persistence)
 
 
+def run_composed(target: str) -> dict[str, list[str]]:
+    """One ``COMPOSED`` chain run; the persisted collections, codec-encoded."""
+    module, function = target.split(":")
+    return canonical_identity._collections(getattr(importlib.import_module(module), function)())
+
+
 def digest(collections: dict[str, list[str]]) -> str:
     """The #702 harness digest of a run's non-empty collections."""
     return canonical_identity._digest([
@@ -245,10 +274,11 @@ def _seed_declared_in(definition) -> str:
 Observer = Callable[[str, str, dict[str, list[str]], dict[str, list[str]] | None], None]
 
 
-def _observe(definition, *, workload, config, recorder, observer, run_id, prove) -> None:
-    baseline = run(definition, workload=workload, config=config) if prove else None
+def _observe(execute: Callable[[], dict[str, list[str]]], *, recorder, observer, run_id,
+             prove) -> None:
+    baseline = execute() if prove else None
     with recorder.installed():
-        recorded = run(definition, workload=workload, config=config)
+        recorded = execute()
     if observer is not None:
         observer(run_id, digest(recorded), recorded, baseline)
 
@@ -256,6 +286,14 @@ def _observe(definition, *, workload, config, recorder, observer, run_id, prove)
 def _opt_in_workload(name: str, mode: str) -> dict:
     decisions = OPT_IN_DECISIONS.get(name, {}).get(mode)
     return WORKLOAD if decisions is None else {**WORKLOAD, "decisions": decisions}
+
+
+def _runner(definition, workload, config) -> Callable[[], dict[str, list[str]]]:
+    return lambda: run(definition, workload=workload, config=config)
+
+
+def _composed_runner(target: str) -> Callable[[], dict[str, list[str]]]:
+    return lambda: run_composed(target)
 
 
 def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[str, object]:
@@ -275,13 +313,19 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             modes = [("canonical", None, None)] + (
                 [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
                 (mode, _opt_in_workload(name, mode), config) for mode, config in OPT_IN.get(name, {}).items()]
-            for mode, workload, config in modes:
+            runners = [(mode, _runner(definition, workload, config), None)
+                       for mode, workload, config in modes]
+            runners += [(mode, _composed_runner(target), f"{name}/")
+                        for mode, (_, target) in COMPOSED.get(name, {}).items()]
+            for mode, execute, own_prefix in runners:
                 recorder = DrawRecorder()
                 # #702 baseline digests already pin the builtin canonical runs.
                 twin = prove and not (catalog_name == "builtin" and mode == "canonical")
-                _observe(definition, workload=workload, config=config, recorder=recorder,
-                         observer=observer, run_id=f"{name}/{mode}", prove=twin)
-                runs[mode] = summarize(recorder.draws, default_seed)
+                _observe(execute, recorder=recorder, observer=observer, run_id=f"{name}/{mode}",
+                         prove=twin)
+                draws = recorder.draws if own_prefix is None else {
+                    draw for draw in recorder.draws if draw.stream.startswith(own_prefix)}
+                runs[mode] = summarize(draws, default_seed)
             domains[name] = {
                 "catalog": catalog_name,
                 "default_random_seed": default_seed,
@@ -301,6 +345,8 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
             "opt_in": {"spec": "the workload spec", "config": OPT_IN, "decisions": OPT_IN_DECISIONS},
+            "composed": {domain: {mode: description for mode, (description, _) in chains.items()}
+                         for domain, chains in COMPOSED.items()},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",
