@@ -16,7 +16,8 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
   appear in the map;
 - for opt-in features that draw only when configured (``OPT_IN``), one more
-  workload run with that configuration, so their streams appear too.
+  workload run with that configuration (and the decision weights of
+  ``OPT_IN_DECISIONS``, when it needs them), so their streams appear too.
 
 ``docs/architecture/seed-map.v1.json`` is the committed result and the
 generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
@@ -61,6 +62,27 @@ OPT_IN = {
         # #1021: hourly ticks so one account registers and returns, changing its profile.
         "workload_accounts": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
             "size": 1, "link_probability": 1.0, "change_probability": 1.0}},
+        # #1023: hourly ticks and a minutes-long order lifecycle, so the orders are promised,
+        # delivered and returned twice inside the run; line_probability 0 also draws return_pick.
+        "workload_item_returns": {
+            "tick_step": "PT1H", "step_interval": "PT1H", "cancellation_window": "PT2M",
+            "cancel_after": "PT1M", "delivery_lead_time": "PT1M", "return_after": "PT1M",
+            "delivery_promise": {}, "item_returns": {
+                "line_probability": 0.0, "second_return_after": "PT1H", "second_return_probability": 1.0}},
+    },
+}
+# Decision weights an opt-in run needs to reach its draws, merged into ``WORKLOAD``
+# (domain -> run name -> decisions); a run not named here uses ``WORKLOAD`` as is.
+OPT_IN_DECISIONS = {
+    "storefront": {
+        # #1023: every visit buys at once and returns its order.
+        "workload_item_returns": {
+            "browse": {"view_product": 0.0, "add_to_cart": 1.0, "leave": 0.0},
+            "cart": {"keep_browsing": 0.0, "add_viewed": 0.0, "remove_item": 0.0, "checkout": 1.0,
+                     "abandon_cart": 0.0},
+            "pay": {"submit_payment": 1.0, "abandon_checkout": 0.0},
+            "authorization": {"authorize": 1.0, "decline": 0.0},
+            "after_purchase": {"keep_order": 0.0, "cancel_order": 0.0, "return_order": 1.0}},
     },
 }
 NOT_MAPPED = {
@@ -231,6 +253,11 @@ def _observe(definition, *, workload, config, recorder, observer, run_id, prove)
         observer(run_id, digest(recorded), recorded, baseline)
 
 
+def _opt_in_workload(name: str, mode: str) -> dict:
+    decisions = OPT_IN_DECISIONS.get(name, {}).get(mode)
+    return WORKLOAD if decisions is None else {**WORKLOAD, "decisions": decisions}
+
+
 def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[str, object]:
     """Run every reference run under the recorder and build the map.
 
@@ -247,7 +274,7 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             runs: dict[str, object] = {}
             modes = [("canonical", None, None)] + (
                 [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
-                (mode, WORKLOAD, config) for mode, config in OPT_IN.get(name, {}).items()]
+                (mode, _opt_in_workload(name, mode), config) for mode, config in OPT_IN.get(name, {}).items()]
             for mode, workload, config in modes:
                 recorder = DrawRecorder()
                 # #702 baseline digests already pin the builtin canonical runs.
@@ -273,7 +300,7 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "spec": WORKLOAD,
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
-            "opt_in": {"spec": "the workload spec", "config": OPT_IN},
+            "opt_in": {"spec": "the workload spec", "config": OPT_IN, "decisions": OPT_IN_DECISIONS},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",

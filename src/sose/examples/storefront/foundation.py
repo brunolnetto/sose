@@ -22,6 +22,7 @@ from .account_chart import (
     StorefrontAccountRevisionChart,
 )
 from .entities import StorefrontSku
+from .return_chart import RETURN, RETURN_LINE, StorefrontReturnChart, StorefrontReturnLineChart
 from .statecharts import (
     StorefrontCartChart,
     StorefrontCategoryChart,
@@ -60,6 +61,12 @@ REGISTERED_ENTITY_TYPES = (
 ACCOUNT_ENTITY_TYPES = (
     EntityType(ACCOUNT, StorefrontAccountChart),
     EntityType(ACCOUNT_REVISION, StorefrontAccountRevisionChart),
+)
+
+# Registered only when the opt-in item returns are configured (#1023).
+RETURN_ENTITY_TYPES = (
+    EntityType(RETURN, StorefrontReturnChart),
+    EntityType(RETURN_LINE, StorefrontReturnLineChart),
 )
 
 
@@ -114,6 +121,7 @@ def build_runtime(
     step: timedelta = timedelta(minutes=5),
     random_seed: int = 7371,
     accounts: bool = False,
+    item_returns: bool = False,
 ) -> tuple[SimulationContext, Engine]:
     context = SimulationContext(
         clock=SimulationClock(now=now, step=step, tick=tick),
@@ -121,7 +129,8 @@ def build_runtime(
         scheduler=Scheduler(),
     )
     registry = DomainRegistry()
-    for entity_type in (*REGISTERED_ENTITY_TYPES, *(ACCOUNT_ENTITY_TYPES if accounts else ())):
+    optional = (*(ACCOUNT_ENTITY_TYPES if accounts else ()), *(RETURN_ENTITY_TYPES if item_returns else ()))
+    for entity_type in (*REGISTERED_ENTITY_TYPES, *optional):
         registry.register(entity_type)
     return context, Engine(context=context, registry=registry, persistence=persistence, owner_id=owner_id)
 
