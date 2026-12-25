@@ -28,6 +28,8 @@ again is a no-op, so a restarted run equals a continuous one.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from fractions import Fraction
+from math import floor
 
 from sose.core.entity_reads import entity_reads_of
 from sose.workload.arrivals import draw
@@ -142,8 +144,13 @@ def _line(policy, reasons: dict[str, float], draws, number: int, item: tuple) ->
     partial = draws(f"refund_partial:{key}") < policy.partial_refund_probability
     missing = draws(f"return_reason_missing:{key}") < policy.reason_missing_probability
     return {"line": line, "sku": sku, "quantity": quantity, "unit_price_minor": price,
-            "refund_due_minor": int(value * policy.partial_refund_share) if partial else value,
+            "refund_due_minor": partial_refund(value, policy.partial_refund_share) if partial else value,
             "reason": None if missing else choose(draws(f"return_line_reason:{key}"), reasons)}
+
+
+def partial_refund(value_minor: int, share: float) -> int:
+    """``floor(share × value)`` in exact arithmetic, the share read through its shortest ``repr``."""
+    return floor(Fraction(repr(share)) * value_minor)
 
 
 def plan_lines(config, draws, order_lines: list, returned: dict[int, int], number: int) -> list[dict[str, object]]:
@@ -166,8 +173,7 @@ def _records(engine, order, number: int, lines: list[dict[str, object]]) -> list
     rid = return_id(order.id, number)
     header = engine.context.entities.create(StorefrontReturn, key=(NAMESPACE, order.id, number),
                                             state="pending", attributes={
-        "order_id": order.id, "return_number": number, "units": sum(int(x["quantity"]) for x in lines),
-        "refund_due_minor": sum(int(x["refund_due_minor"]) for x in lines)})
+        "order_id": order.id, "return_number": number})
     return [header, *(engine.context.entities.create(
         StorefrontReturnLine, key=(NAMESPACE, rid, line["line"]), state="pending",
         attributes={"return_id": rid, "order_id": order.id, **line}) for line in lines)]

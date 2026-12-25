@@ -143,7 +143,8 @@ logical instant and is superseded when the next revision takes effect.
 
 **Responsibility:** one return request of an order in workload mode with the
 opt-in item returns (#1023): its `order_id`, its `return_number` within the order
-(1 or 2), the `units` it takes back and the `refund_due_minor` of its lines. It is
+(1 or 2). It carries no totals: units and refund due per return are sums of its
+lines, derived downstream (ADR-0023). It is
 `requested` at the instant it is created and `received` after `return_transit`. **Does not own:**
 the refund payment, which belongs to `cards_payments`.
 
@@ -401,13 +402,18 @@ enters `returning`) and returns items instead (`item_returns.py`):
    (`return_quantity:<return>:<line>`).
 3. Its refund due is the price of the returned units, or
    `floor(partial_refund_share × price)` with `partial_refund_probability`
-   (`refund_partial:<return>:<line>`). Its reason is missing with
+   (`refund_partial:<return>:<line>`), computed exactly (the share read through
+   its shortest decimal `repr`, as in `reference-money-semantics.md`), never as
+   a float product. Its reason is missing with
    `reason_missing_probability` (`return_reason_missing:<return>:<line>`), else
    drawn from `return_reasons` (`return_line_reason:<return>:<line>`).
 4. The return and its lines are saved in one transaction and `request`ed at
    once (a record is `pending` only inside that step; the export carries the
    entities a transition names); their `receive` is scheduled `return_transit`
-   later.
+   later. Only the request must fall inside the return window: the parcel of a
+   late return, typically the second, may be received after the order is
+   `closed`. This is intended, as a return posted before the deadline arrives
+   after it; the order's `close` marks the end of the window, not of its returns.
 
 Every draw is keyed by the visit's workload index (stream `workload/arrivals`),
 the return number and the line. With the opt-in delivery promise, an authorized

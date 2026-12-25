@@ -127,10 +127,8 @@ def test_every_return_and_line_is_requested_at_creation_and_received_after_the_t
         assert requested == _at(row["created_at"])
         assert row["state"] == "requested" or entries[row["entity_id"]]["received"] - requested == transit
     assert {row["state"] for row in rows} == {"requested", "received"}  # the last are still in transit
-    totals = defaultdict(int)
-    for line in lines:
-        totals[line["return_id"]] += line["refund_due_minor"]
-    assert {r["entity_id"]: r["refund_due_minor"] for r in exported("entity.storefront_return")} == totals
+    # ADR-0023: the header carries no totals; units and refund due per return are sums of its lines.
+    assert not {"units", "refund_due_minor"} & set(exported.schema("entity.storefront_return").by_name())
 
 
 def test_an_order_returned_by_item_follows_the_keep_path(population):
@@ -139,6 +137,25 @@ def test_an_order_returned_by_item_follows_the_keep_path(population):
     # Closed when its return window ended inside the run, delivered otherwise; never returning.
     assert returned and {store.entity(ORDER, order).state for order in returned} == {"delivered", "closed"}
     assert not [o for o in of_type(store, ORDER) if o.state in {"returning", "returned"}]
+
+
+def test_a_late_second_return_is_requested_inside_the_window_and_may_arrive_after_the_close():
+    """Spec section 5.4: only the request must fall inside the return window."""
+    store = MemoryPersistence()
+    late = {**RETURNS, "item_returns": {**RETURNS["item_returns"], "second_return_after": "PT55M",
+                                        "second_return_probability": 1.0}}
+    # Arrivals in the first 20 minutes and a run long enough for their second returns to arrive.
+    run(store, config=late, ticks=64, workload={**BUYING, "horizon": {"until": "PT20M"}})
+    closed = {e.entity_id: e.occurred_at for e in store.events()
+              if e.name == "entity.state_transition" and e.payload.get("trigger") == "close"}
+    received = {e.entity_id: e.occurred_at for e in store.events()
+                if e.name == "entity.state_transition" and e.entity_type == RETURN
+                and e.payload.get("trigger") == "receive"}
+    seconds = [r for r in of_type(store, RETURN) if r.attributes["return_number"] == 2
+               and r.attributes["order_id"] in closed]
+    assert seconds and all(r.created_at < closed[r.attributes["order_id"]] for r in seconds)
+    assert any(received[r.id] > closed[r.attributes["order_id"]] for r in seconds if r.id in received)
+    assert violations(store) == []
 
 
 def test_a_run_restarted_at_every_trigger_equals_a_continuous_one(population):

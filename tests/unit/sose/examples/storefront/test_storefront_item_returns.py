@@ -8,7 +8,12 @@ from pydantic import ValidationError
 
 from sose.examples.storefront.config import DeliveryPromise, ItemReturns, StorefrontConfig
 from sose.examples.storefront.foundation import ORDER
-from sose.examples.storefront.item_returns import plan_lines, return_id, return_line_id
+from sose.examples.storefront.item_returns import (
+    partial_refund,
+    plan_lines,
+    return_id,
+    return_line_id,
+)
 from sose.examples.storefront.orders import _promise
 from sose.examples.storefront.return_audit import return_violations
 from sose.examples.storefront.return_chart import RETURN, RETURN_LINE
@@ -87,6 +92,15 @@ def test_the_refund_may_be_partial_and_the_reason_missing():
     assert [(x["line"], x["quantity"], x["refund_due_minor"], x["reason"]) for x in lines] == [
         (0, 3, 2250, None), (1, 1, 360, None)]
     assert not [m for m in draws.asked if m.startswith("return_line_reason")]
+
+
+@pytest.mark.parametrize(("value", "share", "due"), [
+    (700, 0.57, 399),  # a float product gives 398.99999999999994
+    (100, 0.29, 29), (1000, 0.07, 70), (300, 0.1, 30), (3, 1 / 3, 0),
+    (999, 0.5, 499), (12345, 1.0, 12345), (12345, 0.0, 0), (1, 0.999999, 0),
+])
+def test_a_partial_refund_is_floored_exactly(value, share, due):
+    assert partial_refund(value, share) == due
 
 
 def test_a_second_return_takes_only_units_not_yet_returned():

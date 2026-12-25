@@ -94,9 +94,6 @@ definition = DomainDefinition(
         _id(RETURN, "order_id", "Order whose items the return takes back"),
         AttributeColumn(RETURN, "return_number", "integer", value_kind="ordinal",
                         meaning="1-based number of the return within its order"),
-        AttributeColumn(RETURN, "units", "integer", value_kind="count", meaning="Units the return takes back"),
-        _minor(RETURN, "refund_due_minor", "Refund due for the return's lines, minor units; "
-                                           "paid by cards_payments, not recorded here"),
         _id(RETURN_LINE, "return_id", "Return the line belongs to"),
         _id(RETURN_LINE, "order_id", "Order of the returned item; with line, the order item"),
         AttributeColumn(RETURN_LINE, "line", "integer", value_kind="ordinal",

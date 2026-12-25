@@ -15,7 +15,9 @@
   `storefront_return` records with `storefront_return_line` items. A line names the
   order item as (`order_id`, `line`), the identity of the `storefront.order_released`
   contract (#1025), with its quantity, `refund_due_minor` (at most the price of the
-  units) and a `reason` or `null`. The order then follows the keep path; the refund
+  units, floored exactly, never as a float product) and a `reason` or `null`; the
+  return header carries no totals (ADR-0023). A return is requested inside the
+  return window, and its parcel may arrive after the order closes. The order then follows the keep path; the refund
   payment stays in `cards_payments`. Draws are keyed by visit index, return and line;
   restarts and crashes recover to the records of a continuous run (memory and SQLite
   tested). New invariants SF-09 (returned units never exceed delivered units),
