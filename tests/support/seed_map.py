@@ -16,8 +16,10 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
   appear in the map;
 - for opt-in features that draw only when configured (``OPT_IN``), one more
-  workload run with that configuration, so their streams appear too. A domain
-  without workload support runs it as a canonical-length run without workload.
+  workload run with that configuration, so their streams appear too;
+- for opt-in features that run only in a chain of jobs (``COMPOSED``), one run
+  of that chain; the domain's run keeps the draws of its own streams
+  (``<domain>/...``), since the other domains' draws belong to their own runs.
 
 ``docs/architecture/seed-map.v1.json`` is the committed result and the
 generated block of ``docs/architecture/seed-map.md`` its rendering. Regenerate
@@ -63,13 +65,37 @@ OPT_IN = {
         "workload_accounts": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
             "size": 1, "link_probability": 1.0, "change_probability": 1.0}},
     },
+}
+# Opt-in features that draw only inside a chain of jobs on one persistence:
+# domain -> run name -> (description, "module:function"). The function runs the
+# chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
+# only the draws of the domain's own streams (``<domain>/...``).
+COMPOSED = {
     "warehouse_management": {
-        # #1027: four-hour ticks so two daily counts find differences, and two empty
-        # positions so a supplier order and a transfer are placed.
-        "network": {"tick_step": "PT4H", "network": {"adjustment_probability": 1.0, "stock": [
-            {"warehouse": "dc-north", "sku": "tee", "opening": 0, "reorder_point": 1, "reorder_quantity": 4},
-            {"warehouse": "dc-south", "sku": "tee", "opening": 0, "reorder_point": 1, "reorder_quantity": 2,
-             "replenish_from": "dc-north"}]}},
+        # #1027: the network picks the fulfillment's shipments, replenishes and counts.
+        "network": (("the tests.support.fulfillment_network chain (storefront workload, "
+                     "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                     "warehouse_management network); draws of warehouse_management/* streams"),
+                    "tests.support.fulfillment_network:seed_map_run"),
+    },
+    "logistics": {
+        # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
+        "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
+                                "workload, warehouse_fulfillment storefront_intake, logistics "
+                                "fulfillment_intake); draws of logistics/* streams"),
+                               "tests.support.storefront_delivery:seed_map_run"),
+    },
+    "warehouse_fulfillment": {
+        # #1027: shipments leave from the network's warehouses (the intake's origin draw).
+        "network_intake": (("the tests.support.fulfillment_network chain (storefront workload, "
+                            "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                            "warehouse_management network); draws of warehouse_fulfillment/* streams"),
+                           "tests.support.fulfillment_network:seed_map_run"),
+        # #1025: storefront -> warehouse_fulfillment, by boundary messages.
+        "storefront_intake": (("the tests.support.storefront_fulfillment chain (storefront "
+                               "workload, warehouse_fulfillment storefront_intake); draws of "
+                               "warehouse_fulfillment/* streams"),
+                              "tests.support.storefront_fulfillment:seed_map_run"),
     },
 }
 NOT_MAPPED = {
@@ -175,7 +201,7 @@ def run(definition, *, workload: dict | None = None, config: dict | None = None)
     job = SimulationJob(job_id=JOB_ID, definition=definition, persistence=persistence,
                         backend_factory=lambda at: SimPyBackend(origin=at))
     if workload is None:
-        job.initialize(config or {})
+        job.initialize({})
         triggers, prefix = TRIGGERS, "canonical"
     else:
         job.initialize(config or {}, workload=workload)
@@ -183,6 +209,12 @@ def run(definition, *, workload: dict | None = None, config: dict | None = None)
     for index in range(triggers):
         job.run_trigger(trigger_id=f"{prefix}-{index}")
     return canonical_identity._collections(persistence)
+
+
+def run_composed(target: str) -> dict[str, list[str]]:
+    """One ``COMPOSED`` chain run; the persisted collections, codec-encoded."""
+    module, function = target.split(":")
+    return canonical_identity._collections(getattr(importlib.import_module(module), function)())
 
 
 def digest(collections: dict[str, list[str]]) -> str:
@@ -232,12 +264,21 @@ def _seed_declared_in(definition) -> str:
 Observer = Callable[[str, str, dict[str, list[str]], dict[str, list[str]] | None], None]
 
 
-def _observe(definition, *, workload, config, recorder, observer, run_id, prove) -> None:
-    baseline = run(definition, workload=workload, config=config) if prove else None
+def _observe(execute: Callable[[], dict[str, list[str]]], *, recorder, observer, run_id,
+             prove) -> None:
+    baseline = execute() if prove else None
     with recorder.installed():
-        recorded = run(definition, workload=workload, config=config)
+        recorded = execute()
     if observer is not None:
         observer(run_id, digest(recorded), recorded, baseline)
+
+
+def _runner(definition, workload, config) -> Callable[[], dict[str, list[str]]]:
+    return lambda: run(definition, workload=workload, config=config)
+
+
+def _composed_runner(target: str) -> Callable[[], dict[str, list[str]]]:
+    return lambda: run_composed(target)
 
 
 def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[str, object]:
@@ -256,15 +297,20 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             runs: dict[str, object] = {}
             modes = [("canonical", None, None)] + (
                 [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
-                (mode, None if definition.workload is None else WORKLOAD, config)
-                for mode, config in OPT_IN.get(name, {}).items()]
-            for mode, workload, config in modes:
+                (mode, WORKLOAD, config) for mode, config in OPT_IN.get(name, {}).items()]
+            runners = [(mode, _runner(definition, workload, config), None)
+                       for mode, workload, config in modes]
+            runners += [(mode, _composed_runner(target), f"{name}/")
+                        for mode, (_, target) in COMPOSED.get(name, {}).items()]
+            for mode, execute, own_prefix in runners:
                 recorder = DrawRecorder()
                 # #702 baseline digests already pin the builtin canonical runs.
                 twin = prove and not (catalog_name == "builtin" and mode == "canonical")
-                _observe(definition, workload=workload, config=config, recorder=recorder,
-                         observer=observer, run_id=f"{name}/{mode}", prove=twin)
-                runs[mode] = summarize(recorder.draws, default_seed)
+                _observe(execute, recorder=recorder, observer=observer, run_id=f"{name}/{mode}",
+                         prove=twin)
+                draws = recorder.draws if own_prefix is None else {
+                    draw for draw in recorder.draws if draw.stream.startswith(own_prefix)}
+                runs[mode] = summarize(draws, default_seed)
             domains[name] = {
                 "catalog": catalog_name,
                 "default_random_seed": default_seed,
@@ -283,8 +329,9 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "spec": WORKLOAD,
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
-            "opt_in": {"spec": "the workload spec; none for a domain without workload support",
-                       "config": OPT_IN},
+            "opt_in": {"spec": "the workload spec", "config": OPT_IN},
+            "composed": {domain: {mode: description for mode, (description, _) in chains.items()}
+                         for domain, chains in COMPOSED.items()},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
             "entity_type": "transition: the entity type; scenario-activation: trigger kind; "
                            "workload/*: workload-case; otherwise the Python type of the key",

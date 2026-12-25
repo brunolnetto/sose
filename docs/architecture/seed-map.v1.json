@@ -278,6 +278,78 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "fulfillment_intake": {
+          "draws": [
+            [
+              "logistics/fulfillment_intake",
+              "carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "carrier_change",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay_length:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "freight_delay",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "hub",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "last_mile_carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "leg:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "pickup_delay",
+              "logistics_delivery"
+            ]
+          ],
+          "mechanisms": [
+            "carrier",
+            "carrier_change",
+            "delay:<n>",
+            "delay_length:<n>",
+            "freight_delay",
+            "hub",
+            "last_mile_carrier",
+            "leg:<n>",
+            "pickup_delay"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 126,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "logistics/fulfillment_intake"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.logistics.config.LogisticsConfig"
@@ -960,6 +1032,84 @@
           "root_seeds": [],
           "streams": []
         },
+        "network_intake": {
+          "draws": [
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "backorder_delay",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "first_part",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "origin",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "split",
+              "warehouse_storefront_order"
+            ]
+          ],
+          "mechanisms": [
+            "backorder_delay",
+            "first_part",
+            "origin",
+            "split"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1429,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_fulfillment/storefront_intake"
+          ]
+        },
+        "storefront_intake": {
+          "draws": [
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "backorder_delay",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "first_part",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "split",
+              "warehouse_storefront_order"
+            ]
+          ],
+          "mechanisms": [
+            "backorder_delay",
+            "first_part",
+            "split"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1429,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "warehouse_fulfillment/storefront_intake"
+          ]
+        },
         "workload": {
           "draws": [
             [
@@ -1108,6 +1258,18 @@
       "job_id": "canonical-byte-identity",
       "triggers": 12
     },
+    "composed": {
+      "logistics": {
+        "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams"
+      },
+      "warehouse_fulfillment": {
+        "network_intake": "the tests.support.fulfillment_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network); draws of warehouse_fulfillment/* streams",
+        "storefront_intake": "the tests.support.storefront_fulfillment chain (storefront workload, warehouse_fulfillment storefront_intake); draws of warehouse_fulfillment/* streams"
+      },
+      "warehouse_management": {
+        "network": "the tests.support.fulfillment_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network); draws of warehouse_management/* streams"
+      }
+    },
     "entity_type": "transition: the entity type; scenario-activation: trigger kind; workload/*: workload-case; otherwise the Python type of the key",
     "mechanism": "numeric segments (visit counters, item indices) folded to <n>",
     "opt_in": {
@@ -1122,34 +1284,9 @@
             "step_interval": "PT1H",
             "tick_step": "PT1H"
           }
-        },
-        "warehouse_management": {
-          "network": {
-            "network": {
-              "adjustment_probability": 1.0,
-              "stock": [
-                {
-                  "opening": 0,
-                  "reorder_point": 1,
-                  "reorder_quantity": 4,
-                  "sku": "tee",
-                  "warehouse": "dc-north"
-                },
-                {
-                  "opening": 0,
-                  "reorder_point": 1,
-                  "reorder_quantity": 2,
-                  "replenish_from": "dc-north",
-                  "sku": "tee",
-                  "warehouse": "dc-south"
-                }
-              ]
-            },
-            "tick_step": "PT4H"
-          }
         }
       },
-      "spec": "the workload spec; none for a domain without workload support"
+      "spec": "the workload spec"
     },
     "seed_sources": {
       "derived": "any other root seed (e.g. scoped from another seed)",

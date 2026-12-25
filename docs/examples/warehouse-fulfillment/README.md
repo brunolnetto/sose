@@ -96,12 +96,9 @@ keep their bytes. The intake requires `auto_progress_fulfillment=true`: the conf
 refuses a paused intake job, which would receive nothing. A line with a non-positive quantity
 is refused at receipt.
 
-**Stock of a warehouse network (#1027).** `stock_handoff.publish_shipments`
-turns every `ship` of a `warehouse_shipment` into one
-`warehouse_fulfillment.shipment_shipped` v1 boundary message to
-`warehouse_management`, caused by the `ship` transition event, with the shipment
-id, storefront order id, origin warehouse, ship time and items. Nothing runs it
-inside the fulfillment tick, so fulfillment runs keep their bytes.
+**Stock of a warehouse network (#1027).** `shipment_handoff.publish_shipments`
+(#1026) with `destination="warehouse_management"` gives Warehouse Management its own
+`warehouse_fulfillment.shipment_shipped` v1 message per departure.
 `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork` adds a Warehouse
 Management job with a `network` to the pair: the shipments leave from the
 network's warehouses and the network picks their units (see the Warehouse
@@ -110,6 +107,11 @@ Management specification).
 Each tick still reads the whole event log (to find new releases) and every boundary
 delivery (to find due ones), so the cost grows with the horizon. A durable cursor needs an
 incremental read of events and deliveries that the persistence port does not offer yet.
+
+Opt-in (#1026): `shipment_handoff.publish_shipments` turns each shipment's `ship` into a
+`warehouse_fulfillment.shipment_shipped` boundary message that Logistics with
+`fulfillment_intake` delivers (see its
+[README](../logistics/README.md#fulfillment-shipments-population-mode-opt-in)).
 
 ## Stopping rule
 

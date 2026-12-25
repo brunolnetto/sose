@@ -180,13 +180,14 @@ def test_daily_counts_are_booked_once_at_midnight():
     assert len([m for m in _of(store, MOVEMENT_TYPE) if m.attributes["kind"] == "adjustment"]) == len(counts)
 
 
-def _message(index: int, origin: str, items, shipped_at) -> BoundaryMessage:
+def _message(index: int, origin: str, items, shipped_at, extra: int = 0) -> BoundaryMessage:
     return BoundaryMessage.create(
         contract_name=CONTRACT[0], contract_version=CONTRACT[1], source_domain=SOURCE_DOMAIN,
         source_identity=f"shipment-{index}", destination_domain=DOMAIN, occurrence_key="ship",
         correlation_id="c", causation_id=None, produced_at=shipped_at,
-        payload={"shipment_id": f"shipment-{index}", "storefront_order_id": f"order-{index}",
-                 "origin_warehouse": origin, "shipped_at": shipped_at.isoformat(), "items": items})
+        payload={"warehouse_shipment_id": f"shipment-{index}", "storefront_order_id": f"order-{index}",
+                 "sequence": 1, "origin_warehouse": origin, "shipped_at": shipped_at.isoformat(),
+                 "units": sum(item["quantity"] for item in items) + extra, "items": items})
 
 
 def test_picks_use_the_origin_then_its_substitute_and_record_the_rest_as_short():
@@ -200,7 +201,7 @@ def test_picks_use_the_origin_then_its_substitute_and_record_the_rest_as_short()
     service.publish(_message(3, "c", [{"line": 0, "sku": "tee", "quantity": 1}], at))
     assert len(due_deliveries(store, at)) == 3 and due_deliveries(store, at - H) == []
     job.run_trigger(trigger_id="t1")
-    picks = {p.attributes["shipment_id"]: p for p in _of(store, PICK_TYPE)}
+    picks = {p.attributes["warehouse_shipment_id"]: p for p in _of(store, PICK_TYPE)}
     (line,) = picks["shipment-1"].attributes["lines"]
     assert (line["from_origin"], line["from_substitute"], line["short"]) == (2, 2, 1)
     assert picks["shipment-1"].attributes["substitute_warehouse"] == "b"
@@ -253,3 +254,13 @@ def test_an_arrival_and_an_announcement_are_booked_once():
     (pending,) = [m for m in _of(store, MOVEMENT_TYPE) if m.state == "pending"]
     job.run_trigger(trigger_id="t6")
     assert store.entity(MOVEMENT_TYPE, pending.id).state == "recorded"
+
+
+def test_a_shipment_whose_units_disagree_with_its_items_is_refused():
+    store = MemoryPersistence()
+    job = _job(store)
+    job.run_trigger(trigger_id="t0")
+    at = datetime.fromisoformat("2026-01-01T01:30:00+00:00")
+    BoundaryService(store).publish(_message(1, "a", [{"line": 0, "sku": "tee", "quantity": 1}], at, extra=1))
+    with pytest.raises(ValueError, match="declares 2 units"):
+        job.run_trigger(trigger_id="t1")

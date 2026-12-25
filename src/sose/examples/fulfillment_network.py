@@ -5,8 +5,9 @@ grid, extending :class:`~sose.examples.storefront_fulfillment.StorefrontFulfillm
 
 - the storefront job places and releases orders, and Warehouse Fulfillment ships
   them (#1025), each order from one warehouse of the network, drawn per order;
-- after each fulfillment trigger, :func:`publish_shipments` turns every new
-  ``ship`` into a ``warehouse_fulfillment.shipment_shipped`` boundary message;
+- after each fulfillment trigger, :func:`publish_shipments` (#1026) turns every
+  new ``ship`` into a ``warehouse_fulfillment.shipment_shipped`` v1 boundary
+  message to ``warehouse_management``;
 - the Warehouse Management job, configured with ``network``, then runs the same
   logical tick: it picks the shipped units, books receipts, transfers and cycle
   counts, and replenishes.
@@ -24,7 +25,7 @@ from sose.backends.simpy import SimPyBackend
 from sose.jobs.runner import SimulationJob
 
 from .storefront_fulfillment import StorefrontFulfillment
-from .warehouse_fulfillment.stock_handoff import publish_shipments
+from .warehouse_fulfillment.shipment_handoff import publish_shipments
 from .warehouse_management.definition import definition as management_definition
 
 __all__ = ["StorefrontFulfillmentNetwork"]
@@ -68,5 +69,6 @@ class StorefrontFulfillmentNetwork:
         """One storefront and fulfillment tick, its shipments published, then the same network tick."""
         self.pair.run_trigger(trigger_id)
         until = self.pair.fulfillment.state().logical_time
-        publish_shipments(self.persistence, owner_id=self.pair.fulfillment.job_id, until=until)
+        publish_shipments(self.persistence, owner_id=self.pair.fulfillment.job_id, until=until,
+                          destination=management_definition.name)
         self.management.run_trigger(trigger_id=f"{trigger_id}:network")

@@ -61,3 +61,15 @@ def run(store, *, triggers: int = TRIGGERS, restart_with=None, observe=None) -> 
         if observe is not None:
             observe(current)
     return current
+
+
+SEED_MAP_TRIGGERS = 30  # past the first midnight, so a daily count is drawn
+
+
+def seed_map_run():
+    """The chain run of the seed map (``tests.support.seed_map.COMPOSED``)."""
+    from sose.persistence.memory import MemoryPersistence
+
+    store = MemoryPersistence()
+    run(store, triggers=SEED_MAP_TRIGGERS)
+    return store

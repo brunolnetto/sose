@@ -20,12 +20,19 @@ starts or stops consuming a stream, mechanism or entity type.
   - **workload**: for domains with workload support, a Poisson workload shortened for
     CI (2 arrivals per hour, at most 12 cases within 24 hours, 6 triggers). The spec
     declares no case attributes, so `attribute:*` draws are not exercised; a rarely
-    taken branch beyond this horizon would be missing too.
+    taken branch beyond this horizon would be missing too;
+  - **opt-in**: for features that draw only when configured (`OPT_IN`), one more
+    workload run with that configuration;
+  - **chain**: for features that run only in a chain of jobs on one persistence
+    (`COMPOSED`, #1025 and #1026), one run of the chain (#1026 at a shortened cut
+    of 18 triggers, #1025 at its 30-trigger example cut, where an order is split).
+    The domain's run keeps only the draws of its own streams
+    (`<domain>/...`); the other domains' draws belong to their own runs.
 - Numeric mechanism segments (decision visit counters, item indices) are folded to
   `<n>`, so `decision:browse:3` is recorded as `decision:browse:<n>`.
 - The recorder changes no bytes: each recorded `builtin_catalog` canonical run must
   still match its #702 baseline digest, and every other recorded run (metric catalog,
-  workload) must persist exactly what the same run persists unrecorded.
+  workload, opt-in, chain) must persist exactly what the same run persists unrecorded.
 - Only draws routed through `CounterRandomSource` or `draw_uniform` are seen; no
   `sose` module calls the legacy `RandomSource.for_scope` directly today.
 - Root seed source: `domain_default` is the domain config's `random_seed` default;
@@ -169,6 +176,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `itsm` | builtin | 210 | workload | 210 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
 | `job_shop` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `logistics` | builtin | 126 | canonical | — | — | — | 0 | 0 |
+| `logistics` | builtin | 126 | fulfillment_intake | 126 (domain_default) | counter | `logistics/fulfillment_intake` | 9 | 9 |
 | `manufacturing` | builtin | 84 | canonical | — | — | — | 0 | 0 |
 | `manufacturing` | builtin | 84 | workload | 84 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
 | `marketing_funnel` | metric | 7331 | canonical | — | — | — | 0 | 0 |
@@ -198,6 +206,8 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `tutorial_job` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `tutorial_job` | builtin | 1701 | workload | 1701 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `warehouse_fulfillment` | builtin | 1429 | canonical | — | — | — | 0 | 0 |
+| `warehouse_fulfillment` | builtin | 1429 | network_intake | 1429 (domain_default) | counter | `warehouse_fulfillment/storefront_intake` | 4 | 4 |
+| `warehouse_fulfillment` | builtin | 1429 | storefront_intake | 1429 (domain_default) | counter | `warehouse_fulfillment/storefront_intake` | 3 | 3 |
 | `warehouse_fulfillment` | builtin | 1429 | workload | 1429 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `warehouse_management` | builtin | 5505 | canonical | — | — | — | 0 | 0 |
 | `warehouse_management` | builtin | 5505 | network | 5505 (domain_default) | counter | `warehouse_management/network` | 3 | 3 |
@@ -242,6 +252,24 @@ Default `random_seed` 210, declared in `sose.examples.itsm.config.ITSMConfig`.
 | `workload/arrivals` | `decision:closure:<n>` | `workload-case` |
 | `workload/arrivals` | `decision:outcome:<n>` | `workload-case` |
 | `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `logistics`
+
+Default `random_seed` 126, declared in `sose.examples.logistics.config.LogisticsConfig`.
+
+**fulfillment_intake** — root seed 126 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `logistics/fulfillment_intake` | `carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `carrier_change` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay_length:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `freight_delay` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `hub` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `last_mile_carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `leg:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `pickup_delay` | `logistics_delivery` |
 
 ### `manufacturing`
 
@@ -371,6 +399,23 @@ Default `random_seed` 1701, declared in `sose.examples.tutorial_job.config.Tutor
 ### `warehouse_fulfillment`
 
 Default `random_seed` 1429, declared in `sose.examples.warehouse_fulfillment.config.WarehouseFulfillmentConfig`.
+
+**network_intake** — root seed 1429 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `warehouse_fulfillment/storefront_intake` | `backorder_delay` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `first_part` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `origin` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `split` | `warehouse_storefront_order` |
+
+**storefront_intake** — root seed 1429 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `warehouse_fulfillment/storefront_intake` | `backorder_delay` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `first_part` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `split` | `warehouse_storefront_order` |
 
 **workload** — root seed 1429 (domain_default); RNG counter.
 

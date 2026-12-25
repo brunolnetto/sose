@@ -1,6 +1,7 @@
 """The warehouse network picks the stock of fulfillment shipments (#1027, ADR-0006).
 
-Each ``warehouse_fulfillment.shipment_shipped`` v1 boundary message produced by
+Each ``warehouse_fulfillment.shipment_shipped`` v1 boundary message (#1026,
+``warehouse_fulfillment.shipment_handoff``, published to this domain) produced by
 now is consumed once, through the durable boundary protocol (claim, consume,
 acknowledge). The consumption creates the shipment's ``warehouse_stock_pick``
 and its ``pick`` movements in the same transaction.
@@ -56,19 +57,23 @@ class _Pick:
 
     def __call__(self, message, uow) -> str:
         payload = message.payload()
+        shipment_id = str(payload["warehouse_shipment_id"])
         origin = str(payload["origin_warehouse"])
         at = datetime.fromisoformat(str(payload["shipped_at"]))
         pick = self.engine.context.entities.create(
-            Entity, key=(KEY_PREFIX, "pick", str(payload["shipment_id"])), entity_type=PICK_TYPE,
+            Entity, key=(KEY_PREFIX, "pick", shipment_id), entity_type=PICK_TYPE,
             state=PENDING, attributes={
-                "shipment_id": str(payload["shipment_id"]),
+                "warehouse_shipment_id": shipment_id, "sequence": int(payload["sequence"]),
                 "storefront_order_id": str(payload["storefront_order_id"]),
                 "message_id": message.message_id, "origin_warehouse": origin,
                 "substitute_warehouse": self.substitutes.get(origin), "shipped_at": at.isoformat()})
         book = Book(self.engine, uow)
         lines = [self._line(book, pick, origin, item, at) for item in payload["items"]]
-        pick.attributes.update(lines=lines, units=sum(line["quantity"] for line in lines),
-                               units_short=sum(line["short"] for line in lines))
+        units = int(payload["units"])
+        if units != sum(line["quantity"] for line in lines):
+            raise ValueError(f"shipment {shipment_id} declares {units} units but its items hold "
+                             f"{sum(line['quantity'] for line in lines)}")
+        pick.attributes.update(lines=lines, units=units, units_short=sum(line["short"] for line in lines))
         book.created(pick)
         book.save()
         return pick.id

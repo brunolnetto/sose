@@ -9,7 +9,7 @@ import pytest
 
 from sose.composition.model import DeliveryStatus
 from sose.examples.warehouse_fulfillment.intake_chart import SHIPMENT_TYPE
-from sose.examples.warehouse_fulfillment.stock_handoff import CONTRACT_NAME, publish_shipments
+from sose.examples.warehouse_fulfillment.shipment_handoff import CONTRACT_NAME, publish_shipments
 from sose.examples.warehouse_management.network_chart import MOVEMENT_TYPE, PICK_TYPE, POSITION_TYPE
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export import export_job
@@ -155,7 +155,7 @@ def test_units_on_order_per_sku_are_the_replenishments_not_yet_received(exported
 def test_every_shipment_leaves_from_a_network_warehouse_and_is_picked_once(population, exported):
     store, current, _ = population
     shipped = [s for s in of_type(store, SHIPMENT_TYPE) if s.state == "shipped"]
-    picks = {p["shipment_id"]: p for p in exported(f"entity.{PICK_TYPE}")}
+    picks = {p["warehouse_shipment_id"]: p for p in exported(f"entity.{PICK_TYPE}")}
     names = {w.name for w in current.management.definition.parse_config({"network": NETWORK}).network.warehouses}
     assert len({s.attributes["origin_warehouse"] for s in shipped}) > 1
     assert {s.attributes["origin_warehouse"] for s in shipped} <= names
@@ -172,11 +172,13 @@ def test_every_shipment_leaves_from_a_network_warehouse_and_is_picked_once(popul
         assert picked[pick["entity_id"]] == pick["units"] - pick["units_short"]
         assert pick["shipped_at"] == departures[shipment.id].isoformat()
     with store.transaction() as uow:
-        deliveries = [d for d in uow.boundary_deliveries() if d.contract_name == CONTRACT_NAME]
+        deliveries = [d for d in uow.boundary_deliveries()
+                      if d.contract_name == CONTRACT_NAME and d.destination_domain == "warehouse_management"]
     assert {d.status for d in deliveries} == {DeliveryStatus.CONSUMED} and len(deliveries) == len(shipped)
     # Publishing again is a no-op: every departure is already a durable message.
     assert publish_shipments(store, owner_id=current.pair.fulfillment.job_id,
-                             until=current.pair.fulfillment.state().logical_time) == ()
+                             until=current.pair.fulfillment.state().logical_time,
+                             destination="warehouse_management") == ()
 
 
 def test_a_restarted_sqlite_run_equals_a_continuous_run(tmp_path):

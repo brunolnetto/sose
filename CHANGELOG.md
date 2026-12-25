@@ -19,14 +19,40 @@
   give it, and a test rebuilds it from the exported files alone, for every day, and checks
   it against the simulated stock after every tick. Warehouse Fulfillment's
   `StorefrontIntake` accepts an opt-in `origin_warehouses` (one drawn per order), and
-  `sose.examples.warehouse_fulfillment.stock_handoff.publish_shipments` publishes each
-  shipment's departure as a `warehouse_fulfillment.shipment_shipped` v1 boundary message
-  to `warehouse_management`. `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork`
+  the network consumes the `warehouse_fulfillment.shipment_shipped` v1 boundary messages
+  of #1026, published with `destination="warehouse_management"`. `sose.examples.fulfillment_network.StorefrontFulfillmentNetwork`
   runs storefront, fulfillment and network on one persistence. Draws use the stream
-  `warehouse_management/network` (in the seed map, whose opt-in runs may now be runs
-  without workload) and the intake's new `origin` mechanism; a SQLite run reopened before
+  `warehouse_management/network` and the intake's new `origin` mechanism, both recorded by
+  new composed seed-map runs; a SQLite run reopened before
   every trigger equals a continuous run. Off by default: canonical configurations, charts
   and bytes are unchanged.
+- Logistics population mode: deliveries of the fulfillment shipments, with carrier, promise,
+  freight and route readings (#1026, part of #1020). `LogisticsConfig` accepts an opt-in
+  `fulfillment_intake` (`FulfillmentIntake`: `carriers` of `CarrierSpec` with `weight`,
+  `promised_transit`, `freight_base_minor` and `freight_per_unit_minor`; `currency`, `hubs`,
+  pickup, leg, held-up delay and freight-bill delay ranges, `delay_probability`,
+  `carrier_change_probability`). The job then has no reference shipment: each tick it
+  consumes the `warehouse_fulfillment.shipment_shipped` v1 boundary messages (ADR-0006)
+  produced by then, which
+  `sose.examples.warehouse_fulfillment.shipment_handoff.publish_shipments` publishes from each
+  shipment's `ship` transition (one message per destination domain, `logistics` by default,
+  with a stable payload), and creates one `logistics_delivery` per shipment, with its
+  carrier and `promised_at`. Each route reading is a `logistics_route_reading` (kind,
+  location, carrier, `observed_at`, `causation_id`), recorded in the first tick that reaches
+  its observation time, so its exported state entry gives the time it reached the job. The
+  freight bill is a `logistics_freight_charge` (integer `amount_minor`, `currency`,
+  `billed_at`), absent until it arrives. A shipment with non-positive units is refused. A
+  delivery may change carrier at the hub; a delivered one has exactly one delivery reading,
+  the last.
+  `sose.examples.logistics.delivery_notice.publish_delivery_notices` hands each delivery
+  back to the storefront as a `logistics.shipment_delivered` v1 message (not consumed yet).
+  `sose.examples.storefront_delivery.StorefrontDelivery` runs storefront, fulfillment and
+  logistics on one persistence. Routes are counter draws on stream
+  `logistics/fulfillment_intake`, keyed by the shipment. The seed map gains chain runs
+  (`tests/support/seed_map.py` `COMPOSED`), each keeping its domain's own streams:
+  `logistics/fulfillment_intake` and, for #1025, `warehouse_fulfillment/storefront_intake`.
+  Canonical configurations omit `fulfillment_intake` and its charts are registered only when
+  it is set, so canonical runs keep their bytes. No new ADR-0021 import pair.
 - Storefront customer accounts with repeat purchase and a dated registration history
   (#1021, part of #1020): `StorefrontConfig` accepts an opt-in `accounts` block
   (`AccountPopulation`: `size`, `link_probability`, `regions`, `segments`, `birth_years`,
