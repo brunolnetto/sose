@@ -4,6 +4,28 @@
 
 ### Added
 
+- Procure-to-Pay buys the warehouse network's supplier reorders from a population of
+  suppliers with contracts by SKU (#1028, part of #1020). `P2PConfig` accepts an opt-in
+  `population` (`SupplierPopulation`: `suppliers` with identity and `name`, `contracts`
+  between a supplier and a SKU with `unit_price_minor`, ISO 4217 `currency`, `lead_time`
+  and an optional `valid_from` / `valid_to`). The configuration refuses a contract that
+  does not start before it ends, overlapping contracts of one supplier and SKU, and the
+  happy-path fields the population would ignore. Each
+  `warehouse_management.replenishment_ordered` v1 boundary message (new
+  `warehouse_management.replenishment_handoff.publish_replenishments`) becomes one
+  `p2p_purchase_order` placed under a contract in force at its instant (one drawn with
+  equal weights when several are; stream `p2p/population`, recorded by a new composed
+  seed-map run), with `amount_minor = unit_price_minor * quantity` and `due_at`; without
+  a contract it is `unsourced` and its purchase values are null. Receipts go back as
+  `p2p.goods_received` v1 messages (`p2p.receipt_handoff.publish_receipts`), which a
+  network with the new opt-in `WarehouseNetwork.purchasing="p2p"` books as its receipt
+  movements, so they reconcile one to one. `p2p_supplier` and `p2p_supply_contract`
+  export the population. `sose.examples.procured_network.ProcuredFulfillmentNetwork`
+  runs storefront, fulfillment, network and P2P on one persistence. A crash right after
+  a consumption leaves the history of an uncrashed run, and a SQLite run reopened before
+  every trigger equals a continuous run. The network's `warehouse_replenishment.due_at`
+  column is now nullable (null until P2P receives a purchased order). Off by default:
+  canonical configurations, charts and bytes are unchanged.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
   `warehouses` with `country` and an optional `substitute`, directed `routes` with

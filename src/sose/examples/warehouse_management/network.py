@@ -2,7 +2,8 @@
 
 Each tick books, in instant order, every stock fact due by now: replenishments
 received and transfers arrived (their scheduled transition has fired), the daily
-cycle counts and the fulfillment shipments to pick (``network_intake``). At an
+cycle counts and the fulfillment shipments to pick (``network_intake``); with
+``purchasing="p2p"``, also the receipts P2P reports (``network_purchases``). At an
 equal instant, receipts come first, then counts, then picks. Each fact commits
 in its own transaction, so a retried or restarted tick books none twice.
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 from functools import partial
 
 from .network_intake import due_deliveries, pick_shipment
+from .network_purchases import due_receipts, receive_purchase
 from .network_stock import (
     announce,
     apply_arrival,
@@ -47,6 +49,9 @@ def _due_facts(persistence, engine, config) -> list:
     now = engine.context.clock.now
     facts = [(at, 0, order_id, partial(apply_arrival, persistence, engine, entity_type, order_id))
              for at, entity_type, order_id in arrived_orders(persistence)]
+    if config.network.purchasing is not None:
+        facts.extend((at, 0, delivery.delivery_id, partial(receive_purchase, persistence, engine, config, delivery))
+                     for at, delivery in due_receipts(persistence, now))
     facts.extend((day, 1, day.isoformat(), partial(cycle_count, persistence, engine, config, day))
                  for day in count_days(persistence, now))
     facts.extend((at, 2, delivery.delivery_id, partial(pick_shipment, persistence, engine, config, delivery))

@@ -4,7 +4,8 @@ Every change of a position's on-hand units is one ``warehouse_stock_movement``
 with its own logical instant (``moved_at``), warehouse, SKU, signed integer
 ``quantity``, ``kind`` and cause, numbered by the job's ``sequence``:
 
-- ``receipt``: units of a supplier replenishment, at its due time;
+- ``receipt``: units of a supplier replenishment, at its due time (with
+  ``purchasing="p2p"``, at the receipt time P2P reports, ``network_purchases``);
 - ``transfer_out`` / ``transfer_in``: units leaving a warehouse along a leg, and
   arriving ``hours`` later at the other end;
 - ``pick``: units of a fulfillment shipment, at its ship time (``network_intake``);
@@ -229,23 +230,33 @@ def cycle_count(persistence, engine, config, day: datetime) -> None:
         book.save()
 
 
-def _order_supplier(engine, book: Book, config, position: Entity) -> tuple[Entity, str]:
-    network, values = config.network, position.attributes
-    number = int(values["replenishments"])
-    key = (REPLENISHMENT_TYPE, values["warehouse"], values["sku"], number)
+def _supplier_due_at(config, key: tuple[object, ...], now: datetime) -> str | None:
+    """The receipt instant of a supplier order; None while P2P has not received it (#1028)."""
+    network = config.network
+    if network.purchasing is not None:
+        return None
     lead = network.supplier_lead_time_min + (
         network.supplier_lead_time_max - network.supplier_lead_time_min) * uniform(config.random_seed, key,
                                                                                     "lead_time")
+    return (now + lead).isoformat()
+
+
+def _order_supplier(engine, book: Book, config, position: Entity) -> tuple[Entity, str | None]:
+    values = position.attributes
+    number = int(values["replenishments"])
+    key = (REPLENISHMENT_TYPE, values["warehouse"], values["sku"], number)
     now = engine.context.clock.now
+    due_at = _supplier_due_at(config, key, now)
     quantity = int(values["reorder_quantity"])
     order = engine.context.entities.create(
         Entity, key=(KEY_PREFIX, "replenishment", values["warehouse"], values["sku"], number),
         entity_type=REPLENISHMENT_TYPE, state=PENDING, attributes={
             "position_id": position.id, "warehouse": values["warehouse"], "sku": values["sku"],
-            "quantity": quantity, "ordered_at": now.isoformat(), "due_at": (now + lead).isoformat(),
+            "quantity": quantity, "ordered_at": now.isoformat(), "due_at": due_at,
             "received_at": None, "applied": False})
     values.update(on_order=int(values["on_order"]) + quantity, replenishments=number + 1)
-    return order, "receive"
+    # A purchased order is received when P2P reports it (network_purchases), not on a schedule.
+    return order, None if due_at is None else "receive"
 
 
 def _order_transfer(engine, book: Book, config, position: Entity) -> tuple[Entity, str] | None:
@@ -289,8 +300,8 @@ def _place(persistence, engine, config, line):
                                                  [order.entity_type, order.id]]
         book.save()
         birth = _command(engine, order, BIRTH[order.entity_type], engine.context.clock.now)
-        works = engine.scheduler.schedule_in(uow, (birth, _command(engine, order, event,
-                                                                   _at(order.attributes["due_at"]))))
+        arrival = () if event is None else (_command(engine, order, event, _at(order.attributes["due_at"])),)
+        works = engine.scheduler.schedule_in(uow, (birth, *arrival))
     return DurableScheduledItem(work=works[0], command=birth)
 
 

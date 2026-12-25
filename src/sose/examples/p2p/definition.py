@@ -2,9 +2,13 @@ from datetime import datetime
 
 from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import P2PConfig
+from .population import reconcile_population
+from .population import seed as seed_population
+from .population_chart import CONTRACT_TYPE, PURCHASE_TYPE, register_population_types
 from .simulation import (
     build_runtime,
     reconcile_consumption,
@@ -21,16 +25,22 @@ def _build(
     tick: int,
     owner_id: str,
 ):
-    return build_runtime(
+    context, engine = build_runtime(
         persistence, owner_id=owner_id,
         now=now,
         tick=tick,
         step=config.tick_step,
         random_seed=config.random_seed,
     )
+    if config.population is not None:
+        register_population_types(engine.registry)
+    return context, engine
 
 
 def _seed(persistence: Persistence, config: P2PConfig, owner_id: str):
+    if config.population is not None:
+        # The supplier population replaces the canonical happy path (#1028).
+        return seed_population(persistence, config, owner_id=owner_id)
     return seed_happy_path(
         persistence, owner_id=owner_id,
         now=config.start_at,
@@ -40,6 +50,13 @@ def _seed(persistence: Persistence, config: P2PConfig, owner_id: str):
 
 def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
     persistence = entity_reads_of(persistence)
+    if config.population is not None:
+        reconcile_population(persistence, engine, config)
+        return
+    _reconcile_happy_path(persistence, engine, backend, config, entities)
+
+
+def _reconcile_happy_path(persistence, engine, backend, config, entities) -> None:
     purchase_order = persistence.entity(
         "purchase_order",
         entities.purchase_order_id,
@@ -90,6 +107,41 @@ def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
         )
 
 
+def _column(entity_type, name, kind, meaning, value_kind=None, *, nullable=False):
+    return AttributeColumn(entity_type, name, kind, nullable=nullable, meaning=meaning, value_kind=value_kind)
+
+
+# The opt-in supplier population's facts (#1028); present only in runs that set
+# ``population``. Missing values are null, never 0.
+POPULATION_COLUMNS = (
+    _column(CONTRACT_TYPE, "unit_price_minor", "integer", "contracted unit price in minor units of currency",
+            "quantity"),
+    _column(CONTRACT_TYPE, "currency", "string", "ISO 4217 currency of the contracted price", "category"),
+    _column(CONTRACT_TYPE, "valid_from", "timestamp", "start of the contract; null when before the records",
+            "timestamp", nullable=True),
+    _column(CONTRACT_TYPE, "valid_to", "timestamp", "end of the contract, excluded; null while open",
+            "timestamp", nullable=True),
+    _column(PURCHASE_TYPE, "replenishment_id", "string", "warehouse reorder the purchase order buys",
+            "identifier"),
+    _column(PURCHASE_TYPE, "reordered_at", "timestamp", "when the warehouse reordered", "timestamp"),
+    _column(PURCHASE_TYPE, "ordered_at", "timestamp", "when the purchase order was placed", "timestamp"),
+    _column(PURCHASE_TYPE, "supplier", "string", "contracted supplier; null when unsourced", "identifier",
+            nullable=True),
+    _column(PURCHASE_TYPE, "supplier_id", "string", "entity id of the supplier; null when unsourced",
+            "identifier", nullable=True),
+    _column(PURCHASE_TYPE, "contract_id", "string", "entity id of the contract; null when unsourced",
+            "identifier", nullable=True),
+    _column(PURCHASE_TYPE, "unit_price_minor", "integer", "unit price in minor units; null when unsourced",
+            "quantity", nullable=True),
+    _column(PURCHASE_TYPE, "currency", "string", "ISO 4217 currency; null when unsourced", "category",
+            nullable=True),
+    _column(PURCHASE_TYPE, "amount_minor", "integer", "unit price times quantity, in minor units; null when "
+            "unsourced", "quantity", nullable=True),
+    _column(PURCHASE_TYPE, "due_at", "timestamp", "when the units are received; null when unsourced",
+            "timestamp", nullable=True),
+)
+
+
 definition = DomainDefinition(
     name="p2p",
     description="Procure-to-Pay reference domain.",
@@ -98,4 +150,5 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_consume_inventory","receipt_outcome"]),
+    export_attributes=POPULATION_COLUMNS,
 )

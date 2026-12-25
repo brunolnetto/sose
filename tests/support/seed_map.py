@@ -93,6 +93,14 @@ OPT_IN_DECISIONS = {
 # chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
 # only the draws of the domain's own streams (``<domain>/...``).
 COMPOSED = {
+    "p2p": {
+        # #1028: the supplier population buys the warehouse network's reorders.
+        "population": (("the tests.support.procured_network chain (storefront workload, "
+                        "warehouse_fulfillment storefront_intake with origin_warehouses, "
+                        "warehouse_management network with purchasing=p2p, p2p population); "
+                        "draws of p2p/* streams"),
+                       "tests.support.procured_network:seed_map_run"),
+    },
     "warehouse_management": {
         # #1027: the network picks the fulfillment's shipments, replenishes and counts.
         "network": (("the tests.support.fulfillment_network chain (storefront workload, "
