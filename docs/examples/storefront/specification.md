@@ -119,7 +119,10 @@ and the provider's answer: `authorized` or `declined` (reason).
 
 **Responsibility:** the placed order: session, checkout, lines, merchandise value,
 units, `placed_at`; its storefront lifecycle and the cancellation or return
-reason. **Does not own:** shipment, invoice, payment capture or refund.
+reason. With the opt-in delivery promise (#1023), an order placed with a promise
+carries `promised_delivery_at`, never before `placed_at`; an order without one has
+no such attribute (`null` in the export, never a default). **Does not own:**
+shipment, invoice, payment capture or refund.
 
 ### StorefrontAccount (`storefront_account`, opt-in)
 
@@ -135,6 +138,25 @@ afterwards. A linked session and the orders it places carry its `account_id`.
 its `revision` number (from 1), its `cause` (`registration`, `region_change`,
 `segment_change`) and the `visit_id` that caused it. It takes effect at its
 logical instant and is superseded when the next revision takes effect.
+
+### StorefrontReturn (`storefront_return`, opt-in)
+
+**Responsibility:** one return request of an order in workload mode with the
+opt-in item returns (#1023): its `order_id`, its `return_number` within the order
+(1 or 2). It carries no totals: units and refund due per return are sums of its
+lines, derived downstream (ADR-0023). It is
+`requested` at the instant it is created and `received` after `return_transit`. **Does not own:**
+the refund payment, which belongs to `cards_payments`.
+
+### StorefrontReturnLine (`storefront_return_line`, opt-in)
+
+**Responsibility:** one order item of a return: the item is (`order_id`, `line`),
+`line` being the 0-based position in the order's `lines`, the identity the
+`storefront.order_released` contract carries (#1025). It records the `sku`, the
+returned `quantity`, the `unit_price_minor` the item was ordered at, the
+`refund_due_minor` (at most `quantity` × `unit_price_minor`) and the `reason`,
+`null` when none was given. Keyed by its return and its line; `received` with
+its return.
 
 ### Workload visit (`storefront_workload_visit`)
 
@@ -158,6 +180,8 @@ erDiagram
     ACCOUNT ||--|{ ACCOUNT_REVISION : "region and segment over time"
     CATEGORY |o--o{ CATEGORY : "parent of (opt-in)"
     CATEGORY |o--o{ SKU : "classifies (opt-in, at most one)"
+    ORDER ||--o{ RETURN : "returned by item (opt-in, at most two)"
+    RETURN ||--|{ RETURN_LINE : "takes back (order_id, line)"
 ```
 
 Relationships are deterministic identities, not foreign keys: a cart is keyed
@@ -199,6 +223,8 @@ stock, so availability is derived from the reservation records (section 9).
 | a sampled decision (workload) | the visit's decision transition, consumed once |
 | an account and its birth year (opt-in) | account record, `register` transition |
 | an account's region and segment at an instant (opt-in) | account revisions: `take_effect` and `supersede` transitions |
+| promised delivery date (opt-in) | order `promised_delivery_at`, written at placement |
+| items, quantities, refund due and reasons of a return (opt-in) | return and return line records, saved together when the return is requested; `receive` transitions |
 
 ## 5. StateCharts
 
@@ -341,6 +367,68 @@ boundary in the event log (an earlier-arrived session may place its order before
 the change is recorded). `test_an_order_at_the_instant_of_a_change_belongs_to_the_new_version`
 pins it.
 
+### 5.4 Item return charts (opt-in, `return_chart.py`)
+
+Registered only when `item_returns` is configured, so canonical runs keep their
+chart registry.
+
+```mermaid
+stateDiagram-v2
+    state "storefront_return" as ret {
+        [*] --> pending
+        pending --> requested : request
+        requested --> received : receive
+    }
+    state "storefront_return_line" as line {
+        [*] --> lpending
+        lpending --> lrequested : request
+        lrequested --> lreceived : receive
+    }
+```
+
+With `item_returns` set, a visit that decides `return_order` takes the `keep`
+path (`release`, `deliver`, `close` when the return window ends; the order never
+enters `returning`) and returns items instead (`item_returns.py`):
+
+1. Return 1 falls due `cancellation_window` + `delivery_lead_time` +
+   `return_after` after the placement, return 2 `second_return_after` later.
+   Each is requested at the first planning boundary at or after that time, so
+   it follows the delivery and precedes the end of the return window
+   (configuration check). Return 2 happens with `second_return_probability`
+   (`item_return_second`), and only if some unit is not yet returned.
+2. Each item with units not yet returned joins with `line_probability`
+   (`return_line:<return>:<line>`); if none does, `return_pick:<return>` picks
+   one. Its quantity is uniform among its open units
+   (`return_quantity:<return>:<line>`).
+3. Its refund due is the price of the returned units, or
+   `floor(partial_refund_share × price)` with `partial_refund_probability`
+   (`refund_partial:<return>:<line>`), computed exactly (the share read through
+   its shortest decimal `repr`, as in `reference-money-semantics.md`), never as
+   a float product. Its reason is missing with
+   `reason_missing_probability` (`return_reason_missing:<return>:<line>`), else
+   drawn from `return_reasons` (`return_line_reason:<return>:<line>`).
+4. The return and its lines are saved in one transaction and `request`ed at
+   once (a record is `pending` only inside that step; the export carries the
+   entities a transition names); their `receive` is scheduled `return_transit`
+   later. Only the request must fall inside the return window: the parcel of a
+   late return, typically the second, may be received after the order is
+   `closed`. This is intended, as a return posted before the deadline arrives
+   after it; the order's `close` marks the end of the window, not of its returns.
+
+Every draw is keyed by the visit's workload index (stream `workload/arrivals`),
+the return number and the line. With the opt-in delivery promise, an authorized
+order draws `promise_missing` (no promise with `missing_probability`) and
+`promise_days` (uniform whole days in `days`) at its placement.
+
+Finding due returns reads only the visits that arrived within one session
+lifetime and one tick before `now` minus each return's offset (a binary search
+over the case index, then a bounded scan), not every order.
+
+The in-SOSE `return_rate` and the net merchandise value proxy (section 14) read
+whole-order returns, so they do not count item returns. An item-level return rate,
+units returned or refund due per period is computed downstream from the export
+(ADR-0023).
+
 ## 6. Process specifications
 
 ### 6.1 Happy path (canonical default configuration)
@@ -419,6 +507,14 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
 - **SF-08** (opt-in accounts) An account's revisions are numbered 1..n; the first
   takes effect at the registration, each later one when its predecessor is
   superseded, no two at one instant, and only the last is effective.
+- **SF-09** (opt-in item returns) At every return, the units returned so far of an
+  order item are at most its units delivered by then: none before the order's
+  `deliver`, its quantity after (`return_audit.py`).
+- **SF-10** (opt-in item returns) A return line names an item of its order, with
+  the item's SKU, at least one unit, and a refund due between 0 and the price of
+  its units.
+- **SF-11** (opt-in delivery promise) A promised delivery date is not before its
+  order's placement.
 
 ## 9. Durable truth and ownership
 
@@ -491,6 +587,8 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `decline_reasons`, `cancel_reasons`, `return_reasons` | uniform over each vocabulary | reason mixes of workload mode (labels only) |
 | `sessions` | the six scripts of section 6.1 | canonical sessions: key, `start_offset`, `actions`, `after_purchase` |
 | `accounts` | unset | opt-in customer accounts of workload mode (`AccountPopulation`, below); omitted from the serialized configuration when unset |
+| `delivery_promise` | unset | opt-in promised delivery date of workload mode (`DeliveryPromise`, below); omitted when unset |
+| `item_returns` | unset | opt-in returns by order item of workload mode (`ItemReturns`, below); omitted when unset |
 
 `AccountPopulation` (#1021), all **assumed**:
 
@@ -503,6 +601,23 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `birth_year_missing_probability` | 0.15 | share of accounts without a birth year (`null`) |
 | `change_probability` | 0.2 | chance that a returning visit changes the account |
 | `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
+
+`DeliveryPromise` (#1023), all **assumed**:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `days` | (3, 6) | inclusive range of whole days between placement and the promised delivery (0..365) |
+| `missing_probability` | 0.1 | share of orders placed without a promise (`promised_delivery_at` absent, `null` in the export) |
+
+`ItemReturns` (#1023), all **assumed**:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `line_probability` | 0.6 | chance that an item with open units joins a return |
+| `second_return_probability` | 0.25 | chance of a second return of the same order |
+| `second_return_after` | 3 days | delay of the second return after the first falls due; at least `tick_step`, and `return_after` + it + `tick_step` must fit in `return_window` |
+| `partial_refund_probability` / `partial_refund_share` | 0.15 / 0.5 | chance and share of a refund below the price of the returned units |
+| `reason_missing_probability` | 0.2 | share of returned items without a reason (`null`) |
 
 Scripted actions: `view:<sku>`, `add:<sku>[:<quantity>]` (a viewed SKU),
 `remove:<sku>`, `checkout`, `pay:authorize`, `pay:decline:<reason>`, `leave`;
@@ -518,7 +633,7 @@ catalog is sampled.
 
 Workload attribute: `traffic_source` (categorical or constant), a label for
 attribution joins with the marketing funnel (#733). Decision points: section 5.2.
-Account draws: section 5.3.
+Account draws: section 5.3. Promise and item-return draws: section 5.4.
 
 ## 14. Metrics: derivability, formula, timestamps and evidence
 

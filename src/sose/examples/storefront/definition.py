@@ -27,6 +27,7 @@ from .foundation import (
     RESERVATION,
     build_runtime,
 )
+from .return_chart import RETURN, RETURN_LINE
 from .simulation import reconcile_reference, seed_reference
 from .workload import workload_support
 from .workload_chart import CASE_TYPE
@@ -34,7 +35,8 @@ from .workload_chart import CASE_TYPE
 
 def _build(persistence: Persistence, config: StorefrontConfig, now: datetime, tick: int, owner_id: str):
     return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
-                         random_seed=config.random_seed, accounts=config.accounts is not None)
+                         random_seed=config.random_seed, accounts=config.accounts is not None,
+                         item_returns=config.item_returns is not None)
 
 
 def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
@@ -88,6 +90,22 @@ definition = DomainDefinition(
         AttributeColumn(ACCOUNT_REVISION, "cause", "string", value_kind="category",
                         meaning="registration, region_change or segment_change"),
         _id(ACCOUNT_REVISION, "visit_id", "Workload visit that registered or changed the account"),
+        # Opt-in item returns (#1023): exported only by runs that request item returns.
+        _id(RETURN, "order_id", "Order whose items the return takes back"),
+        AttributeColumn(RETURN, "return_number", "integer", value_kind="ordinal",
+                        meaning="1-based number of the return within its order"),
+        _id(RETURN_LINE, "return_id", "Return the line belongs to"),
+        _id(RETURN_LINE, "order_id", "Order of the returned item; with line, the order item"),
+        AttributeColumn(RETURN_LINE, "line", "integer", value_kind="ordinal",
+                        meaning="0-based position of the returned item in its order's lines (as in "
+                                "storefront.order_released)"),
+        AttributeColumn(RETURN_LINE, "sku", "string", value_kind="category", meaning="SKU key of the item"),
+        AttributeColumn(RETURN_LINE, "quantity", "integer", value_kind="count", meaning="Units returned"),
+        _minor(RETURN_LINE, "unit_price_minor", "Unit price the item was ordered at, minor units"),
+        _minor(RETURN_LINE, "refund_due_minor", "Refund due for the returned units, at most their price, "
+                                                "minor units"),
+        AttributeColumn(RETURN_LINE, "reason", "string", nullable=True, value_kind="category",
+                        meaning="Why the item was returned; null when no reason was given"),
         AttributeColumn(CATEGORY, "category_key", "string", value_kind="category",
                         meaning="Configured key of the catalog category"),
         AttributeColumn(CATEGORY, "parent_category_id", "string", nullable=True, value_kind="identifier",

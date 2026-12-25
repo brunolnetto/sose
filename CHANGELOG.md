@@ -4,6 +4,27 @@
 
 ### Added
 
+- Storefront promised delivery date, returns by order item and refund amount due (#1023,
+  part of #1020). `StorefrontConfig` accepts two opt-in blocks, read by workload mode
+  only and omitted from the serialized configuration when unset: `delivery_promise`
+  (`DeliveryPromise`: `days`, `missing_probability`) records `promised_delivery_at` on
+  the order at placement, never before it, or no promise (`null` in the export);
+  `item_returns` (`ItemReturns`: `line_probability`, `second_return_probability`,
+  `second_return_after`, `partial_refund_probability`, `partial_refund_share`,
+  `reason_missing_probability`) turns a `return_order` intention into one or two
+  `storefront_return` records with `storefront_return_line` items. A line names the
+  order item as (`order_id`, `line`), the identity of the `storefront.order_released`
+  contract (#1025), with its quantity, `refund_due_minor` (at most the price of the
+  units, floored exactly, never as a float product) and a `reason` or `null`; the
+  return header carries no totals (ADR-0023). A return is requested inside the
+  return window, and its parcel may arrive after the order closes. The order then follows the keep path; the refund
+  payment stays in `cards_payments`. Draws are keyed by visit index, return and line;
+  restarts and crashes recover to the records of a continuous run (memory and SQLite
+  tested). New invariants SF-09 (returned units never exceed delivered units),
+  SF-10 (refund due never exceeds the price) and SF-11 (promise not before the order).
+  The seed map gains the `workload_item_returns` run (`OPT_IN_DECISIONS` lets an
+  opt-in run set decision weights). Off by default: canonical configurations,
+  charts and bytes are unchanged.
 - Logistics population mode: deliveries of the fulfillment shipments, with carrier, promise,
   freight and route readings (#1026, part of #1020). `LogisticsConfig` accepts an opt-in
   `fulfillment_intake` (`FulfillmentIntake`: `carriers` of `CarrierSpec` with `weight`,

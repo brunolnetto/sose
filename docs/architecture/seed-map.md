@@ -200,6 +200,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `storefront` | metric | 7371 | canonical | — | — | — | 0 | 0 |
 | `storefront` | metric | 7371 | workload | 7371 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
 | `storefront` | metric | 7371 | workload_accounts | 7371 (domain_default) | counter | `storefront.accounts`, `workload/arrivals` | 16 | 16 |
+| `storefront` | metric | 7371 | workload_item_returns | 7371 (domain_default) | counter | `workload/arrivals` | 16 | 16 |
 | `subscription_saas` | builtin | 1531 | canonical | — | — | — | 0 | 0 |
 | `telecom` | builtin | 947 | canonical | — | — | — | 0 | 0 |
 | `transit` | builtin | 1117 | canonical | — | — | — | 0 | 0 |
@@ -381,6 +382,27 @@ Default `random_seed` 7371, declared in `sose.examples.storefront.config.Storefr
 | `workload/arrivals` | `profile_change` | `workload-case` |
 | `workload/arrivals` | `profile_change_kind` | `workload-case` |
 | `workload/arrivals` | `profile_change_value` | `workload-case` |
+| `workload/arrivals` | `sku:<n>` | `workload-case` |
+
+**workload_item_returns** — root seed 7371 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `decision:after_purchase:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:authorization:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:browse:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:cart:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:pay:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
+| `workload/arrivals` | `item_return_second` | `workload-case` |
+| `workload/arrivals` | `promise_days` | `workload-case` |
+| `workload/arrivals` | `promise_missing` | `workload-case` |
+| `workload/arrivals` | `refund_partial:<n>:<n>` | `workload-case` |
+| `workload/arrivals` | `return_line:<n>:<n>` | `workload-case` |
+| `workload/arrivals` | `return_line_reason:<n>:<n>` | `workload-case` |
+| `workload/arrivals` | `return_pick:<n>` | `workload-case` |
+| `workload/arrivals` | `return_quantity:<n>:<n>` | `workload-case` |
+| `workload/arrivals` | `return_reason_missing:<n>:<n>` | `workload-case` |
 | `workload/arrivals` | `sku:<n>` | `workload-case` |
 
 ### `tutorial_job`

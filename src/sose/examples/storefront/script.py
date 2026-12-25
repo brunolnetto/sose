@@ -32,6 +32,8 @@ class Action:
     sku: str | None = None
     quantity: int = 1
     reason: str | None = None
+    # Workload mode with the opt-in delivery promise (#1023): whole days promised at placement.
+    promised_days: int | None = None
 
 
 class ScriptedSession(BaseModel):

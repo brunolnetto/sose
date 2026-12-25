@@ -22,7 +22,10 @@ each decision command is consumed at most once. The visit ``departs`` when its
 session ends. The weights are assumed model parameters (EvidenceClass
 ``assumed``); the ``authorization`` weights stand for the payment provider.
 With the opt-in customer accounts (#1021), a visit may sign in to an account
-before its session starts (``accounts.py``).
+before its session starts (``accounts.py``). With the opt-in delivery promise
+(#1023), an authorized order is promised a sampled number of days (or none);
+with the opt-in item returns, a ``return_order`` intention becomes returns by
+order item, requested at their time (``item_returns.py``).
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from sose.workload.support import WorkloadSupport
 from .accounts import link_account
 from .assortment import seed_assortment
 from .foundation import SESSION, act, seed_listings, session_id
+from .item_returns import request_due_returns
 from .script import Action
 from .shopping import cart_of, start, step
 from .workload_chart import (
@@ -122,6 +126,8 @@ class _Visit:
         event = self._decide(AFTER_PURCHASE, index)
         if event == "cancel_order":
             return Action("cancel", reason=self._pick(f"cancel_reason:{index}", self.config.cancel_reasons))
+        if event == "return_order" and self.config.item_returns is not None:
+            return Action("return_items")
         if event == "return_order":
             return Action("return", reason=self._pick(f"return_reason:{index}", self.config.return_reasons))
         return Action("keep")
@@ -132,7 +138,21 @@ class _Visit:
         if self._decide(AUTHORIZATION, index) == "decline":
             reason = self._pick(f"decline_reason:{index}", self.config.decline_reasons)
             return Action("decline", reason=reason), None
-        return Action("authorize"), self._after(index)
+        return Action("authorize", promised_days=self._promised_days()), self._after(index)
+
+    def _promised_days(self) -> int | None:
+        """The whole days the order is promised for, ``None`` without a promise (#1023)."""
+        promise = self.config.delivery_promise
+        if promise is None:
+            return None
+        case = self.persistence.entity(CASE_TYPE, self.case_id)
+        index = int(case.attributes["workload_index"])
+        if draw(self.run.spec, domain=self.run.domain, index=index, mechanism="promise_missing") \
+                < promise.missing_probability:
+            return None
+        low, high = promise.days
+        u = draw(self.run.spec, domain=self.run.domain, index=index, mechanism="promise_days")
+        return min(low + int(u * (high - low + 1)), high)
 
     def _point(self, persistence, session, index: int):
         """The point this step decides at: the one it already used, or the one its state calls for."""
@@ -191,6 +211,8 @@ def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None
     for case in _recent_cases(persistence, engine, config, run):
         if case.state == "shopping":
             _advance(persistence, engine, config, case, run)
+    if config.item_returns is not None:
+        request_due_returns(persistence, engine, config, run)
 
 
 workload_support = WorkloadSupport(

@@ -133,6 +133,53 @@ class AccountPopulation(BaseModel):
         return self
 
 
+class DeliveryPromise(BaseModel):
+    """Opt-in promised delivery date of workload mode (#1023).
+
+    At placement an order is promised for delivery a whole number of ``days``
+    later, drawn uniformly in the inclusive range; with ``missing_probability``
+    the order gets no promise (its ``promised_delivery_at`` stays null, never a
+    default). Assumed model parameters (EvidenceClass ``assumed``).
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    days: tuple[int, int] = (3, 6)
+    missing_probability: float = Field(default=0.1, ge=0.0, le=1.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> DeliveryPromise:
+        low, high = self.days
+        if not 0 <= low <= high <= 365:
+            raise ValueError("days must be an ordered pair of whole days in 0..365")
+        return self
+
+
+class ItemReturns(BaseModel):
+    """Opt-in returns by order item of workload mode (#1023).
+
+    A visit that decides ``return_order`` requests a return of some of its order's
+    items ``return_after`` the delivery and, with ``second_return_probability``,
+    a second one ``second_return_after`` later, of units not yet returned. Each
+    item still open joins a return with ``line_probability`` (at least one does),
+    with a quantity drawn uniformly among its units not yet returned. Its refund
+    due is the price of the returned units, or ``partial_refund_share`` of it
+    with ``partial_refund_probability``; its reason is drawn from
+    ``return_reasons`` or missing (null) with ``reason_missing_probability``.
+    Assumed model parameters (EvidenceClass ``assumed``). The refund itself is
+    paid by ``cards_payments``: the storefront records only the amount due.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    line_probability: float = Field(default=0.6, ge=0.0, le=1.0, allow_inf_nan=False)
+    second_return_probability: float = Field(default=0.25, ge=0.0, le=1.0, allow_inf_nan=False)
+    second_return_after: timedelta = Field(default=timedelta(days=3), gt=timedelta(0))
+    partial_refund_probability: float = Field(default=0.15, ge=0.0, le=1.0, allow_inf_nan=False)
+    partial_refund_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
+    reason_missing_probability: float = Field(default=0.2, ge=0.0, le=1.0, allow_inf_nan=False)
+
+
 class StorefrontConfig(DomainConfig):
     start_at: datetime = ORIGIN
     tick_step: timedelta = Field(default=5 * M, gt=timedelta(0))
@@ -163,14 +210,19 @@ class StorefrontConfig(DomainConfig):
     # Opt-in customer accounts (#1021), read by workload mode only; omitted from the
     # serialized configuration when unset, so canonical configurations are unchanged.
     accounts: AccountPopulation | None = None
+    # Opt-in promised delivery dates and item returns (#1023), read by workload mode
+    # only; omitted from the serialized configuration when unset.
+    delivery_promise: DeliveryPromise | None = None
+    item_returns: ItemReturns | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
         if not self.categories:
             data.pop("categories", None)
-        if self.accounts is None:
-            data.pop("accounts", None)
+        for name in ("accounts", "delivery_promise", "item_returns"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
         return data
 
     @model_validator(mode="after")
@@ -262,6 +314,17 @@ def _check_windows(config: StorefrontConfig) -> None:
         raise ValueError("cancel_after must fall inside the cancellation window")
     if config.return_after >= config.return_window:
         raise ValueError("return_after must fall inside the return window")
+    if config.item_returns is not None:
+        _check_item_return_times(config, config.item_returns)
+
+
+def _check_item_return_times(config: StorefrontConfig, returns: ItemReturns) -> None:
+    """Both returns are requested at a planning boundary before the return window ends."""
+    if returns.second_return_after < config.tick_step:
+        raise ValueError("item_returns.second_return_after must be at least one tick_step")
+    if config.return_after + returns.second_return_after + config.tick_step > config.return_window:
+        raise ValueError("item_returns: return_after + second_return_after + tick_step must fit in the "
+                         "return window")
 
 
 _LABEL = re.compile(r"[a-z][a-z0-9_]{0,63}")

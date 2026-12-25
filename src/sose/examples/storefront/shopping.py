@@ -91,7 +91,7 @@ def _pay(persistence, engine, config, sid: str, step: int, action: Action, after
     elif action.kind == "decline":
         decline(persistence, engine, checkout, step, action.reason)
     else:
-        place(persistence, engine, config, checkout, step, after or Action("keep"))
+        place(persistence, engine, config, checkout, step, after or Action("keep"), action.promised_days)
         act(engine, require(persistence, SESSION, sid), "end", session=sid, step=step)
 
 
