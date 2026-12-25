@@ -37,7 +37,7 @@ of its own.
 | physical stock, replenishment, the stock of returned goods | `warehouse_management` (inventory), `p2p` | each SKU's `allocation` is an exogenous input: the units the inventory owner makes sellable here. Reservations are soft holds against it; a return does not raise it |
 | capture, settlement, chargebacks, refunds | `cards_payments`, `order_to_cash` | the storefront records the authorization request (`amount_minor`) and the provider's answer, nothing after it |
 | the product master | `warehouse_management` / catalogue owner | the storefront owns its listings (price, listed or delisted), keyed by SKU. An opt-in brand and category tree (#1022) are the catalogue owner's data, configured as exogenous inputs and recorded on the listing as given |
-| traffic acquisition | marketing funnel (#733) | a workload visit carries a `traffic_source` label for attribution joins; it changes no behaviour |
+| traffic acquisition | marketing funnel (#733) | a workload visit carries a `traffic_source` label for attribution joins; it changes no behaviour. Opt-in (#1024, `campaign_contacts`, section 5.5): a visit records the campaign contacts that led to it, each with the campaign identity `marketing_funnel` exports (`campaign_key`, `channel`) and its instant, and an order is linked to the contacts that precede it. The link between the domains is that exported identity: no message and no shared store. Attribution weights are computed downstream (ADR-0023) |
 | customer accounts | `storefront` (maintainer decision on #1021) | opt-in, workload mode only (`accounts`, section 13): a visit may sign in to an account the storefront owns; `order_to_cash` refers to it by a boundary message (ADR-0006) when composed, which is not implemented yet. Without accounts, visits are anonymous |
 
 ## 2. Operational story
@@ -158,6 +158,26 @@ returned `quantity`, the `unit_price_minor` the item was ordered at, the
 `null` when none was given. Keyed by its return and its line; `received` with
 its return.
 
+### StorefrontCampaignContact (`storefront_campaign_contact`, opt-in)
+
+**Responsibility:** one campaign contact that led to a workload visit, with the
+opt-in campaign contacts (#1024): the `campaign_key` and `channel` of the
+campaign as `marketing_funnel` exports its `marketing_campaign`, the
+`contacted_at` instant, the `visit_id`, `session_id` and `account_id` (`null`
+for a guest), its `sequence` within the visit (1-based, in time order) and its
+`touch`: `arrival` for the contact that brought the visit, at its session
+start, `prior` for an earlier one. Keyed by its visit and sequence; `recorded`
+when the visit's session starts. **Does not own:** the campaign, its budget and
+its spend (`marketing_funnel`).
+
+### StorefrontOrderContact (`storefront_order_contact`, opt-in)
+
+**Responsibility:** the link of an order to one contact that preceded it: its
+`order_id` and `contact_id`, with the contact's `campaign_key`, `channel` and
+`contacted_at` copied for the join. Keyed by the pair; `linked` at the order's
+placement. It carries no weight: which contact gets credit is the consumer's
+attribution model.
+
 ### Workload visit (`storefront_workload_visit`)
 
 **Responsibility:** one arrival of workload mode and its sampled decisions
@@ -182,6 +202,9 @@ erDiagram
     CATEGORY |o--o{ SKU : "classifies (opt-in, at most one)"
     ORDER ||--o{ RETURN : "returned by item (opt-in, at most two)"
     RETURN ||--|{ RETURN_LINE : "takes back (order_id, line)"
+    SESSION ||--o{ CAMPAIGN_CONTACT : "led to by (opt-in)"
+    ORDER ||--o{ ORDER_CONTACT : "preceded by (opt-in)"
+    CAMPAIGN_CONTACT ||--o{ ORDER_CONTACT : "links"
 ```
 
 Relationships are deterministic identities, not foreign keys: a cart is keyed
@@ -225,6 +248,8 @@ stock, so availability is derived from the reservation records (section 9).
 | an account's region and segment at an instant (opt-in) | account revisions: `take_effect` and `supersede` transitions |
 | promised delivery date (opt-in) | order `promised_delivery_at`, written at placement |
 | items, quantities, refund due and reasons of a return (opt-in) | return and return line records, saved together when the return is requested; `receive` transitions |
+| campaign contacts of a visit and their instants (opt-in) | campaign contact records, saved together before the session starts; `record` transitions |
+| the contacts that preceded an order (opt-in) | order contact records, `link` transitions at the placement |
 
 ## 5. StateCharts
 
@@ -429,6 +454,53 @@ whole-order returns, so they do not count item returns. An item-level return rat
 units returned or refund due per period is computed downstream from the export
 (ADR-0023).
 
+### 5.5 Campaign contact charts (opt-in, `contact_chart.py`)
+
+Registered only when `campaign_contacts` is configured, so canonical runs keep
+their chart registry.
+
+```mermaid
+stateDiagram-v2
+    state "storefront_campaign_contact" as contact {
+        [*] --> pending
+        pending --> recorded : record
+    }
+    state "storefront_order_contact" as link {
+        [*] --> lpending
+        lpending --> linked : link
+    }
+```
+
+With `campaign_contacts` set (`campaign_contacts.py`):
+
+1. Before its session starts (after it signs in, with accounts), a visit draws
+   its number of contacts `n` from `count_weights` (`contact_count`); `n = 0`
+   leaves it unattributed. Each contact `k` draws its campaign from `campaigns`
+   by weight (`contact_campaign:<k>`). Contact `n` (`arrival`) is at the session
+   start; each earlier one is `prior_window` × `contact_offset:<k>` before it, in
+   whole seconds, and the contacts are numbered in time order. A prior contact
+   may predate the run's `start_at`: it is a fact about the visit's past.
+2. The contacts are saved in one transaction and `record`ed at once.
+3. When the visit places an order, the order is linked to every contact recorded
+   before the placement by a visit of the order's account, or by its own visit
+   for a guest, so an order has zero, one or several contacts and campaigns, and
+   no linked contact is later than the order (SF-12). The links are saved and
+   `link`ed right after the step that placed the order, in the same tick, before
+   the visit departs.
+
+The draws are keyed by the visit's workload index (stream `workload/arrivals`)
+and the contact number, so other records do not change when contacts are
+switched on: a run with contacts holds the records of the same run without them,
+plus the contacts and links. Linking an account's order reads the run's contacts
+once per order.
+
+To join with `marketing_funnel`, configure the same campaigns in both domains
+(`ContactCampaign.of(spec)` copies a `CampaignSpec`); the defaults already
+match. From an order, `storefront_order_contact.order_id` gives its contacts and
+(`campaign_key`, `channel`) the exported `marketing_campaign`. Campaign live
+windows are not checked: a contact may name a campaign outside its launch and
+end days.
+
 ## 6. Process specifications
 
 ### 6.1 Happy path (canonical default configuration)
@@ -515,6 +587,10 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   its units.
 - **SF-11** (opt-in delivery promise) A promised delivery date is not before its
   order's placement.
+- **SF-12** (opt-in campaign contacts) A contact linked to an order was recorded
+  before the placement, at or after its own `contacted_at`, belongs to the
+  order's account (or, for a guest, to its visit) and names the campaign of its
+  link (`campaign_contacts.py`).
 
 ## 9. Durable truth and ownership
 
@@ -631,9 +707,18 @@ error that names the field (`categories[i].parent`, `skus[i].category`). Unset
 configuration, so existing configurations keep their bytes. Nothing in the
 catalog is sampled.
 
+`CampaignContacts` (#1024), all **assumed**:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `campaigns` | `paid_search_spring` (`paid_search`, weight 3), `lifecycle_nurture` (`email`, weight 1) | the campaigns a contact can name: `key` and `channel` as `marketing_funnel` exports them (its default campaigns), and a weight; keys unique, one weight positive |
+| `count_weights` | (0.4, 0.35, 0.25) | weight of 0, 1, 2, ... contacts of a visit (1 to 11 finite, non-negative weights with a positive total) |
+| `prior_window` | 7 days | how long before the session start an earlier contact can fall |
+
 Workload attribute: `traffic_source` (categorical or constant), a label for
 attribution joins with the marketing funnel (#733). Decision points: section 5.2.
 Account draws: section 5.3. Promise and item-return draws: section 5.4.
+Campaign contact draws: section 5.5.
 
 ## 14. Metrics: derivability, formula, timestamps and evidence
 
@@ -710,3 +795,4 @@ every parameter that generated it is **assumed**, so no value is empirical truth
 | metric catalog and computation | `metric_catalog.py`, `metrics.py` | `tests/unit/sose/examples/storefront/test_storefront_metrics.py` |
 | invariants | `invariants.py` | `tests/unit/sose/examples/storefront/test_storefront_invariants.py` |
 | process manifest (PC5) | `process_audit.py` | `tests/unit/sose/examples/storefront/test_storefront_process_audit.py` |
+| campaign contacts and SF-12 (opt-in) | `campaign_contacts.py`, `contact_chart.py` | `tests/unit/sose/examples/storefront/test_storefront_campaign_contacts.py`, `tests/integration/sose/workload/test_storefront_workload_campaign_contacts.py` |

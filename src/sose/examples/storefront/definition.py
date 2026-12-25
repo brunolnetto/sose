@@ -16,6 +16,7 @@ from sose.workload.support import case_export_columns
 
 from .account_chart import ACCOUNT, ACCOUNT_REVISION
 from .config import StorefrontConfig
+from .contact_chart import CONTACT, ORDER_CONTACT
 from .foundation import (
     CART,
     CATEGORY,
@@ -36,7 +37,8 @@ from .workload_chart import CASE_TYPE
 def _build(persistence: Persistence, config: StorefrontConfig, now: datetime, tick: int, owner_id: str):
     return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
                          random_seed=config.random_seed, accounts=config.accounts is not None,
-                         item_returns=config.item_returns is not None)
+                         item_returns=config.item_returns is not None,
+                         campaign_contacts=config.campaign_contacts is not None)
 
 
 def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
@@ -45,6 +47,15 @@ def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
 
 def _minor(entity_type: str, name: str, meaning: str) -> AttributeColumn:
     return AttributeColumn(entity_type, name, "integer", value_kind="quantity", meaning=meaning)
+
+
+def _campaign(entity_type: str) -> tuple[AttributeColumn, ...]:
+    return (AttributeColumn(entity_type, "campaign_key", "string", value_kind="category",
+                            meaning="Campaign of the contact, as marketing_funnel exports marketing_campaign"),
+            AttributeColumn(entity_type, "channel", "string", value_kind="category",
+                            meaning="Marketing channel of the campaign, as marketing_funnel exports it"),
+            AttributeColumn(entity_type, "contacted_at", "string", value_kind="text",
+                            meaning="Instant of the contact (ISO 8601 text), never after its order"))
 
 
 definition = DomainDefinition(
@@ -106,6 +117,19 @@ definition = DomainDefinition(
                                                 "minor units"),
         AttributeColumn(RETURN_LINE, "reason", "string", nullable=True, value_kind="category",
                         meaning="Why the item was returned; null when no reason was given"),
+        # Opt-in campaign contacts (#1024): exported only by runs that record contacts.
+        _id(CONTACT, "visit_id", "Workload visit the contact led to"),
+        _id(CONTACT, "session_id", "Session of the visit the contact led to"),
+        AttributeColumn(CONTACT, "account_id", "string", nullable=True, value_kind="identifier",
+                        meaning="Account the visit signed in to; null for a guest visit"),
+        AttributeColumn(CONTACT, "sequence", "integer", value_kind="ordinal",
+                        meaning="1-based number of the contact within its visit, in time order"),
+        AttributeColumn(CONTACT, "touch", "string", value_kind="category",
+                        meaning="arrival (the contact that brought the visit, at its session start) or prior"),
+        *_campaign(CONTACT),
+        _id(ORDER_CONTACT, "order_id", "Order the contact preceded"),
+        _id(ORDER_CONTACT, "contact_id", "Campaign contact that preceded the order"),
+        *_campaign(ORDER_CONTACT),
         AttributeColumn(CATEGORY, "category_key", "string", value_kind="category",
                         meaning="Configured key of the catalog category"),
         AttributeColumn(CATEGORY, "parent_category_id", "string", nullable=True, value_kind="identifier",

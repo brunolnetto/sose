@@ -25,7 +25,10 @@ With the opt-in customer accounts (#1021), a visit may sign in to an account
 before its session starts (``accounts.py``). With the opt-in delivery promise
 (#1023), an authorized order is promised a sampled number of days (or none);
 with the opt-in item returns, a ``return_order`` intention becomes returns by
-order item, requested at their time (``item_returns.py``).
+order item, requested at their time (``item_returns.py``). With the opt-in
+campaign contacts (#1024), a visit records the contacts that led to it before
+its session starts, and an order it places is linked to the contacts that
+precede it (``campaign_contacts.py``).
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from sose.workload.support import WorkloadSupport
 
 from .accounts import link_account
 from .assortment import seed_assortment
+from .campaign_contacts import link_order_contacts, record_contacts
 from .foundation import SESSION, act, seed_listings, session_id
 from .item_returns import request_due_returns
 from .script import Action
@@ -182,9 +186,11 @@ def _advance(persistence, engine, config, case, run) -> None:
     session = persistence.entity(SESSION, session_id(case.id))
     if session is None or session.state == "scheduled":
         account = link_account(persistence, engine, config.accounts, run, case)
+        record_contacts(persistence, engine, config.campaign_contacts, run, case, account)
         signed_in = {} if account is None else {"account_id": account}
         start(persistence, engine, case.id, {"case_id": case.id, **signed_in})
     step(persistence, engine, config, case.id, _Visit(persistence, engine, config, run, case.id).choose)
+    link_order_contacts(persistence, engine, config.campaign_contacts, case)
     session = persistence.entity(SESSION, session_id(case.id))
     if session.state == "ended":
         act(engine, case, "depart", session=session.id, step=0)

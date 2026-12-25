@@ -200,6 +200,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `storefront` | metric | 7371 | canonical | — | — | — | 0 | 0 |
 | `storefront` | metric | 7371 | workload | 7371 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
 | `storefront` | metric | 7371 | workload_accounts | 7371 (domain_default) | counter | `storefront.accounts`, `workload/arrivals` | 16 | 16 |
+| `storefront` | metric | 7371 | workload_campaign_contacts | 7371 (domain_default) | counter | `workload/arrivals` | 10 | 10 |
 | `storefront` | metric | 7371 | workload_item_returns | 7371 (domain_default) | counter | `workload/arrivals` | 16 | 16 |
 | `subscription_saas` | builtin | 1531 | canonical | — | — | — | 0 | 0 |
 | `telecom` | builtin | 947 | canonical | — | — | — | 0 | 0 |
@@ -384,6 +385,21 @@ Default `random_seed` 7371, declared in `sose.examples.storefront.config.Storefr
 | `workload/arrivals` | `profile_change` | `workload-case` |
 | `workload/arrivals` | `profile_change_kind` | `workload-case` |
 | `workload/arrivals` | `profile_change_value` | `workload-case` |
+| `workload/arrivals` | `sku:<n>` | `workload-case` |
+
+**workload_campaign_contacts** — root seed 7371 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `workload/arrivals` | `contact_campaign:<n>` | `workload-case` |
+| `workload/arrivals` | `contact_count` | `workload-case` |
+| `workload/arrivals` | `contact_offset:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:after_purchase:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:authorization:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:browse:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:cart:<n>` | `workload-case` |
+| `workload/arrivals` | `decision:pay:<n>` | `workload-case` |
+| `workload/arrivals` | `interarrival` | `workload-case` |
 | `workload/arrivals` | `sku:<n>` | `workload-case` |
 
 **workload_item_returns** — root seed 7371 (domain_default); RNG counter.

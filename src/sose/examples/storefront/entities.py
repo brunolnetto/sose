@@ -65,3 +65,13 @@ class StorefrontReturn(Entity):
 @dataclass(slots=True)
 class StorefrontReturnLine(Entity):
     entity_type: str = "storefront_return_line"
+
+
+@dataclass(slots=True)
+class StorefrontCampaignContact(Entity):
+    entity_type: str = "storefront_campaign_contact"
+
+
+@dataclass(slots=True)
+class StorefrontOrderContact(Entity):
+    entity_type: str = "storefront_order_contact"

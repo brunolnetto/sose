@@ -72,6 +72,10 @@ OPT_IN = {
             "cancel_after": "PT1M", "delivery_lead_time": "PT1M", "return_after": "PT1M",
             "delivery_promise": {}, "item_returns": {
                 "line_probability": 0.0, "second_return_after": "PT1H", "second_return_probability": 1.0}},
+        # #1024: hourly ticks so visits start inside the run; two contacts a visit draw the
+        # count, the campaign and the earlier contact's offset.
+        "workload_campaign_contacts": {"tick_step": "PT1H", "step_interval": "PT1H",
+                                       "campaign_contacts": {"count_weights": [0.0, 0.0, 1.0]}},
     },
 }
 # Decision weights an opt-in run needs to reach its draws, merged into ``WORKLOAD``

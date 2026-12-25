@@ -21,6 +21,12 @@ from .account_chart import (
     StorefrontAccountChart,
     StorefrontAccountRevisionChart,
 )
+from .contact_chart import (
+    CONTACT,
+    ORDER_CONTACT,
+    StorefrontCampaignContactChart,
+    StorefrontOrderContactChart,
+)
 from .entities import StorefrontSku
 from .return_chart import RETURN, RETURN_LINE, StorefrontReturnChart, StorefrontReturnLineChart
 from .statecharts import (
@@ -67,6 +73,12 @@ ACCOUNT_ENTITY_TYPES = (
 RETURN_ENTITY_TYPES = (
     EntityType(RETURN, StorefrontReturnChart),
     EntityType(RETURN_LINE, StorefrontReturnLineChart),
+)
+
+# Registered only when the opt-in campaign contacts are configured (#1024).
+CONTACT_ENTITY_TYPES = (
+    EntityType(CONTACT, StorefrontCampaignContactChart),
+    EntityType(ORDER_CONTACT, StorefrontOrderContactChart),
 )
 
 
@@ -122,6 +134,7 @@ def build_runtime(
     random_seed: int = 7371,
     accounts: bool = False,
     item_returns: bool = False,
+    campaign_contacts: bool = False,
 ) -> tuple[SimulationContext, Engine]:
     context = SimulationContext(
         clock=SimulationClock(now=now, step=step, tick=tick),
@@ -129,7 +142,8 @@ def build_runtime(
         scheduler=Scheduler(),
     )
     registry = DomainRegistry()
-    optional = (*(ACCOUNT_ENTITY_TYPES if accounts else ()), *(RETURN_ENTITY_TYPES if item_returns else ()))
+    optional = (*(ACCOUNT_ENTITY_TYPES if accounts else ()), *(RETURN_ENTITY_TYPES if item_returns else ()),
+                *(CONTACT_ENTITY_TYPES if campaign_contacts else ()))
     for entity_type in (*REGISTERED_ENTITY_TYPES, *optional):
         registry.register(entity_type)
     return context, Engine(context=context, registry=registry, persistence=persistence, owner_id=owner_id)

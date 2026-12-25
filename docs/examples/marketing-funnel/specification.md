@@ -31,6 +31,12 @@ reads is a recorded transition or a configured attribute.
 - Revenue, bookings and customers. They belong to `sales_pipeline` (#732) and
   finance; the SQL is the handoff. Revenue-based metrics are not derivable here
   (section 14).
+- Storefront orders. A `storefront` workload run with the opt-in
+  `campaign_contacts` (#1024) records the campaign contacts that led to each
+  visit and links an order to the contacts that precede it. A contact names a
+  campaign by the identity this domain exports for `marketing_campaign`
+  (`campaign_key`, `channel`); nothing here changes, and the attribution weights
+  are computed downstream (ADR-0023).
 - What a product signup does next. It belongs to `product_usage` (#731); the
   signup conversion is the handoff (section 15).
 - Ad auctions, impressions and the search market. Exposure is represented by

@@ -26,6 +26,7 @@ from pydantic import (
 
 from sose.domain.config import DomainConfig
 
+from .contact_config import CampaignContacts
 from .script import ScriptedSession, check_script
 from .vocabulary import CANCEL_REASONS, DECLINE_REASONS, REGIONS, RETURN_REASONS, SEGMENTS
 
@@ -214,13 +215,16 @@ class StorefrontConfig(DomainConfig):
     # only; omitted from the serialized configuration when unset.
     delivery_promise: DeliveryPromise | None = None
     item_returns: ItemReturns | None = None
+    # Opt-in campaign contacts linked to the orders (#1024), read by workload mode only;
+    # omitted from the serialized configuration when unset.
+    campaign_contacts: CampaignContacts | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
         if not self.categories:
             data.pop("categories", None)
-        for name in ("accounts", "delivery_promise", "item_returns"):
+        for name in ("accounts", "delivery_promise", "item_returns", "campaign_contacts"):
             if getattr(self, name) is None:
                 data.pop(name, None)
         return data

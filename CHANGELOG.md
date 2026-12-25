@@ -4,6 +4,26 @@
 
 ### Added
 
+- Storefront campaign contacts linked to the orders (#1024, part of #1020).
+  `StorefrontConfig` accepts an opt-in `campaign_contacts` block (`CampaignContacts` of
+  `sose.examples.storefront.contact_config`: `campaigns` of `ContactCampaign` with `key`,
+  `channel` and `weight`, `count_weights`, `prior_window`), read by workload mode only. Before its session starts, a visit records
+  zero or more `storefront_campaign_contact`s, each with the campaign identity
+  `marketing_funnel` exports for `marketing_campaign` (`campaign_key`, `channel`), its
+  `contacted_at`, the visit, session and account (null for a guest), and a `touch`: the
+  last contact (`arrival`) brought the visit at its session start, earlier ones (`prior`)
+  fall within `prior_window`. An order placed by the visit is linked, by
+  `storefront_order_contact` records, to every contact recorded before its placement by its
+  account's visits (or by its own visit for a guest), so an order reaches zero, one or
+  several campaigns and no linked contact is later than the order (new invariant SF-12).
+  The defaults name the campaigns of marketing_funnel's default configuration, and
+  `ContactCampaign.of(spec)` copies a `CampaignSpec`. Under ADR-0023 no attribution weight
+  is computed: the consumer attributes from the exported facts. Draws are keyed by the
+  visit (`contact_count`, `contact_campaign:<n>`, `contact_offset:<n>` on
+  `workload/arrivals`), recorded by a new seed-map run, and leave every other record of a
+  run unchanged; a SQLite run reopened before every trigger, and a run crashed before
+  every contact step, equal a continuous run. Off by default: canonical configurations,
+  charts and bytes are unchanged.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
   `warehouses` with `country` and an optional `substitute`, directed `routes` with
