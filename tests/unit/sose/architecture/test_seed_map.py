@@ -84,6 +84,21 @@ def test_the_markdown_is_the_rendering_of_the_json():
         f"seed-map.md is stale; regenerate it with: {seed_map.REGENERATE}")
 
 
+def _reversed_keys(value):
+    if isinstance(value, dict):
+        return {key: _reversed_keys(value[key]) for key in reversed(list(value))}
+    if isinstance(value, list):
+        return [_reversed_keys(item) for item in value]
+    return value
+
+
+def test_write_renders_the_markdown_as_committed_whatever_the_key_order():
+    # #1046: collect() returns keys in run order; write() must render the sorted
+    # JSON round-trip, as the Markdown test does, or a fresh regeneration fails it.
+    document = seed_map.load()
+    assert seed_map.rendered(_reversed_keys(document)) == seed_map.render(document)
+
+
 def test_the_map_is_sorted_and_deterministic():
     text = seed_map.MAP_JSON.read_text(encoding="utf-8")
     assert text == seed_map.dumps(json.loads(text))

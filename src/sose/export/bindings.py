@@ -165,10 +165,17 @@ def _declared_in(document: Mapping) -> list[AttributeColumn]:
     return declared
 
 
+_ABSENT = object()
+
+
 def _children(expected: object, actual: object, path: str) -> list[tuple] | None:
-    """Pairs to compare one level down, or ``None`` when the values compare as leaves."""
+    """Pairs to compare one level down, or ``None`` when the values compare as leaves.
+
+    A key present on one side only pairs with ``_ABSENT``, so an extra key fails
+    even when its value is null.
+    """
     if isinstance(expected, dict) and isinstance(actual, dict):
-        return [(expected.get(key), actual.get(key), f"{path}.{key}")
+        return [(expected.get(key, _ABSENT), actual.get(key, _ABSENT), f"{path}.{key}")
                 for key in sorted(set(expected) | set(actual))]
     if isinstance(expected, list) and isinstance(actual, list) and len(expected) == len(actual):
         return [(left, right, f"{path}[{index}]")
@@ -177,10 +184,16 @@ def _children(expected: object, actual: object, path: str) -> list[tuple] | None
 
 
 def _first_difference(expected: object, actual: object, path: str = "$") -> str | None:
+    """The path of the first difference; leaves must agree in JSON type, not only by ``==``."""
     pairs = _children(expected, actual, path)
     if pairs is None:
-        return None if expected == actual else path
+        return None if type(expected) is type(actual) and expected == actual else path
     return next((found for found in (_first_difference(*pair) for pair in pairs) if found), None)
+
+
+def _plain(document: Mapping) -> dict:
+    """``document`` as parsed JSON: tuples become lists, mappings dicts."""
+    return json.loads(json.dumps(document))
 
 
 def _check_missing_values(dataset: Mapping, rows: list[dict]) -> None:
@@ -215,7 +228,7 @@ def check_bindings(document: Mapping, manifest_raw: bytes, files: Mapping[str, b
         raise ExportContractError(f"malformed bindings document: {exc}") from exc
     expected = build_bindings(manifest, manifest_sha256=hashlib.sha256(manifest_raw).hexdigest(),
                               declared=declared)
-    difference = _first_difference(expected, document)
+    difference = _first_difference(_plain(expected), document)
     if difference is not None:
         raise ExportContractError(f"bindings disagree with the export at {difference}")
     for dataset in expected["datasets"]:

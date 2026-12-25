@@ -7,6 +7,7 @@ exports with these models; nothing here reads persistence or writes files.
 
 from .attributes import RESERVED_ENTITY_COLUMNS, AttributeColumn, check_attribute_columns
 from .bindings import BINDINGS_CONTRACT, BINDINGS_VERSION, build_bindings, check_bindings
+from .contracts import ODCS_API_VERSION, build_contracts, check_contracts
 from .identity import batch_id, dataset_id, export_id, run_id, store_namespace
 from .manifest import (
     CONTRACT,
@@ -35,6 +36,7 @@ __all__ = [
     "BINDINGS_VERSION",
     "CONTRACT",
     "CONTRACT_VERSION",
+    "ODCS_API_VERSION",
     "RESERVED_ENTITY_COLUMNS",
     "ROLES",
     "TYPES",
@@ -48,8 +50,10 @@ __all__ = [
     "Run",
     "batch_id",
     "build_bindings",
+    "build_contracts",
     "check_attribute_columns",
     "check_bindings",
+    "check_contracts",
     "dataset_id",
     "encode_row",
     "encode_rows",

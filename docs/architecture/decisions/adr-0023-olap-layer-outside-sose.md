@@ -108,6 +108,12 @@ cannot.
   zero-fill, an owner and provenance are required, a projection is never observed)
   become rules of the OLAP repository's tests.
 
+## Follow-ups
+
+- #1031: one ODCS v3 contract per exported dataset, generated from the manifest and
+  the bindings (decision 3). See
+  [dataset-bindings-manifest.md §7](../dataset-bindings-manifest.md#7-odcs-v3-contracts-1031).
+
 ## Alternatives considered
 
 - **dbt reads the store directly** (DuckDB `ATTACH` on SQLite, or `postgres_scanner`).

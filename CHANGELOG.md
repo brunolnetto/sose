@@ -37,6 +37,20 @@
   `warehouse_replenishment` export of #1027 (unreleased) therefore carries these two
   columns, null, even in runs without `purchasing`. Off by default:
   canonical configurations, charts and bytes are unchanged.
+- ODCS v3 contract per exported dataset (#1031, ADR-0023 decision 3).
+  `sose.export.build_contracts(manifest, bindings)` derives one Open Data Contract
+  Standard document per dataset (`apiVersion: v3.2.0`, `ODCS_API_VERSION`): schema,
+  nullability and the row key as `primaryKey` from `manifest.json`; semantic id, value
+  kind and fidelity from the bindings manifest, as `customProperties`. A `missing`
+  column is marked `consumable: false` with the tag `fidelity:missing`.
+  `check_contracts` checks the bindings, rebuilds every contract and fails on drift.
+  `sose write-contracts` writes one `<dataset>.odcs.yaml` per dataset outside the
+  partition and `sose check-contracts` checks them (`write_contracts`,
+  `check_published_contracts`, `partition_contracts` in `sose.sinks.canonical_export`).
+  The tests validate the contracts against the official ODCS v3.2.0 JSON Schema,
+  vendored under `tests/fixtures/odcs/v3.2.0/` with its Apache-2.0 license. The
+  `canonical-export/v1` contracts are committed in `docs/architecture/examples/odcs-contracts/v1/`.
+  Additive: export and bindings bytes are unchanged; no new dependency.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
   `warehouses` with `country` and an optional `substitute`, directed `routes` with
@@ -209,6 +223,13 @@
 - Unit economics (#964): without `ownership`, revenue per employee and per FTE from
   recognized revenue are now `proxy`, not `derived`: no owner is established, and the
   `reason` says that no composition binds revenue and workforce to one owner.
+
+### Fixed
+
+- Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
+  round-trip, as the Markdown test does, so running the documented regeneration on a
+  clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the
+  unsorted `collect()` order made a fresh regeneration fail the test.
 
 ## 0.14.0 — 2026-12-24
 

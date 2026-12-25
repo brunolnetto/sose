@@ -1,0 +1,340 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 05e8adea-2fc5-5998-a092-c22803b50bdc
+name: job_trigger
+version: '1.0'
+status: active
+domain: tutorial_job
+tags:
+- sose
+- sose.canonical_export
+- job_trigger
+description:
+  purpose: 'job_trigger: one row per completed job trigger of the run; present, possibly empty,
+    at every cut.'
+  usage: 'Read only partitions committed by manifest.json. Select a column by its semanticId,
+    never by its name. A column whose fidelity is missing is not consumable: a metric may
+    not read it. A proxy or assumed column makes a metric at best a proxy (ADR-0023).'
+  limitations: Every timestamp is SOSE logical time (sose_logical_time), never wall-clock
+    time.
+schema:
+- name: job_trigger
+  physicalName: job_trigger.jsonl
+  physicalType: file
+  logicalType: object
+  dataGranularityDescription: one row per completed job trigger of the run; present, possibly
+    empty, at every cut
+  properties:
+  - name: run_id
+    physicalName: run_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Identity of the run (store namespace, job, domain).
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.run.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: export.run
+      vendor: sose
+  - name: trigger_id
+    physicalName: trigger_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Identity of the trigger.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.trigger_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: requested_ticks
+    physicalName: requested_ticks
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Number of ticks the trigger asked for.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.requested_ticks
+      vendor: sose
+    - property: valueKind
+      value: count
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: start_tick
+    physicalName: start_tick
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: First tick run by the completed job trigger.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.start_tick
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: end_tick
+    physicalName: end_tick
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Job next_tick after the completed job trigger (exclusive end).
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.end_tick
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: config_revision
+    physicalName: config_revision
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Configuration revision at the end of the completed job trigger.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.config_revision
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: logical_time
+    physicalName: logical_time
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Job logical clock at the end of the completed job trigger.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.completed_logical_time
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: run_count
+    physicalName: run_count
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Job run counter at the end of the completed job trigger.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.job.run_count
+      vendor: sose
+    - property: valueKind
+      value: count
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: job.completed_batch_triggers
+      vendor: sose
+  - name: batch_id
+    physicalName: batch_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Identity of this dataset at this cut; export metadata, never a business fact.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.export.batch_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: operational
+      vendor: sose
+    - property: source
+      value: export.batch
+      vendor: sose
+  customProperties:
+  - property: kind
+    value: job_trigger
+    vendor: sose
+  - property: family
+    value: job_trigger@1
+    vendor: sose
+  - property: describes
+    value: job_trigger
+    vendor: sose
+  - property: rowKey
+    value:
+    - run_id
+    - trigger_id
+    vendor: sose
+  - property: schemaSha256
+    value: 9adaa677ff310d9cbe891ea7521408dbc59c47dbe39c85181dfca0fa27f26475
+    vendor: sose
+  - property: fileFormat
+    value: jsonl
+    vendor: sose
+customProperties:
+- property: generator
+  value: sose.odcs_contracts
+  vendor: sose
+- property: generatorVersion
+  value: '1.0'
+  vendor: sose
+- property: exportContract
+  value: sose.canonical_export
+  vendor: sose
+- property: exportContractVersion
+  value: '1.0'
+  vendor: sose
+- property: exportId
+  value: a19bf676-fd46-5361-9972-4972514c506c
+  vendor: sose
+- property: manifestSha256
+  value: 2126b1dc023bc4e465a962b180a067c3fa3de82e6aa316ad79f141d35bf0d78a
+  vendor: sose
+- property: bindingsContract
+  value: sose.dataset_bindings
+  vendor: sose
+- property: bindingsContractVersion
+  value: '1.0'
+  vendor: sose
+- property: runId
+  value: 0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b
+  vendor: sose
+- property: jobId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: ownerId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: nextTick
+  value: 3
+  vendor: sose
+- property: logicalTime
+  value: '2026-01-05T03:00:00+00:00'
+  vendor: sose
+- property: timeBasis
+  value: sose_logical_time
+  vendor: sose

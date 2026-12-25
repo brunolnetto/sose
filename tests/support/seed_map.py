@@ -502,4 +502,9 @@ def write(document: dict | None = None) -> None:
     MAP_JSON.write_text(dumps(document), encoding="utf-8")
     markdown = MAP_MD.read_text(encoding="utf-8")
     head, tail = markdown[:markdown.index(BEGIN)], markdown[markdown.index(END):]
-    MAP_MD.write_text(f"{head}{BEGIN}\n\n{render(document)}\n{tail}", encoding="utf-8")
+    MAP_MD.write_text(f"{head}{BEGIN}\n\n{rendered(document)}\n{tail}", encoding="utf-8")
+
+
+def rendered(document: dict) -> str:
+    """``render`` of ``document`` as committed: the JSON round-trip sorts every key, as ``load`` does."""
+    return render(json.loads(dumps(document)))
