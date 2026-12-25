@@ -59,6 +59,19 @@ def reading_id(shipment_id: str, sequence: int) -> str:
     return deterministic_id("entity", READING, KEY_PREFIX, shipment_id, sequence)
 
 
+def freight_id(shipment_id: str) -> str:
+    """The id of a delivery's freight charge; ``_create`` derives the same."""
+    return deterministic_id("entity", FREIGHT, KEY_PREFIX, shipment_id)
+
+
+def _settled(persistence, delivery: Entity) -> bool:
+    """Delivered and billed: nothing is left to record."""
+    if delivery.state != "delivered":
+        return False
+    charge = entity_reads_of(persistence).entity(FREIGHT, freight_id(delivery.attributes["warehouse_shipment_id"]))
+    return charge is not None and charge.state == "billed"
+
+
 def delivery_plan(delivery: Entity, config) -> RoutePlan:
     attributes = delivery.attributes
     return plan(config.fulfillment_intake, seed=config.random_seed,
@@ -76,6 +89,9 @@ class _Receive:
     def __call__(self, message, uow) -> str:
         payload = message.payload()
         shipment_id = str(payload["warehouse_shipment_id"])
+        if int(payload["units"]) < 1:
+            raise ValueError(f"warehouse shipment {shipment_id} has a non-positive number of units: "
+                             f"{payload['units']}")
         delivery = _create(self.engine, DELIVERY, (shipment_id,), {
             "warehouse_shipment_id": shipment_id,
             "storefront_order_id": payload["storefront_order_id"],
@@ -204,7 +220,7 @@ def advance_deliveries(persistence, engine, config) -> None:
     """Record every reading and freight bill due by now, delivery by delivery."""
     advance = _Advance(persistence, engine, config)
     deliveries = sorted((entity for entity in entity_reads_of(persistence).entities()
-                         if entity.entity_type == DELIVERY),
+                         if entity.entity_type == DELIVERY and not _settled(persistence, entity)),
                         key=lambda entity: (entity.attributes["handed_at"], entity.id))
     for delivery in deliveries:
         advance(delivery)

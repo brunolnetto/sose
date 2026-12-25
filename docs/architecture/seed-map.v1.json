@@ -1036,11 +1036,23 @@
           "draws": [
             [
               "warehouse_fulfillment/storefront_intake",
+              "backorder_delay",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
+              "first_part",
+              "warehouse_storefront_order"
+            ],
+            [
+              "warehouse_fulfillment/storefront_intake",
               "split",
               "warehouse_storefront_order"
             ]
           ],
           "mechanisms": [
+            "backorder_delay",
+            "first_part",
             "split"
           ],
           "rng_models": [

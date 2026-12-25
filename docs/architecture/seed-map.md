@@ -24,8 +24,9 @@ starts or stops consuming a stream, mechanism or entity type.
   - **opt-in**: for features that draw only when configured (`OPT_IN`), one more
     workload run with that configuration;
   - **chain**: for features that run only in a chain of jobs on one persistence
-    (`COMPOSED`, #1025 and #1026), one run of the chain at a shortened cut (18
-    triggers). The domain's run keeps only the draws of its own streams
+    (`COMPOSED`, #1025 and #1026), one run of the chain (#1026 at a shortened cut
+    of 18 triggers, #1025 at its 30-trigger example cut, where an order is split).
+    The domain's run keeps only the draws of its own streams
     (`<domain>/...`); the other domains' draws belong to their own runs.
 - Numeric mechanism segments (decision visit counters, item indices) are folded to
   `<n>`, so `decision:browse:3` is recorded as `decision:browse:<n>`.
@@ -205,7 +206,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `tutorial_job` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `tutorial_job` | builtin | 1701 | workload | 1701 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `warehouse_fulfillment` | builtin | 1429 | canonical | — | — | — | 0 | 0 |
-| `warehouse_fulfillment` | builtin | 1429 | storefront_intake | 1429 (domain_default) | counter | `warehouse_fulfillment/storefront_intake` | 1 | 1 |
+| `warehouse_fulfillment` | builtin | 1429 | storefront_intake | 1429 (domain_default) | counter | `warehouse_fulfillment/storefront_intake` | 3 | 3 |
 | `warehouse_fulfillment` | builtin | 1429 | workload | 1429 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `warehouse_management` | builtin | 5505 | canonical | — | — | — | 0 | 0 |
 | `workforce_recruiting` | metric | 734 | canonical | — | — | — | 0 | 0 |
@@ -401,6 +402,8 @@ Default `random_seed` 1429, declared in `sose.examples.warehouse_fulfillment.con
 
 | Stream | Mechanism | Entity type |
 |---|---|---|
+| `warehouse_fulfillment/storefront_intake` | `backorder_delay` | `warehouse_storefront_order` |
+| `warehouse_fulfillment/storefront_intake` | `first_part` | `warehouse_storefront_order` |
 | `warehouse_fulfillment/storefront_intake` | `split` | `warehouse_storefront_order` |
 
 **workload** — root seed 1429 (domain_default); RNG counter.

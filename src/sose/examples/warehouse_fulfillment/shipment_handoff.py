@@ -6,7 +6,9 @@ composition calls :func:`publish_shipments`, so fulfillment runs keep their byte
 A ``warehouse_shipment`` of the Storefront intake (#1025) that leaves (its
 ``ship`` transition) becomes one immutable boundary message (ADR-0006)
 ``warehouse_fulfillment.shipment_shipped`` v1, from ``warehouse_fulfillment`` to
-``logistics``:
+a destination domain (``logistics`` by default). Each destination gets its own
+message per shipment, so a second consumer (such as ``warehouse_management``)
+reads the same payload under its own identity. The payload is stable:
 
 - identity: the shipment id and the ``ship`` occurrence, so a retry or a second
   publication of the same departure is the same message;
@@ -35,18 +37,18 @@ TRANSITION = "entity.state_transition"
 OCCURRENCE = "ship"
 
 
-def shipment_message_id(shipment_id: str) -> str:
+def shipment_message_id(shipment_id: str, *, destination: str = DESTINATION) -> str:
     """The message identity of a shipment's departure; ``BoundaryMessage.create`` derives the same."""
     return deterministic_id("boundary-message", SOURCE_DOMAIN, shipment_id, CONTRACT_NAME,
-                            CONTRACT_VERSION, DESTINATION, OCCURRENCE)
+                            CONTRACT_VERSION, destination, OCCURRENCE)
 
 
-def shipment_message(shipment, ship_event) -> BoundaryMessage:
+def shipment_message(shipment, ship_event, *, destination: str = DESTINATION) -> BoundaryMessage:
     """The boundary message of one shipment's ``ship`` transition."""
     attributes = shipment.attributes
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
-        source_domain=SOURCE_DOMAIN, source_identity=shipment.id, destination_domain=DESTINATION,
+        source_domain=SOURCE_DOMAIN, source_identity=shipment.id, destination_domain=destination,
         occurrence_key=OCCURRENCE, correlation_id=ship_event.correlation_id,
         causation_id=ship_event.event_id, causation_kind="event",
         produced_at=ship_event.occurred_at,
@@ -64,22 +66,25 @@ def _is_departure(event, owner_id: str, until: datetime) -> bool:
             and event.payload.get("trigger") == OCCURRENCE and event.occurred_at <= until)
 
 
-def pending_shipments(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
-    """Messages of the departures of job ``owner_id`` up to ``until`` not yet published."""
+def pending_shipments(persistence, *, owner_id: str, until: datetime,
+                      destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
+    """Messages to ``destination`` of the departures of job ``owner_id`` up to ``until`` not yet published."""
     departures = [event for event in persistence.events() if _is_departure(event, owner_id, until)]
     with persistence.transaction() as uow:
-        return tuple(shipment_message(uow.get_entity(SHIPMENT_TYPE, event.entity_id), event)
-                     for event in departures
-                     if uow.get_boundary_message(shipment_message_id(event.entity_id)) is None)
+        return tuple(
+            shipment_message(uow.get_entity(SHIPMENT_TYPE, event.entity_id), event, destination=destination)
+            for event in departures
+            if uow.get_boundary_message(shipment_message_id(event.entity_id, destination=destination)) is None)
 
 
-def publish_shipments(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
+def publish_shipments(persistence, *, owner_id: str, until: datetime,
+                      destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
     """Publish every departure of job ``owner_id`` up to ``until`` once; return the new messages.
 
     Idempotent: a departure already published is skipped, and a publication
     retried after a crash finds the same message identity.
     """
-    messages = pending_shipments(persistence, owner_id=owner_id, until=until)
+    messages = pending_shipments(persistence, owner_id=owner_id, until=until, destination=destination)
     service = BoundaryService(persistence)
     for message in messages:
         service.publish(message)

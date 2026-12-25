@@ -56,7 +56,9 @@ def ordered_by_item(store) -> dict[tuple[str, int], int]:
             for line, (_sku, quantity, _price) in enumerate(order.attributes["lines"])}
 
 
-SEED_MAP_TRIGGERS = 18
+# The full cut: an order is split and its back-ordered part waits, so the
+# ``first_part`` and ``backorder_delay`` draws appear in the seed map too.
+SEED_MAP_TRIGGERS = TRIGGERS
 
 
 def seed_map_run():

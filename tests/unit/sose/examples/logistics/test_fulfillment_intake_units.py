@@ -256,3 +256,51 @@ def test_a_delivery_on_its_way_has_no_delivery_reading_for_a_notice():
     assert delivery.state == "in_transit" and _kinds(store)[READING] == 2
     with store.transaction() as uow, pytest.raises(RuntimeError, match="no delivery reading"):
         _delivery_reading(uow, delivery)
+
+
+def test_a_shipment_without_units_is_refused():
+    store = MemoryPersistence()
+    config, engine, _now = _runtime(store)
+    message = _message("empty", at=config.start_at)
+    payload = message.payload() | {"units": 0}
+    BoundaryService(store).publish(BoundaryMessage.create(
+        contract_name=message.contract_name, contract_version=1, source_domain=message.source_domain,
+        source_identity="empty", destination_domain="logistics", occurrence_key="ship",
+        correlation_id="flow-empty", causation_id=None, produced_at=config.start_at, payload=payload))
+    with pytest.raises(ValueError, match="shipment empty has a non-positive number of units: 0"):
+        receive_shipments(store, engine, config)
+    assert not [e for e in store.entities() if e.entity_type == DELIVERY]
+
+
+def test_a_crash_after_the_acknowledgement_is_not_received_again(monkeypatch):
+    store, engine, config, _ = _one_shipment()
+    consume = BoundaryService.consume
+
+    def consume_then_crash(self, **kwargs):
+        consume(self, **kwargs)
+        raise RuntimeError("tick died before it committed")
+
+    monkeypatch.setattr(BoundaryService, "consume", consume_then_crash)
+    with pytest.raises(RuntimeError, match="tick died"):
+        receive_shipments(store, engine, config)
+    monkeypatch.setattr(BoundaryService, "consume", consume)
+    assert receive_shipments(store, engine, config) == 0  # the retried tick finds it consumed
+    assert _kinds(store)[DELIVERY] == 1
+
+
+def test_a_settled_delivery_is_not_planned_again(monkeypatch):
+    store, engine, config, _ = _one_shipment(values=FAST)
+    receive_shipments(store, engine, config)
+    advance_deliveries(store, engine, config)
+    (delivery,) = [e for e in store.entities() if e.entity_type == DELIVERY]
+    assert delivery.state == "delivered" and _kinds(store)[FREIGHT] == 1
+
+    def no_plan(*_args, **_kwargs):
+        raise AssertionError("a settled delivery was planned again")
+
+    monkeypatch.setattr(intake, "delivery_plan", no_plan)
+    advance_deliveries(store, engine, config)
+
+
+def test_each_destination_gets_its_own_shipment_message():
+    assert shipment_message_id("s") != shipment_message_id("s", destination="warehouse_management")

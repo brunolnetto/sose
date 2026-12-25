@@ -13,13 +13,15 @@
   consumes the `warehouse_fulfillment.shipment_shipped` v1 boundary messages (ADR-0006)
   produced by then, which
   `sose.examples.warehouse_fulfillment.shipment_handoff.publish_shipments` publishes from each
-  shipment's `ship` transition, and creates one `logistics_delivery` per shipment, with its
+  shipment's `ship` transition (one message per destination domain, `logistics` by default,
+  with a stable payload), and creates one `logistics_delivery` per shipment, with its
   carrier and `promised_at`. Each route reading is a `logistics_route_reading` (kind,
   location, carrier, `observed_at`, `causation_id`), recorded in the first tick that reaches
   its observation time, so its exported state entry gives the time it reached the job. The
   freight bill is a `logistics_freight_charge` (integer `amount_minor`, `currency`,
-  `billed_at`), absent until it arrives. A delivery may change carrier at the hub; a
-  delivered one has exactly one delivery reading, the last.
+  `billed_at`), absent until it arrives. A shipment with non-positive units is refused. A
+  delivery may change carrier at the hub; a delivered one has exactly one delivery reading,
+  the last.
   `sose.examples.logistics.delivery_notice.publish_delivery_notices` hands each delivery
   back to the storefront as a `logistics.shipment_delivered` v1 message (not consumed yet).
   `sose.examples.storefront_delivery.StorefrontDelivery` runs storefront, fulfillment and
