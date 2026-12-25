@@ -55,3 +55,13 @@ class StorefrontAccount(Entity):
 @dataclass(slots=True)
 class StorefrontAccountRevision(Entity):
     entity_type: str = "storefront_account_revision"
+
+
+@dataclass(slots=True)
+class StorefrontReturn(Entity):
+    entity_type: str = "storefront_return"
+
+
+@dataclass(slots=True)
+class StorefrontReturnLine(Entity):
+    entity_type: str = "storefront_return_line"

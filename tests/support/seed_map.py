@@ -16,7 +16,8 @@ Each domain of ``builtin_catalog`` and ``metric_domain_catalog`` is run twice:
   ``WORKLOAD_TRIGGERS``), so the workload arrival, attribute and decision draws
   appear in the map;
 - for opt-in features that draw only when configured (``OPT_IN``), one more
-  workload run with that configuration, so their streams appear too;
+  workload run with that configuration (and the decision weights of
+  ``OPT_IN_DECISIONS``, when it needs them), so their streams appear too;
 - for opt-in features that run only in a chain of jobs (``COMPOSED``), one run
   of that chain; the domain's run keeps the draws of its own streams
   (``<domain>/...``), since the other domains' draws belong to their own runs.
@@ -64,6 +65,27 @@ OPT_IN = {
         # #1021: hourly ticks so one account registers and returns, changing its profile.
         "workload_accounts": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
             "size": 1, "link_probability": 1.0, "change_probability": 1.0}},
+        # #1023: hourly ticks and a minutes-long order lifecycle, so the orders are promised,
+        # delivered and returned twice inside the run; line_probability 0 also draws return_pick.
+        "workload_item_returns": {
+            "tick_step": "PT1H", "step_interval": "PT1H", "cancellation_window": "PT2M",
+            "cancel_after": "PT1M", "delivery_lead_time": "PT1M", "return_after": "PT1M",
+            "delivery_promise": {}, "item_returns": {
+                "line_probability": 0.0, "second_return_after": "PT1H", "second_return_probability": 1.0}},
+    },
+}
+# Decision weights an opt-in run needs to reach its draws, merged into ``WORKLOAD``
+# (domain -> run name -> decisions); a run not named here uses ``WORKLOAD`` as is.
+OPT_IN_DECISIONS = {
+    "storefront": {
+        # #1023: every visit buys at once and returns its order.
+        "workload_item_returns": {
+            "browse": {"view_product": 0.0, "add_to_cart": 1.0, "leave": 0.0},
+            "cart": {"keep_browsing": 0.0, "add_viewed": 0.0, "remove_item": 0.0, "checkout": 1.0,
+                     "abandon_cart": 0.0},
+            "pay": {"submit_payment": 1.0, "abandon_checkout": 0.0},
+            "authorization": {"authorize": 1.0, "decline": 0.0},
+            "after_purchase": {"keep_order": 0.0, "cancel_order": 0.0, "return_order": 1.0}},
     },
 }
 # Opt-in features that draw only inside a chain of jobs on one persistence:
@@ -273,6 +295,11 @@ def _observe(execute: Callable[[], dict[str, list[str]]], *, recorder, observer,
         observer(run_id, digest(recorded), recorded, baseline)
 
 
+def _opt_in_workload(name: str, mode: str) -> dict:
+    decisions = OPT_IN_DECISIONS.get(name, {}).get(mode)
+    return WORKLOAD if decisions is None else {**WORKLOAD, "decisions": decisions}
+
+
 def _runner(definition, workload, config) -> Callable[[], dict[str, list[str]]]:
     return lambda: run(definition, workload=workload, config=config)
 
@@ -297,7 +324,7 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
             runs: dict[str, object] = {}
             modes = [("canonical", None, None)] + (
                 [("workload", WORKLOAD, None)] if definition.workload is not None else []) + [
-                (mode, WORKLOAD, config) for mode, config in OPT_IN.get(name, {}).items()]
+                (mode, _opt_in_workload(name, mode), config) for mode, config in OPT_IN.get(name, {}).items()]
             runners = [(mode, _runner(definition, workload, config), None)
                        for mode, workload, config in modes]
             runners += [(mode, _composed_runner(target), f"{name}/")
@@ -329,7 +356,7 @@ def collect(*, observer: Observer | None = None, prove: bool = False) -> dict[st
                          "spec": WORKLOAD,
                          "horizon": "shortened for CI (rate 2/h, at most 12 cases within 24h)",
                          "not_exercised": "attribute:* draws (the spec declares no attributes)"},
-            "opt_in": {"spec": "the workload spec", "config": OPT_IN},
+            "opt_in": {"spec": "the workload spec", "config": OPT_IN, "decisions": OPT_IN_DECISIONS},
             "composed": {domain: {mode: description for mode, (description, _) in chains.items()}
                          for domain, chains in COMPOSED.items()},
             "mechanism": "numeric segments (visit counters, item indices) folded to <n>",

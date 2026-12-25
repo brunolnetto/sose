@@ -931,6 +931,120 @@
             "storefront.accounts",
             "workload/arrivals"
           ]
+        },
+        "workload_item_returns": {
+          "draws": [
+            [
+              "workload/arrivals",
+              "decision:after_purchase:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:authorization:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:browse:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:cart:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:pay:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "item_return_second",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "promise_days",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "promise_missing",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "refund_partial:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "return_line:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "return_line_reason:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "return_pick:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "return_quantity:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "return_reason_missing:<n>:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "sku:<n>",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "decision:after_purchase:<n>",
+            "decision:authorization:<n>",
+            "decision:browse:<n>",
+            "decision:cart:<n>",
+            "decision:pay:<n>",
+            "interarrival",
+            "item_return_second",
+            "promise_days",
+            "promise_missing",
+            "refund_partial:<n>:<n>",
+            "return_line:<n>:<n>",
+            "return_line_reason:<n>:<n>",
+            "return_pick:<n>",
+            "return_quantity:<n>:<n>",
+            "return_reason_missing:<n>:<n>",
+            "sku:<n>"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7371,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "workload/arrivals"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.storefront.config.StorefrontConfig"
@@ -1283,6 +1397,51 @@
             },
             "step_interval": "PT1H",
             "tick_step": "PT1H"
+          },
+          "workload_item_returns": {
+            "cancel_after": "PT1M",
+            "cancellation_window": "PT2M",
+            "delivery_lead_time": "PT1M",
+            "delivery_promise": {},
+            "item_returns": {
+              "line_probability": 0.0,
+              "second_return_after": "PT1H",
+              "second_return_probability": 1.0
+            },
+            "return_after": "PT1M",
+            "step_interval": "PT1H",
+            "tick_step": "PT1H"
+          }
+        }
+      },
+      "decisions": {
+        "storefront": {
+          "workload_item_returns": {
+            "after_purchase": {
+              "cancel_order": 0.0,
+              "keep_order": 0.0,
+              "return_order": 1.0
+            },
+            "authorization": {
+              "authorize": 1.0,
+              "decline": 0.0
+            },
+            "browse": {
+              "add_to_cart": 1.0,
+              "leave": 0.0,
+              "view_product": 0.0
+            },
+            "cart": {
+              "abandon_cart": 0.0,
+              "add_viewed": 0.0,
+              "checkout": 1.0,
+              "keep_browsing": 0.0,
+              "remove_item": 0.0
+            },
+            "pay": {
+              "abandon_checkout": 0.0,
+              "submit_payment": 1.0
+            }
           }
         }
       },

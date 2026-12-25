@@ -25,6 +25,10 @@ the order it places, and the order's cancellation or return.
 - Workload mode can also sign visits in to an opt-in population of customer
   accounts (#1021): a returning account buys again, and its region and segment
   change through dated revisions that a consumer turns into SCD2 versions.
+- Workload mode can also promise a delivery date at placement and return orders
+  by item (#1023, opt-in): an order may have two returns, each with items,
+  quantities, a refund due (at most the price of the units) and an optional
+  reason. The refund payment stays in `cards_payments`.
 - Of the 15 catalog ecommerce metrics, 9 are derived from persisted events,
   3 (purchasers, repeat purchase rate, lifetime orders) are derivable downstream
   from the export with the opt-in accounts (ADR-0023), 1 is a labelled proxy and
