@@ -12,10 +12,11 @@
   `marketing_funnel` exports for `marketing_campaign` (`campaign_key`, `channel`), its
   `contacted_at`, the visit, session and account (null for a guest), and a `touch`: the
   last contact (`arrival`) brought the visit at its session start, earlier ones (`prior`)
-  fall within `prior_window`. An order placed by the visit is linked, by
-  `storefront_order_contact` records, to every contact recorded before its placement by its
-  account's visits (or by its own visit for a guest), so an order reaches zero, one or
-  several campaigns and no linked contact is later than the order (new invariant SF-12).
+  fall within `prior_window`. At its first transition (`release` or `cancel`, so every
+  exported link names an exported order), an order is linked, by `storefront_order_contact`
+  records, to every contact recorded before its placement by its account's visits (or by
+  its own visit for a guest), so an order reaches zero, one or several campaigns and no
+  linked contact is later than the order (new invariant SF-12 checks the exact set).
   The defaults name the campaigns of marketing_funnel's default configuration, and
   `ContactCampaign.of(spec)` copies a `CampaignSpec`. Under ADR-0023 no attribution weight
   is computed: the consumer attributes from the exported facts. Draws are keyed by the

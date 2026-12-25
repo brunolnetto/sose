@@ -9,7 +9,8 @@ set, so canonical runs keep their chart registry and their bytes.
   holds it). Its ``contacted_at`` is the contact's own instant, at or before
   the recording.
 - ``storefront_order_contact``: one contact that preceded an order, ``linked``
-  at the order's placement. The pair (``order_id``, ``contact_id``) is the link.
+  at the order's first transition (``release`` or ``cancel``), so it is exported
+  only with its order. The pair (``order_id``, ``contact_id``) is the link.
 """
 
 from __future__ import annotations

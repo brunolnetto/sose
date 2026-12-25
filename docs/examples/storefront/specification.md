@@ -175,7 +175,8 @@ its spend (`marketing_funnel`).
 **Responsibility:** the link of an order to one contact that preceded it: its
 `order_id` and `contact_id`, with the contact's `campaign_key`, `channel` and
 `contacted_at` copied for the join. Keyed by the pair; `linked` at the order's
-placement. It carries no weight: which contact gets credit is the consumer's
+first transition (`release` or `cancel`), so it is exported only with its order.
+It carries no weight: which contact gets credit is the consumer's
 attribution model.
 
 ### Workload visit (`storefront_workload_visit`)
@@ -249,7 +250,7 @@ stock, so availability is derived from the reservation records (section 9).
 | promised delivery date (opt-in) | order `promised_delivery_at`, written at placement |
 | items, quantities, refund due and reasons of a return (opt-in) | return and return line records, saved together when the return is requested; `receive` transitions |
 | campaign contacts of a visit and their instants (opt-in) | campaign contact records, saved together before the session starts; `record` transitions |
-| the contacts that preceded an order (opt-in) | order contact records, `link` transitions at the placement |
+| the contacts that preceded an order (opt-in) | order contact records, `link` transitions at the order's first transition |
 
 ## 5. StateCharts
 
@@ -481,18 +482,25 @@ With `campaign_contacts` set (`campaign_contacts.py`):
    whole seconds, and the contacts are numbered in time order. A prior contact
    may predate the run's `start_at`: it is a fact about the visit's past.
 2. The contacts are saved in one transaction and `record`ed at once.
-3. When the visit places an order, the order is linked to every contact recorded
-   before the placement by a visit of the order's account, or by its own visit
-   for a guest, so an order has zero, one or several contacts and campaigns, and
-   no linked contact is later than the order (SF-12). The links are saved and
-   `link`ed right after the step that placed the order, in the same tick, before
-   the visit departs.
+3. An order is linked to every contact recorded before its placement by a visit
+   of the order's account, or by its own visit for a guest, so an order has
+   zero, one or several contacts and campaigns, and no linked contact is later
+   than the order (SF-12). The links are saved and `link`ed in the tick of the
+   order's first transition (`release` when the cancellation window ends, or
+   `cancel`), not at the placement: the export carries the entities a
+   transition names, and an order has none before then, so every exported link
+   names an exported order. The set is fixed at the placement (a contact counts
+   only if it was recorded before it), so linking later changes nothing
+   (`contact_links.py`).
 
 The draws are keyed by the visit's workload index (stream `workload/arrivals`)
 and the contact number, so other records do not change when contacts are
 switched on: a run with contacts holds the records of the same run without them,
-plus the contacts and links. Linking an account's order reads the run's contacts
-once per order.
+plus the contacts and links. Finding the orders to link reads only the visits
+that arrived within one session lifetime before each transition's offset, as
+the item returns do. Linking an account's order reads the run's contacts once
+per tick that links one, an O(state) scan, like the boundary scans of #1042;
+a guest's contacts are read by identity.
 
 To join with `marketing_funnel`, configure the same campaigns in both domains
 (`ContactCampaign.of(spec)` copies a `CampaignSpec`); the defaults already
@@ -587,10 +595,11 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   its units.
 - **SF-11** (opt-in delivery promise) A promised delivery date is not before its
   order's placement.
-- **SF-12** (opt-in campaign contacts) A contact linked to an order was recorded
-  before the placement, at or after its own `contacted_at`, belongs to the
-  order's account (or, for a guest, to its visit) and names the campaign of its
-  link (`campaign_contacts.py`).
+- **SF-12** (opt-in campaign contacts) An order has no link before its first
+  transition, and from then exactly one per contact its account (or, for a
+  guest, its visit) recorded before the placement: a dropped or extra link is
+  reported. A linked contact is at or before its recording and names the
+  campaign of its link (`contact_links.py`).
 
 ## 9. Durable truth and ownership
 
@@ -795,4 +804,4 @@ every parameter that generated it is **assumed**, so no value is empirical truth
 | metric catalog and computation | `metric_catalog.py`, `metrics.py` | `tests/unit/sose/examples/storefront/test_storefront_metrics.py` |
 | invariants | `invariants.py` | `tests/unit/sose/examples/storefront/test_storefront_invariants.py` |
 | process manifest (PC5) | `process_audit.py` | `tests/unit/sose/examples/storefront/test_storefront_process_audit.py` |
-| campaign contacts and SF-12 (opt-in) | `campaign_contacts.py`, `contact_chart.py` | `tests/unit/sose/examples/storefront/test_storefront_campaign_contacts.py`, `tests/integration/sose/workload/test_storefront_workload_campaign_contacts.py` |
+| campaign contacts and SF-12 (opt-in) | `campaign_contacts.py`, `contact_links.py`, `contact_chart.py` | `tests/unit/sose/examples/storefront/test_storefront_campaign_contacts.py`, `tests/integration/sose/workload/test_storefront_workload_campaign_contacts.py` |

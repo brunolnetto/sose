@@ -13,6 +13,7 @@ from sose.backends.simpy import SimPyBackend
 from sose.examples.marketing_funnel.definition import definition as marketing_funnel
 from sose.examples.marketing_funnel.foundation import CAMPAIGN
 from sose.examples.storefront import campaign_contacts as store_contacts
+from sose.examples.storefront import contact_links
 from sose.examples.storefront.contact_chart import CONTACT, ORDER_CONTACT
 from sose.examples.storefront.foundation import ORDER, SESSION
 from sose.examples.storefront.invariants import violations
@@ -89,23 +90,25 @@ def test_an_order_reaches_none_one_or_several_campaigns_through_exported_identit
     assert set().union(*campaigns.values()) == marketing_campaigns
 
 
-def test_every_contact_linked_to_an_order_precedes_it(exported, population):
+def test_every_exported_link_resolves_and_its_contact_precedes_the_order(exported, population):
     store, _ = population
     placed = {o["entity_id"]: _at(o["placed_at"]) for o in exported("entity.storefront_order")}
+    first = {}
+    for row in sorted(exported("state_entry.storefront_order"), key=lambda r: _at(r["entered_at"])):
+        first.setdefault(row["entity_id"], _at(row["entered_at"]))
     contacts = {c["entity_id"]: c for c in exported("entity.storefront_campaign_contact")}
     linked = {r["entity_id"]: _at(r["entered_at"]) for r in exported("state_entry.storefront_order_contact")}
     links = exported("entity.storefront_order_contact")
     assert links and set(linked) == {link["entity_id"] for link in links}
-    for order_id in {link["order_id"] for link in links} - set(placed):
-        # The export holds the entities a transition names: an order is exported from its release.
-        order = store.entity(ORDER, order_id)
-        assert order.state == "placed" and not [e for e in store.events() if e.entity_id == order_id]
-        placed[order_id] = _at(order.attributes["placed_at"])
     for link in links:
-        contact = contacts[link["contact_id"]]
+        contact = contacts[link["contact_id"]]  # every link resolves to an exported contact and order
         assert _at(link["contacted_at"]) == _at(contact["contacted_at"]) < placed[link["order_id"]]
-        assert linked[link["entity_id"]] == placed[link["order_id"]]
+        assert linked[link["entity_id"]] == first[link["order_id"]] > placed[link["order_id"]]
         assert (link["campaign_key"], link["channel"]) == (contact["campaign_key"], contact["channel"])
+    # Orders placed near the cutoff have neither a transition nor a link yet.
+    unexported = [o for o in of_type(store, ORDER) if o.id not in placed]
+    assert unexported and all(o.state == "placed" for o in unexported)
+    assert not {link.attributes["order_id"] for link in of_type(store, ORDER_CONTACT)} - set(placed)
 
 
 def test_a_visit_is_brought_by_its_last_contact_and_accounts_collect_several(population):
@@ -167,6 +170,7 @@ def _crash_before_every(events: set[str], crashed: list, monkeypatch) -> None:
         return original(engine, target, name, **kwargs)
 
     monkeypatch.setattr(store_contacts, "act", act)
+    monkeypatch.setattr(contact_links, "act", act)
 
 
 def test_a_crash_inside_any_contact_step_recovers_to_the_same_data(small, monkeypatch):
@@ -205,12 +209,17 @@ def _postgres(tmp_path):
     pytest.param(_postgres, id="postgres",
                  marks=pytest.mark.skipif(not DSN, reason="SOSE_TEST_POSTGRES_DSN required")),
 ])
-def test_a_restarted_durable_store_holds_the_same_contacts_as_a_continuous_memory_run(small, tmp_path, factory):
+def test_a_restarted_durable_store_holds_the_same_contacts_as_a_continuous_memory_run(tmp_path, factory):
+    # The smallest scenario with linked orders: a short cancellation window, seven ticks.
+    config, workload, ticks = {**SMALL_CONFIG, "cancellation_window": "PT10M", "cancel_after": "PT5M"}, {
+        **SMALL_BUYING, "horizon": {"until": "PT15M"}}, 7
+    continuous = MemoryPersistence()
+    run(continuous, config=config, ticks=ticks, workload=workload)
     durable = factory(tmp_path)
     try:
-        run(durable, config=SMALL_CONFIG, ticks=16, workload=SMALL_BUYING, restart=True)
+        run(durable, config=config, ticks=ticks, workload=workload, restart=True)
         assert of_type(durable, ORDER_CONTACT)
-        assert data(durable) == data(small)
+        assert data(durable) == data(continuous)
     finally:
         close = getattr(durable, "close", None)
         if callable(close):

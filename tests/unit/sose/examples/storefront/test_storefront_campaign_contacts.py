@@ -7,13 +7,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from sose.examples.storefront.campaign_contacts import (
-    contact_count,
-    contact_id,
-    contact_violations,
-    order_contact_id,
-    plan,
-)
+from sose.examples.storefront.campaign_contacts import contact_count, contact_id, plan
 from sose.examples.storefront.config import StorefrontConfig
 from sose.examples.storefront.contact_chart import CONTACT, ORDER_CONTACT
 from sose.examples.storefront.contact_config import (
@@ -21,6 +15,7 @@ from sose.examples.storefront.contact_config import (
     CampaignContacts,
     ContactCampaign,
 )
+from sose.examples.storefront.contact_links import contact_violations, order_contact_id
 from sose.examples.storefront.foundation import ORDER
 from sose.persistence.memory import MemoryPersistence
 from sose.workload.spec import WorkloadSpec
@@ -135,12 +130,43 @@ def test_sf12_a_contact_after_its_order_is_reported(sound):
     assert contact_violations(broken) == [f"SF-12 contact {contact.id} does not precede order {order.id}"]
 
 
+def _incomplete(order, actual: int, expected: int, state: str | None = None) -> str:
+    return (f"SF-12 order {order.id} ({state or order.state}) is linked to {actual} contacts, "
+            f"not the {expected} recorded before its placement")
+
+
+def _links_of(store, order) -> int:
+    return sum(1 for link in of_type(store, ORDER_CONTACT) if link.attributes["order_id"] == order.id)
+
+
 def test_sf12_a_contact_of_another_account_or_visit_is_reported(sound):
-    for guest, name in ((True, "session_id"), (False, "account_id")):
-        _, order, contact = _link(sound, guest=guest)
-        broken = _copy(sound, _set(contact.id, **{name: "someone-else"}))
-        assert contact_violations(broken) == [
-            f"SF-12 contact {contact.id} belongs to neither the account nor the visit of {order.id}"]
+    _, order, contact = _link(sound, guest=True)
+    broken = _copy(sound, _set(contact.id, session_id="someone-else"))
+    assert contact_violations(broken) == [
+        f"SF-12 contact {contact.id} belongs to neither the account nor the visit of {order.id}"]
+    _, _, contact = _link(sound, guest=False)
+    broken = _copy(sound, _set(contact.id, account_id="someone-else"))
+    # An account's contact precedes each of the account's later orders.
+    orders = [sound.entity(ORDER, link.attributes["order_id"]) for link in of_type(sound, ORDER_CONTACT)
+              if link.attributes["contact_id"] == contact.id]
+    assert sorted(contact_violations(broken)) == sorted(
+        [f"SF-12 contact {contact.id} belongs to neither the account nor the visit of {o.id}" for o in orders]
+        + [_incomplete(o, _links_of(sound, o), _links_of(sound, o) - 1) for o in orders])
+
+
+def test_sf12_a_dropped_link_and_a_link_before_the_first_transition_are_reported(sound):
+    for guest in (True, False):
+        link, order, _ = _link(sound, guest=guest)
+        count = _links_of(sound, order)
+        assert contact_violations(_copy(sound, lambda e, gone=link.id: None if e.id == gone else e)) == [
+            _incomplete(order, count - 1, count)]
+
+    def unreleased(entity):
+        if entity.id == order.id:
+            entity.state = "placed"
+        return entity
+
+    assert contact_violations(_copy(sound, unreleased)) == [_incomplete(order, count, 0, "placed")]
 
 
 def test_sf12_a_link_naming_another_campaign_or_a_missing_record_is_reported(sound):
@@ -150,7 +176,7 @@ def test_sf12_a_link_naming_another_campaign_or_a_missing_record_is_reported(sou
     broken = _copy(sound, _set(link.id, channel="display"))
     assert contact_violations(broken) == [f"SF-12 link {link.id} names another campaign than its contact"]
     gone = _copy(sound, lambda e: None if e.id == contact.id else e)
-    assert contact_violations(gone) == [f"SF-12 link {link.id} names a missing order or contact"]
+    assert f"SF-12 link {link.id} names a missing order or contact" in contact_violations(gone)
 
 
 def test_the_contact_charts_are_registered_only_with_contacts():

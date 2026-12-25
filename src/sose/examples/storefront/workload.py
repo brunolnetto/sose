@@ -27,8 +27,8 @@ before its session starts (``accounts.py``). With the opt-in delivery promise
 with the opt-in item returns, a ``return_order`` intention becomes returns by
 order item, requested at their time (``item_returns.py``). With the opt-in
 campaign contacts (#1024), a visit records the contacts that led to it before
-its session starts, and an order it places is linked to the contacts that
-precede it (``campaign_contacts.py``).
+its session starts, and an order is linked to the contacts that preceded its
+placement at its first transition (``campaign_contacts.py``, ``contact_links.py``).
 """
 
 from __future__ import annotations
@@ -47,7 +47,8 @@ from sose.workload.support import WorkloadSupport
 
 from .accounts import link_account
 from .assortment import seed_assortment
-from .campaign_contacts import link_order_contacts, record_contacts
+from .campaign_contacts import record_contacts
+from .contact_links import link_due_orders
 from .foundation import SESSION, act, seed_listings, session_id
 from .item_returns import request_due_returns
 from .script import Action
@@ -190,7 +191,6 @@ def _advance(persistence, engine, config, case, run) -> None:
         signed_in = {} if account is None else {"account_id": account}
         start(persistence, engine, case.id, {"case_id": case.id, **signed_in})
     step(persistence, engine, config, case.id, _Visit(persistence, engine, config, run, case.id).choose)
-    link_order_contacts(persistence, engine, config.campaign_contacts, case)
     session = persistence.entity(SESSION, session_id(case.id))
     if session.state == "ended":
         act(engine, case, "depart", session=session.id, step=0)
@@ -219,6 +219,7 @@ def reconcile_cases(persistence, engine, backend, config, case_ids, run) -> None
             _advance(persistence, engine, config, case, run)
     if config.item_returns is not None:
         request_due_returns(persistence, engine, config, run)
+    link_due_orders(persistence, engine, config, run)
 
 
 workload_support = WorkloadSupport(
