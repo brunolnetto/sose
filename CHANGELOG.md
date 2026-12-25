@@ -177,6 +177,13 @@
   recognized revenue are now `proxy`, not `derived`: no owner is established, and the
   `reason` says that no composition binds revenue and workforce to one owner.
 
+### Fixed
+
+- Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
+  round-trip, as the Markdown test does, so running the documented regeneration on a
+  clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the
+  unsorted `collect()` order made a fresh regeneration fail the test.
+
 ## 0.14.0 — 2026-12-24
 
 Release note: `docs/releases/v0.14.0.md`. The adoption-oriented minor: the public API
