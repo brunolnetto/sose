@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta
+from typing import Any
 
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from sose.domain.config import DomainConfig
 
+from .intake_config import StorefrontIntake
 from .simulation import ORIGIN
 
 
@@ -25,3 +27,22 @@ class WarehouseFulfillmentConfig(DomainConfig):
     ship_duration: timedelta = Field(default=timedelta(hours=1), gt=timedelta(0))
 
     auto_progress_fulfillment: bool = True
+
+    # Opt-in (#1025): fulfil the orders the storefront releases, received by
+    # boundary message. Omitted from the serialized configuration when unset, so
+    # canonical configurations are unchanged.
+    storefront_intake: StorefrontIntake | None = None
+
+    @model_validator(mode="after")
+    def _intake_progresses(self) -> "WarehouseFulfillmentConfig":
+        if self.storefront_intake is not None and not self.auto_progress_fulfillment:
+            raise ValueError("storefront_intake requires auto_progress_fulfillment=true: a paused "
+                             "job would receive no storefront order")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_intake(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.storefront_intake is None:
+            data.pop("storefront_intake", None)
+        return data

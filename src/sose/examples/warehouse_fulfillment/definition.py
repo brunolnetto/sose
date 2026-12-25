@@ -5,6 +5,7 @@ from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
 from .config import WarehouseFulfillmentConfig
+from .intake_chart import register_intake_types
 from .simulation import (
     REGISTERED_ENTITY_TYPES,
     allocate_order,
@@ -12,6 +13,7 @@ from .simulation import (
     reconcile_fulfillment_services,
     seed_reference,
 )
+from .storefront_intake import reconcile_intake
 from .workload import workload_support
 
 
@@ -22,16 +24,22 @@ def _build(
     tick: int,
     owner_id: str,
 ):
-    return build_runtime(
+    context, engine = build_runtime(
         persistence, owner_id=owner_id,
         now=now,
         tick=tick,
         step=config.tick_step,
         random_seed=config.random_seed,
     )
+    if config.storefront_intake is not None:
+        register_intake_types(engine.registry)
+    return context, engine
 
 
 def _seed(persistence: Persistence, config: WarehouseFulfillmentConfig, owner_id: str):
+    if config.storefront_intake is not None:
+        # Orders come from the storefront (#1025): no configured order, no lots.
+        return None
     return seed_reference(
         persistence, owner_id=owner_id,
         now=config.start_at,
@@ -74,6 +82,9 @@ def _reconcile_requested(persistence, engine, *, entities, order):
 
 def _reconcile_tick(persistence, engine, backend, config, entities):
     if not config.auto_progress_fulfillment:
+        return
+    if config.storefront_intake is not None:
+        reconcile_intake(persistence, engine, config)
         return
     order = _order_or_error(persistence, entities)
     if order.state == "shipped":

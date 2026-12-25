@@ -114,6 +114,9 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
 
 
 def seed(persistence, config, *, owner_id: str) -> None:
+    if config.storefront_intake is not None:
+        raise ValueError("storefront_intake replaces the workload's own order arrivals; "
+                         "run it without a workload")
     context, _ = build_runtime(persistence, owner_id=owner_id, now=config.start_at)
     with persistence.transaction() as uow:
         for lot in stock.seed_lots(context, config):
