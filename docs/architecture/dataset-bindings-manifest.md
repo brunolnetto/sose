@@ -10,6 +10,8 @@
   `src/sose/sinks/canonical_export/bindings.py` (files and CLI)
 - **Example:** [`examples/dataset-bindings/v1/bindings.json`](examples/dataset-bindings/v1/bindings.json),
   built from the [`canonical-export/v1`](examples/canonical-export/v1/) fixtures
+- **ODCS contracts:** section 7 (#1031, ADR-0023 decision 3), example in
+  [`examples/odcs-contracts/v1/`](examples/odcs-contracts/v1/)
 
 A catalog that registers SOSE datasets needs to know what each column means, not
 only its name and type. The bindings manifest gives it that, for one published
@@ -159,3 +161,99 @@ sose check-bindings --bindings out/bindings.json \
 
 In Python: `write_bindings(partition, output, job.definition.export_attributes)` and
 `check_published_bindings(bindings, partition)` from `sose.sinks.canonical_export`.
+
+## 7. ODCS v3 contracts (#1031)
+
+ADR-0023 makes an Open Data Contract Standard (ODCS) v3 document the source
+declaration of each exported dataset for the OLAP repository (dbt on DuckDB). SOSE
+derives one contract per dataset from the export's `manifest.json` and this bindings
+manifest. A contract is never a second schema source.
+
+- **Code:** `src/sose/export/contracts.py` (`build_contracts`, `check_contracts`),
+  `src/sose/sinks/canonical_export/contracts.py` (files and CLI).
+- **Example:** [`examples/odcs-contracts/v1/`](examples/odcs-contracts/v1/), one
+  `<dataset name>.odcs.yaml` per dataset of the `canonical-export/v1` fixtures. A test
+  rebuilds them byte for byte.
+- **ODCS version:** pinned in the envelope as `apiVersion: v3.2.0`
+  (`sose.export.ODCS_API_VERSION`). The tests validate every generated contract offline
+  against the official ODCS v3.2.0 JSON Schema, vendored unmodified with its Apache-2.0
+  license under `tests/fixtures/odcs/v3.2.0/`.
+
+### Mapping
+
+| ODCS field | Value | From |
+|---|---|---|
+| `apiVersion`, `kind` | `v3.2.0`, `DataContract` | fixed |
+| `id`, `name`, `version` | `dataset_id`, dataset `name`, `schema_version` | manifest |
+| `status`, `domain`, `tags` | `active`, the run's `domain_name`, `[sose, sose.canonical_export, <kind>]` | manifest |
+| `description` | `purpose` (what a row describes and its grain), `usage` (the reading rules below), `limitations` (time basis; the `missing` columns, if any) | bindings |
+| `schema[0]` | one object: `name`, `physicalName` (`<name>.jsonl`), `physicalType: file`, `logicalType: object`, `dataGranularityDescription` (grain) | manifest, bindings |
+| `schema[0].properties[]` | one per column, in column order | manifest |
+| `customProperties` (top level) | generator and its version, export contract and version, `exportId`, `manifestSha256`, bindings contract and version, `runId`, `jobId`, `ownerId`, `nextTick`, `logicalTime`, `timeBasis` | manifest, bindings |
+| `schema[0].customProperties` | `kind`, `entityType`, `family`, `describes`, `rowKey`, `schemaSha256`, `fileFormat: jsonl` | manifest, bindings |
+
+Each property:
+
+| ODCS field | Value | From |
+|---|---|---|
+| `name`, `physicalName` | the column name | manifest |
+| `physicalType` | the export column `type` | manifest |
+| `logicalType` | `string`, `integer`, `number`, `boolean`, `timestamp` (with `logicalTypeOptions.timezone: true`). A `json` column has none: it holds an object or an array, and ODCS has no union type. | manifest |
+| `required` | `not nullable` | manifest |
+| `primaryKey`, `primaryKeyPosition` | set on each `row_key` column, positions from 1 | manifest |
+| `description` | `meaning` | bindings |
+| `tags` | `["fidelity:<fidelity>"]` | bindings |
+| `customProperties` | `semanticId`, `valueKind`, `fidelity`, `fidelityNote` (unless `exact`), `consumable`, `role`, `source`, `derivation` (if any), `attribute` (entity attributes) | manifest, bindings |
+
+Every custom property carries `vendor: sose`.
+
+### Refusing a missing column
+
+A column whose fidelity is `missing` has `consumable: false`, the tag
+`fidelity:missing`, `required: false`, and is named in the contract's
+`description.limitations`. ADR-0023 decision 4 forbids a metric to read it: a consumer
+selects columns by `semanticId` and refuses any with `consumable: false`. A `proxy` or
+`assumed` column stays consumable, but its `fidelity` and `fidelityNote` travel with it.
+
+### Checking
+
+`check_contracts(contracts, bindings, manifest_raw, files)` first runs
+`check_bindings` on the published export, then rebuilds every contract and fails on a
+missing or extra contract and on the first field that differs. A column changed in
+the manifest without regenerating the contracts fails the check.
+
+### Encoding
+
+YAML, the format ODCS tooling reads. PyYAML is already a core dependency, so no
+dependency is added. Files are block-style YAML in field order (`to_yaml`). The check
+compares parsed documents, not bytes.
+
+### Versioning
+
+A contract's `version` is the dataset's `schema_version`, so a contract follows the
+export's schema evolution rules ([canonical-export-contract.md](canonical-export-contract.md)
+section 9): a new nullable column is a minor, any other schema change a major. A
+change of meaning follows the bindings rules (section 5). `generatorVersion` versions
+the mapping above under the same rules. A new ODCS release is adopted by vendoring its
+schema and raising `ODCS_API_VERSION` in one change.
+
+### Producing it
+
+```bash
+sose export --config sose.toml --output out/ --bindings out/bindings.json
+sose write-contracts --bindings out/bindings.json \
+    --export out/sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/ \
+    --output out/contracts/
+sose check-contracts --contracts out/contracts/ --bindings out/bindings.json \
+    --export out/sose_export/v1/run_id=<run_id>/next_tick=<next_tick>/
+```
+
+The contracts go to a directory outside the export partition, like the bindings
+document, so the partition's files and its commit marker are unchanged. In Python:
+`write_contracts(partition, output, bindings)` and
+`check_published_contracts(contracts, bindings, partition)` from
+`sose.sinks.canonical_export`.
+
+Not covered: the export's `gaps[]` and `absent_datasets[]` stay in the bindings
+manifest only, and the contracts declare no `servers` (the partition location
+depends on where the export is published).

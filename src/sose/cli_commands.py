@@ -33,6 +33,7 @@ from sose.jobs.storage_edit import (
 )
 from sose.persistence.registry import builtin_persistence_registry
 from sose.sinks.canonical_export import check_published_bindings, export_job, write_bindings
+from sose.sinks.canonical_export.contracts import check_published_contracts, write_contracts
 from sose.sinks.registry import builtin_sink_registry
 
 
@@ -159,6 +160,18 @@ def _cmd_export(args: argparse.Namespace) -> int:
 def _cmd_check_bindings(args: argparse.Namespace) -> int:
     manifest = check_published_bindings(args.bindings, args.export)
     print(_json({"export_id": manifest.export_id, "bindings": args.bindings, "valid": True}))
+    return 0
+
+
+def _cmd_write_contracts(args: argparse.Namespace) -> int:
+    contracts = write_contracts(args.export, args.output, args.bindings)
+    print(_json({"bindings": args.bindings, "output": args.output, "datasets": list(contracts)}))
+    return 0
+
+
+def _cmd_check_contracts(args: argparse.Namespace) -> int:
+    manifest = check_published_contracts(args.contracts, args.bindings, args.export)
+    print(_json({"export_id": manifest.export_id, "contracts": args.contracts, "valid": True}))
     return 0
 
 

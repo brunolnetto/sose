@@ -4,6 +4,20 @@
 
 ### Added
 
+- ODCS v3 contract per exported dataset (#1031, ADR-0023 decision 3).
+  `sose.export.build_contracts(manifest, bindings)` derives one Open Data Contract
+  Standard document per dataset (`apiVersion: v3.2.0`, `ODCS_API_VERSION`): schema,
+  nullability and the row key as `primaryKey` from `manifest.json`; semantic id, value
+  kind and fidelity from the bindings manifest, as `customProperties`. A `missing`
+  column is marked `consumable: false` with the tag `fidelity:missing`.
+  `check_contracts` checks the bindings, rebuilds every contract and fails on drift.
+  `sose write-contracts` writes one `<dataset>.odcs.yaml` per dataset outside the
+  partition and `sose check-contracts` checks them (`write_contracts`,
+  `check_published_contracts`, `partition_contracts` in `sose.sinks.canonical_export`).
+  The tests validate the contracts against the official ODCS v3.2.0 JSON Schema,
+  vendored under `tests/fixtures/odcs/v3.2.0/` with its Apache-2.0 license. The
+  `canonical-export/v1` contracts are committed in `docs/architecture/examples/odcs-contracts/v1/`.
+  Additive: export and bindings bytes are unchanged; no new dependency.
 - Warehouse Management keeps the stock of a warehouse network, by SKU (#1027, part of
   #1020). `WarehouseManagementConfig` accepts an opt-in `network` (`WarehouseNetwork`:
   `warehouses` with `country` and an optional `substitute`, directed `routes` with
