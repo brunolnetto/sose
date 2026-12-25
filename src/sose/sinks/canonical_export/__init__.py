@@ -6,6 +6,7 @@
 """
 
 from .bindings import check_published_bindings, partition_bindings, write_bindings
+from .contracts import check_published_contracts, partition_contracts, write_contracts
 from .producer import DATASET_BUILDERS, build_export, export_job, export_run
 from .source import BuiltDataset, DatasetBuilder, ExportSource
 from .writer import ExportConflictError, PublishResult, partition
@@ -19,9 +20,12 @@ __all__ = [
     "PublishResult",
     "build_export",
     "check_published_bindings",
+    "check_published_contracts",
     "export_job",
     "export_run",
     "partition",
     "partition_bindings",
+    "partition_contracts",
     "write_bindings",
+    "write_contracts",
 ]

@@ -1,0 +1,395 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 46b43ae2-2467-51cd-bf80-e2ec72584d17
+name: state_entry.tutorial_workload_job
+version: '1.0'
+status: active
+domain: tutorial_job
+tags:
+- sose
+- sose.canonical_export
+- state_entry
+description:
+  purpose: 'state_entry: one row per entry of an entity into a state (re-entries are separate
+    rows); the initial state has no row.'
+  usage: 'Read only partitions committed by manifest.json. Select a column by its semanticId,
+    never by its name. A column whose fidelity is missing is not consumable: a metric may
+    not read it. A proxy or assumed column makes a metric at best a proxy (ADR-0023).'
+  limitations: Every timestamp is SOSE logical time (sose_logical_time), never wall-clock
+    time.
+schema:
+- name: state_entry.tutorial_workload_job
+  physicalName: state_entry.tutorial_workload_job.jsonl
+  physicalType: file
+  logicalType: object
+  dataGranularityDescription: one row per entry of an entity into a state (re-entries are
+    separate rows); the initial state has no row
+  properties:
+  - name: run_id
+    physicalName: run_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Identity of the run (store namespace, job, domain).
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.run.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: export.run
+      vendor: sose
+  - name: entity_id
+    physicalName: entity_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: Deterministic identity of the domain entity.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: event.entity_id
+      vendor: sose
+  - name: state
+    physicalName: state
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 3
+    description: State the entity entered.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.state
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: event.payload.to_state
+      vendor: sose
+  - name: entry_ordinal
+    physicalName: entry_ordinal
+    logicalType: integer
+    physicalType: integer
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 4
+    description: 1 for the first entry of the entity into the state, 2 for the next.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.ordinal
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: event
+      vendor: sose
+    - property: derivation
+      value: count of earlier entries into the same state by the same entity, plus one, in
+        (tick, event log) order
+      vendor: sose
+  - name: entered_at
+    physicalName: entered_at
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Logical time of the entity.state_transition event into the state.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.entered_at
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: event.occurred_at
+      vendor: sose
+    - property: derivation
+      value: occurred_at of the selected entity.state_transition event
+      vendor: sose
+  - name: entered_tick
+    physicalName: entered_tick
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Tick of the entity.state_transition event into the state.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.entered_tick
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: event.tick
+      vendor: sose
+    - property: derivation
+      value: tick of the selected entity.state_transition event
+      vendor: sose
+  - name: from_state
+    physicalName: from_state
+    logicalType: string
+    physicalType: string
+    required: true
+    description: State the entity left by this entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.from_state
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: event.payload.from_state
+      vendor: sose
+    - property: derivation
+      value: from_state of the selected entity.state_transition event
+      vendor: sose
+  - name: trigger
+    physicalName: trigger
+    logicalType: string
+    physicalType: string
+    required: true
+    description: StateChart trigger that caused the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.state_entry.trigger
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: event.payload.trigger
+      vendor: sose
+    - property: derivation
+      value: trigger of the selected entity.state_transition event
+      vendor: sose
+  - name: source_event_id
+    physicalName: source_event_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: event_id of the entity.state_transition event into the state.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.event.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: event.event_id
+      vendor: sose
+    - property: derivation
+      value: event_id of the selected entity.state_transition event
+      vendor: sose
+  - name: batch_id
+    physicalName: batch_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Identity of this dataset at this cut; export metadata, never a business fact.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.export.batch_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: operational
+      vendor: sose
+    - property: source
+      value: export.batch
+      vendor: sose
+  customProperties:
+  - property: kind
+    value: state_entry
+    vendor: sose
+  - property: entityType
+    value: tutorial_workload_job
+    vendor: sose
+  - property: family
+    value: state_entry.tutorial_workload_job@1
+    vendor: sose
+  - property: describes
+    value: state_entry
+    vendor: sose
+  - property: rowKey
+    value:
+    - run_id
+    - entity_id
+    - state
+    - entry_ordinal
+    vendor: sose
+  - property: schemaSha256
+    value: 8633a1636649663d0364d67b3388bbffbe45d7a066b4227879620a38805afb7a
+    vendor: sose
+  - property: fileFormat
+    value: jsonl
+    vendor: sose
+customProperties:
+- property: generator
+  value: sose.odcs_contracts
+  vendor: sose
+- property: generatorVersion
+  value: '1.0'
+  vendor: sose
+- property: exportContract
+  value: sose.canonical_export
+  vendor: sose
+- property: exportContractVersion
+  value: '1.0'
+  vendor: sose
+- property: exportId
+  value: a19bf676-fd46-5361-9972-4972514c506c
+  vendor: sose
+- property: manifestSha256
+  value: 2126b1dc023bc4e465a962b180a067c3fa3de82e6aa316ad79f141d35bf0d78a
+  vendor: sose
+- property: bindingsContract
+  value: sose.dataset_bindings
+  vendor: sose
+- property: bindingsContractVersion
+  value: '1.0'
+  vendor: sose
+- property: runId
+  value: 0e6215ed-d8a6-5e6b-bac2-98e67cc83a0b
+  vendor: sose
+- property: jobId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: ownerId
+  value: tutorial-workload-demo
+  vendor: sose
+- property: nextTick
+  value: 3
+  vendor: sose
+- property: logicalTime
+  value: '2026-01-05T03:00:00+00:00'
+  vendor: sose
+- property: timeBasis
+  value: sose_logical_time
+  vendor: sose

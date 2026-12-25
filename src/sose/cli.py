@@ -6,6 +6,7 @@ import sys
 from sose.cli_commands import (
     _cmd_apply,
     _cmd_check_bindings,
+    _cmd_check_contracts,
     _cmd_composition_recovery,
     _cmd_config_set,
     _cmd_config_show,
@@ -27,11 +28,35 @@ from sose.cli_commands import (
     _cmd_storage_set_authoritative,
     _cmd_trigger,
     _cmd_validate,
+    _cmd_write_contracts,
 )
 
 # Names that lived here before the split stay importable from ``sose.cli``.
 from sose.cli_recovery import add_composition_recovery_parser
 from sose.sinks.fault_export.command import add_parser as add_inject_faults_parser
+
+
+def _add_contract_parsers(subparsers) -> None:
+    contracts_help = "Directory of the <dataset>.odcs.yaml contracts, outside the export."
+    partition_help = "Partition directory holding manifest.json (.../run_id=<id>/next_tick=<n>/)."
+    write_contracts = subparsers.add_parser(
+        "write-contracts",
+        help="Write one ODCS v3 contract per dataset of a published export (#1031).",
+    )
+    write_contracts.add_argument("--bindings", required=True,
+                                 help="The export's dataset bindings manifest.")
+    write_contracts.add_argument("--export", required=True, help=partition_help)
+    write_contracts.add_argument("--output", required=True, help=contracts_help)
+    write_contracts.set_defaults(handler=_cmd_write_contracts)
+
+    check_contracts = subparsers.add_parser(
+        "check-contracts",
+        help="Check ODCS contracts against their bindings and a published export partition.",
+    )
+    check_contracts.add_argument("--contracts", required=True, help=contracts_help)
+    check_contracts.add_argument("--bindings", required=True)
+    check_contracts.add_argument("--export", required=True, help=partition_help)
+    check_contracts.set_defaults(handler=_cmd_check_contracts)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -180,6 +205,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Partition directory holding manifest.json (.../run_id=<id>/next_tick=<n>/).",
     )
     check_bindings.set_defaults(handler=_cmd_check_bindings)
+
+    _add_contract_parsers(subparsers)
     add_inject_faults_parser(subparsers)
 
     inspect = subparsers.add_parser(
