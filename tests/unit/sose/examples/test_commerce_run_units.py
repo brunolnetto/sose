@@ -1,0 +1,147 @@
+"""#1029: the commerce run's configuration, referential check, commit and command line."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import sose
+from sose.cli import run_cli
+from sose.examples.commerce_run import (
+    PROFILES,
+    SMALL_PROFILE,
+    CommerceRunConfig,
+    DanglingReferenceError,
+    check_references,
+    load_config,
+    source_commit,
+)
+from sose.examples.commerce_run import manifest as manifest_module
+from tests.support.commerce_run import SMALL, TINY
+
+
+def test_the_small_profile_is_a_day_of_hourly_ticks():
+    config = load_config(SMALL_PROFILE)
+    assert PROFILES["small"] == SMALL_PROFILE
+    assert config.triggers == 24 and config == load_config(SMALL)
+
+
+def test_every_component_seed_is_derived_from_the_root_seed():
+    config = load_config(TINY)
+    kwargs = config.initialize_kwargs()
+    seeds = {name: kwargs[name]["random_seed"] for name in
+             ("storefront_config", "fulfillment_config", "p2p_config", "management_config", "logistics_config")}
+    assert len(set(seeds.values())) == 5
+    assert kwargs["storefront_config"]["random_seed"] == config.seed("storefront")
+    assert config.seed("p2p") != load_config({**TINY, "root_seed": 1}).seed("p2p")
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"logistics": {"random_seed": 3}}, "logistics.random_seed is derived"),
+    ({"p2p": {"tick_step": "PT1H"}}, "takes the storefront's tick grid"),
+    ({"workload": {**TINY["workload"], "seed": 3}}, "workload.seed"),
+    ({"cutoff": "PT95M"}, "not a whole number of storefront ticks"),
+])
+def test_a_configuration_with_a_second_seed_grid_or_partial_tick_is_refused(change, message):
+    with pytest.raises(ValueError, match=message):
+        CommerceRunConfig.model_validate({**TINY, **change})
+
+
+def test_a_configuration_loads_from_toml_or_json_only(tmp_path):
+    path = tmp_path / "commerce.json"
+    path.write_text(json.dumps(TINY))
+    assert load_config(path) == load_config(TINY) == load_config(load_config(TINY))
+    with pytest.raises(ValueError, match="is a .toml or .json file"):
+        load_config(tmp_path / "commerce.yaml")
+
+
+def _rows():
+    order = {"entity_id": "o1", "state": "delivered", "units": 2, "account_id": None,
+             "lines": [["tee", 2, 2500]]}
+    shipment = {"entity_id": "s1", "order_id": "w1", "storefront_order_id": "o1", "state": "shipped",
+                "items": [{"line": 0, "sku": "tee", "quantity": 2}]}
+    return {
+        "storefront_order": [order],
+        "warehouse_storefront_order": [{"entity_id": "w1", "storefront_order_id": "o1",
+                                        "shipment_ids": ["s1", "s2"]}],
+        "warehouse_shipment": [shipment],
+        "logistics_delivery": [{"entity_id": "d1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
+                                "state": "in_transit", "units": 2, "items": shipment["items"]}],
+        "warehouse_stock_pick": [{"entity_id": "p1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
+                                  "units_short": 1, "lines": shipment["items"]}],
+        "warehouse_stock_movement": [{"entity_id": "m1", "position_id": "x1", "kind": "adjustment",
+                                      "cause_type": None, "cause_id": None}],
+        "warehouse_stock_position": [{"entity_id": "x1"}],
+    }
+
+
+def test_known_limitations_are_counted_and_never_fail_the_check():
+    rows = _rows()
+    rows["warehouse_shipment"].append({**rows["warehouse_shipment"][0], "entity_id": "s3", "state": "planned"})
+    rows["logistics_delivery"].append({**rows["logistics_delivery"][0], "entity_id": "d0", "state": "delivered",
+                                       "units": 1})
+    report = check_references(rows)
+    assert report["dangling"] == 0 and report["checked"] > 0
+    limits = report["known_limitations"]
+    assert limits["short_pick_not_fed_back"] == {"issue": 1054, "count": 1, "ids": ["p1"]}
+    assert limits["storefront_delivered_before_carrier"]["ids"] == ["o1"]
+    assert limits["planned_shipment_not_yet_exported"]["ids"] == ["s2"]
+
+
+@pytest.mark.parametrize(("entity_type", "change", "rule"), [
+    ("logistics_delivery", {"warehouse_shipment_id": "missing"}, "logistics_delivery.warehouse_shipment_id"),
+    ("warehouse_shipment", {"items": [{"line": 1, "sku": "tee", "quantity": 1}]}, "warehouse_shipment.items"),
+    ("warehouse_stock_pick", {"storefront_order_id": "o2"}, "warehouse_stock_pick.storefront_order_id"),
+    ("warehouse_stock_movement", {"cause_id": "x"}, "warehouse_stock_movement.cause_id"),
+    ("warehouse_shipment", {"state": "shipped", "entity_id": "s9"}, "shipped warehouse_shipment reached"),
+])
+def test_a_dangling_reference_fails_the_check(entity_type, change, rule):
+    rows = _rows()
+    rows[entity_type] = [{**rows[entity_type][0], **change}]
+    with pytest.raises(DanglingReferenceError, match=rule.split(" ")[0]):
+        check_references(rows)
+    report = check_references(rows, strict=False)
+    assert report["dangling"] >= 1
+    assert any(rule in name and entry["dangling"] for name, entry in report["rules"].items())
+
+
+def test_the_commit_is_read_from_the_sose_checkout_only(monkeypatch):
+    package = Path(sose.__file__).resolve().parent
+    commit = source_commit()
+    assert commit is None or len(commit) == 40
+
+    def fake(output):
+        def run(*_args, **_kwargs):
+            if isinstance(output, Exception):
+                raise output
+            return subprocess.CompletedProcess([], 0, stdout=output)
+        return run
+
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(f"{package.parent.parent}\n{'a' * 40}\n"))
+    assert source_commit() == "a" * 40
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(f"/elsewhere\n{'a' * 40}\n"))
+    assert source_commit() is None
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(OSError("no git")))
+    assert source_commit() is None
+
+
+def test_the_command_runs_part_of_a_durable_run(tmp_path, capsys):
+    config = tmp_path / "commerce.json"
+    config.write_text(json.dumps(TINY))
+    argv = ["commerce-export", "--config", str(config), "--output", str(tmp_path / "out"),
+            "--state", str(tmp_path / "run.sqlite3"), "--max-triggers", "1"]
+    assert run_cli(argv) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert (printed["complete"], printed["triggers_run"], printed["next_tick"]) == (False, 1, 1)
+    assert run_cli(argv) == 0
+    assert json.loads(capsys.readouterr().out)["next_tick"] == 2
+
+
+def test_the_command_initializes_a_bundled_profile_in_memory(tmp_path, capsys):
+    argv = ["commerce-export", "--profile", "small", "--output", str(tmp_path), "--max-triggers", "0"]
+    assert run_cli(argv) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert (printed["complete"], printed["triggers_run"], printed["cut"]) == (False, 0, None)

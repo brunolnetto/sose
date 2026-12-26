@@ -47,8 +47,10 @@ courier resource or delivery attempts.
 - **Two times per fact.** `observed_at` is the logical instant of the reading.
   The reading is `recorded` in the first tick that reaches that instant: the
   `entered_at` of its exported state entry is when the fact reached the job.
-  History is never reordered. Whether ADR-0015's `late_arrival` fault covers late
-  readings for consumers is left to the integrated run (#1029).
+  History is never reordered. ADR-0015's `late_arrival` fault does not model late
+  readings: it moves an ingestion stamp after the cut on a faulted copy, and keeps
+  the history in order. An opt-in seeded reporting lag is a follow-up; see the
+  [integrated commerce export](../../getting-started/commerce-export.md#known-limitations) (#1029).
 - **Causation.** A reading's `causation_id` is the reading before it, or the
   hand-over boundary message for the first one. A cause is never later than
   its effect, and no chain crosses deliveries, so the causal graph has no cycle.
@@ -61,8 +63,9 @@ courier resource or delivery attempts.
 - **Delivery notice.** `sose.examples.logistics.delivery_notice.publish_delivery_notices`
   turns each `deliver` transition into a `logistics.shipment_delivered` v1
   boundary message to `storefront`, with the observed `delivered_at` and the
-  `promised_at`. The storefront does not consume it yet; replacing its assumed
-  delivery with it is part of the integrated run (#1029).
+  `promised_at`. The storefront does not consume it yet, in the integrated run
+  (#1029) either: its order keeps its assumed delivery, and the actual delivery is
+  the `logistics_delivery` joined by `storefront_order_id`.
 - **Draws.** The whole route is a pure function of `random_seed`, the shipment
   and the configuration: counter draws on stream `logistics/fulfillment_intake`,
   keyed by `("logistics_delivery", <shipment id>)` and a mechanism (`carrier`,

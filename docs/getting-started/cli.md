@@ -105,6 +105,19 @@ triggers. Exporting the same cut again changes nothing; different content for
 an exported cut is an error. Stores without a namespace export as `"sose"`; pass
 `--store-namespace` to tell two such stores apart.
 
+## Generate an integrated commerce export
+
+```bash
+sose commerce-export --profile small --output out/commerce [--state run.sqlite3] [--max-triggers N]
+sose commerce-export --config commerce.toml --output out/commerce
+```
+
+Runs one organization's storefront, fulfillment, P2P, warehouse network and
+logistics jobs under one root seed to a common cutoff, and writes every job's
+canonical export at that cut with bindings, ODCS contracts, the seed manifest, a
+referential check and `commerce-manifest.json` (#1029). See
+[Generate an integrated commerce export](commerce-export.md).
+
 ## Inject known data faults into a copy of an export
 
 ```bash

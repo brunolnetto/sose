@@ -7,6 +7,7 @@ from sose.cli_commands import (
     _cmd_apply,
     _cmd_check_bindings,
     _cmd_check_contracts,
+    _cmd_commerce_export,
     _cmd_composition_recovery,
     _cmd_config_set,
     _cmd_config_show,
@@ -57,6 +58,24 @@ def _add_contract_parsers(subparsers) -> None:
     check_contracts.add_argument("--bindings", required=True)
     check_contracts.add_argument("--export", required=True, help=partition_help)
     check_contracts.set_defaults(handler=_cmd_check_contracts)
+
+
+def _add_commerce_parser(subparsers) -> None:
+    commerce = subparsers.add_parser(
+        "commerce-export",
+        help="Run the integrated commerce organization to its cutoff and write its export (#1029).",
+    )
+    source = commerce.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", help="The run's configuration file (.toml or .json).")
+    source.add_argument("--profile", choices=["small"], help="A bundled configuration.")
+    commerce.add_argument("--output", required=True, help="Directory of the export.")
+    commerce.add_argument(
+        "--state",
+        help="SQLite file of the run's durable state, so a stopped run resumes; in memory if omitted.",
+    )
+    commerce.add_argument("--max-triggers", type=int,
+                          help="Run at most this many triggers now; export once the cutoff is reached.")
+    commerce.set_defaults(handler=_cmd_commerce_export)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -207,6 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     check_bindings.set_defaults(handler=_cmd_check_bindings)
 
     _add_contract_parsers(subparsers)
+    _add_commerce_parser(subparsers)
     add_inject_faults_parser(subparsers)
 
     inspect = subparsers.add_parser(

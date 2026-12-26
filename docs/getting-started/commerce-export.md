@@ -1,0 +1,150 @@
+# Generate an integrated commerce export
+
+This guide is for a consumer of an end-to-end commerce population, such as the
+DGM-AB analytical benchmark of sqldim
+([brunolnetto/sqldim#204](https://github.com/brunolnetto/sqldim/issues/204)).
+It explains how to generate one export in which the storefront, Warehouse
+Fulfillment, Logistics, Warehouse Management and Procure-to-Pay records come
+from one simulated organization, under one seed and one cutoff (#1029, part of
+#1020).
+
+## One command
+
+```bash
+sose commerce-export --profile small --output out/commerce
+# or, from your own configuration file:
+sose commerce-export --config commerce.toml --output out/commerce
+```
+
+The same in Python:
+
+```python
+from sose.examples.commerce_run import SMALL_PROFILE, generate_commerce_export
+
+result = generate_commerce_export(SMALL_PROFILE, "out/commerce")
+assert result.complete
+```
+
+The bundled small profile is
+[`src/sose/examples/commerce_run/profiles/small.toml`](../../src/sose/examples/commerce_run/profiles/small.toml).
+Copy it to start your own configuration.
+
+## The configuration file
+
+One TOML (or JSON) file describes the run (`CommerceRunConfig`):
+
+| Key | Meaning |
+|---|---|
+| `organization_id` | The organization; part of every derived seed. |
+| `root_seed` | The one seed of the run. Every job's `random_seed` is `organization_component_seed(root_seed, organization_id, job_id)` (#965); the storefront workload takes the storefront's seed. |
+| `cutoff` | An ISO 8601 duration after the storefront's `start_at`, a whole number of ticks: the common cut of every job. |
+| `[storefront]`, `[workload]` | The storefront configuration and its workload (ADR-0012), with the opt-in accounts (#1021), categories (#1022), promises and item returns (#1023) and campaign contacts (#1024). |
+| `[warehouse_fulfillment]` | Its `storefront_intake` (#1025); `origin_warehouses` defaults to the network's warehouses. |
+| `[warehouse_management]` | Its `network` (#1027); `purchasing` is always the P2P job. |
+| `[p2p]` | Its supplier `population` (#1028). |
+| `[logistics]` | Its `fulfillment_intake` (#1026). |
+
+A component may not set `random_seed`, the workload may not set `seed`, and the
+jobs other than the storefront may not set `start_at` or `tick_step`: they take
+the storefront's tick grid. The configuration is refused otherwise.
+
+## What the export holds
+
+```text
+out/commerce/
+  sose_export/v1/run_id=<run_id>/next_tick=<n>/   one canonical export partition per job
+  bindings/<job_id>.bindings.json                   dataset bindings (#753)
+  contracts/<job_id>/<dataset>.odcs.yaml            ODCS v3 contracts (#1031)
+  seed-manifest.json                                root seed and each job's derived seed (#943)
+  references.json                                   the referential check report
+  commerce-manifest.json                            written last
+```
+
+Each partition is the job's [canonical export](../architecture/canonical-export-contract.md),
+with its own `manifest.json`; all five share the same `next_tick` and logical
+time. `commerce-manifest.json` indexes them (ADR-0023: it does not restate the
+canonical manifests) and records the SOSE version and commit, the validated
+configuration and its SHA-256, the root seed, the cut, the seed manifest digest,
+the referential check summary and the SHA-256 of every other file. The commit is
+read from the SOSE Git checkout, and is null for an installed package.
+
+`verify_commerce_export(directory)` checks every file against the manifest and
+runs the referential check again.
+
+## Determinism and restart
+
+The same SOSE version, configuration and seed give files with identical
+hashes. Another `root_seed` gives different data. Without `--state` the run is
+held in memory. With `--state run.sqlite3` it is durable: a run stopped part way
+(`--max-triggers`, or a crash between triggers) and started again with the same
+command resumes at the first trigger some job has not committed, and writes the
+bytes of a run that never stopped. A state file holds one run; one whose jobs
+carry other seeds is refused, and so is an export directory that already holds
+another run's cut.
+
+## How the domains link
+
+| Link | Column |
+|---|---|
+| fulfillment order -> storefront order | `warehouse_storefront_order.storefront_order_id` |
+| shipment -> fulfillment order, storefront order | `warehouse_shipment.order_id`, `.storefront_order_id` |
+| shipment item -> order item | `warehouse_shipment.items[].line` and `.sku` = `storefront_order.lines[line][0]` |
+| delivery -> shipment | `logistics_delivery.warehouse_shipment_id` |
+| reading, freight -> delivery | `logistics_route_reading.delivery_id`, `logistics_freight_charge.delivery_id` |
+| pick -> shipment | `warehouse_stock_pick.warehouse_shipment_id` |
+| stock movement -> its cause | `warehouse_stock_movement.cause_type` and `.cause_id` (null for an adjustment) |
+| purchase order -> reorder, contract, supplier | `p2p_purchase_order.replenishment_id`, `.contract_id`, `.supplier_id` |
+| receipt -> purchase order | a `receipt` movement's `cause_id` is the purchase order's `replenishment_id` |
+| order -> campaign contacts | `storefront_order_contact.order_id`, `.contact_id` |
+| return line -> order item | `storefront_return_line.order_id`, `.line`, `.sku`, `.return_id` |
+
+The referential check (`sose.examples.commerce_run.references`) reads only the
+exported files and fails the export, before its manifest is written, when any
+of these references does not resolve, when an item is not an item of its order,
+when two paths to one storefront order disagree, or when a shipped shipment has
+no delivery or pick, or a received purchase order no receipt.
+
+## Known limitations
+
+These are facts of the simulated process, kept in the export and counted by
+name in `references.json` (`known_limitations`); they are never dangling
+references:
+
+- **Fulfillment exceptions are not fed back** (#1054). A short pick in the
+  network (`warehouse_stock_pick.units_short > 0`) does not change the
+  storefront order, which keeps the delivery it assumed
+  (`short_pick_not_fed_back`).
+- **The storefront does not consume the delivery notice.** Logistics publishes
+  `logistics.shipment_delivered`, but the storefront order is `delivered` after
+  its own `delivery_lead_time`, so it can be delivered before the carrier
+  delivered every shipment (`storefront_delivered_before_carrier`). The actual
+  delivery is `logistics_delivery` and its `delivered` reading, joined by
+  `storefront_order_id`.
+- **Records from their first transition.** The canonical export carries an
+  entity from its first transition. A fulfillment order and its planned
+  shipments are created at receipt without one, so the order appears at its
+  first departure and a back-ordered shipment at its own: at the cut, a recently
+  released storefront order may have no fulfillment row
+  (`released_order_not_yet_in_fulfillment`), and `shipment_ids` may name a
+  shipment not yet exported (`planned_shipment_not_yet_exported`).
+- **Reorders pending at the cut.** A reorder placed in the last tick is bought
+  at the next one (`reorder_not_yet_purchased`).
+- **No reporting lag on route readings.** A reading is recorded in the first
+  tick that reaches its `observed_at`, which is the `entered_at` of its state
+  entry; readings never arrive out of order. ADR-0015's `late_arrival` fault
+  does not cover this: it moves a row's ingestion stamp after the cut, on a
+  faulted copy, and leaves the history in order. An opt-in seeded lag in the
+  Logistics intake is the follow-up.
+
+## Size and time
+
+The small profile is a day of hourly ticks (`cutoff = "PT24H"`, 24 triggers).
+With `root_seed = 20261225` at SOSE 0.14.0 it exports 210 storefront orders with
+226 order items (335 units), 4 971 checked references and none dangling, in
+about 7 MB (143 files). Generation took 333 s (`generate_commerce_export`, in
+memory) on a WSL2 laptop under a load average of about 8 from other work, so
+expect less on an idle machine. Most of the time is the boundary scans that read
+the whole event log at every trigger (#1042), so it grows faster than linearly
+with the population and the number of ticks. A durable `--state` SQLite run is
+slower again (about 3.5 times in a 20-trigger measurement). The tests use a
+sixteen-trigger configuration (`tests/support/commerce_run.py`).

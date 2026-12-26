@@ -4,6 +4,33 @@
 
 ### Added
 
+- An integrated commerce run: one organization, one seed, one cutoff and one coherent
+  export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
+  `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,
+  Warehouse Fulfillment, P2P, Warehouse Management and Logistics jobs on one persistence
+  and tick grid (`ProcuredFulfillmentNetwork` plus the Logistics job; each shipment is
+  published to both the network and the carrier). `sose.examples.commerce_run` reads one
+  configuration file (`CommerceRunConfig`: `organization_id`, `root_seed`, `cutoff` and
+  each job's configuration), derives every job's `random_seed` from the root seed
+  (`organization_component_seed`, #965), refuses a second seed or tick grid, runs to the
+  cutoff and writes the canonical export of every job at that same cut, with bindings,
+  ODCS contracts (#1031), the seed manifest and `commerce-manifest.json` (SOSE version and
+  commit, configuration and its SHA-256, root seed, cut, the SHA-256 of every file),
+  written last. `generate_commerce_export(config, output, persistence=None,
+  max_triggers=None)` and `sose commerce-export --config FILE | --profile small --output DIR
+  [--state SQLITE] [--max-triggers N]` resume a stopped durable run at the first
+  uncommitted trigger, and write the bytes of a continuous run. A referential check over
+  the exported files (`check_references`, `verify_commerce_export`) fails the export
+  before its manifest when a reference of the storefront order -> fulfillment ->
+  logistics shipment -> WMS pick and movement -> P2P purchase order chain, of contacts to
+  orders or of returns to items does not resolve; facts kept on purpose (#1054 short
+  picks not fed back, the storefront not consuming the delivery notice, records exported
+  from their first transition, reorders pending at the cut) are counted by name instead.
+  The bundled small profile (a day of hourly ticks, a few hundred order items) and its
+  generation time are documented in `docs/getting-started/commerce-export.md`, with the
+  decision that ADR-0015's `late_arrival` does not model out-of-order route readings. A
+  new seed-map run records the chain. Opt-in: no existing configuration, chart or byte
+  changes.
 - Storefront campaign contacts linked to the orders (#1024, part of #1020).
   `StorefrontConfig` accepts an opt-in `campaign_contacts` block (`CampaignContacts` of
   `sose.examples.storefront.contact_config`: `campaigns` of `ContactCampaign` with `key`,
