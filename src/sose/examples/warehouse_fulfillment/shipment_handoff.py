@@ -22,11 +22,17 @@ reads the same payload under its own identity. The payload is stable:
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 
-from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
+from ..boundary_handoff import (
+    TransitionSource,
+    entity_message,
+    pending_transitions,
+    publish_transitions,
+)
 from .intake_chart import SHIPMENT_TYPE
 
 CONTRACT_NAME = "warehouse_fulfillment.shipment_shipped"
@@ -61,20 +67,20 @@ def shipment_message(shipment, ship_event, *, destination: str = DESTINATION) ->
     )
 
 
-def _is_departure(event, owner_id: str, until: datetime) -> bool:
-    return (event.name == TRANSITION and event.entity_type == SHIPMENT_TYPE and event.owner_id == owner_id
-            and event.payload.get("trigger") == OCCURRENCE and event.occurred_at <= until)
+def _source(owner_id: str, destination: str) -> TransitionSource:
+    return TransitionSource(entity_type=SHIPMENT_TYPE, trigger=OCCURRENCE, owner_id=owner_id,
+                            reader=(CONTRACT_NAME, destination))
+
+
+def _handoff(destination: str) -> dict[str, object]:
+    return {"message_id": partial(shipment_message_id, destination=destination),
+            "build": entity_message(SHIPMENT_TYPE, partial(shipment_message, destination=destination))}
 
 
 def pending_shipments(persistence, *, owner_id: str, until: datetime,
                       destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
     """Messages to ``destination`` of the departures of job ``owner_id`` up to ``until`` not yet published."""
-    departures = [event for event in persistence.events() if _is_departure(event, owner_id, until)]
-    with persistence.transaction() as uow:
-        return tuple(
-            shipment_message(uow.get_entity(SHIPMENT_TYPE, event.entity_id), event, destination=destination)
-            for event in departures
-            if uow.get_boundary_message(shipment_message_id(event.entity_id, destination=destination)) is None)
+    return pending_transitions(persistence, _source(owner_id, destination), until=until, **_handoff(destination))
 
 
 def publish_shipments(persistence, *, owner_id: str, until: datetime,
@@ -82,10 +88,7 @@ def publish_shipments(persistence, *, owner_id: str, until: datetime,
     """Publish every departure of job ``owner_id`` up to ``until`` once; return the new messages.
 
     Idempotent: a departure already published is skipped, and a publication
-    retried after a crash finds the same message identity.
+    retried after a crash finds the same message identity. Each call reads only
+    the events appended since the last one (``boundary_handoff``, #1042).
     """
-    messages = pending_shipments(persistence, owner_id=owner_id, until=until, destination=destination)
-    service = BoundaryService(persistence)
-    for message in messages:
-        service.publish(message)
-    return messages
+    return publish_transitions(persistence, _source(owner_id, destination), until=until, **_handoff(destination))

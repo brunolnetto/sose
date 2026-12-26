@@ -188,6 +188,15 @@
       "members": {},
       "signature": "(name: str, chart_factory: StateChartFactory) -> None"
     },
+    "EventLogReads": {
+      "kind": "protocol",
+      "members": {
+        "events_from": {
+          "kind": "method",
+          "signature": "(self, start: int) -> tuple[DomainEvent, ...]"
+        }
+      }
+    },
     "EventTrigger": {
       "kind": "frozen dataclass",
       "members": {
@@ -283,6 +292,10 @@
         "events": {
           "kind": "method",
           "signature": "(self)"
+        },
+        "events_from": {
+          "kind": "method",
+          "signature": "(self, start: int)"
         },
         "job_state": {
           "kind": "method",
@@ -531,6 +544,10 @@
         "events": {
           "kind": "method",
           "signature": "(self) -> tuple[DomainEvent, ...]"
+        },
+        "events_from": {
+          "kind": "method",
+          "signature": "(self, start: int) -> tuple[DomainEvent, ...]"
         },
         "job_state": {
           "kind": "method",
@@ -879,7 +896,7 @@
           "signature": "(self) -> tuple[str, ...]"
         }
       },
-      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False, posting_ledger: bool = False, occupancy_history: bool = False, shared_entity_reads: bool = False, scheduled_sequence_query: bool = False, entity_reads: bool = False) -> None"
+      "signature": "(process_durable: bool, transactional_commits: bool, incremental_updates: bool, concurrent_writers: bool, remote: bool, analytical_reads: bool, append_only: bool, schema_migrations: bool, authoritative_read_after_commit: bool = False, conditional_writes: bool = False, durable_job_leases: bool = False, fencing: bool = False, restart_reconstructible: bool = False, posting_ledger: bool = False, occupancy_history: bool = False, shared_entity_reads: bool = False, scheduled_sequence_query: bool = False, entity_reads: bool = False, event_log_reads: bool = False) -> None"
     },
     "PersistenceCore": {
       "kind": "protocol",
@@ -1283,6 +1300,10 @@
           "kind": "method",
           "signature": "(self)"
         },
+        "events_from": {
+          "kind": "method",
+          "signature": "(self, start: int)"
+        },
         "job_state": {
           "kind": "method",
           "signature": "(self, job_id: str)"
@@ -1507,6 +1528,10 @@
         "events": {
           "kind": "method",
           "signature": "(self)"
+        },
+        "events_from": {
+          "kind": "method",
+          "signature": "(self, start: int)"
         },
         "job_state": {
           "kind": "method",

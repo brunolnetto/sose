@@ -32,10 +32,12 @@ from __future__ import annotations
 from datetime import timedelta
 
 from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
-from sose.composition.model import BoundaryLease, DeliveryStatus
+from sose.composition.model import BoundaryLease
 from sose.core.randomness import CounterRandomSource
 from sose.domain.entity import Entity
 
+from ..boundary_handoff import due_deliveries as shared_due_deliveries
+from ..boundary_handoff import lease_delivery
 from .intake_chart import INTAKE_ORDER_TYPE, SHIPMENT_TYPE
 
 CONTRACT = ("storefront.order_released", 1)
@@ -132,28 +134,14 @@ class _Receive:
 
 def due_deliveries(persistence, now) -> list:
     """Unconsumed storefront releases for this domain produced by ``now``, in release order."""
-    with persistence.transaction() as uow:
-        due = []
-        for delivery in uow.boundary_deliveries():
-            if (delivery.destination_domain != DOMAIN or delivery.status is DeliveryStatus.CONSUMED
-                    or (delivery.contract_name, delivery.contract_version) != CONTRACT):
-                continue
-            message = uow.get_boundary_message(delivery.message_id)
-            if message.source_domain == SOURCE_DOMAIN and message.produced_at <= now:
-                due.append((message.produced_at, delivery.delivery_id, delivery))
-    return [delivery for *_order, delivery in sorted(due, key=lambda item: item[:2])]
+    return [delivery for _at, delivery in shared_due_deliveries(persistence, now, domain=DOMAIN, contract=CONTRACT,
+                                                                 source_domain=SOURCE_DOMAIN)]
 
 
 def _lease(service: BoundaryService, delivery, *, owner_id: str, now, duration) -> BoundaryLease | None:
     """A fresh claim, or this owner's live claim left by an interrupted tick."""
-    lease = service.claim_next(owner_id=owner_id, now=now, lease_duration=duration,
-                               destination_domain=DOMAIN, accepted_contracts=frozenset({CONTRACT}),
-                               message_id=delivery.message_id)
-    if lease is not None or delivery.claim_owner_id != owner_id:
-        return lease
-    return BoundaryLease(delivery_id=delivery.delivery_id, message_id=delivery.message_id,
-                         owner_id=owner_id, epoch=delivery.claim_epoch,
-                         lease_expires_at=delivery.lease_expires_at)
+    return lease_delivery(service, delivery, domain=DOMAIN, contract=CONTRACT, owner_id=owner_id, now=now,
+                          duration=duration)
 
 
 def reconcile_intake(persistence, engine, config) -> int:

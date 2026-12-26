@@ -86,6 +86,7 @@ EXPECTED_FLAGS = {
     "shared_entity_reads": ((), (base.SharedEntityReads,)),
     "scheduled_sequence_query": ((), (base.ScheduledSequenceQuery,)),
     "entity_reads": ((base.EntityReads,), ()),
+    "event_log_reads": ((base.EventLogReads,), ()),
 }
 
 # Optional capabilities older than the split: pure optimizations whose callers keep a
@@ -112,7 +113,7 @@ def test_the_core_protocols_are_frozen_at_the_v0_13_0_method_sets() -> None:
 
 
 # Capabilities split out after the composites were frozen: standalone, never composed.
-STANDALONE = {"entity_reads"}
+STANDALONE = {"entity_reads", "event_log_reads"}
 
 
 def test_the_composites_are_the_core_plus_exactly_the_mapped_capabilities() -> None:

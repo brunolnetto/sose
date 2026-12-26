@@ -499,7 +499,8 @@ switched on: a run with contacts holds the records of the same run without them,
 plus the contacts and links. Finding the orders to link reads only the visits
 that arrived within one session lifetime before each transition's offset, as
 the item returns do. Linking an account's order reads the run's contacts once
-per tick that links one, an O(state) scan, like the boundary scans of #1042;
+per tick that links one, an O(state) scan (the boundary publishers read the
+event log incrementally since #1042);
 a guest's contacts are read by identity.
 
 To join with `marketing_funnel`, configure the same campaigns in both domains

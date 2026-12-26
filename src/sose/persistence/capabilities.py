@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from sose.core.capability import supports
 from sose.persistence.base import (
     EntityReads,
+    EventLogReads,
     OccupancyHistoryReads,
     OccupancyHistoryUnitOfWork,
     PostingLedgerReads,
@@ -46,6 +47,7 @@ class PersistenceCapabilities:
     shared_entity_reads: bool = False
     scheduled_sequence_query: bool = False
     entity_reads: bool = False
+    event_log_reads: bool = False
 
     def names(self) -> tuple[str, ...]:
         return tuple(
@@ -69,6 +71,7 @@ class PersistenceCapabilities:
                 "shared_entity_reads",
                 "scheduled_sequence_query",
                 "entity_reads",
+                "event_log_reads",
             )
             if getattr(self, name)
         )
@@ -81,6 +84,7 @@ PERSISTENCE_PROTOCOLS: dict[str, tuple[type, ...]] = {
     "shared_entity_reads": (),
     "scheduled_sequence_query": (),
     "entity_reads": (EntityReads,),
+    "event_log_reads": (EventLogReads,),
 }
 # Flag -> protocols its units of work satisfy.
 UNIT_OF_WORK_PROTOCOLS: dict[str, tuple[type, ...]] = {
@@ -89,6 +93,7 @@ UNIT_OF_WORK_PROTOCOLS: dict[str, tuple[type, ...]] = {
     "shared_entity_reads": (SharedEntityReads,),
     "scheduled_sequence_query": (ScheduledSequenceQuery,),
     "entity_reads": (),
+    "event_log_reads": (),
 }
 CAPABILITY_PROTOCOLS: dict[str, tuple[type, ...]] = {
     flag: PERSISTENCE_PROTOCOLS[flag] + UNIT_OF_WORK_PROTOCOLS[flag]

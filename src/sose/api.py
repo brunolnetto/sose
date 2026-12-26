@@ -54,6 +54,7 @@ from sose.jobs.runner import (
 from sose.jobs.scaffold import render_sose_toml, write_sose_toml
 from sose.persistence.base import (
     EntityReads,
+    EventLogReads,
     OccupancyHistoryReads,
     OccupancyHistoryUnitOfWork,
     Persistence,
@@ -104,6 +105,7 @@ __all__ = [
     "Entity",
     "EntityReads",
     "EntityType",
+    "EventLogReads",
     "EventTrigger",
     "JSONLJournalPersistence",
     "JobDoctorIssue",

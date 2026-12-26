@@ -263,6 +263,10 @@ class SQLitePersistence(MemoryPersistence):
         self._fresh()
         return super().events()
 
+    def events_from(self, start: int):
+        self._fresh()
+        return super().events_from(start)
+
     def count_events(self, *, owner_id: str) -> int:
         self._fresh()
         return super().count_events(owner_id=owner_id)
