@@ -72,9 +72,14 @@ class CommerceRunConfig(BaseModel):
         return organization_component_seed(self.root_seed, self.organization_id, component)
 
     @property
+    def tick_step(self) -> timedelta:
+        """The storefront's tick, shared by every job."""
+        return storefront_definition.parse_config(self.storefront).tick_step
+
+    @property
     def triggers(self) -> int:
         """Triggers from the start to the cutoff: one tick each."""
-        return self.cutoff // storefront_definition.parse_config(self.storefront).tick_step
+        return self.cutoff // self.tick_step
 
     def component_config(self, component: str) -> dict[str, Any]:
         """The component's configuration with its derived seed."""

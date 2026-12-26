@@ -11,23 +11,18 @@ checks four kinds of rule:
 - **agreement**: two paths to the same storefront order, or the same reorder,
   agree;
 - **reach at the cut**: a producer and its consumer run in the same trigger, so
-  a shipped shipment has reached the carrier and the network, and a received
-  purchase order has been booked.
+  a shipped shipment has reached the carrier and the network, a received
+  purchase order has been booked, a released order has reached fulfillment and
+  a reorder has been bought. The consumer's first transition runs at the next
+  tick, so a release or a reorder of the cut's last tick (:class:`LastTick`) may
+  wait: it is counted with that window, never anywhere earlier.
 
 Any failure is a dangling reference: :func:`check_references` reports it and
-the export gets no commerce manifest. Some facts are not failures and are
-counted apart, by name, as known limitations:
-
-- no fulfillment exception is fed back to the storefront (#1054), so a short
-  pick leaves the order as the storefront assumed it;
-- the storefront does not consume the delivery notice, so its order can be
-  delivered before the carrier delivered every shipment;
-- a reorder placed in the last tick is bought at the next one;
-- the canonical export carries an entity from its first transition, and the
-  fulfillment intake creates a received order and its planned shipments without
-  one: the order appears at its first departure, a back-ordered shipment at its
-  own. Until then a released storefront order has no fulfillment row, and an
-  intake order's ``shipment_ids`` may name a shipment not yet exported.
+the export gets no commerce manifest. Two facts are kept on purpose and counted
+by name, never failures: no fulfillment exception is fed back to the storefront
+(#1054), so a short pick leaves the order as the storefront assumed it; and the
+storefront does not consume the delivery notice, so its order can be delivered
+before the carrier delivered every shipment.
 """
 
 from __future__ import annotations
@@ -36,12 +31,13 @@ import json
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from sose.export import ExportContractError, parse_manifest
 from sose.sinks.canonical_export.writer import MANIFEST
 
-__all__ = ["REFERENCES", "DanglingReferenceError", "Reference", "check_references", "load_entities"]
+__all__ = ["REFERENCES", "DanglingReferenceError", "LastTick", "Reference", "check_references", "load_entities"]
 
 Rows = Mapping[str, list[dict]]
 
@@ -52,16 +48,31 @@ class DanglingReferenceError(ExportContractError):
 
 @dataclass(frozen=True, slots=True)
 class Reference:
-    """``child.column`` names an ``entity_id`` of ``parent``; null only when ``nullable``."""
+    """``child.column`` names an ``entity_id`` of ``parent``; null only when ``nullable``.
+
+    With ``many`` the column is a list, and each of its ids names a row of ``parent``.
+    """
 
     child: str
     column: str
     parent: str
     nullable: bool = False
+    many: bool = False
 
     @property
     def name(self) -> str:
         return f"{self.child}.{self.column}"
+
+
+@dataclass(frozen=True, slots=True)
+class LastTick:
+    """The cut's last tick, ``(start, cut]``: the only facts that may wait for the next tick."""
+
+    start: datetime
+    cut: datetime
+
+    def holds(self, instant: str | None) -> bool:
+        return instant is not None and self.start < datetime.fromisoformat(instant) <= self.cut
 
 
 REFERENCES = (
@@ -74,6 +85,7 @@ REFERENCES = (
     Reference("storefront_return_line", "order_id", "storefront_order"),
     # Storefront -> Warehouse Fulfillment (#1025).
     Reference("warehouse_storefront_order", "storefront_order_id", "storefront_order"),
+    Reference("warehouse_storefront_order", "shipment_ids", "warehouse_shipment", many=True),
     Reference("warehouse_shipment", "order_id", "warehouse_storefront_order"),
     Reference("warehouse_shipment", "storefront_order_id", "storefront_order"),
     # Warehouse Fulfillment -> Logistics (#1026).
@@ -114,8 +126,9 @@ def load_entities(partitions: Iterable[Path | str]) -> dict[str, list[dict]]:
 class _Check:
     """Collects the failures of each rule by name, and the counted facts."""
 
-    def __init__(self, rows: Rows) -> None:
-        self.rows = rows
+    def __init__(self, rows: Rows, last_tick: LastTick | None) -> None:
+        self.rows, self.last_tick = rows, last_tick
+        self.waiting: dict[str, list[str]] = defaultdict(list)
         self.checked: dict[str, int] = defaultdict(int)
         self.failures: dict[str, list[str]] = defaultdict(list)
         self._index: dict[str, dict[str, dict]] = {}
@@ -138,7 +151,8 @@ class _Check:
                 value = row.get(reference.column)
                 if value is None and reference.nullable:
                     continue
-                self.expect(reference.name, row["entity_id"], value in parents)
+                for item in (value if reference.many else (value,)):
+                    self.expect(reference.name, row["entity_id"], item in parents)
         self._movement_causes()
 
     def _movement_causes(self) -> None:
@@ -193,12 +207,33 @@ class _Check:
                             row["entity_id"] in delivered)
                 self.expect("shipped warehouse_shipment reached the network", row["entity_id"],
                             row["entity_id"] in picked)
+        self._reach_with_last_tick()
         booked = {row["cause_id"] for row in self.rows.get("warehouse_stock_movement", ())
                   if row["kind"] == "receipt"}
         for row in self.rows.get("p2p_purchase_order", ()):
             if row["state"] == "received":
                 self.expect("received p2p_purchase_order booked by the network", row["entity_id"],
                             row["replenishment_id"] in booked)
+
+    def _expect_or_wait(self, rule: str, fact: str, row: dict, holds: bool, instant: str | None) -> None:
+        """``rule`` holds for ``row``, or its fact happened in the last tick and waits for the next one."""
+        if not holds and self.last_tick is not None and self.last_tick.holds(instant):
+            self.waiting[fact].append(row["entity_id"])
+            return
+        self.expect(rule, row["entity_id"], holds)
+
+    def _reach_with_last_tick(self) -> None:
+        """A released order reached fulfillment, and a reorder was bought, unless placed in the last tick."""
+        intake = self._values("warehouse_storefront_order", "storefront_order_id")
+        for row in self.rows.get("storefront_order", ()):
+            if row["state"] in _RELEASED:
+                released_at = row["updated_at"] if row["state"] == "released" else None
+                self._expect_or_wait("released storefront_order reached fulfillment", "released_in_the_last_tick",
+                                     row, row["entity_id"] in intake, released_at)
+        purchased = self._values("p2p_purchase_order", "replenishment_id")
+        for row in self.rows.get("warehouse_replenishment", ()):
+            self._expect_or_wait("warehouse_replenishment bought by p2p", "reordered_in_the_last_tick",
+                                 row, row["entity_id"] in purchased, row["ordered_at"])
 
     def _ids_where(self, entity_type: str, holds) -> list[str]:
         return sorted(row["entity_id"] for row in self.rows.get(entity_type, ()) if holds(row))
@@ -217,31 +252,27 @@ class _Check:
 
     def known_limitations(self) -> dict[str, dict]:
         """Facts the run keeps on purpose, counted, never failures."""
-        intake = self._values("warehouse_storefront_order", "storefront_order_id")
-        purchased = self._values("p2p_purchase_order", "replenishment_id")
-        shipments = self.ids("warehouse_shipment")
-        planned = sorted(shipment_id for row in self.rows.get("warehouse_storefront_order", ())
-                         for shipment_id in row["shipment_ids"] if shipment_id not in shipments)
         facts = {
             "short_pick_not_fed_back": self._ids_where("warehouse_stock_pick", lambda row: row["units_short"]),
             "storefront_delivered_before_carrier": self._ahead_of_carrier(),
-            "reorder_not_yet_purchased": self._ids_where(
-                "warehouse_replenishment", lambda row: row["entity_id"] not in purchased),
-            "released_order_not_yet_in_fulfillment": self._ids_where(
-                "storefront_order", lambda row: row["state"] in _RELEASED and row["entity_id"] not in intake),
-            "planned_shipment_not_yet_exported": planned,
         }
         report = {name: {"count": len(ids), "ids": ids} for name, ids in facts.items()}
         report["short_pick_not_fed_back"] = {"issue": 1054, **report["short_pick_not_fed_back"]}
+        window = None if self.last_tick is None else [self.last_tick.start.isoformat(), self.last_tick.cut.isoformat()]
+        for fact in ("released_in_the_last_tick", "reordered_in_the_last_tick"):
+            ids = sorted(self.waiting.get(fact, ()))
+            report[fact] = {"count": len(ids), "ids": ids, "window": window}
         return report
 
 
-def check_references(rows: Rows, *, strict: bool = True) -> dict:
+def check_references(rows: Rows, *, last_tick: LastTick | None = None, strict: bool = True) -> dict:
     """The report of every rule over ``rows`` (entity type -> exported rows).
 
-    With ``strict``, raise :class:`DanglingReferenceError` when a rule fails.
+    ``last_tick`` is the cut's last tick: a release or a reorder in it may not have
+    reached its consumer yet; without it, none may. With ``strict``, raise
+    :class:`DanglingReferenceError` when a rule fails.
     """
-    check = _Check(rows)
+    check = _Check(rows, last_tick)
     check.references()
     check.items()
     check.agreement()

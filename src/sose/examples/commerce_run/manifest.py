@@ -13,7 +13,11 @@ SHA-256 of every other file. Layout under the output directory::
     contracts/<job_id>/<dataset>.odcs.yaml
     seed-manifest.json
     references.json
+    commerce-run.json        the claim: this run's configuration hash
     commerce-manifest.json
+
+The output directory must be absent, empty, or hold this same run left part way
+(:func:`claim_output`); the manifest hashes only the files this run wrote.
 """
 
 from __future__ import annotations
@@ -22,39 +26,74 @@ import hashlib
 import json
 import os
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import sose
 from sose import __version__
 from sose.core.seed_manifest import ParentSeedManifest
 from sose.export import ExportContractError
+from sose.export.contracts import contract_file
 from sose.jobs.seed_manifest import job_seed_manifest, write_seed_manifest
 from sose.sinks.canonical_export import export_job, write_bindings, write_contracts
 from sose.sinks.canonical_export.run import require_committed_cut
 
-from .config import CommerceRunConfig
-from .references import DanglingReferenceError, check_references, load_entities
+from .config import CommerceRunConfig, load_config
+from .references import DanglingReferenceError, LastTick, check_references, load_entities
 
-__all__ = ["COMMERCE_MANIFEST", "MANIFEST_KIND", "MANIFEST_VERSION", "source_commit", "verify_commerce_export",
-           "write_commerce_export"]
+__all__ = ["COMMERCE_MANIFEST", "MANIFEST_KIND", "MANIFEST_VERSION", "RUN_MARKER", "claim_output", "source_commit",
+           "verify_commerce_export", "write_commerce_export"]
 
 COMMERCE_MANIFEST = "commerce-manifest.json"
 REFERENCES = "references.json"
+RUN_MARKER = "commerce-run.json"
 MANIFEST_KIND = "sose.commerce_export"
 MANIFEST_VERSION = 1
 
 
+def _git(package: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=package, capture_output=True, text=True, check=True,
+                          timeout=30).stdout
+
+
 def source_commit() -> str | None:
-    """The Git commit of the SOSE checkout this code runs from, or ``None`` for an installed package."""
+    """The Git commit of the SOSE checkout this code runs from, or ``None`` for an installed package.
+
+    A checkout with uncommitted changes under ``src/sose`` is recorded as ``<commit>+dirty``:
+    its code is not the commit's.
+    """
     package = Path(sose.__file__).resolve().parent
     try:
-        output = subprocess.run(["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=package,
-                                capture_output=True, text=True, check=True, timeout=30).stdout.split()
+        output = _git(package, "rev-parse", "--show-toplevel", "HEAD").split()
+        if len(output) != 2 or Path(output[0]).resolve() / "src" / "sose" != package:
+            return None
+        dirty = _git(package, "status", "--porcelain", "--", ".").strip()
     except (OSError, subprocess.SubprocessError):
         return None
-    if len(output) != 2 or Path(output[0]).resolve() / "src" / "sose" != package:
-        return None
-    return output[1]
+    return f"{output[1]}+dirty" if dirty else output[1]
+
+
+def config_sha256(config: CommerceRunConfig) -> str:
+    return hashlib.sha256(config.canonical_json().encode("utf-8")).hexdigest()
+
+
+def claim_output(output: Path | str, config: CommerceRunConfig) -> Path:
+    """Claim ``output`` for this run; return its marker, ``commerce-run.json``.
+
+    The directory must be absent, empty, or hold this same run (same configuration,
+    so same seeds and cutoff) left part way: another run's cut is refused, never
+    mixed in.
+    """
+    output = Path(output)
+    marker = output / RUN_MARKER
+    document = {"kind": MANIFEST_KIND, "config_sha256": config_sha256(config)}
+    if output.is_dir() and any(output.iterdir()):
+        claimed = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else None
+        if claimed != document:
+            raise ExportContractError(f"{output} holds files of another run; use an empty directory")
+        return marker
+    _write_atomic(marker, _dump(document))
+    return marker
 
 
 def _dump(document: object) -> bytes:
@@ -72,6 +111,11 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _last_tick(config: CommerceRunConfig, logical_time: str) -> LastTick:
+    cut = datetime.fromisoformat(logical_time)
+    return LastTick(start=cut - config.tick_step, cut=cut)
+
+
 def _common_cut(organization, config: CommerceRunConfig) -> tuple[int, str]:
     """Every job rests at the cutoff tick, at the same logical instant."""
     states = [require_committed_cut(job.state()) for job in organization.jobs]
@@ -87,9 +131,9 @@ def _export_component(job, output: Path, config: CommerceRunConfig) -> tuple[dic
     bindings = output / "bindings" / f"{job.job_id}.bindings.json"
     write_bindings(result.path, bindings, job.definition.export_attributes)
     contracts = output / "contracts" / job.job_id
-    write_contracts(result.path, contracts, bindings)
+    written = write_contracts(result.path, contracts, bindings)
     files = [result.path / "manifest.json", *(result.path / entry.path for entry in result.manifest.datasets),
-             bindings, *sorted(contracts.iterdir())]
+             bindings, *(contracts / contract_file(name) for name in sorted(written))]
     component = {"component_id": job.job_id, "domain": job.definition.name, "seed": config.seed(job.job_id),
                  "run_id": result.manifest.run.run_id, "export_id": result.manifest.export_id,
                  "partition": result.path.relative_to(output).as_posix(),
@@ -108,7 +152,7 @@ def write_commerce_export(organization, config: CommerceRunConfig, output: Path 
     """
     output = Path(output)
     next_tick, logical_time = _common_cut(organization, config)
-    components, files = [], []
+    components, files = [], [claim_output(output, config)]
     for job in organization.jobs:
         component, written = _export_component(job, output, config)
         components.append(component)
@@ -118,7 +162,8 @@ def write_commerce_export(organization, config: CommerceRunConfig, output: Path 
                                      for job in organization.jobs),
                                root_seed=config.root_seed, root_source="explicit")
     files.append(write_seed_manifest(seeds, output))
-    report = check_references(load_entities(output / c["partition"] for c in components), strict=False)
+    report = check_references(load_entities(output / c["partition"] for c in components),
+                              last_tick=_last_tick(config, logical_time), strict=False)
     _write_atomic(output / REFERENCES, _dump(report))
     files.append(output / REFERENCES)
     if report["dangling"]:
@@ -129,7 +174,7 @@ def write_commerce_export(organization, config: CommerceRunConfig, output: Path 
         "sose": {"version": __version__, "commit": commit},
         "organization_id": config.organization_id, "root_seed": config.root_seed,
         "config": json.loads(config.canonical_json()),
-        "config_sha256": hashlib.sha256(config.canonical_json().encode("utf-8")).hexdigest(),
+        "config_sha256": config_sha256(config),
         "cut": {"next_tick": next_tick, "logical_time": logical_time},
         "seed_manifest": {"path": "seed-manifest.json", "digest": seeds.digest()},
         "references": {"path": REFERENCES, "checked": report["checked"], "dangling": report["dangling"]},
@@ -150,5 +195,7 @@ def verify_commerce_export(output: Path | str) -> dict:
         path = output / relative
         if not path.is_file() or _sha256(path) != digest:
             raise ExportContractError(f"{path} does not match the commerce manifest")
-    check_references(load_entities(output / c["partition"] for c in manifest["components"]))
+    config = load_config(manifest["config"])
+    check_references(load_entities(output / c["partition"] for c in manifest["components"]),
+                     last_tick=_last_tick(config, manifest["cut"]["logical_time"]))
     return manifest

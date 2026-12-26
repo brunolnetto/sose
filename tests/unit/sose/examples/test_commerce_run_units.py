@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -15,11 +16,14 @@ from sose.examples.commerce_run import (
     SMALL_PROFILE,
     CommerceRunConfig,
     DanglingReferenceError,
+    LastTick,
     check_references,
     load_config,
     source_commit,
 )
 from sose.examples.commerce_run import manifest as manifest_module
+from sose.examples.commerce_run.manifest import claim_output
+from sose.export import ExportContractError
 from tests.support.commerce_run import SMALL, TINY
 
 
@@ -66,7 +70,7 @@ def _rows():
     return {
         "storefront_order": [order],
         "warehouse_storefront_order": [{"entity_id": "w1", "storefront_order_id": "o1",
-                                        "shipment_ids": ["s1", "s2"]}],
+                                        "shipment_ids": ["s1"]}],
         "warehouse_shipment": [shipment],
         "logistics_delivery": [{"entity_id": "d1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
                                 "state": "in_transit", "units": 2, "items": shipment["items"]}],
@@ -81,6 +85,7 @@ def _rows():
 def test_known_limitations_are_counted_and_never_fail_the_check():
     rows = _rows()
     rows["warehouse_shipment"].append({**rows["warehouse_shipment"][0], "entity_id": "s3", "state": "planned"})
+    rows["warehouse_storefront_order"][0]["shipment_ids"].append("s3")
     rows["logistics_delivery"].append({**rows["logistics_delivery"][0], "entity_id": "d0", "state": "delivered",
                                        "units": 1})
     report = check_references(rows)
@@ -88,7 +93,31 @@ def test_known_limitations_are_counted_and_never_fail_the_check():
     limits = report["known_limitations"]
     assert limits["short_pick_not_fed_back"] == {"issue": 1054, "count": 1, "ids": ["p1"]}
     assert limits["storefront_delivered_before_carrier"]["ids"] == ["o1"]
-    assert limits["planned_shipment_not_yet_exported"]["ids"] == ["s2"]
+    assert limits["released_in_the_last_tick"] == {"count": 0, "ids": [], "window": None}
+
+
+LAST = LastTick(start=datetime(2027, 6, 7, 16, tzinfo=UTC), cut=datetime(2027, 6, 7, 17, tzinfo=UTC))
+
+
+@pytest.mark.parametrize(("instant", "waits"), [
+    ("2027-06-07T17:00:00+00:00", True), ("2027-06-07T16:30:00+00:00", True),
+    ("2027-06-07T16:00:00+00:00", False), ("2027-06-07T09:00:00+00:00", False)])
+def test_only_a_reorder_or_release_of_the_last_tick_may_wait_for_its_consumer(instant, waits):
+    rows = _rows()
+    rows["storefront_order"].append({"entity_id": "o9", "state": "released", "updated_at": instant, "units": 1,
+                                     "account_id": None, "lines": [["mug", 1, 1200]]})
+    rows["warehouse_replenishment"] = [{"entity_id": "r1", "position_id": "x1", "ordered_at": instant}]
+    report = check_references(rows, last_tick=LAST, strict=False)
+    limits = report["known_limitations"]
+    assert (limits["reordered_in_the_last_tick"]["ids"] == ["r1"]) is waits
+    assert (limits["released_in_the_last_tick"]["ids"] == ["o9"]) is waits
+    assert limits["released_in_the_last_tick"]["window"] == [LAST.start.isoformat(), LAST.cut.isoformat()]
+    assert report["dangling"] == (0 if waits else 2)
+    if not waits:
+        assert report["rules"]["warehouse_replenishment bought by p2p"]["dangling"] == ["r1"]
+        assert report["rules"]["released storefront_order reached fulfillment"]["dangling"] == ["o9"]
+    # Without the cut's last tick nothing may wait.
+    assert check_references(rows, strict=False)["dangling"] == 2
 
 
 @pytest.mark.parametrize(("entity_type", "change", "rule"), [
@@ -97,6 +126,7 @@ def test_known_limitations_are_counted_and_never_fail_the_check():
     ("warehouse_stock_pick", {"storefront_order_id": "o2"}, "warehouse_stock_pick.storefront_order_id"),
     ("warehouse_stock_movement", {"cause_id": "x"}, "warehouse_stock_movement.cause_id"),
     ("warehouse_shipment", {"state": "shipped", "entity_id": "s9"}, "shipped warehouse_shipment reached"),
+    ("warehouse_storefront_order", {"shipment_ids": ["s1", "s2"]}, "warehouse_storefront_order.shipment_ids"),
 ])
 def test_a_dangling_reference_fails_the_check(entity_type, change, rule):
     rows = _rows()
@@ -111,21 +141,39 @@ def test_a_dangling_reference_fails_the_check(entity_type, change, rule):
 def test_the_commit_is_read_from_the_sose_checkout_only(monkeypatch):
     package = Path(sose.__file__).resolve().parent
     commit = source_commit()
-    assert commit is None or len(commit) == 40
+    assert commit is None or len(commit.removesuffix("+dirty")) == 40
 
-    def fake(output):
-        def run(*_args, **_kwargs):
-            if isinstance(output, Exception):
-                raise output
-            return subprocess.CompletedProcess([], 0, stdout=output)
+    def fake(top: str, status: str = "", error: Exception | None = None):
+        def run(args, **_kwargs):
+            if error is not None:
+                raise error
+            stdout = status if args[1] == "status" else f"{top}\n{'a' * 40}\n"
+            return subprocess.CompletedProcess(args, 0, stdout=stdout)
         return run
 
-    monkeypatch.setattr(manifest_module.subprocess, "run", fake(f"{package.parent.parent}\n{'a' * 40}\n"))
+    checkout = str(package.parent.parent)
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(checkout))
     assert source_commit() == "a" * 40
-    monkeypatch.setattr(manifest_module.subprocess, "run", fake(f"/elsewhere\n{'a' * 40}\n"))
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(checkout, " M src/sose/api.py\n"))
+    assert source_commit() == "a" * 40 + "+dirty"
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake("/elsewhere"))
     assert source_commit() is None
-    monkeypatch.setattr(manifest_module.subprocess, "run", fake(OSError("no git")))
+    monkeypatch.setattr(manifest_module.subprocess, "run", fake(checkout, error=OSError("no git")))
     assert source_commit() is None
+
+
+def test_an_output_directory_of_another_run_is_refused(tmp_path):
+    config = load_config(TINY)
+    marker = claim_output(tmp_path / "out", config)
+    assert claim_output(tmp_path / "out", config) == marker
+    with pytest.raises(ExportContractError, match="another run"):
+        claim_output(tmp_path / "out", load_config({**TINY, "root_seed": 7}))
+    with pytest.raises(ExportContractError, match="another run"):
+        claim_output(tmp_path / "out", load_config({**TINY, "cutoff": "PT4H"}))
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "stray.txt").write_text("x")
+    with pytest.raises(ExportContractError, match="another run"):
+        claim_output(tmp_path / "other", config)
 
 
 def test_the_command_runs_part_of_a_durable_run(tmp_path, capsys):

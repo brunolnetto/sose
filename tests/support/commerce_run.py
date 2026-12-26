@@ -28,7 +28,9 @@ def _tiny() -> dict:
     config["workload"]["horizon"]["until"] = "PT6H"
     config["workload"]["decisions"]["after_purchase"] = {"keep_order": 0.45, "cancel_order": 0.05,
                                                          "return_order": 0.5}
-    config["warehouse_fulfillment"]["storefront_intake"]["handling_time"] = "PT30M"
+    # Most multi-unit lines split, and the back-ordered part still waits at the cut.
+    config["warehouse_fulfillment"]["storefront_intake"].update(
+        handling_time="PT30M", split_probability=0.9, backorder_delay_min="PT3H", backorder_delay_max="PT6H")
     for line in config["warehouse_management"]["network"]["stock"]:
         line.update(opening=max(2, line["opening"] // 6), reorder_point=max(1, line["reorder_point"] // 6))
     for contract in config["p2p"]["population"]["contracts"]:

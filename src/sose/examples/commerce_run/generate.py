@@ -25,7 +25,7 @@ from sose.persistence.memory import MemoryPersistence
 
 from ..commerce_organization import CommerceOrganization
 from .config import CommerceRunConfig, load_config
-from .manifest import source_commit, write_commerce_export
+from .manifest import claim_output, source_commit, write_commerce_export
 
 __all__ = ["CommerceExport", "generate_commerce_export"]
 
@@ -72,18 +72,18 @@ def generate_commerce_export(
     export is written only once every job reached the cutoff. ``commit`` is the
     SOSE commit the manifest records, detected from the checkout by default.
     """
-    config = load_config(config)
+    config, output = load_config(config), Path(output)
     if max_triggers is not None and max_triggers < 0:
         raise ValueError("max_triggers must not be negative")
     persistence = MemoryPersistence() if persistence is None else persistence
     organization = CommerceOrganization(persistence)
     _check_store(organization, config)
+    claim_output(output, config)
     organization.initialize(**config.initialize_kwargs())
     start = min(job.state().next_tick for job in organization.jobs)
     stop = config.triggers if max_triggers is None else min(config.triggers, start + max_triggers)
     for index in range(start, stop):
         organization.run_trigger(f"t{index}")
-    output = Path(output)
     if stop < config.triggers:
         return CommerceExport(output=output, triggers_run=stop - start, next_tick=stop, manifest=None)
     manifest = write_commerce_export(organization, config, output,

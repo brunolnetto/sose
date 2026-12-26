@@ -26,6 +26,7 @@ from .manifest import (
 from .references import (
     REFERENCES,
     DanglingReferenceError,
+    LastTick,
     Reference,
     check_references,
     load_entities,
@@ -40,6 +41,7 @@ __all__ = [
     "CommerceExport",
     "CommerceRunConfig",
     "DanglingReferenceError",
+    "LastTick",
     "Reference",
     "check_references",
     "generate_commerce_export",

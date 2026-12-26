@@ -20,6 +20,7 @@ from sose.examples.commerce_run import (
     DanglingReferenceError,
     generate_commerce_export,
     load_config,
+    load_entities,
     verify_commerce_export,
     write_commerce_export,
 )
@@ -101,6 +102,17 @@ def test_running_a_finished_run_again_changes_nothing(restarted):
     again = generate_commerce_export(TINY, output, persistence=store, commit=COMMIT)
     assert (again.triggers_run, again.manifest) == (0, finished.manifest)
     assert _hashes(output) == before
+    # Files this run did not write are never hashed, and stale contracts are removed.
+    contracts = output / "contracts" / "logistics"
+    (contracts / "notes.txt").write_text("kept, not hashed\n")
+    (contracts / "entity.gone.odcs.yaml").write_text("stale\n")
+    assert generate_commerce_export(TINY, output, persistence=store, commit=COMMIT).manifest == finished.manifest
+    assert not (contracts / "entity.gone.odcs.yaml").exists()
+
+
+def test_an_output_directory_holding_another_run_is_refused(restarted):
+    with pytest.raises(ExportContractError, match="another run"):
+        generate_commerce_export({**TINY, "root_seed": 99}, restarted[1], commit=COMMIT)
 
 
 def test_another_seed_gives_other_data(continuous, tmp_path):
@@ -122,13 +134,20 @@ def test_every_cross_domain_reference_resolves_in_the_exported_files(continuous)
              "warehouse_stock_movement.cause_id", "p2p_purchase_order.replenishment_id",
              "received p2p_purchase_order booked by the network", "storefront_order_contact.order_id",
              "storefront_order_contact.contact_id", "storefront_return_line.line",
-             "logistics_route_reading.delivery_id")
+             "logistics_route_reading.delivery_id", "warehouse_storefront_order.shipment_ids",
+             "warehouse_replenishment bought by p2p", "released storefront_order reached fulfillment")
     for rule in chain:
         assert report["rules"][rule]["checked"] > 0, rule
     assert set(report["known_limitations"]) == {
-        "short_pick_not_fed_back", "storefront_delivered_before_carrier", "reorder_not_yet_purchased",
-        "released_order_not_yet_in_fulfillment", "planned_shipment_not_yet_exported"}
+        "short_pick_not_fed_back", "storefront_delivered_before_carrier", "reordered_in_the_last_tick",
+        "released_in_the_last_tick"}
     assert report["known_limitations"]["short_pick_not_fed_back"]["issue"] == 1054
+    # A back-ordered shipment still waiting at the cut is exported with the order that names it.
+    rows = load_entities(output / c["partition"] for c in result.manifest["components"])
+    shipments = {row["entity_id"]: row for row in rows["warehouse_shipment"]}
+    waiting = [shipments[sid] for row in rows["warehouse_storefront_order"]
+               if row["state"] == "partially_shipped" for sid in row["shipment_ids"]]
+    assert any(shipment["state"] == "planned" for shipment in waiting)
 
 
 def test_a_tampered_file_fails_the_verification(continuous, tmp_path):
@@ -146,8 +165,8 @@ def test_a_dangling_reference_writes_the_report_but_no_manifest(restarted, tmp_p
     store = restarted[0]
     real = manifest_module.check_references
 
-    def dangling(rows, *, strict=True):
-        return {**real(rows, strict=strict), "dangling": 1}
+    def dangling(rows, **kwargs):
+        return {**real(rows, **kwargs), "dangling": 1}
 
     monkeypatch.setattr(manifest_module, "check_references", dangling)
     with pytest.raises(DanglingReferenceError, match="1 cross-domain references"):

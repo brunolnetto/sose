@@ -57,6 +57,7 @@ out/commerce/
   contracts/<job_id>/<dataset>.odcs.yaml            ODCS v3 contracts (#1031)
   seed-manifest.json                                root seed and each job's derived seed (#943)
   references.json                                   the referential check report
+  commerce-run.json                                 the directory's claim: this run's configuration hash
   commerce-manifest.json                            written last
 ```
 
@@ -87,6 +88,7 @@ another run's cut.
 | Link | Column |
 |---|---|
 | fulfillment order -> storefront order | `warehouse_storefront_order.storefront_order_id` |
+| fulfillment order -> its shipments | `warehouse_storefront_order.shipment_ids` (each id) |
 | shipment -> fulfillment order, storefront order | `warehouse_shipment.order_id`, `.storefront_order_id` |
 | shipment item -> order item | `warehouse_shipment.items[].line` and `.sku` = `storefront_order.lines[line][0]` |
 | delivery -> shipment | `logistics_delivery.warehouse_shipment_id` |
@@ -101,8 +103,15 @@ another run's cut.
 The referential check (`sose.examples.commerce_run.references`) reads only the
 exported files and fails the export, before its manifest is written, when any
 of these references does not resolve, when an item is not an item of its order,
-when two paths to one storefront order disagree, or when a shipped shipment has
-no delivery or pick, or a received purchase order no receipt.
+when two paths to one storefront order disagree, when a shipped shipment has no
+delivery or pick, when a received purchase order has no receipt, or when a
+released order has no fulfillment order or a reorder no purchase order, unless
+it happened in the cut's last tick (below).
+
+The export directory must be absent, empty, or hold this same run left part way
+(`commerce-run.json` records the configuration hash): another run's files are
+refused, never mixed in. The manifest hashes only the files this run wrote, and
+stale contract files are removed.
 
 ## Known limitations
 
@@ -120,15 +129,12 @@ references:
   delivered every shipment (`storefront_delivered_before_carrier`). The actual
   delivery is `logistics_delivery` and its `delivered` reading, joined by
   `storefront_order_id`.
-- **Records from their first transition.** The canonical export carries an
-  entity from its first transition. A fulfillment order and its planned
-  shipments are created at receipt without one, so the order appears at its
-  first departure and a back-ordered shipment at its own: at the cut, a recently
-  released storefront order may have no fulfillment row
-  (`released_order_not_yet_in_fulfillment`), and `shipment_ids` may name a
-  shipment not yet exported (`planned_shipment_not_yet_exported`).
-- **Reorders pending at the cut.** A reorder placed in the last tick is bought
-  at the next one (`reorder_not_yet_purchased`).
+- **The cut's last tick.** A producer and its consumer run in the same trigger,
+  but a consumer's first transition on what it received runs at the next tick.
+  A storefront order released in the last tick `(cut - tick_step, cut]` has no
+  fulfillment order yet (`released_in_the_last_tick`), and a reorder placed in it
+  is bought at the next tick (`reordered_in_the_last_tick`). Both facts carry
+  that `window`; the same gap anywhere earlier is a dangling reference.
 - **No reporting lag on route readings.** A reading is recorded in the first
   tick that reaches its `observed_at`, which is the `entered_at` of its state
   entry; readings never arrive out of order. ADR-0015's `late_arrival` fault
@@ -140,9 +146,10 @@ references:
 
 The small profile is a day of hourly ticks (`cutoff = "PT24H"`, 24 triggers).
 With `root_seed = 20261225` at SOSE 0.14.0 it exports 210 storefront orders with
-226 order items (335 units), 4 971 checked references and none dangling, in
-about 7 MB (143 files). Generation took 333 s (`generate_commerce_export`, in
-memory) on a WSL2 laptop under a load average of about 8 from other work, so
+226 order items (335 units), 5 379 checked references and none dangling, in
+about 7 MB (144 files). Generation took 222 to 333 s across runs
+(`generate_commerce_export`, in memory) on a WSL2 laptop under a load average of
+8 to 10 from other work, so
 expect less on an idle machine. Most of the time is the boundary scans that read
 the whole event log at every trigger (#1042), so it grows faster than linearly
 with the population and the number of ticks. A durable `--state` SQLite run is

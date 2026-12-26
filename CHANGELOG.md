@@ -23,9 +23,17 @@
   the exported files (`check_references`, `verify_commerce_export`) fails the export
   before its manifest when a reference of the storefront order -> fulfillment ->
   logistics shipment -> WMS pick and movement -> P2P purchase order chain, of contacts to
-  orders or of returns to items does not resolve; facts kept on purpose (#1054 short
-  picks not fed back, the storefront not consuming the delivery notice, records exported
-  from their first transition, reorders pending at the cut) are counted by name instead.
+  orders or of returns to items does not resolve (including every id of an intake order's
+  `shipment_ids`, and a release or reorder that never reached its consumer); only a
+  release or reorder of the cut's last tick may wait, counted with its window, and two
+  facts kept on purpose (#1054 short picks not fed back, the storefront not consuming the
+  delivery notice) are counted by name. The output directory must be empty or hold the
+  same run (`commerce-run.json`), the manifest hashes only the files the run wrote, and a
+  checkout with uncommitted `src/sose` changes is recorded as `<commit>+dirty`. So that
+  every exported intake order names exported shipments, the Warehouse Fulfillment
+  storefront intake (#1025, opt-in) now creates the order and its shipments `pending` and
+  fires `receive` / `plan` at the receipt instant, which runs at the next tick: their
+  charts gain a `pending` initial state and the exported state entries gain those rows.
   The bundled small profile (a day of hourly ticks, a few hundred order items) and its
   generation time are documented in `docs/getting-started/commerce-export.md`, with the
   decision that ADR-0015's `late_arrival` does not model out-of-order route readings. A

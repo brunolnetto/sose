@@ -75,8 +75,11 @@ the middle, as the Trading Company composition does, is a later opt-in.
   Shipment 1 carries every unsplit line and every first part and leaves
   `handling_time` after receipt. Shipment 2 carries the back-ordered rest and
   leaves after a delay drawn in `[backorder_delay_min, backorder_delay_max]`.
-  The order is `received`, then `partially_shipped` while a part waits, then
-  `shipped`.
+  The order is created `pending` and `receive`d at the receipt instant, each
+  shipment `pending` and `plan`ned (#1029); both run at the next tick, so the
+  canonical export, which carries an entity from its first transition, never
+  holds an order naming a shipment it lacks. The order is then `received`, then
+  `partially_shipped` while a part waits, then `shipped`.
 - **Draws.** Counter draws from `random_seed`, stream
   `warehouse_fulfillment/storefront_intake`, keyed by the storefront order and
   its line (`split`, `first_part`) or by the order (`backorder_delay`). They never

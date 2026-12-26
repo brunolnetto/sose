@@ -107,15 +107,32 @@ def test_the_population_has_an_item_shipped_in_parts_and_one_not_shipped_at_the_
 
 
 def test_an_order_is_shipped_when_all_its_shipments_left_and_partially_before(reference):
-    store, _ = reference
+    store, current = reference
+    cut = current.fulfillment.state().logical_time
     shipments = {s.id: s for s in of_type(store, SHIPMENT_TYPE)}
     states = Counter()
     for order in of_type(store, INTAKE_ORDER_TYPE):
         left = [shipments[sid].state == "shipped" for sid in order.attributes["shipment_ids"]]
         expected = "shipped" if all(left) else ("partially_shipped" if any(left) else "received")
+        if datetime.fromisoformat(order.attributes["received_at"]) == cut:
+            # #1029: received in the last tick, its receive and plan run at the next one.
+            expected = "pending"
+            assert {shipments[sid].state for sid in order.attributes["shipment_ids"]} == {"pending"}
         assert order.state == expected
         states[order.state] += 1
     assert states["shipped"] and states["received"]
+
+
+def test_every_order_and_shipment_has_a_transition_from_the_tick_after_its_receipt(reference):
+    """#1029: the export carries an entity from its first transition; none waits for its departure."""
+    store, current = reference
+    cut = current.fulfillment.state().logical_time
+    moved = {e.entity_id for e in store.events()
+             if e.name == "entity.state_transition" and e.payload.get("trigger") in {"receive", "plan"}}
+    orders = of_type(store, INTAKE_ORDER_TYPE)
+    for order in orders:
+        if datetime.fromisoformat(order.attributes["received_at"]) < cut:
+            assert {order.id, *order.attributes["shipment_ids"]} <= moved
 
 
 def test_a_restarted_sqlite_run_equals_a_continuous_run(tmp_path):

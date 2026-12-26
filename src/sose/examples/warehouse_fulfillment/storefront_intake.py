@@ -20,7 +20,10 @@ Receiving an order (at the tick's logical time, never before its release):
   shipment 2 carries the back-ordered rest and leaves after a delay drawn per
   order;
 - schedules each shipment's ``ship`` and the order's ``ship_partially`` /
-  ``ship_fully`` at those exact times.
+  ``ship_fully`` at those exact times, and the order's ``receive`` and each
+  shipment's ``plan`` at the receipt instant (#1029): the canonical export
+  carries an entity from its first transition, so an exported order never
+  names a shipment the export lacks.
 
 Draws are counter draws from ``random_seed``, keyed by the stream
 ``warehouse_fulfillment/storefront_intake``, the storefront order and its line;
@@ -108,17 +111,18 @@ class _Receive:
         if later:
             departures.append((later, now + backorder_delay(
                 self.intake, storefront_order_id=storefront_order_id, seed=self.seed)))
-        order = self._create(INTAKE_ORDER_TYPE, (storefront_order_id,), "received", {
+        order = self._create(INTAKE_ORDER_TYPE, (storefront_order_id,), "pending", {
             "storefront_order_id": storefront_order_id, "message_id": message.message_id,
             "released_at": payload["released_at"], "received_at": now.isoformat(),
             "origin_warehouse": origin, "items": payload["items"]})
-        shipments, commands = [], []
+        shipments, commands = [], [self._command(order, "receive", now, message.correlation_id)]
         for sequence, (items, leaves_at) in enumerate(departures, start=1):
-            shipment = self._create(SHIPMENT_TYPE, (storefront_order_id, sequence), "planned", {
+            shipment = self._create(SHIPMENT_TYPE, (storefront_order_id, sequence), "pending", {
                 "order_id": order.id, "storefront_order_id": storefront_order_id, "sequence": sequence,
                 "origin_warehouse": origin, "planned_ship_at": leaves_at.isoformat(),
                 "items": items, "units": sum(int(item["quantity"]) for item in items)})
             shipments.append(shipment)
+            commands.append(self._command(shipment, "plan", now, message.correlation_id))
             commands.append(self._command(shipment, "ship", leaves_at, message.correlation_id))
         order.attributes["shipment_ids"] = [shipment.id for shipment in shipments]
         events = ("ship_partially", "ship_fully") if later else ("ship_fully",)
