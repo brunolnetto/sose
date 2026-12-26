@@ -29,11 +29,17 @@ The payload is stable:
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 
-from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
+from ..boundary_handoff import (
+    TransitionSource,
+    entity_message,
+    pending_transitions,
+    publish_transitions,
+)
 from .population_chart import PURCHASE_TYPE
 
 CONTRACT_NAME = "p2p.goods_received"
@@ -73,29 +79,26 @@ def receipt_message(order, event, *, destination: str = DESTINATION) -> Boundary
     )
 
 
-def _is_outcome(event, occurrence: str, owner_id: str, until: datetime) -> bool:
-    return (event.name == TRANSITION and event.entity_type == PURCHASE_TYPE and event.owner_id == owner_id
-            and event.payload.get("trigger") == occurrence and event.occurred_at <= until)
+def _source(occurrence: str, owner_id: str, destination: str) -> TransitionSource:
+    return TransitionSource(entity_type=PURCHASE_TYPE, trigger=occurrence, owner_id=owner_id,
+                            reader=(OUTCOMES[occurrence][0], destination))
+
+
+def _handoff(occurrence: str, destination: str) -> dict[str, object]:
+    return {"message_id": partial(receipt_message_id, destination=destination, occurrence=occurrence),
+            "build": entity_message(PURCHASE_TYPE, partial(receipt_message, destination=destination))}
 
 
 def _pending(persistence, occurrence: str, *, owner_id: str, until: datetime,
              destination: str) -> tuple[BoundaryMessage, ...]:
-    events = [event for event in persistence.events() if _is_outcome(event, occurrence, owner_id, until)]
-    with persistence.transaction() as uow:
-        return tuple(
-            receipt_message(uow.get_entity(PURCHASE_TYPE, event.entity_id), event, destination=destination)
-            for event in events
-            if uow.get_boundary_message(receipt_message_id(event.entity_id, destination=destination,
-                                                           occurrence=occurrence)) is None)
+    return pending_transitions(persistence, _source(occurrence, owner_id, destination), until=until,
+                               **_handoff(occurrence, destination))
 
 
 def _publish(persistence, occurrence: str, *, owner_id: str, until: datetime,
              destination: str) -> tuple[BoundaryMessage, ...]:
-    messages = _pending(persistence, occurrence, owner_id=owner_id, until=until, destination=destination)
-    service = BoundaryService(persistence)
-    for message in messages:
-        service.publish(message)
-    return messages
+    return publish_transitions(persistence, _source(occurrence, owner_id, destination), until=until,
+                               **_handoff(occurrence, destination))
 
 
 def pending_receipts(persistence, *, owner_id: str, until: datetime,

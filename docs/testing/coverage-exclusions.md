@@ -49,7 +49,7 @@ them would require invalidating an already-tested stronger contract.
 | `core/engine.py:279` | Engine construction requires a statechart factory |
 | `core/durable.py:85` | Attached durable scheduler requires its due callback |
 | `core/durable.py:267` | Recovery participants are validated for `rebuild_backend()` before reconstruction |
-| `persistence/duckdb.py:148` | Record changes have a closed internal operation set |
+| `persistence/duckdb.py:143` | Record changes have a closed internal operation set |
 | `jobs/config.py:23` | Namespace construction normalizes to a lowercase SQL-safe stem, prefixes digit/empty starts, truncates length, and appends an 8-hex digest; the final regex rejection cannot be reached through any `job_id` input |
 
 These are still defensive guards. The exclusion says the failure branch is not

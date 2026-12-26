@@ -22,10 +22,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
+from ..boundary_handoff import (
+    TransitionSource,
+    entity_message,
+    pending_transitions,
+    publish_transitions,
+)
 from .foundation import DOMAIN, ORDER
 
 CONTRACT_NAME = "storefront.order_released"
@@ -60,28 +65,26 @@ def release_message(order, release_event) -> BoundaryMessage:
     )
 
 
-def _is_release(event, owner_id: str, until: datetime) -> bool:
-    return (event.name == TRANSITION and event.entity_type == ORDER and event.owner_id == owner_id
-            and event.payload.get("trigger") == "release" and event.occurred_at <= until)
+def _source(owner_id: str) -> TransitionSource:
+    return TransitionSource(entity_type=ORDER, trigger="release", owner_id=owner_id,
+                            reader=(CONTRACT_NAME, DESTINATION))
+
+
+_build = entity_message(ORDER, release_message)
 
 
 def pending_releases(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
     """Messages of the releases of job ``owner_id`` up to ``until`` not yet published."""
-    releases = [event for event in persistence.events() if _is_release(event, owner_id, until)]
-    with persistence.transaction() as uow:
-        # Only a release not yet published reads its order.
-        return tuple(release_message(uow.get_entity(ORDER, event.entity_id), event) for event in releases
-                     if uow.get_boundary_message(release_message_id(event.entity_id)) is None)
+    return pending_transitions(persistence, _source(owner_id), until=until, message_id=release_message_id,
+                               build=_build)
 
 
 def publish_releases(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
     """Publish every release of job ``owner_id`` up to ``until`` once; return the new messages.
 
     Idempotent: a release already published is skipped, and a publication
-    retried after a crash finds the same message identity.
+    retried after a crash finds the same message identity. Each call reads only
+    the events appended since the last one (``boundary_handoff``, #1042).
     """
-    messages = pending_releases(persistence, owner_id=owner_id, until=until)
-    service = BoundaryService(persistence)
-    for message in messages:
-        service.publish(message)
-    return messages
+    return publish_transitions(persistence, _source(owner_id), until=until, message_id=release_message_id,
+                               build=_build)

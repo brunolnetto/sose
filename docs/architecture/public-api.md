@@ -24,7 +24,9 @@ They cover:
 - scenario definitions and effects;
 - persistence protocols plus the in-memory adapter. `PersistenceCore` and
   `UnitOfWorkCore` are the frozen contract for adapters; newer methods are optional
-  capability protocols promised by registry flags (ADR-0022, #978);
+  capability protocols promised by registry flags (ADR-0022, #978). Added since,
+  under its extension contract: `EventLogReads` (flag `event_log_reads`, #1042),
+  `events_from(start)`, the event log from a position on, for incremental readers;
 - backend-neutral temporal/resource/store/container protocols.
 
 Prefer:

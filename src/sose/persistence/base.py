@@ -311,6 +311,20 @@ class EntityReads(Protocol):
     def entities(self) -> tuple[Entity, ...]: ...
 
 
+@runtime_checkable
+class EventLogReads(Protocol):
+    """Capability ``event_log_reads``: the committed event log from a position on (#1042).
+
+    ``events_from(start)`` is ``events()[start:]``: the events appended at position
+    ``start`` and after, in append order. The log is append-only, so a position read
+    once names the same event forever, and a reader that remembers how far it read
+    pays for the new events only. Like every capability added after the split, it is
+    not composed into ``Persistence`` (ADR-0022); callers fall back to ``events()``.
+    """
+
+    def events_from(self, start: int) -> tuple[DomainEvent, ...]: ...
+
+
 class Persistence(PersistenceCore, PostingLedgerReads, OccupancyHistoryReads, Protocol):
     """The persistence of the built-in adapters: the core plus the read capabilities.
 

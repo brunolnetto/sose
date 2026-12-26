@@ -102,12 +102,7 @@ class DuckDBPersistence(MemoryPersistence):
         finally:
             self._connection.execute("ROLLBACK")
 
-    def _apply_changes(
-        self,
-        before: _State,
-        after: _State,
-        dirty_records,
-    ) -> int:
+    def _apply_changes(self, before: _State, after: _State, dirty_records) -> int:
         changes = changes_for_dirty_records(before, after, dirty_records)
         for change in changes:
             if change.operation == "delete":
@@ -283,6 +278,10 @@ class DuckDBPersistence(MemoryPersistence):
     def events(self):
         self._fresh()
         return super().events()
+
+    def events_from(self, start: int):
+        self._fresh()
+        return super().events_from(start)
 
     def count_events(self, *, owner_id: str) -> int:
         self._fresh()

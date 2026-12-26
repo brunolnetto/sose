@@ -14,10 +14,10 @@ from .boundary_claims import (
     typed_predecessor_certified,
     validate_claim_request,
 )
+from .boundary_delivery_claim import _BoundaryDeliveryClaimMixin
 from .boundary_scope import (
     OrganizationClaimScope,
     ScopedPublicationValidator,
-    message_in_claim_scope,
     reject_organization_scoped,
     require_scoped_publication,
 )
@@ -121,7 +121,7 @@ class BoundaryConsumerRegistry:
         return handler
 
 
-class BoundaryService(_BoundaryCausationMixin):
+class BoundaryService(_BoundaryDeliveryClaimMixin, _BoundaryCausationMixin):
     """Durable in-process composition boundary over the authoritative SOSE UoW."""
 
     def __init__(self, persistence: Persistence) -> None:
@@ -214,43 +214,15 @@ class BoundaryService(_BoundaryCausationMixin):
                     accepted_contracts=accepted_contracts,
                 ):
                     continue
-                message = uow.get_boundary_message(delivery.message_id)
-                if message is None:
-                    raise RuntimeError(
-                        f"boundary delivery missing message: {delivery.delivery_id}"
-                    )
-                if correlation_id is not None and message.correlation_id != correlation_id:
-                    continue
-                if not message_in_claim_scope(message, organization_scope):
-                    continue
-                if not self._causal_predecessor_applied(message, uow):
-                    continue
-                candidates.append((message.produced_at, delivery.delivery_id, delivery))
+                message = self._claimable_message(uow, delivery, correlation_id, organization_scope)
+                if message is not None:
+                    candidates.append((message.produced_at, delivery.delivery_id, delivery))
 
             if not candidates:
                 return None
 
             _, _, current = min(candidates, key=lambda item: (item[0], item[1]))
-            claimed = replace(
-                current,
-                status=DeliveryStatus.CLAIMED,
-                attempts=current.attempts + 1,
-                claim_owner_id=owner_id,
-                claim_epoch=current.claim_epoch + 1,
-                claimed_at=now,
-                lease_expires_at=now + lease_duration,
-                consumed_at=None,
-                consumer_effect_id=None,
-                last_error=None,
-            )
-            uow.save_boundary_delivery(claimed)
-            return BoundaryLease(
-                delivery_id=claimed.delivery_id,
-                message_id=claimed.message_id,
-                owner_id=owner_id,
-                epoch=claimed.claim_epoch,
-                lease_expires_at=claimed.lease_expires_at,
-            )
+            return self._grant(uow, current, owner_id=owner_id, now=now, lease_duration=lease_duration)
 
     def consume(
         self,
