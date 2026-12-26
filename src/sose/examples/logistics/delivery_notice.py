@@ -25,10 +25,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
+from ..boundary_handoff import TransitionSource, publish_transitions
 from .fulfillment_intake import reading_id
 from .intake_chart import DELIVERY, READING
 from .route_plan import MAX_READINGS
@@ -77,26 +77,18 @@ def notice_message(delivery, reading, deliver_event) -> BoundaryMessage:
     )
 
 
-def _is_delivery(event, owner_id: str, until: datetime) -> bool:
-    return (event.name == TRANSITION and event.entity_type == DELIVERY and event.owner_id == owner_id
-            and event.payload.get("trigger") == OCCURRENCE and event.occurred_at <= until)
+def _build(uow, event) -> BoundaryMessage:
+    delivery = uow.get_entity(DELIVERY, event.entity_id)
+    return notice_message(delivery, _delivery_reading(uow, delivery), event)
 
 
 def publish_delivery_notices(persistence, *, owner_id: str, until: datetime) -> tuple[BoundaryMessage, ...]:
     """Publish the notice of every delivery of job ``owner_id`` up to ``until`` once.
 
     Idempotent: a notice already published is skipped, and a publication retried
-    after a crash finds the same message identity.
+    after a crash finds the same message identity. Each call reads only the
+    events appended since the last one (``boundary_handoff``, #1042).
     """
-    deliveries = [event for event in persistence.events() if _is_delivery(event, owner_id, until)]
-    with persistence.transaction() as uow:
-        messages = []
-        for event in deliveries:
-            if uow.get_boundary_message(notice_message_id(event.entity_id)) is not None:
-                continue
-            delivery = uow.get_entity(DELIVERY, event.entity_id)
-            messages.append(notice_message(delivery, _delivery_reading(uow, delivery), event))
-    service = BoundaryService(persistence)
-    for message in messages:
-        service.publish(message)
-    return tuple(messages)
+    source = TransitionSource(entity_type=DELIVERY, trigger=OCCURRENCE, owner_id=owner_id,
+                              reader=(CONTRACT_NAME, DESTINATION))
+    return publish_transitions(persistence, source, until=until, message_id=notice_message_id, build=_build)

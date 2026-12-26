@@ -31,12 +31,14 @@ from __future__ import annotations
 from datetime import datetime
 
 from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
-from sose.composition.model import BoundaryLease, DeliveryStatus
+from sose.composition.model import BoundaryLease
 from sose.core.durable import DurableScheduledItem
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.domain.entity import Entity
 
+from ..boundary_handoff import due_deliveries as shared_due_deliveries
+from ..boundary_handoff import lease_delivery
 from .foundation import build_runtime
 from .population_chart import BIRTH, CONTRACT_TYPE, PENDING, PURCHASE_TYPE, SUPPLIER_TYPE
 
@@ -159,28 +161,13 @@ class _Purchase:
 
 def due_deliveries(persistence, now: datetime) -> list[tuple[datetime, object]]:
     """Unconsumed reorder messages for this domain produced by ``now``: (produced_at, delivery)."""
-    with persistence.transaction() as uow:
-        due = []
-        for delivery in uow.boundary_deliveries():
-            if (delivery.destination_domain != DOMAIN or delivery.status is DeliveryStatus.CONSUMED
-                    or (delivery.contract_name, delivery.contract_version) != CONTRACT):
-                continue
-            message = uow.get_boundary_message(delivery.message_id)
-            if message.source_domain == SOURCE_DOMAIN and message.produced_at <= now:
-                due.append((message.produced_at, delivery.delivery_id, delivery))
-    return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
+    return shared_due_deliveries(persistence, now, domain=DOMAIN, contract=CONTRACT, source_domain=SOURCE_DOMAIN)
 
 
 def _lease(service: BoundaryService, delivery, *, owner_id: str, now, duration) -> BoundaryLease | None:
     """A fresh claim, or this owner's live claim left by an interrupted tick."""
-    lease = service.claim_next(owner_id=owner_id, now=now, lease_duration=duration,
-                               destination_domain=DOMAIN, accepted_contracts=frozenset({CONTRACT}),
-                               message_id=delivery.message_id)
-    if lease is not None or delivery.claim_owner_id != owner_id:
-        return lease
-    return BoundaryLease(delivery_id=delivery.delivery_id, message_id=delivery.message_id,
-                         owner_id=owner_id, epoch=delivery.claim_epoch,
-                         lease_expires_at=delivery.lease_expires_at)
+    return lease_delivery(service, delivery, domain=DOMAIN, contract=CONTRACT, owner_id=owner_id, now=now,
+                          duration=duration)
 
 
 def purchase(persistence, engine, config, delivery) -> None:

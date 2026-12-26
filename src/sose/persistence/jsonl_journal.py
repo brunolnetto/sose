@@ -14,12 +14,7 @@ from .memory import (
     tracked_transaction_depth,
 )
 from .record_versions import CODEC_VERSION, JOURNAL_SCHEMA_VERSION, check_journal_entry
-from .records import (
-    StateRecord,
-    StateRecordChange,
-    changes_for_dirty_records,
-    records_to_state,
-)
+from .records import StateRecord, StateRecordChange, changes_for_dirty_records, records_to_state
 
 _SCHEMA_VERSION = JOURNAL_SCHEMA_VERSION
 
@@ -284,6 +279,10 @@ class JSONLJournalPersistence(MemoryPersistence):
     def events(self):
         self._refresh_from_journal()
         return super().events()
+
+    def events_from(self, start: int):
+        self._refresh_from_journal()
+        return super().events_from(start)
 
     def count_events(self, *, owner_id: str) -> int:
         self._refresh_from_journal()

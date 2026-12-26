@@ -147,6 +147,12 @@ class MemoryCommittedReadsMixin:
     def events(self) -> tuple[DomainEvent, ...]:
         return tuple(deepcopy(self._state.events))
 
+    def events_from(self, start: int) -> tuple[DomainEvent, ...]:
+        """``events()[start:]``: the ``event_log_reads`` capability (#1042)."""
+        if type(start) is not int or start < 0:
+            raise ValueError("start must be a non-negative integer")
+        return tuple(deepcopy(self._state.events[start:]))
+
     def entity(self, entity_type: str, entity_id: str) -> Entity | None:
         value = self._state.entities.get((entity_type, entity_id))
         return deepcopy(value) if value else None

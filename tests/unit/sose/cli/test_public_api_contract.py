@@ -60,6 +60,7 @@ EXPECTED_PUBLIC_API = {
     "SharedEntityReads",
     "ScheduledSequenceQuery",
     "EntityReads",
+    "EventLogReads",
     "probabilistic",
     "build_job_catalog_from_config",
     "build_job_catalog_from_file",

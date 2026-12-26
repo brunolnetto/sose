@@ -276,6 +276,25 @@
 
 ### Changed
 
+- Boundary egress and intake of the composed examples read incrementally (#1042). The
+  publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,
+  `publish_replenishments`, `publish_receipts`, `publish_declines`) rescanned the whole
+  event log on every tick, an O(N²) cost over a horizon; they now share
+  `sose.examples.boundary_handoff`, which remembers per persistence object, in memory,
+  how far it has read and which matching transitions were not due yet, and reads only
+  the events appended since. Nothing new is persisted: a restarted run rescans once
+  and continues from the published messages, as before. The four intake copies of
+  `due_deliveries` and the claim helper are shared too, and the claim leases the one
+  delivery it holds with the new `BoundaryService.claim_delivery` instead of
+  `claim_next`, which reads every delivery. New optional capability `event_log_reads`
+  (ADR-0022 extension contract): `EventLogReads.events_from(start)` is
+  `events()[start:]`, exported from `sose.api`, set on every built-in adapter; without
+  it the reader slices `events()`, with the same result. Every module keeps its public
+  functions and signatures. Messages, ids, order and every persisted collection are
+  byte-identical before and after (the four composed runs, a SQLite chain reopened
+  before every trigger). On a 300-visit storefront→fulfillment→logistics run (48
+  ticks, 12,012 events), egress CPU went from 94.8 s to 5.4 s, and from 2.93 s to
+  0.16 s per tick over the last quarter.
 - Unit economics (#964): without `ownership`, revenue per employee and per FTE from
   recognized revenue are now `proxy`, not `derived`: no owner is established, and the
   `reason` says that no composition binds revenue and workforce to one owner.

@@ -23,7 +23,7 @@ from sose.persistence.ownership import FencedEnginePersistence
 from sose.persistence.registry import builtin_persistence_registry
 from tests.support.core_only_persistence import CoreOnlyPersistence
 
-PERSISTENCE_SIDE = (base.PostingLedgerReads, base.OccupancyHistoryReads, base.EntityReads,
+PERSISTENCE_SIDE = (base.PostingLedgerReads, base.OccupancyHistoryReads, base.EntityReads, base.EventLogReads,
                     base.ReadSnapshot, base.OwnerEventCount)
 UOW_SIDE = (base.PostingLedgerUnitOfWork, base.OccupancyHistoryUnitOfWork,
             base.SharedEntityReads, base.ScheduledSequenceQuery,

@@ -61,7 +61,11 @@ the middle, as the Trading Company composition does, is a later opt-in.
   position in the order's `lines`), SKU key and quantity. The storefront's own
   SKU keys are kept; the order item is the pair (`storefront_order_id`, `line`).
   `sose.examples.storefront.release_handoff.publish_releases` publishes the
-  releases of a storefront job; publishing twice is a no-op.
+  releases of a storefront job; publishing twice is a no-op. It reads only the
+  events appended since its last publication (`sose.examples.boundary_handoff`,
+  #1042): through the `event_log_reads` persistence capability when the store
+  has it, else a slice of `events()`, with the same messages either way. The
+  read position lives in memory; a restarted run rescans once.
 - **Receipt.** At each tick the job consumes, in release order, every message
   produced by then, through the durable claim/consume protocol. The receipt and
   everything it creates commit with the consumption, so an order is never
