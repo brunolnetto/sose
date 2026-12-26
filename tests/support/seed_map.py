@@ -113,6 +113,11 @@ COMPOSED = {
                     "tests.support.fulfillment_network:seed_map_run"),
     },
     "logistics": {
+        # #1029: the five jobs of one organization, every seed derived from one root seed.
+        "commerce_run": (("the tests.support.commerce_run chain (storefront, warehouse_fulfillment, "
+                          "p2p, warehouse_management and logistics under one root seed); draws of "
+                          "logistics/* streams"),
+                         "tests.support.commerce_run:seed_map_run"),
         # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
         "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
                                 "workload, warehouse_fulfillment storefront_intake, logistics "

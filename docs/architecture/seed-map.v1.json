@@ -279,6 +279,78 @@
           "root_seeds": [],
           "streams": []
         },
+        "commerce_run": {
+          "draws": [
+            [
+              "logistics/fulfillment_intake",
+              "carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "carrier_change",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay_length:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "freight_delay",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "hub",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "last_mile_carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "leg:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "pickup_delay",
+              "logistics_delivery"
+            ]
+          ],
+          "mechanisms": [
+            "carrier",
+            "carrier_change",
+            "delay:<n>",
+            "delay_length:<n>",
+            "freight_delay",
+            "hub",
+            "last_mile_carrier",
+            "leg:<n>",
+            "pickup_delay"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 9066751305644516414,
+              "source": "derived"
+            }
+          ],
+          "streams": [
+            "logistics/fulfillment_intake"
+          ]
+        },
         "fulfillment_intake": {
           "draws": [
             [
@@ -1476,6 +1548,7 @@
     },
     "composed": {
       "logistics": {
+        "commerce_run": "the tests.support.commerce_run chain (storefront, warehouse_fulfillment, p2p, warehouse_management and logistics under one root seed); draws of logistics/* streams",
         "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams"
       },
       "p2p": {

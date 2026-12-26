@@ -14,6 +14,7 @@ from sose.cli_validation import (
     _recovery_store,
     _validate_config,
 )
+from sose.examples.commerce_run.command import commerce_export_command
 from sose.jobs.config import load_sose_config
 from sose.jobs.config_edit import (
     describe_domain_config,
@@ -35,6 +36,8 @@ from sose.persistence.registry import builtin_persistence_registry
 from sose.sinks.canonical_export import check_published_bindings, export_job, write_bindings
 from sose.sinks.canonical_export.contracts import check_published_contracts, write_contracts
 from sose.sinks.registry import builtin_sink_registry
+
+_cmd_commerce_export = commerce_export_command
 
 
 def _cmd_init(args: argparse.Namespace) -> int:

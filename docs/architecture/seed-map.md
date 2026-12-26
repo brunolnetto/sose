@@ -176,6 +176,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `itsm` | builtin | 210 | workload | 210 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
 | `job_shop` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `logistics` | builtin | 126 | canonical | — | — | — | 0 | 0 |
+| `logistics` | builtin | 126 | commerce_run | 9066751305644516414 (derived) | counter | `logistics/fulfillment_intake` | 9 | 9 |
 | `logistics` | builtin | 126 | fulfillment_intake | 126 (domain_default) | counter | `logistics/fulfillment_intake` | 9 | 9 |
 | `manufacturing` | builtin | 84 | canonical | — | — | — | 0 | 0 |
 | `manufacturing` | builtin | 84 | workload | 84 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
@@ -259,6 +260,20 @@ Default `random_seed` 210, declared in `sose.examples.itsm.config.ITSMConfig`.
 ### `logistics`
 
 Default `random_seed` 126, declared in `sose.examples.logistics.config.LogisticsConfig`.
+
+**commerce_run** — root seed 9066751305644516414 (derived); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `logistics/fulfillment_intake` | `carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `carrier_change` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay_length:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `freight_delay` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `hub` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `last_mile_carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `leg:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `pickup_delay` | `logistics_delivery` |
 
 **fulfillment_intake** — root seed 126 (domain_default); RNG counter.
 
