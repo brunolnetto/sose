@@ -913,7 +913,7 @@ jobs:
       clickhouse:
         # The `-ubuntu` variant: since 26.12 the unsuffixed tag is built FROM scratch
         # with no /bin/sh, so the shell-form --health-cmd below could never run.
-        image: clickhouse/clickhouse-server:26.12.6.9-ubuntu
+        image: clickhouse/clickhouse-server:26.12.8.12-ubuntu
         env:
           # The adapter connects as `default` without a password; the image
           # otherwise restricts that user to connections from inside the container.
