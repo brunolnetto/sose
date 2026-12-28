@@ -167,7 +167,7 @@ def test_a_crash_inside_the_consumption_rolls_back_and_the_retry_receives_once(m
 
     monkeypatch.setattr(intake._Receive, "__call__", original)
     assert reconcile_intake(store, engine, config) == 1  # resumes its own live claim
-    assert _received(store) == (1, 1, 2)
+    assert _received(store) == (1, 1, 4)  # receive, plan (#1029), ship and ship_fully
     with store.transaction() as uow:
         (delivery,) = uow.boundary_deliveries()
     assert (delivery.status, delivery.attempts) == (DeliveryStatus.CONSUMED, 1)
@@ -186,4 +186,4 @@ def test_a_crash_after_the_acknowledgement_is_not_received_again(monkeypatch):
         reconcile_intake(store, engine, config)
     monkeypatch.setattr(BoundaryService, "consume", consume)
     assert reconcile_intake(store, engine, config) == 0  # the retried tick finds it consumed
-    assert _received(store) == (1, 1, 2)
+    assert _received(store) == (1, 1, 4)  # receive, plan (#1029), ship and ship_fully

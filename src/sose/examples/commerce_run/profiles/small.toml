@@ -1,0 +1,107 @@
+# The small profile of the integrated commerce run (#1029): a day of hourly
+# ticks, a few hundred order items. Every number is an assumed model parameter
+# (EvidenceClass "assumed"). Generate the export with:
+#
+#     sose commerce-export --profile small --output out/commerce
+#
+# Every job's random_seed is derived from root_seed; the other jobs take the
+# storefront's start_at and tick_step. The cutoff is a duration after start_at.
+
+organization_id = "commerce"
+root_seed = 20261225
+cutoff = "PT24H"
+
+[storefront]
+tick_step = "PT1H"
+step_interval = "PT1H"
+cancellation_window = "PT1H"
+cancel_after = "PT30M"
+delivery_lead_time = "PT8H"
+return_window = "PT12H"
+return_after = "PT2H"
+return_transit = "PT3H"
+skus = [
+  { key = "tee", unit_price_minor = 2500, allocation = 500, weight = 4.0, brand = "Northwind", category = "tops" },
+  { key = "mug", unit_price_minor = 1200, allocation = 500, weight = 3.0, brand = "Northwind", category = "kitchen" },
+  { key = "hoodie", unit_price_minor = 6000, allocation = 300, weight = 2.0, brand = "Contoso", category = "tops" },
+  { key = "poster", unit_price_minor = 3000, allocation = 200, weight = 1.0, brand = "Contoso", category = "decor" },
+]
+categories = [
+  { key = "apparel" }, { key = "tops", parent = "apparel" },
+  { key = "home" }, { key = "kitchen", parent = "home" }, { key = "decor", parent = "home" },
+]
+accounts = { size = 80, link_probability = 0.7 }
+delivery_promise = { days = [1, 3], missing_probability = 0.1 }
+item_returns = { second_return_after = "PT3H" }
+campaign_contacts = { prior_window = "P3D" }
+
+[workload]
+arrival = { kind = "poisson", rate = 14.0, per = "PT1H" }
+horizon = { until = "PT20H" }
+
+[workload.decisions]
+browse = { view_product = 0.35, add_to_cart = 0.55, leave = 0.1 }
+cart = { keep_browsing = 0.2, add_viewed = 0.3, remove_item = 0.02, checkout = 0.45, abandon_cart = 0.03 }
+pay = { submit_payment = 0.95, abandon_checkout = 0.05 }
+authorization = { authorize = 0.95, decline = 0.05 }
+after_purchase = { keep_order = 0.8, cancel_order = 0.05, return_order = 0.15 }
+
+[warehouse_fulfillment.storefront_intake]
+handling_time = "PT1H"
+split_probability = 0.3
+backorder_delay_min = "PT3H"
+backorder_delay_max = "PT8H"
+
+[warehouse_management.network]
+adjustment_probability = 0.3
+routes = [
+  { origin = "dc-north", destination = "dc-south", hours = 5.0 },
+  { origin = "dc-south", destination = "dc-north", hours = 5.0 },
+]
+stock = [
+  { warehouse = "dc-north", sku = "tee", opening = 40, reorder_point = 20, reorder_quantity = 60 },
+  { warehouse = "dc-south", sku = "tee", opening = 16, reorder_point = 8, reorder_quantity = 16, replenish_from = "dc-north" },
+  { warehouse = "dc-west", sku = "tee", opening = 16, reorder_point = 8, reorder_quantity = 24 },
+  { warehouse = "dc-north", sku = "mug", opening = 32, reorder_point = 16, reorder_quantity = 48 },
+  { warehouse = "dc-south", sku = "mug", opening = 12, reorder_point = 6, reorder_quantity = 12, replenish_from = "dc-north" },
+  { warehouse = "dc-west", sku = "mug", opening = 12, reorder_point = 6, reorder_quantity = 20 },
+  { warehouse = "dc-north", sku = "hoodie", opening = 20, reorder_point = 10, reorder_quantity = 30 },
+  { warehouse = "dc-south", sku = "hoodie", opening = 8, reorder_point = 4, reorder_quantity = 8, replenish_from = "dc-north" },
+  { warehouse = "dc-west", sku = "hoodie", opening = 8, reorder_point = 4, reorder_quantity = 12 },
+  { warehouse = "dc-north", sku = "poster", opening = 12, reorder_point = 6, reorder_quantity = 16 },
+  { warehouse = "dc-south", sku = "poster", opening = 6, reorder_point = 2, reorder_quantity = 6, replenish_from = "dc-north" },
+  { warehouse = "dc-west", sku = "poster", opening = 6, reorder_point = 2, reorder_quantity = 8 },
+]
+
+[p2p.population]
+suppliers = [
+  { supplier = "acme", name = "Acme Supply" },
+  { supplier = "globex", name = "Globex Trading" },
+  { supplier = "initech", name = "Initech Goods" },
+]
+contracts = [
+  { supplier = "acme", sku = "tee", unit_price_minor = 850, currency = "BRL", lead_time = "PT8H" },
+  { supplier = "globex", sku = "tee", unit_price_minor = 820, currency = "BRL", lead_time = "PT12H" },
+  { supplier = "acme", sku = "mug", unit_price_minor = 410, currency = "BRL", lead_time = "PT6H", valid_to = "2027-06-07T21:00:00+00:00" },
+  { supplier = "initech", sku = "mug", unit_price_minor = 395, currency = "BRL", lead_time = "PT10H", valid_from = "2027-06-07T21:00:00+00:00" },
+  { supplier = "globex", sku = "hoodie", unit_price_minor = 2105, currency = "BRL", lead_time = "PT9H" },
+  { supplier = "initech", sku = "poster", unit_price_minor = 299, currency = "BRL", lead_time = "PT7H" },
+]
+
+[logistics.fulfillment_intake]
+currency = "BRL"
+hubs = ["hub-north", "hub-south"]
+pickup_delay_min = "PT10M"
+pickup_delay_max = "PT1H"
+leg_time_min = "PT30M"
+leg_time_max = "PT2H"
+delay_probability = 0.2
+delay_min = "PT1H"
+delay_max = "PT6H"
+carrier_change_probability = 0.2
+freight_delay_min = "PT1H"
+freight_delay_max = "PT12H"
+carriers = [
+  { key = "swift", weight = 2.0, promised_transit = "PT4H", freight_base_minor = 1500, freight_per_unit_minor = 250 },
+  { key = "economy", weight = 1.0, promised_transit = "PT8H", freight_base_minor = 900, freight_per_unit_minor = 100 },
+]
