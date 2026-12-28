@@ -1,16 +1,18 @@
-"""The ``sose commerce-export`` command (#1029)."""
+"""The ``sose commerce-export`` command (#1029).
+
+The CLI imports this module at start, so it stays outside ``commerce_run`` and imports it
+on use: the commerce domains need the optional ``simpy``, the CLI does not.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 
-from .generate import generate_commerce_export
-
 
 def commerce_export_command(args: argparse.Namespace) -> int:
     """Run the configured organization to its cutoff, in memory or on ``--state``, and print the outcome."""
-    from . import PROFILES
+    from .commerce_run import PROFILES, generate_commerce_export
 
     persistence = None
     if args.state:

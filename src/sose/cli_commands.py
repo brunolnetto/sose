@@ -14,7 +14,7 @@ from sose.cli_validation import (
     _recovery_store,
     _validate_config,
 )
-from sose.examples.commerce_run.command import commerce_export_command
+from sose.examples.commerce_run_command import commerce_export_command
 from sose.jobs.config import load_sose_config
 from sose.jobs.config_edit import (
     describe_domain_config,
