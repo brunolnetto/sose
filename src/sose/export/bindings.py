@@ -21,6 +21,7 @@ from .manifest import (
     DatasetEntry,
     Manifest,
     encode_row,
+    in_contract,
     parse_manifest,
     validate_dataset_file,
 )
@@ -116,10 +117,11 @@ def _dataset(entry: DatasetEntry, domain: str, declared) -> dict:
 
 
 def _absent_datasets(manifest: Manifest) -> list[dict]:
+    """Kinds of the manifest's contract minor that it does not carry; a later kind is not absent."""
     present = {entry.schema.kind for entry in manifest.datasets}
     return [{"kind": kind, "schema_major": schema_major, "reason": semantics.absent_when}
             for (kind, schema_major), semantics in sorted(SEMANTICS.items())
-            if kind not in present]
+            if kind not in present and in_contract(kind, manifest.contract_version)]
 
 
 def build_bindings(manifest: Manifest, *, manifest_sha256: str,

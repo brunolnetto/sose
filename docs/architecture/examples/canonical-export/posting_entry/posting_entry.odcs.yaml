@@ -1,0 +1,764 @@
+apiVersion: v3.2.0
+kind: DataContract
+id: 5f409d28-a3fc-5279-9b81-b3ea8edb6e5a
+name: posting_entry
+version: '1.0'
+status: active
+domain: demo
+tags:
+- sose
+- sose.canonical_export
+- posting_entry
+description:
+  purpose: 'posting_line: one row per line of each committed posting entry (ADR-0017) whose
+    source effect the run''s owner wrote; a reversal is its own entry with its own rows, never
+    netted.'
+  usage: 'Read only partitions committed by manifest.json. Select a column by its semanticId,
+    never by its name. A column whose fidelity is missing is not consumable: a metric may
+    not read it. A proxy or assumed column makes a metric at best a proxy (ADR-0023).'
+  limitations: Every timestamp is SOSE logical time (sose_logical_time), never wall-clock
+    time.
+schema:
+- name: posting_entry
+  physicalName: posting_entry.jsonl
+  physicalType: file
+  logicalType: object
+  dataGranularityDescription: one row per line of each committed posting entry (ADR-0017)
+    whose source effect the run's owner wrote; a reversal is its own entry with its own rows,
+    never netted
+  properties:
+  - name: run_id
+    physicalName: run_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 1
+    description: Identity of the run (store namespace, job, domain).
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.run.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: export.run
+      vendor: sose
+  - name: entry_id
+    physicalName: entry_id
+    logicalType: string
+    physicalType: string
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 2
+    description: 'Idempotency key of the posting entry: contract major, chart, chart major
+      and the source effect identity.'
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.entry_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+  - name: line
+    physicalName: line
+    logicalType: integer
+    physicalType: integer
+    required: true
+    primaryKey: true
+    primaryKeyPosition: 3
+    description: Number of the line within the posting entry, from 1.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.line
+      vendor: sose
+    - property: valueKind
+      value: ordinal
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: identity
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.lines
+      vendor: sose
+  - name: posting_id
+    physicalName: posting_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: 'Deterministic identity of the line: its entry and line number.'
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.posting_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+    - property: derivation
+      value: deterministic_id('accounting-posting', entry_id, line)
+      vendor: sose
+  - name: chart_id
+    physicalName: chart_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Chart of accounts the entry was posted under.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.chart_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+  - name: chart_version
+    physicalName: chart_version
+    logicalType: string
+    physicalType: string
+    required: true
+    description: MAJOR.MINOR version of the chart when the entry was first recorded; provenance,
+      not identity.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.chart_version
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+  - name: rule_id
+    physicalName: rule_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Posting rule of the chart that mapped the source event.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.rule_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+  - name: content_hash
+    physicalName: content_hash
+    logicalType: string
+    physicalType: string
+    required: true
+    description: sha256 of the entry's content without chart_version; the same entry_id with
+      another hash is a conflict, never a second entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.content_hash
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry
+      vendor: sose
+  - name: account
+    physicalName: account
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Key of the chart account the line posts to.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.account
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.lines
+      vendor: sose
+  - name: side
+    physicalName: side
+    logicalType: string
+    physicalType: string
+    required: true
+    description: '''debit'' or ''credit''.'
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.side
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.lines
+      vendor: sose
+  - name: amount_minor
+    physicalName: amount_minor
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Amount of the line in integer minor units of currency, always positive; the
+      side gives its direction. The chart declares the minor-unit exponent.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.amount_minor
+      vendor: sose
+    - property: valueKind
+      value: money_minor
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.lines
+      vendor: sose
+  - name: currency
+    physicalName: currency
+    logicalType: string
+    physicalType: string
+    required: true
+    description: ISO 4217 code of the amount, declared in the chart.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.currency
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: owner_id
+    physicalName: owner_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: 'Owner of the source effect of the entry: the run''s job.'
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.run.owner_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: component_id
+    physicalName: component_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Organization component of the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.component_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: domain
+    physicalName: domain
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Domain that recorded the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.source_domain
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: entity_type
+    physicalName: entity_type
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Entity type of the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.source_entity_type
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: entity_id
+    physicalName: entity_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Entity of the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.entity.id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: event
+    physicalName: event
+    logicalType: string
+    physicalType: string
+    required: true
+    description: StateChart event of the source effect of the entry, as the domain names it.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.source_event
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: source_event_id
+    physicalName: source_event_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Deterministic identity of the command or event that caused the effect; retries
+      of the same fact reuse it.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.source_event_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: effect_id
+    physicalName: effect_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Deterministic identity of the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.effect_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: derived
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+    - property: derivation
+      value: deterministic_id('accounting-source-effect', owner_id, component_id, domain,
+        entity_type, entity_id, event, source_event_id)
+      vendor: sose
+  - name: occurred_at
+    physicalName: occurred_at
+    logicalType: timestamp
+    logicalTypeOptions:
+      timezone: true
+    physicalType: timestamp
+    required: true
+    description: Logical time of the source effect of the entry.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.occurred_at
+      vendor: sose
+    - property: valueKind
+      value: timestamp
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: period
+    physicalName: period
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Accounting period YYYY-MM the source assigned (the Record to Report period
+      label), never inferred from a clock.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.period
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: value_status
+    physicalName: value_status
+    logicalType: string
+    physicalType: string
+    required: true
+    description: '''observed'' or ''assumed''; an assumed amount is never added to observed
+      amounts.'
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.value_status
+      vendor: sose
+    - property: valueKind
+      value: category
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.posting_entry.source
+      vendor: sose
+  - name: batch_id
+    physicalName: batch_id
+    logicalType: string
+    physicalType: string
+    required: true
+    description: Identity of this dataset at this cut; export metadata, never a business fact.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.export.batch_id
+      vendor: sose
+    - property: valueKind
+      value: identifier
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: operational
+      vendor: sose
+    - property: source
+      value: export.batch
+      vendor: sose
+  customProperties:
+  - property: kind
+    value: posting_entry
+    vendor: sose
+  - property: family
+    value: posting_entry@1
+    vendor: sose
+  - property: describes
+    value: posting_line
+    vendor: sose
+  - property: rowKey
+    value:
+    - run_id
+    - entry_id
+    - line
+    vendor: sose
+  - property: schemaSha256
+    value: 726792e26db036291075c2832df081ba45fd0031b9ab7c460ad32483e06756b3
+    vendor: sose
+  - property: fileFormat
+    value: jsonl
+    vendor: sose
+customProperties:
+- property: generator
+  value: sose.odcs_contracts
+  vendor: sose
+- property: generatorVersion
+  value: '1.0'
+  vendor: sose
+- property: exportContract
+  value: sose.canonical_export
+  vendor: sose
+- property: exportContractVersion
+  value: '1.3'
+  vendor: sose
+- property: exportId
+  value: 63a75c42-c908-524d-9487-16623bca2c51
+  vendor: sose
+- property: manifestSha256
+  value: 284fad34395d6e366878239f03868db435dbe77afa12a35349121667068cf716
+  vendor: sose
+- property: bindingsContract
+  value: sose.dataset_bindings
+  vendor: sose
+- property: bindingsContractVersion
+  value: '1.0'
+  vendor: sose
+- property: runId
+  value: 2f947aea-261d-5dc0-ab9d-96bc2db97287
+  vendor: sose
+- property: jobId
+  value: job-a
+  vendor: sose
+- property: ownerId
+  value: job-a
+  vendor: sose
+- property: nextTick
+  value: 3
+  vendor: sose
+- property: logicalTime
+  value: '2026-01-05T03:00:00+00:00'
+  vendor: sose
+- property: timeBasis
+  value: sose_logical_time
+  vendor: sose

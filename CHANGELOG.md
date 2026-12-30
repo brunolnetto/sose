@@ -4,6 +4,22 @@
 
 ### Added
 
+- The canonical export has a `posting_entry` dataset kind (#1033, ADR-0017, ADR-0023
+  decision 5), added in export contract 1.3. It has one row per line of each committed
+  posting entry of the run, keyed by `run_id, entry_id, line`. Each row carries the
+  account, the side and `amount_minor` (integer minor units) with its `currency`, the
+  entry's chart, rule and content hash, and its owner-qualified source effect.
+  - An entry belongs to the run when its source effect's `owner_id` is the job's. A
+    source event of another owner is refused.
+  - A reversal is its own rows and is never netted. A consumer can rebuild the
+    ledger's balances from the rows.
+  - Bindings (new value kind `money_minor`) and the ODCS contract are generated for
+    the kind.
+  - An example sits in `docs/architecture/examples/canonical-export/posting_entry/`,
+    and a test keeps it in sync.
+  - The dataset is emitted only when the run has postings. An export without it keeps
+    contract version `1.2` and its bytes: each export now declares the lowest minor
+    that has its kinds (`contract_version_of`).
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,

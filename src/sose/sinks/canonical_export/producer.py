@@ -12,7 +12,6 @@ from pathlib import Path
 
 from sose import __version__
 from sose.export import (
-    CONTRACT_VERSION,
     AttributeColumn,
     Cut,
     DatasetEntry,
@@ -24,12 +23,14 @@ from sose.export import (
     validate_dataset_file,
 )
 from sose.export import identity as ids
+from sose.export.manifest import contract_version_of
 from sose.export.schema import major
 from sose.jobs.model import SimulationJobState
 
 from .entity_datasets import entity_and_state_entry_datasets
 from .job_datasets import job_trigger_datasets
 from .occupancy_datasets import resource_occupancy_datasets
+from .posting_datasets import posting_entry_datasets
 from .preemption_datasets import resource_preemption_datasets
 from .resource_datasets import resource_interval_datasets
 from .run import EntityReader, require_committed_cut, select_run, sha256_text
@@ -39,10 +40,11 @@ from .writer import PublishResult, publish
 PRODUCER = {"name": "sose", "version": __version__}
 
 # Dataset kinds this release produces: entities and state entries (#751), resource
-# intervals and job triggers (#752), resource occupancies (#838), preemptive grants (#909).
+# intervals and job triggers (#752), resource occupancies (#838), preemptive grants (#909),
+# posting lines (#1033).
 DATASET_BUILDERS: tuple[DatasetBuilder, ...] = (
     entity_and_state_entry_datasets, resource_interval_datasets, resource_occupancy_datasets,
-    resource_preemption_datasets, job_trigger_datasets,
+    resource_preemption_datasets, job_trigger_datasets, posting_entry_datasets,
 )
 
 
@@ -103,9 +105,10 @@ def build_export(
     entries = [_entry(run, state.next_tick, item) for item in built]
     cut = Cut(next_tick=state.next_tick, logical_time=state.logical_time.isoformat(),
               source_event_offsets=source.records.source_event_offsets)
+    version = contract_version_of(item.schema.kind for item in built)
     manifest = Manifest(
-        contract_version=CONTRACT_VERSION,
-        export_id=ids.export_id(run.run_id, major(CONTRACT_VERSION), state.next_tick),
+        contract_version=version,
+        export_id=ids.export_id(run.run_id, major(version), state.next_tick),
         run=run, cut=cut, producer=dict(PRODUCER),
         datasets=tuple(entry for entry, _ in entries),
     )

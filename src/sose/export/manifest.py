@@ -14,9 +14,17 @@ from . import identity
 from .schema import Column, DatasetSchema, ExportContractError, major
 
 CONTRACT = "sose.canonical_export"
-# 1.1 (#838) adds the resource_occupancy dataset and 1.2 (#909) the
-# resource_preemption dataset; earlier manifests stay valid.
-CONTRACT_VERSION = "1.2"
+# 1.1 (#838) adds the resource_occupancy dataset, 1.2 (#909) the
+# resource_preemption dataset and 1.3 (#1033) the posting_entry dataset; earlier
+# manifests stay valid.
+CONTRACT_VERSION = "1.3"
+# From 1.3 on, an export declares the lowest minor that has every dataset kind it
+# carries, never below BASE_CONTRACT_VERSION: an export without a posting_entry
+# dataset keeps the bytes it had under 1.2. A kind added before 1.3 names no
+# minimum (those manifests declared their release's latest minor).
+BASE_CONTRACT_VERSION = "1.2"
+KIND_CONTRACT_VERSIONS = {"posting_entry": "1.3"}
+_FIRST_MINOR = "1.0"
 # Wall-clock export metadata would make equal runs hash differently.
 FORBIDDEN_FIELDS = frozenset({"exported_at", "generated_at", "created_on", "wall_time", "now"})
 _ORGANIZATION_FIELDS = frozenset(
@@ -26,6 +34,27 @@ _ORGANIZATION_FIELDS = frozenset(
 
 def _sha256(value: object) -> bool:
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def _minor(version: str) -> int:
+    major(version)
+    return int(version.split(".")[1])
+
+
+def kind_contract_version(kind: str) -> str:
+    """The lowest contract minor that may carry dataset ``kind``."""
+    return KIND_CONTRACT_VERSIONS.get(kind, _FIRST_MINOR)
+
+
+def in_contract(kind: str, contract_version: str) -> bool:
+    """Whether an export of ``contract_version`` may carry a dataset of ``kind``."""
+    return _minor(kind_contract_version(kind)) <= _minor(contract_version)
+
+
+def contract_version_of(kinds: Iterable[str]) -> str:
+    """The ``contract_version`` an export of these dataset kinds declares."""
+    return max((BASE_CONTRACT_VERSION, *(kind_contract_version(kind) for kind in kinds)),
+               key=_minor)
 
 
 def encode_row(row: Mapping[str, object]) -> str:
@@ -137,6 +166,10 @@ class Manifest:
             raise ExportContractError("dataset names must be unique")
         for entry in self.datasets:
             entry.check(self.run.run_id, self.cut.next_tick)
+            if not in_contract(entry.schema.kind, self.contract_version):
+                raise ExportContractError(
+                    f"{entry.schema.name}: kind {entry.schema.kind!r} needs contract "
+                    f"{kind_contract_version(entry.schema.kind)}, not {self.contract_version}")
 
     def to_dict(self) -> dict:
         """The ``manifest.json`` document; ``parse_manifest`` reads it back unchanged."""
