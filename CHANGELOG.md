@@ -7,8 +7,8 @@
 - Recorded stock counts with a calendar per warehouse in the Warehouse Management
   network (#1062, part of #1020; consumer brunolnetto/sqldim#204). The network's opt-in
   `count_calendars` (`CountCalendar`: `warehouse`, `every_days`, `first_day`) counts a
-  warehouse every `every_days` days from day `first_day` of the run, at 00:00 UTC on the
-  logical clock; a warehouse without an entry is counted daily. Every count of a position
+  warehouse every `every_days` days from day `first_day` of the run, at midnight in
+  `start_at`'s offset on the logical clock; a warehouse without an entry is counted daily. Every count of a position
   is a `warehouse_stock_count` fact (`counted_at`, `book_units`, `counted_units`,
   `adjustment_movement_id`, `through_sequence`), with or without a difference, and its
   `adjustment` movement names the count as its cause, so the consumer compares counted
@@ -16,7 +16,8 @@
   `sose commerce-export` accepts the field and its referential check resolves the new
   references. Opt-in: unset, the count stays daily, the field is omitted from the
   serialized network and the count chart is not registered, so canonical and existing
-  network runs keep their bytes.
+  network runs keep their bytes. The network's docs now say what the count already did:
+  it runs at midnight in `start_at`'s offset, which is 00:00 UTC only for a UTC start.
 
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).

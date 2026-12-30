@@ -77,7 +77,7 @@ class NetworkStock(_Frozen):
 class CountCalendar(_Frozen):
     """The cycle counts of one warehouse: on day ``first_day`` of the run, then every ``every_days`` days.
 
-    Day ``n`` is the 00:00 UTC instant ``n`` days after the run's start date; the
+    Day ``n`` is the midnight, in ``start_at``'s offset, ``n`` days after the run's start date; the
     first count of a run is on day 1.
     """
 
@@ -196,9 +196,11 @@ def _check_stock(stock: tuple[NetworkStock, ...], names: set[str], legs: set[tup
 
 
 def _check_calendars(calendars: tuple[CountCalendar, ...], stocked: set[str]) -> None:
+    if not calendars:
+        raise ValueError("count_calendars must hold at least one calendar")
     names = [calendar.warehouse for calendar in calendars]
-    if not names or len(set(names)) != len(names):
-        raise ValueError("count_calendars must be a non-empty set of calendars of unique warehouses")
     for index, name in enumerate(names):
+        if name in names[:index]:
+            raise ValueError(f"count_calendars[{index}].warehouse repeats a warehouse already calendared")
         if name not in stocked:
             raise ValueError(f"count_calendars[{index}].warehouse holds no stock position of the network")

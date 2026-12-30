@@ -9,8 +9,8 @@ with its own logical instant (``moved_at``), warehouse, SKU, signed integer
 - ``transfer_out`` / ``transfer_in``: units leaving a warehouse along a leg, and
   arriving ``hours`` later at the other end;
 - ``pick``: units of a fulfillment shipment, at its ship time (``network_intake``);
-- ``adjustment``: the difference a cycle count finds, at 00:00 UTC
-  (``network_counts``).
+- ``adjustment``: the difference a cycle count finds, at midnight in
+  ``start_at``'s offset (``network_counts``).
 
 The position's ``opening_on_hand`` plus the sum of its movements up to an
 instant is its on-hand stock at that instant, so a daily snapshot is a sum of

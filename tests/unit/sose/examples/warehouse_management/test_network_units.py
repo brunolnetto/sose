@@ -329,8 +329,8 @@ def test_a_crash_between_reorder_and_announcement_leaves_the_history_of_an_uncra
 
 
 @pytest.mark.parametrize(("calendars", "message"), [
-    ([], "non-empty set of calendars"),
-    ([{"warehouse": "a", "every_days": 2}, {"warehouse": "a", "every_days": 3}], "unique warehouses"),
+    ([], "count_calendars must hold at least one calendar"),
+    ([{"warehouse": "a", "every_days": 2}, {"warehouse": "a", "every_days": 3}], r"count_calendars\[1\].warehouse repeats"),
     ([{"warehouse": "nowhere", "every_days": 2}], r"count_calendars\[0\].warehouse holds no stock"),
     ([{"warehouse": "a", "every_days": 0}], "every_days"),
     ([{"warehouse": "a", "every_days": 1, "first_day": 0}], "first_day"),

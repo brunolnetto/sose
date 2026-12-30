@@ -1,7 +1,7 @@
 """Cycle counts of the opt-in warehouse network (#1027, #1062).
 
-The count runs at 00:00 UTC. Day ``n`` of the run is the midnight ``n`` days
-after its start date; the first count is on day 1. Without ``count_calendars``
+The count runs at midnight in ``start_at``'s offset (00:00 UTC for a UTC start).
+Day ``n`` of the run is the midnight ``n`` days after its start date; the first count is on day 1. Without ``count_calendars``
 every position is counted every day and only a difference leaves a fact: an
 ``adjustment`` movement without a cause.
 
@@ -37,7 +37,7 @@ from .network_stock import KEY_PREFIX, Book, _at, ledger_id, network_id, uniform
 
 
 def count_days(persistence, now: datetime) -> list[datetime]:
-    """The 00:00 UTC instants after the last cycle count, up to ``now``."""
+    """The midnights, in ``start_at``'s offset, after the last cycle count, up to ``now``."""
     with persistence.transaction() as uow:
         counted = _at(uow.get_entity(LEDGER_TYPE, ledger_id()).attributes["counted_through"])
     day = datetime.combine(counted.date(), datetime.min.time(), tzinfo=counted.tzinfo) + timedelta(days=1)

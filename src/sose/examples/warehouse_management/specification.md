@@ -188,7 +188,8 @@ an assumed model parameter.
     (claim, consume, acknowledge); its `warehouse_stock_pick` and movements commit
     with the consumption. Units come from the origin, then its substitute; units
     neither holds are `short` on the pick;
-  - `adjustment`: the daily cycle count at 00:00 UTC finds a difference with
+  - `adjustment`: the daily cycle count at midnight in `start_at`'s offset (00:00 UTC
+    for a UTC start) finds a difference with
     probability `adjustment_probability`, drawn in
     `[-adjustment_max_units, adjustment_max_units]` without 0.
 - **Rules.** `on_hand` never goes below zero: a pick takes what is there, a count
@@ -228,7 +229,7 @@ set, so canonical runs keep their bytes.
 **Recorded counts with a calendar per warehouse (opt-in, #1062).** With
 `count_calendars` in the network, each entry (`warehouse`, `every_days` ≥ 1,
 `first_day` ≥ 1, default 1) counts that warehouse's positions on day `first_day` of
-the run and every `every_days` days after it; day `n` is the 00:00 UTC instant `n` days
+the run and every `every_days` days after it; day `n` is the midnight in `start_at`'s offset `n` days
 after the run's start date, and a warehouse without an entry is counted every day. Every
 count of a position is a `warehouse_stock_count` (`pending` → `counted`), with or
 without a difference: `warehouse`, `sku`, `position_id`, `counted_at`, `book_units`
@@ -242,7 +243,7 @@ to `through_sequence`, and the consumer compares it with book stock at any insta
 count, its adjustment and the ledger commit in one transaction; the count is announced
 right after, like every network record. The `adjustment` draws stay keyed by the
 position and the day, so a calendar only skips days. The configuration refuses an empty
-list, a warehouse listed twice, or one that holds no stock position. Unset, the count
+list, a warehouse listed twice (naming the index of the repeat), or one that holds no stock position. Unset, the count
 stays daily, nothing but its differences is recorded, the count chart is not registered
 and `count_calendars` is omitted from the serialized network, so existing runs keep their
 bytes.

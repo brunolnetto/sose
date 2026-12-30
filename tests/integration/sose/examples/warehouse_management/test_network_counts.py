@@ -217,3 +217,45 @@ def test_the_commerce_run_accepts_count_calendars():
     parsed = WarehouseManagementConfig.model_validate(management)
     assert parsed.network.counts_on("dc-north", 4) and not parsed.network.counts_on("dc-north", 2)
     assert parsed.network.counts_on("dc-west", 2)
+
+
+def test_a_sparse_calendar_draws_on_its_days_what_the_daily_count_draws():
+    """dc-west counted on days 2 and 5 only: its counts find the differences the daily run found
+    on those days, so the draws are keyed by the day, not by the count's ordinal."""
+    daily = MemoryPersistence()
+    _run(daily, triggers=20, network={"adjustment_probability": 0.5})
+    sparse = MemoryPersistence()
+    _run(sparse, triggers=20, network={"adjustment_probability": 0.5, "count_calendars": [
+        {"warehouse": "dc-west", "every_days": 3, "first_day": 2}]})
+
+    def adjustments(store, warehouse):
+        return sorted((m.attributes["moved_at"], m.attributes["sku"], m.attributes["quantity"])
+                      for m in of_type(store, MOVEMENT_TYPE)
+                      if m.attributes["kind"] == "adjustment" and m.attributes["warehouse"] == warehouse)
+
+    west = adjustments(daily, "dc-west")
+    on_calendar = [a for a in west if _day(a[0]) in {2, 5}]
+    assert on_calendar and len(on_calendar) < len(west)
+    assert adjustments(sparse, "dc-west") == on_calendar
+    counts = [c.attributes for c in of_type(sparse, COUNT_TYPE) if c.attributes["warehouse"] == "dc-west"]
+    assert {_day(c["counted_at"]) for c in counts} == {2, 5}
+    found = sorted((c["counted_at"], c["sku"], c["counted_units"] - c["book_units"]) for c in counts
+                   if c["counted_units"] != c["book_units"])
+    assert found == on_calendar
+    for warehouse in ("dc-north", "dc-south"):
+        assert adjustments(sparse, warehouse) == adjustments(daily, warehouse)
+
+
+def test_a_commerce_run_past_midnight_resolves_every_count_reference(tmp_path):
+    from sose.examples.commerce_run import generate_commerce_export, load_entities
+
+    config = copy.deepcopy(TINY)
+    config["cutoff"] = "PT25H"
+    config["warehouse_management"]["network"]["count_calendars"] = CALENDARS
+    result = generate_commerce_export(config, tmp_path, commit="0" * 40)
+    report = json.loads((tmp_path / "references.json").read_text())
+    assert report["dangling"] == 0 == result.manifest["references"]["dangling"]
+    for rule in ("warehouse_stock_count.position_id", "warehouse_stock_movement.cause_id"):
+        assert report["rules"][rule]["checked"] > 0, rule
+    rows = load_entities(tmp_path / c["partition"] for c in result.manifest["components"])
+    assert {row["warehouse"] for row in rows[COUNT_TYPE]} == {"dc-north", "dc-west"}  # day 1
