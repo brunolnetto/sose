@@ -40,7 +40,7 @@ One TOML (or JSON) file describes the run (`CommerceRunConfig`):
 | `cutoff` | An ISO 8601 duration after the storefront's `start_at`, a whole number of ticks: the common cut of every job. |
 | `[storefront]`, `[workload]` | The storefront configuration and its workload (ADR-0012), with the opt-in accounts (#1021), categories (#1022), promises and item returns (#1023) and campaign contacts (#1024). |
 | `[warehouse_fulfillment]` | Its `storefront_intake` (#1025); `origin_warehouses` defaults to the network's warehouses. |
-| `[warehouse_management]` | Its `network` (#1027); `purchasing` is always the P2P job. |
+| `[warehouse_management]` | Its `network` (#1027); `purchasing` is always the P2P job. With `count_calendars` (#1062), every count is a `warehouse_stock_count` row. |
 | `[p2p]` | Its supplier `population` (#1028). |
 | `[logistics]` | Its `fulfillment_intake` (#1026). |
 
@@ -154,4 +154,6 @@ expect less on an idle machine. Most of the time is the boundary scans that read
 the whole event log at every trigger (#1042), so it grows faster than linearly
 with the population and the number of ticks. A durable `--state` SQLite run is
 slower again (about 3.5 times in a 20-trigger measurement). The tests use a
-sixteen-trigger configuration (`tests/support/commerce_run.py`).
+sixteen-trigger configuration (`tests/support/commerce_run.py`); it also turns on the
+Logistics route exceptions (#1058), so its export carries `exception` readings for the
+referential check.

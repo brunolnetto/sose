@@ -51,7 +51,11 @@ writes no file:
   `validate_dataset_file`, `encode_row(s)`; `Manifest.to_dict()` / `to_json()`
   write `manifest.json` (two-space indent, UTF-8, final newline).
 - `attributes.py`: `AttributeColumn`, a domain's declared column type of one entity
-  attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`.
+  attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`. Its `emit` is `"always"`
+  (default) or `"when_observed"` (#1041): such a column must be nullable and is
+  emitted only when an exported entity of its type carries the attribute. The
+  attribute column set is run-dependent under one `schema_version`; the bindings'
+  `schema_sha256` identifies the exact set (contract sections 5 and 9).
 
 Every model validates on construction, so a producer cannot build a manifest that
 breaks the contract.
@@ -94,7 +98,8 @@ Producers add no `event` dataset (decision 7).
 - `entity_datasets.py`: `entity.<type>` has `run_id`, `entity_id`, `state`,
   `version`, `created_at`, `updated_at`, the attribute columns and `batch_id`.
   Attribute columns come first from `DomainDefinition.export_attributes` in
-  declaration order, then inferred ones sorted by name; an inferred column is
+  declaration order (a `when_observed` declaration only when an entity of the type
+  carries the attribute, even as `null`), then inferred ones sorted by name; an inferred column is
   nullable when an entity lacks the attribute or holds `null`. Values are copied,
   never coerced: a mismatch, mixed types, an all-null undeclared attribute or a
   collision with a reserved name fails the export. `state_entry.<type>` has one row
@@ -380,6 +385,33 @@ may have two open occupancies.
 Adding a dataset kind is a contract minor (section 9), so `CONTRACT_VERSION` is
 `1.2`. Earlier manifests stay valid, and earlier kinds keep their declarations and
 bytes. The semantic gap `sose.resource.preemption` is closed.
+
+### 3.8 Posting entries and `posting_entry` (#1033)
+
+`posting_entry_datasets` (`src/sose/sinks/canonical_export/posting_datasets.py`) reads
+the `posting_ledger` capability (`posting_entries()`). It decodes and re-validates each
+`PostingRecord` (ADR-0017) and keeps the entries whose source effect has the run's owner.
+It writes one row per line. The row key is `run_id, entry_id, line`.
+
+| Column | Role | Source |
+|---|---|---|
+| `entry_id`, `line` | identity | the entry and its line number |
+| `posting_id` | derived | `deterministic_id('accounting-posting', entry_id, line)` |
+| `chart_id`, `chart_version`, `rule_id`, `content_hash` | authoritative | the stored entry |
+| `account`, `side`, `amount_minor` | authoritative | the line; `amount_minor` is a positive integer in minor units |
+| `currency`, `owner_id`, `component_id`, `domain`, `entity_type`, `entity_id`, `event`, `source_event_id`, `occurred_at`, `period`, `value_status` | authoritative | the source effect |
+| `currency_exponent` | authoritative | the minor-unit exponent of `currency` in the entry's chart (`ExportSource.charts`, same id and major); a missing chart or currency is refused |
+| `effect_id` | derived | the ADR-0017 effect identity |
+
+No column is nullable. An unavailable amount is never posted (ADR-0017), so it has no
+row. The rows are not netted: a reversal is its own entry. Postings are a projection,
+and the export computes no balance or metric. When a source event in the log was
+written by another owner, the export is refused.
+
+The dataset is emitted only when the run has an entry. Stores without the capability,
+and runs without postings, export the bytes they exported before. Their manifests stay
+at contract `1.2`. `contract_version_of` gives `1.3` only to an export that carries
+`posting_entry`.
 
 ## 4. Data model and ownership
 

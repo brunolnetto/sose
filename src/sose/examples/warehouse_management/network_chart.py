@@ -17,6 +17,8 @@ scheduled, due at once, in the transaction that places it, ahead of its arrival.
 - ``warehouse_transfer``: units moving along a leg, ``in_transit`` until they
   ``arrived``.
 - ``warehouse_stock_pick``: the picks of one fulfillment shipment (``picked``).
+- ``warehouse_stock_count``: one count of a position (``counted``); registered
+  only when the network sets ``count_calendars`` (#1062).
 - ``warehouse_stock_ledger``: the job's movement sequence, cycle-count
   watermark and open orders; internal, never announced.
 """
@@ -36,12 +38,14 @@ REPLENISHMENT_TYPE = "warehouse_replenishment"
 TRANSFER_TYPE = "warehouse_transfer"
 PICK_TYPE = "warehouse_stock_pick"
 LEDGER_TYPE = "warehouse_stock_ledger"
+COUNT_TYPE = "warehouse_stock_count"
 
 
 PENDING = "pending"
 # The announcing transition of each record type, out of ``pending``.
 BIRTH = {SITE_TYPE: "commission", ROUTE_TYPE: "commission", POSITION_TYPE: "track",
-         MOVEMENT_TYPE: "record", REPLENISHMENT_TYPE: "order", TRANSFER_TYPE: "depart", PICK_TYPE: "pick"}
+         MOVEMENT_TYPE: "record", REPLENISHMENT_TYPE: "order", TRANSFER_TYPE: "depart", PICK_TYPE: "pick",
+         COUNT_TYPE: "record"}
 
 
 @probabilistic_transitions({}, excluded_events={"commission"})
@@ -94,6 +98,16 @@ class PickChart(StateChart):
     pick = pending.to(picked)
 
 
+@probabilistic_transitions({}, excluded_events={"record"})
+class CountChart(StateChart):
+    allow_event_without_transition = False
+
+    pending = State(initial=True)
+    counted = State(final=True)
+
+    record = pending.to(counted)
+
+
 @probabilistic_transitions({}, excluded_events={"order", "receive", "cancel"})
 class ReplenishmentChart(StateChart):
     allow_event_without_transition = False
@@ -138,7 +152,10 @@ NETWORK_ENTITY_TYPES = (
 )
 
 
-def register_network_types(registry) -> None:
-    """Register the network charts on a freshly built runtime registry."""
-    for entity_type in NETWORK_ENTITY_TYPES:
+COUNT_ENTITY_TYPE = EntityType(COUNT_TYPE, CountChart)
+
+
+def register_network_types(registry, *, counts: bool = False) -> None:
+    """Register the network charts on a freshly built runtime registry; with ``counts``, the count's too."""
+    for entity_type in (*NETWORK_ENTITY_TYPES, *((COUNT_ENTITY_TYPE,) if counts else ())):
         registry.register(entity_type)

@@ -13,6 +13,7 @@ from sose.composition.model import BoundaryMessage
 from sose.examples.warehouse_fulfillment.config import WarehouseFulfillmentConfig
 from sose.examples.warehouse_fulfillment.intake_config import StorefrontIntake
 from sose.examples.warehouse_fulfillment.storefront_intake import origin_warehouse
+from sose.examples.warehouse_management import network_counts as counting
 from sose.examples.warehouse_management import network_stock as ledger
 from sose.examples.warehouse_management.config import WarehouseManagementConfig
 from sose.examples.warehouse_management.definition import definition
@@ -159,12 +160,12 @@ def test_a_transfer_takes_only_what_its_source_holds_and_waits_when_it_holds_not
 
 def test_a_cycle_count_never_takes_a_position_below_zero():
     network = WarehouseNetwork(**{**NETWORK, "adjustment_probability": 1.0, "adjustment_max_units": 3})
-    drawn = [ledger._difference(network, 5, ("p", day), 1) for day in range(200)]
+    drawn = [counting._difference(network, 5, ("p", day), 1) for day in range(200)]
     assert min(drawn) == -1 and max(drawn) == 3 and 0 not in drawn
-    empty = [ledger._difference(network, 5, ("p", day), 0) for day in range(200)]
+    empty = [counting._difference(network, 5, ("p", day), 0) for day in range(200)]
     assert min(empty) == 0 and max(empty) > 0
     never = WarehouseNetwork(**NETWORK)
-    assert {ledger._difference(never, 5, ("p", day), 9) for day in range(50)} == {0}
+    assert {counting._difference(never, 5, ("p", day), 9) for day in range(50)} == {0}
 
 
 def test_daily_counts_are_booked_once_at_midnight():
@@ -176,7 +177,7 @@ def test_daily_counts_are_booked_once_at_midnight():
     instants = {m.attributes["moved_at"] for m in counts}
     assert instants == {"2026-01-02T00:00:00+00:00", "2026-01-03T00:00:00+00:00"}
     engine, config = _engine(store, job)
-    ledger.cycle_count(store, engine, config, datetime.fromisoformat("2026-01-02T00:00:00+00:00"))
+    counting.cycle_count(store, engine, config, datetime.fromisoformat("2026-01-02T00:00:00+00:00"))
     assert len([m for m in _of(store, MOVEMENT_TYPE) if m.attributes["kind"] == "adjustment"]) == len(counts)
 
 
@@ -325,3 +326,25 @@ def test_a_crash_between_reorder_and_announcement_leaves_the_history_of_an_uncra
     assert crashed_rows.keys() == clean_rows.keys()
     for name in clean_rows:
         assert crashed_rows[name] == clean_rows[name], name
+
+
+@pytest.mark.parametrize(("calendars", "message"), [
+    ([], "count_calendars must hold at least one calendar"),
+    ([{"warehouse": "a", "every_days": 2}, {"warehouse": "a", "every_days": 3}], r"count_calendars\[1\].warehouse repeats"),
+    ([{"warehouse": "nowhere", "every_days": 2}], r"count_calendars\[0\].warehouse holds no stock"),
+    ([{"warehouse": "a", "every_days": 0}], "every_days"),
+    ([{"warehouse": "a", "every_days": 1, "first_day": 0}], "first_day"),
+])
+def test_inconsistent_count_calendars_are_rejected(calendars, message):
+    with pytest.raises(ValidationError, match=message):
+        WarehouseNetwork(**{**NETWORK, "count_calendars": calendars})
+
+
+def test_count_calendars_are_omitted_when_unset_and_count_the_others_daily():
+    assert "count_calendars" not in WarehouseNetwork(**NETWORK).model_dump(mode="json")
+    network = WarehouseNetwork(**{**NETWORK, "count_calendars": [{"warehouse": "a", "every_days": 3,
+                                                                  "first_day": 2}]})
+    assert network.model_dump(mode="json")["count_calendars"] == [
+        {"warehouse": "a", "every_days": 3, "first_day": 2}]
+    assert [day for day in range(1, 10) if network.counts_on("a", day)] == [2, 5, 8]
+    assert all(network.counts_on("b", day) for day in range(1, 10))

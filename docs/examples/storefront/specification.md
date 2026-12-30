@@ -121,7 +121,9 @@ and the provider's answer: `authorized` or `declined` (reason).
 units, `placed_at`; its storefront lifecycle and the cancellation or return
 reason. With the opt-in delivery promise (#1023), an order placed with a promise
 carries `promised_delivery_at`, never before `placed_at`; an order without one has
-no such attribute (`null` in the export, never a default). **Does not own:**
+no such attribute (`null` in the export, never a default). The column is declared
+`emit="when_observed"` (#1041): a run without promises has no
+`promised_delivery_at` column. **Does not own:**
 shipment, invoice, payment capture or refund.
 
 ### StorefrontAccount (`storefront_account`, opt-in)
@@ -133,6 +135,10 @@ its first linked visit, before that visit's session starts, and never changes
 afterwards. A linked session and the orders it places carry its `account_id`.
 With the opt-in closure (#1061) a later visit may `close` it (section 5.3); a
 closed account keeps its identity and every reference to it.
+
+`account_id` on `storefront_session` and `storefront_order` is declared
+`emit="when_observed"` (#1041): an identifier with its meaning in the bindings when
+accounts are on, `null` for a guest, and no column at all in a run without accounts.
 
 ### StorefrontAccountRevision (`storefront_account_revision`, opt-in)
 

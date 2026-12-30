@@ -104,6 +104,9 @@ REFERENCES = (
     Reference("warehouse_replenishment", "position_id", "warehouse_stock_position"),
     Reference("warehouse_transfer", "position_id", "warehouse_stock_position"),
     Reference("warehouse_transfer", "source_position_id", "warehouse_stock_position"),
+    # Recorded counts (#1062), with ``count_calendars``.
+    Reference("warehouse_stock_count", "position_id", "warehouse_stock_position"),
+    Reference("warehouse_stock_count", "adjustment_movement_id", "warehouse_stock_movement", nullable=True),
     # Warehouse Management -> P2P (#1028).
     Reference("p2p_purchase_order", "replenishment_id", "warehouse_replenishment"),
     Reference("p2p_purchase_order", "contract_id", "p2p_supply_contract", nullable=True),
@@ -160,7 +163,7 @@ class _Check:
         self._movement_causes()
 
     def _movement_causes(self) -> None:
-        """A movement's ``cause_id`` names a row of its ``cause_type``; an adjustment has none."""
+        """A movement's ``cause_id`` names a row of its ``cause_type``; an adjustment has none, or its count (#1062)."""
         for row in self.rows.get("warehouse_stock_movement", ()):
             if row["cause_type"] is None:
                 self.expect("warehouse_stock_movement.cause_id", row["entity_id"], row["cause_id"] is None)

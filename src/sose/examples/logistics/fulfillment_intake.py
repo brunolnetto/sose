@@ -21,7 +21,9 @@ exported state entry. History is never reordered: readings are recorded in
 observation order, numbered by ``sequence``.
 
 Each reading names its cause in ``causation_id``: the reading before it, or the
-hand-over boundary message for the first one. A cause is never later than its
+hand-over boundary message for the first one. An ``exception`` reading (opt-in
+``route_exceptions``, #1058) is one link of that chain: caused by the reading
+before it, it causes the next one; it does not move the delivery. A cause is never later than its
 effect and the chain of one delivery never reaches another delivery, so the
 causal graph has no cycle.
 
@@ -43,7 +45,7 @@ from sose.domain.entity import Entity
 from ..boundary_handoff import due_deliveries as shared_due_deliveries
 from ..boundary_handoff import lease_delivery
 from .intake_chart import DELIVERY, FREIGHT, READING
-from .route_plan import DELIVERY_EVENTS, RoutePlan, plan
+from .route_plan import DELIVERY_EVENTS, Reading, RoutePlan, plan
 
 CONTRACT = ("warehouse_fulfillment.shipment_shipped", 1)
 SOURCE_DOMAIN = "warehouse_fulfillment"
@@ -64,6 +66,17 @@ def reading_id(shipment_id: str, sequence: int) -> str:
 def freight_id(shipment_id: str) -> str:
     """The id of a delivery's freight charge; ``_create`` derives the same."""
     return deterministic_id("entity", FREIGHT, KEY_PREFIX, shipment_id)
+
+
+def reading_attributes(delivery_id: str, reading: Reading, cause: str) -> dict[str, object]:
+    """A reading record's attributes; ``reason`` only on an ``exception`` reading (#1058)."""
+    attributes: dict[str, object] = {
+        "delivery_id": delivery_id, "sequence": reading.sequence, "kind": reading.kind,
+        "location": reading.location, "carrier": reading.carrier,
+        "observed_at": reading.observed_at.isoformat(), "causation_id": cause}
+    if reading.reason is not None:
+        attributes["reason"] = reading.reason
+    return attributes
 
 
 def _settled(persistence, delivery: Entity) -> bool:
@@ -177,10 +190,8 @@ class _Advance:
         for reading in route.readings:
             if reading.observed_at > self.now:
                 return
-            record = _create(self.engine, READING, (shipment_id, reading.sequence), {
-                "delivery_id": delivery.id, "sequence": reading.sequence, "kind": reading.kind,
-                "location": reading.location, "carrier": reading.carrier,
-                "observed_at": reading.observed_at.isoformat(), "causation_id": cause})
+            record = _create(self.engine, READING, (shipment_id, reading.sequence),
+                             reading_attributes(delivery.id, reading, cause))
             self._record(record, "record", correlation_id)
             event = DELIVERY_EVENTS.get(reading.kind)
             if event is not None:

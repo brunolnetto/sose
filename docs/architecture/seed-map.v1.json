@@ -303,6 +303,21 @@
             ],
             [
               "logistics/fulfillment_intake",
+              "exception:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "exception_at:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "exception_reason:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
               "freight_delay",
               "logistics_delivery"
             ],
@@ -332,6 +347,9 @@
             "carrier_change",
             "delay:<n>",
             "delay_length:<n>",
+            "exception:<n>",
+            "exception_at:<n>",
+            "exception_reason:<n>",
             "freight_delay",
             "hub",
             "last_mile_carrier",
@@ -404,6 +422,96 @@
             "carrier_change",
             "delay:<n>",
             "delay_length:<n>",
+            "freight_delay",
+            "hub",
+            "last_mile_carrier",
+            "leg:<n>",
+            "pickup_delay"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 126,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "logistics/fulfillment_intake"
+          ]
+        },
+        "route_exceptions": {
+          "draws": [
+            [
+              "logistics/fulfillment_intake",
+              "carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "carrier_change",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "delay_length:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "exception:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "exception_at:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "exception_reason:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "freight_delay",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "hub",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "last_mile_carrier",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "leg:<n>",
+              "logistics_delivery"
+            ],
+            [
+              "logistics/fulfillment_intake",
+              "pickup_delay",
+              "logistics_delivery"
+            ]
+          ],
+          "mechanisms": [
+            "carrier",
+            "carrier_change",
+            "delay:<n>",
+            "delay_length:<n>",
+            "exception:<n>",
+            "exception_at:<n>",
+            "exception_reason:<n>",
             "freight_delay",
             "hub",
             "last_mile_carrier",
@@ -1694,7 +1802,8 @@
     "composed": {
       "logistics": {
         "commerce_run": "the tests.support.commerce_run chain (storefront, warehouse_fulfillment, p2p, warehouse_management and logistics under one root seed); draws of logistics/* streams",
-        "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams"
+        "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams",
+        "route_exceptions": "the tests.support.storefront_delivery chain with route_exceptions (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake with route_exceptions); draws of logistics/* streams"
       },
       "p2p": {
         "population": "the tests.support.procured_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network with purchasing=p2p, p2p population); draws of p2p/* streams"

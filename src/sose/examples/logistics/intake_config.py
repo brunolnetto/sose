@@ -15,15 +15,25 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
 - ``carrier_change_probability``: the chance that another carrier takes the
   last mile at the hub;
 - ``freight_delay_min``/``freight_delay_max``: when the carrier's freight bill
-  arrives, after the hand-over. Until then the freight is unknown.
+  arrives, after the hand-over. Until then the freight is unknown;
+- ``route_exceptions`` (opt-in, #1058): the chance that a held-up leg records an
+  ``exception`` reading, and the reasons one is drawn from. Omitted from the
+  serialized intake when unset, so intakes without it keep their bytes.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 _KEY = r"^[a-z][a-z0-9_-]*$"
 Label = Annotated[str, Field(pattern=_KEY, max_length=64)]
@@ -49,6 +59,24 @@ DEFAULT_CARRIERS = (
 )
 
 
+DEFAULT_EXCEPTION_REASONS = ("weather", "vehicle_breakdown", "sorting_backlog", "address_issue")
+
+
+class RouteExceptions(BaseModel):
+    """Problems on the way (#1058): a held-up leg records why, and the shipment goes on."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    probability: float = Field(default=1.0, gt=0, le=1, allow_inf_nan=False)
+    reasons: tuple[Label, ...] = Field(default=DEFAULT_EXCEPTION_REASONS, min_length=1)
+
+    @model_validator(mode="after")
+    def _unique(self) -> RouteExceptions:
+        if len(set(self.reasons)) != len(self.reasons):
+            raise ValueError("route_exceptions.reasons must be unique")
+        return self
+
+
 def _range(low: timedelta, high: timedelta, name: str) -> None:
     if low > high:
         raise ValueError(f"{name}_min must not exceed {name}_max")
@@ -72,6 +100,7 @@ class FulfillmentIntake(BaseModel):
     carrier_change_probability: float = Field(default=0.1, ge=0, le=1, allow_inf_nan=False)
     freight_delay_min: timedelta = Field(default=timedelta(days=1), ge=timedelta(0))
     freight_delay_max: timedelta = Field(default=timedelta(days=10), ge=timedelta(0))
+    route_exceptions: RouteExceptions | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> FulfillmentIntake:
@@ -82,4 +111,14 @@ class FulfillmentIntake(BaseModel):
             raise ValueError("carrier keys must be unique")
         if len(set(self.hubs)) != len(self.hubs):
             raise ValueError("hubs must be unique")
+        if self.route_exceptions is not None and self.delay_probability == 0:
+            raise ValueError("route_exceptions requires delay_probability > 0: an exception is "
+                             "recorded only on a held-up leg")
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_exceptions(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.route_exceptions is None:
+            data.pop("route_exceptions", None)
+        return data

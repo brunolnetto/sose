@@ -4,7 +4,8 @@ The bundled small profile with half-hour ticks and an eight-hour cutoff, fewer
 shoppers who return half their orders, a compressed order lifecycle, low opening
 stock and short supplier lead times, so
 a short run still reaches every link of the chain: shipped orders delivered and
-picked, reorders bought and received, returns by item and campaign contacts.
+picked, reorders bought and received, returns by item, campaign contacts and
+problems on the way of a shipment (#1058).
 """
 
 from __future__ import annotations
@@ -35,6 +36,10 @@ def _tiny() -> dict:
         line.update(opening=max(2, line["opening"] // 6), reorder_point=max(1, line["reorder_point"] // 6))
     for contract in config["p2p"]["population"]["contracts"]:
         contract["lead_time"] = "PT2H"
+    # #1058: half the legs are held up for minutes, not hours, and every held-up leg records
+    # a problem on the way, so the short cut exports exception readings to the referential check.
+    config["logistics"]["fulfillment_intake"].update(
+        delay_probability=0.5, delay_min="PT10M", delay_max="PT20M", route_exceptions={"probability": 1.0})
     return config
 
 

@@ -20,6 +20,16 @@ hand-over (the shipment's departure from the warehouse):
 
 Each leg after the pickup lasts a draw in ``[leg_time_min, leg_time_max]``,
 plus a held-up delay in ``[delay_min, delay_max]`` with ``delay_probability``.
+
+With ``route_exceptions`` (opt-in, #1058), a held-up leg records, with its
+``probability``, one ``exception`` reading: a problem on the way, after which
+the shipment goes on along the same route. It is observed while the leg is
+under way, strictly after the reading before it and, by at least the delay,
+strictly before the next one; it carries the ``location`` and ``carrier`` of the
+reading before it (where the shipment was last seen and who held it) and a
+``reason`` drawn from ``route_exceptions.reasons``. The readings after it are
+numbered one higher, so the delivery stays the last reading, and the only one.
+:func:`route_exception` is the one place that decides a leg's problem.
 The promise is the hand-over plus the first carrier's ``promised_transit``. The
 freight is the first carrier's tariff, in integer minor units, billed after a
 draw in ``[freight_delay_min, freight_delay_max]``.
@@ -35,13 +45,16 @@ from itertools import accumulate
 from sose.core.randomness import CounterRandomSource
 
 from .intake_chart import DELIVERY
-from .intake_config import CarrierSpec, FulfillmentIntake
+from .intake_config import CarrierSpec, FulfillmentIntake, RouteExceptions
 
 STREAM = "logistics/fulfillment_intake"
 DESTINATION = "destination"
+EXCEPTION = "exception"
 # Readings that move the delivery itself, by the delivery event they fire.
-# A route has at most six readings: five, plus a carrier hand-off.
-MAX_READINGS = 6
+# A route has at most six stops (five, plus a carrier hand-off), hence five legs
+# after the pickup, each with at most one exception.
+MAX_LEGS = 5
+MAX_READINGS = 6 + MAX_LEGS
 DELIVERY_EVENTS = {"picked_up": "pick_up", "out_for_delivery": "send_out", "delivered": "deliver"}
 
 
@@ -52,6 +65,7 @@ class Reading:
     location: str
     carrier: str
     observed_at: datetime
+    reason: str | None = None  # an ``exception`` reading's reason; None for any other kind
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,11 +103,39 @@ def _last_mile_carrier(draws: _Draws, intake: FulfillmentIntake, first: CarrierS
     return choose_carrier(draws.uniform("last_mile_carrier"), others)
 
 
-def _leg(draws: _Draws, intake: FulfillmentIntake, index: int) -> timedelta:
+def _leg(draws: _Draws, intake: FulfillmentIntake, index: int) -> tuple[timedelta, timedelta | None]:
+    """The leg's own duration, and its held-up delay (None when it is not held up)."""
     duration = draws.span(f"leg:{index}", intake.leg_time_min, intake.leg_time_max)
     if draws.uniform(f"delay:{index}") < intake.delay_probability:
-        duration += draws.span(f"delay_length:{index}", intake.delay_min, intake.delay_max)
-    return duration
+        return duration, draws.span(f"delay_length:{index}", intake.delay_min, intake.delay_max)
+    return duration, None
+
+
+def route_exception(draws: _Draws, exceptions: RouteExceptions, index: int, before: Reading,
+                    under_way: timedelta) -> tuple[datetime, str] | None:
+    """When and why held-up leg ``index`` records a problem, or None when it records none.
+
+    The problem is observed ``(0, under_way]`` after ``before``: while the leg is
+    under way, so strictly before the next reading, which comes a delay later.
+    """
+    if draws.uniform(f"exception:{index}") >= exceptions.probability:
+        return None
+    at = before.observed_at + draws.span(f"exception_at:{index}", timedelta(seconds=1), under_way)
+    reasons = exceptions.reasons
+    pick = int(draws.uniform(f"exception_reason:{index}") * len(reasons))
+    return at, reasons[min(pick, len(reasons) - 1)]
+
+
+def _exception_reading(draws: _Draws, intake: FulfillmentIntake, index: int, before: Reading,
+                       under_way: timedelta, delay: timedelta | None) -> Reading | None:
+    """The ``exception`` reading of leg ``index``, if it is held up and records a problem."""
+    if delay is None or intake.route_exceptions is None:
+        return None
+    problem = route_exception(draws, intake.route_exceptions, index, before, under_way)
+    if problem is None:
+        return None
+    at, reason = problem
+    return Reading(before.sequence + 1, EXCEPTION, before.location, before.carrier, at, reason=reason)
 
 
 def _stops(hub: str, first: str, last: str):
@@ -114,8 +156,12 @@ def plan(intake: FulfillmentIntake, *, seed: int, shipment_id: str, handed_at: d
     readings = [Reading(1, "picked_up", origin_warehouse, first.key, at)]
     for index, (kind, location, carrier) in enumerate(
             _stops(hub, first.key, last.key), start=1):
-        at += _leg(draws, intake, index)
-        readings.append(Reading(index + 1, kind, location, carrier, at))
+        duration, delay = _leg(draws, intake, index)
+        problem = _exception_reading(draws, intake, index, readings[-1], duration, delay)
+        if problem is not None:
+            readings.append(problem)
+        at += duration + (delay or timedelta(0))
+        readings.append(Reading(len(readings) + 1, kind, location, carrier, at))
     billed_at = handed_at + draws.span("freight_delay", intake.freight_delay_min, intake.freight_delay_max)
     return RoutePlan(carrier=first, promised_at=handed_at + first.promised_transit,
                      readings=tuple(readings),

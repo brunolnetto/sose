@@ -29,6 +29,10 @@ class ExportSource:
     state: SimulationJobState
     records: RunRecords
     attribute_columns: tuple[AttributeColumn, ...] = ()
+    # Charts of accounts of the run's posting entries (#1033): the posting_entry
+    # dataset takes each currency's exponent from them. Any object with chart_id,
+    # major and currencies (a ``sose.accounting.ChartOfAccounts``).
+    charts: tuple = ()
 
 
 @dataclass(frozen=True, slots=True)
