@@ -12,7 +12,6 @@ from pathlib import Path
 
 from sose import __version__
 from sose.export import (
-    CONTRACT_VERSION,
     AttributeColumn,
     Cut,
     DatasetEntry,
@@ -24,12 +23,14 @@ from sose.export import (
     validate_dataset_file,
 )
 from sose.export import identity as ids
+from sose.export.manifest import contract_version_of
 from sose.export.schema import major
 from sose.jobs.model import SimulationJobState
 
 from .entity_datasets import entity_and_state_entry_datasets
 from .job_datasets import job_trigger_datasets
 from .occupancy_datasets import resource_occupancy_datasets
+from .posting_datasets import posting_entry_datasets
 from .preemption_datasets import resource_preemption_datasets
 from .resource_datasets import resource_interval_datasets
 from .run import EntityReader, require_committed_cut, select_run, sha256_text
@@ -39,10 +40,11 @@ from .writer import PublishResult, publish
 PRODUCER = {"name": "sose", "version": __version__}
 
 # Dataset kinds this release produces: entities and state entries (#751), resource
-# intervals and job triggers (#752), resource occupancies (#838), preemptive grants (#909).
+# intervals and job triggers (#752), resource occupancies (#838), preemptive grants (#909),
+# posting lines (#1033).
 DATASET_BUILDERS: tuple[DatasetBuilder, ...] = (
     entity_and_state_entry_datasets, resource_interval_datasets, resource_occupancy_datasets,
-    resource_preemption_datasets, job_trigger_datasets,
+    resource_preemption_datasets, job_trigger_datasets, posting_entry_datasets,
 )
 
 
@@ -103,9 +105,10 @@ def build_export(
     entries = [_entry(run, state.next_tick, item) for item in built]
     cut = Cut(next_tick=state.next_tick, logical_time=state.logical_time.isoformat(),
               source_event_offsets=source.records.source_event_offsets)
+    version = contract_version_of(item.schema.kind for item in built)
     manifest = Manifest(
-        contract_version=CONTRACT_VERSION,
-        export_id=ids.export_id(run.run_id, major(CONTRACT_VERSION), state.next_tick),
+        contract_version=version,
+        export_id=ids.export_id(run.run_id, major(version), state.next_tick),
         run=run, cut=cut, producer=dict(PRODUCER),
         datasets=tuple(entry for entry, _ in entries),
     )
@@ -115,19 +118,25 @@ def build_export(
 def export_run(
     persistence, entities: EntityReader, *, job_id: str, root: Path | str,
     attribute_columns: tuple[AttributeColumn, ...] = (), namespace: str | None = None,
-    builders: Sequence[DatasetBuilder] = DATASET_BUILDERS,
+    builders: Sequence[DatasetBuilder] = DATASET_BUILDERS, charts: tuple = (),
 ) -> PublishResult:
-    """Export job ``job_id`` of ``persistence`` at its current committed cut."""
+    """Export job ``job_id`` of ``persistence`` at its current committed cut.
+
+    ``charts`` are the charts of accounts of the run's posting entries; a run with
+    entries of a chart not given is refused (#1033).
+    """
     state = require_committed_cut(persistence.job_state(job_id))
     records = select_run(persistence.events(), entities, owner_id=state.job_id)
     source = ExportSource(persistence=persistence, state=state, records=records,
-                          attribute_columns=attribute_columns)
+                          attribute_columns=attribute_columns, charts=tuple(charts))
     manifest, files = build_export(source, namespace=run_namespace(persistence, namespace),
                                    builders=builders)
     return publish(Path(root), manifest, files)
 
 
-def export_job(job, root: Path | str, *, namespace: str | None = None) -> PublishResult:
+def export_job(job, root: Path | str, *, namespace: str | None = None,
+               charts: tuple = ()) -> PublishResult:
     """Export a ``SimulationJob`` at its current cut, with its domain's attribute types."""
     return export_run(job.persistence, job.domain_persistence, job_id=job.job_id, root=root,
-                      attribute_columns=job.definition.export_attributes, namespace=namespace)
+                      attribute_columns=job.definition.export_attributes, namespace=namespace,
+                      charts=charts)
