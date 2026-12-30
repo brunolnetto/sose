@@ -51,10 +51,35 @@ def test_a_checkout_change_that_could_change_nothing_is_refused(accounts):
         StorefrontConfig(accounts=accounts)
 
 
-@pytest.mark.parametrize("name", ["closure_probability", "checkout_change_probability"])
-def test_an_option_without_a_signed_in_visit_is_refused(name):
+@pytest.mark.parametrize(("name", "value"), [("closure_probability", 0.5), ("checkout_change_probability", 0.5),
+                                           ("closed_account_visits", "guest")])
+def test_an_option_without_a_signed_in_visit_is_refused(name, value):
     with pytest.raises(ValidationError, match=f"{name}: no visit signs in"):
-        StorefrontConfig(accounts={"link_probability": 0.0, name: 0.5})
+        StorefrontConfig(accounts={"link_probability": 0.0, name: value})
+
+
+def test_the_closed_account_visits_default_to_guests_and_leave_needs_a_closure():
+    assert AccountPopulation().closed_account_visits is None
+    assert "closed_account_visits" not in StorefrontConfig(accounts={}).model_dump_json()
+    leave = {"closure_probability": 0.1, "closed_account_visits": "leave"}
+    assert StorefrontConfig(accounts=leave).model_dump()["accounts"]["closed_account_visits"] == "leave"
+    with pytest.raises(ValidationError, match="closed_account_visits: 'leave' needs closure_probability"):
+        StorefrontConfig(accounts={"closed_account_visits": "leave"})
+    with pytest.raises(ValidationError, match="closed_account_visits"):
+        StorefrontConfig(accounts={"closure_probability": 0.1, "closed_account_visits": "stay"})
+
+
+def test_sf13_a_checkout_or_order_of_a_visit_that_left_a_closed_account_is_reported():
+    from sose.examples.storefront.foundation import CHECKOUT
+
+    records = [_entity(SESSION, "s", "ended", started_at=T0.isoformat(), closed_account_id="a"),
+               _entity(SESSION, "g", "ended", started_at=T0.isoformat()),
+               _entity(CHECKOUT, "c", "completed", session_id="s"),
+               _entity(ORDER, "o", "placed", session_id="s", placed_at=T0.isoformat()),
+               _entity(ORDER, "p", "placed", session_id="g", placed_at=T0.isoformat())]
+    assert closure_violations(_Reads(records), {"a": T0 - timedelta(hours=1)}) == [
+        f"SF-13 {CHECKOUT} c of a visit that picked closed account a",
+        f"SF-13 {ORDER} o of a visit that picked closed account a"]
 
 
 def test_a_checkout_change_with_one_changeable_dimension_is_accepted():

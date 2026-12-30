@@ -427,7 +427,13 @@ revision at the same instant; no revision follows, and the closed version has
 a positive length (the revision that took effect last was made by a visit whose
 session or order would still be open). The closing visit, and every later visit
 that picks a closed account, continues **as a guest**: its session, order and
-campaign contacts carry no account. Earlier orders, returns and contacts keep
+campaign contacts carry no account. With `accounts.closed_account_visits`
+`"leave"` such a visit leaves instead: its session records the account as
+`closed_account_id`, takes no `view` and ends at its first step (a bounce, with
+no cart, checkout or order), so a closed account's customer buys nothing more,
+with or without an account. `"guest"` (the behaviour when unset) keeps the
+guest visit. The choice draws nothing: a leaving visit only skips its own keyed
+draws, so no other draw moves. Earlier orders, returns and contacts keep
 their `account_id`, so every reference resolves. In the export, the account's
 `closed` and the last revision's `ended` state entries carry the closure
 instant: the last SCD2 version is closed there. Checking what is open reads the
@@ -645,7 +651,8 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   campaign of its link (`contact_links.py`).
 - **SF-13** (opt-in account closure, #1061) No session, order or campaign
   contact of a closed account starts (is recorded) at or after its closure, and no order of it, return or return
-  line of those orders transitions after it (`account_closure.py`).
+  line of those orders transitions after it; with `"leave"`, no checkout or order
+  belongs to a session that picked a closed account (`account_closure.py`).
 
 ## 9. Durable truth and ownership
 
@@ -733,6 +740,7 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `change_probability` | 0.2 | chance that a returning visit changes the account |
 | `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
 | `checkout_change_probability` | unset | opt-in (#1061): chance that a signed-in visit's order changes the account's region or segment at its placement (section 5.3); in (0, 1], omitted when unset |
+| `closed_account_visits` | unset (`"guest"`) | opt-in (#1061): what a visit that picks a closed account does, `"guest"` (shops without an account) or `"leave"` (ends its session at its first step, buying nothing); `"leave"` is refused without `closure_probability`, and any value with `link_probability` 0; omitted when unset |
 | `closure_probability` | unset | opt-in (#1061): chance that a returning visit closes the account, when nothing of it is open (section 5.3); in (0, 1], omitted from the serialized configuration when unset; refused with `link_probability` 0, as is `checkout_change_probability` |
 
 `DeliveryPromise` (#1023), all **assumed**:

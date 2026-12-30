@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -101,7 +101,7 @@ def _weights(vocabulary: tuple[str, ...]) -> dict[str, float]:
 
 
 # Opt-in fields of the account population, omitted from the serialized configuration when unset.
-_ACCOUNT_OPTIONS = ("closure_probability", "checkout_change_probability")
+_ACCOUNT_OPTIONS = ("closure_probability", "checkout_change_probability", "closed_account_visits")
 
 
 class AccountPopulation(BaseModel):
@@ -118,7 +118,9 @@ class AccountPopulation(BaseModel):
     (a session, an order or a return). With the opt-in
     ``checkout_change_probability`` an order placed by a signed-in visit changes
     the account's region (share ``region_change_share``) or segment at its
-    placement. Every number is an assumed model parameter
+    placement. With ``closed_account_visits`` ``"leave"`` a visit that picks a
+    closed account leaves at its first step instead of shopping as a guest
+    (``"guest"``, the behaviour when unset). Every number is an assumed model parameter
     (EvidenceClass ``assumed``); the labels carry no behaviour. An unset opt-in
     field is omitted from the serialized configuration.
     """
@@ -135,6 +137,9 @@ class AccountPopulation(BaseModel):
     region_change_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
     closure_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
     checkout_change_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+    # What a visit that picks a closed account does: ``"guest"`` (unset) shops without an
+    # account, ``"leave"`` leaves at its first step without buying (#1061).
+    closed_account_visits: Literal["guest", "leave"] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
@@ -154,6 +159,8 @@ class AccountPopulation(BaseModel):
         for name in _ACCOUNT_OPTIONS:
             if getattr(self, name) is not None and self.link_probability == 0:
                 raise ValueError(f"{name}: no visit signs in with link_probability 0, so it would do nothing")
+        if self.closed_account_visits == "leave" and self.closure_probability is None:
+            raise ValueError("closed_account_visits: 'leave' needs closure_probability, or no account closes")
         if self.checkout_change_probability is not None and not self._changeable():
             raise ValueError("checkout_change_probability: no dimension it may change has a second label "
                              "(regions, segments and region_change_share)")

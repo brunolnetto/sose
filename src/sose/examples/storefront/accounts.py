@@ -212,14 +212,18 @@ def latest_revision(reads, account: str) -> int:
     return revision
 
 
-def link_account(persistence, engine, accounts: AccountPopulation | None, run, case) -> str | None:
-    """Sign the visit in to its account, registering, revising or closing it; ``None`` for a guest."""
+def link_account(persistence, engine, accounts: AccountPopulation | None, run, case) -> tuple[str | None, str | None]:
+    """Sign the visit in to its account, registering, revising or closing it.
+
+    Returns the account the visit is signed in to (``None`` for a guest) and the
+    closed account it picked (closed now or earlier), or ``None``.
+    """
     if accounts is None:
-        return None
+        return None, None
     draws = _Draws(run)
     index = int(case.attributes["workload_index"])
     if draws.visit(index, "account_link") >= accounts.link_probability:
-        return None
+        return None, None
     number = min(int(draws.visit(index, "account_pick") * accounts.size), accounts.size - 1)
     account = account_id(engine.owner_id, run.spec.stream, number)
     visit = _Visit(persistence, engine, accounts, draws, case)
@@ -228,12 +232,12 @@ def link_account(persistence, engine, accounts: AccountPopulation | None, run, c
         visit.register(number, account)
     elif stored.state == "closed":  # a closed account signs no visit in
         visit.end_history(account)
-        return None
+        return None, account
     elif visit.close(account):
-        return None
+        return None, account
     else:
         visit.revise(account)
-    return account
+    return account, None
 
 
 def revise_at_checkout(persistence, engine, accounts: AccountPopulation | None, run, case) -> None:

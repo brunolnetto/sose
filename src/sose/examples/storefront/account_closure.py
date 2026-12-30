@@ -16,6 +16,9 @@ before its session starts:
 - the closing visit, and every later visit that picks the account, continues as
   a guest: no session, order or campaign contact names a closed account after
   its closure. Earlier orders, returns and contacts keep their ``account_id``.
+  With ``closed_account_visits`` ``"leave"`` such a visit instead records the
+  account as its session's ``closed_account_id`` and leaves at its first step:
+  its session ends with no cart, checkout or order.
 
 Checking what is open reads the run's records once (an O(state) scan, like the
 boundary scans of #1042), only for a visit whose draw falls below the
@@ -29,9 +32,11 @@ from __future__ import annotations
 from datetime import datetime
 
 from .contact_chart import CONTACT
-from .foundation import ORDER, SESSION
+from .foundation import CHECKOUT, ORDER, SESSION
 from .return_chart import RETURN, RETURN_LINE
 
+# The session attribute of a visit that picked a closed account and left (``"leave"``).
+LEAVES_CLOSED = "closed_account_id"
 ENDED_ORDER_STATES = frozenset({"cancelled", "returned", "closed"})
 _RETURN_TYPES = (RETURN, RETURN_LINE)
 
@@ -84,11 +89,22 @@ def _started_after(reads, closed: dict[str, datetime]) -> tuple[list[str], dict[
     return problems, owner
 
 
+def _purchases_of_leaving_visits(reads) -> list[str]:
+    """SF-13 with ``"leave"``: a visit that picked a closed account opened no checkout and placed no order."""
+    leaving = {entity.id: entity.attributes[LEAVES_CLOSED] for entity in reads.entities()
+               if entity.entity_type == SESSION and LEAVES_CLOSED in entity.attributes}
+    return [f"SF-13 {entity.entity_type} {entity.id} of a visit that picked closed account "
+            f"{leaving[entity.attributes['session_id']]}"
+            for entity in reads.entities()
+            if entity.entity_type in (CHECKOUT, ORDER) and entity.attributes.get("session_id") in leaving]
+
+
 def closure_violations(reads, closed: dict[str, datetime]) -> list[str]:
     """SF-13: no session, order or contact of a closed account starts at or after its closure, nothing of its orders acts after it."""
     if not closed:
         return []
     problems, owner = _started_after(reads, closed)
+    problems.extend(_purchases_of_leaving_visits(reads))
     for event in reads.events():
         account = owner.get(event.entity_id) if event.name == "entity.state_transition" else None
         if account is not None and event.occurred_at > closed[account]:

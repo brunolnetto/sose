@@ -4,6 +4,14 @@
 
 ### Added
 
+- Storefront visits that leave a closed account (#1061, consumer brunolnetto/sqldim#204).
+  The opt-in `accounts.closed_account_visits` (omitted when unset) takes `"guest"`, the
+  behaviour when unset, or `"leave"`: the closing visit and every later visit that picks a
+  closed account record it as the session's `closed_account_id` and end the session at
+  their first step, with no cart, checkout or order, so closed accounts with earlier
+  orders get no later guest orders. `"leave"` without `closure_probability` is refused,
+  naming the field; no draw moves. SF-13 also reports a checkout or order of such a visit,
+  and the commerce referential check resolves `storefront_session.closed_account_id`.
 - Storefront profile changes at checkout (#1061 part 2, part of #1020). With the opt-in
   `accounts.checkout_change_probability` (omitted when unset), a signed-in visit that
   places its order draws `checkout_change` and may change the account's region or

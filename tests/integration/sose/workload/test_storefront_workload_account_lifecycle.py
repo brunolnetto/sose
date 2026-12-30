@@ -140,6 +140,26 @@ def test_one_account_buying_often_takes_at_most_one_revision_per_instant():
     assert account_violations(store) == []
 
 
+def test_with_leave_a_visit_that_picks_a_closed_account_leaves_without_buying(tmp_path):
+    from sose.examples.storefront.foundation import CART, CHECKOUT
+
+    store = MemoryPersistence()
+    config = {**LIFECYCLE, "accounts": {**LIFECYCLE["accounts"], "closed_account_visits": "leave"}}
+    current = run(store, config=config, ticks=TICKS, workload=BUYING)
+    closed = {a.id for a in of_type(store, ACCOUNT) if a.state == "closed"}
+    assert closed & {o.attributes.get("account_id") for o in of_type(store, ORDER)}  # closed with earlier orders
+    leaving = {s.id: s for s in of_type(store, SESSION) if "closed_account_id" in s.attributes}
+    assert leaving and {s.attributes["closed_account_id"] for s in leaving.values()} <= closed
+    assert {s.state for s in leaving.values()} == {"ended"} and not any("account_id" in s.attributes
+                                                                         for s in leaving.values())
+    for entity_type in (CART, CHECKOUT, ORDER):
+        assert not [e for e in of_type(store, entity_type) if e.attributes["session_id"] in leaving]
+    assert account_violations(store) == []
+    report = check_references(load_entities([export_job(current, tmp_path).path]), strict=False)
+    assert report["rules"]["storefront_session.closed_account_id"]["checked"] > 0
+    assert all(rule["dangling"] == [] for name, rule in report["rules"].items() if name.startswith("storefront_"))
+
+
 def test_every_exported_storefront_reference_still_resolves(exported):
     report = check_references(load_entities([exported.path]), strict=False)
     storefront = {name: rule for name, rule in report["rules"].items() if name.startswith("storefront_")}
@@ -221,7 +241,7 @@ def test_the_commerce_export_takes_both_options_with_no_dangling_reference(tmp_p
 
     config = copy.deepcopy(TINY)
     config["storefront"]["accounts"] = {**config["storefront"]["accounts"], "size": 6, "closure_probability": 0.5,
-                                        "checkout_change_probability": 0.5}
+                                        "checkout_change_probability": 0.5, "closed_account_visits": "leave"}
     assert generate_commerce_export(config, tmp_path, commit="0" * 40).complete
     manifest = verify_commerce_export(tmp_path)  # raises on a dangling reference
     assert manifest["references"]["dangling"] == 0
