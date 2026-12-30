@@ -29,8 +29,8 @@ from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
 from ..boundary_handoff import TransitionSource, publish_transitions
-from .fulfillment_intake import reading_id
 from .intake_chart import DELIVERY, READING
+from .route_book import reading_id
 from .route_plan import MAX_READINGS
 
 CONTRACT_NAME = "logistics.shipment_delivered"

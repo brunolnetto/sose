@@ -60,6 +60,25 @@ courier resource or delivery attempts.
   most eleven readings. `route_exceptions` is refused with
   `delay_probability = 0`, where it would record nothing; unset, it is omitted
   from the serialized intake, so intakes without it keep their bytes.
+- **Problems that spread (opt-in, #1059).** With `route_exceptions.spread`
+  (`probability`, default 0.25; `within`, default two hours), a shipment's own
+  problem observed at `t` can reach another shipment B that shares its hub or
+  its carrier at that instant: B is under way at `t` and its last reading before
+  `t` names the problem's carrier, or its location when that location is a hub:
+  both shipments were last seen at that hub, which does not require both to be
+  there at `t`.
+  The job must have received the first shipment by `t`. B then records an
+  `exception` reading at `t` plus a draw in `[1 s, within]`, strictly before B's
+  next reading, with the location and carrier of B's last reading and the
+  problem's `reason`. Its `causation_id` names the other shipment's problem, and
+  B's next reading names it in turn, so the chain crosses to B and goes on to
+  B's delivery. B's reading before it is not a cause: it only came before, which
+  `sequence` and `observed_at` keep. Walking back from a spread reading leads to
+  the other shipment's problem; B's own previous reading is the reading of B with
+  `sequence − 1`. The spread is one hop. A leg of B takes at most one spread problem
+  (the earliest), a spread problem does not spread again and does not move B's
+  later readings, so a route has at most sixteen readings. Unset, `spread` is
+  omitted from the serialized intake.
 - **Two times per fact.** `observed_at` is the logical instant of the reading.
   The reading is `recorded` in the first tick that reaches that instant: the
   `entered_at` of its exported state entry is when the fact reached the job.
@@ -69,8 +88,10 @@ courier resource or delivery attempts.
   [integrated commerce export](../../getting-started/commerce-export.md#known-limitations) (#1029).
 - **Causation.** A reading's `causation_id` is the reading before it, or the
   hand-over boundary message for the first one. An `exception` reading is one link of
-  that chain: caused by the reading before it, it causes the next one. A cause is never later than
-  its effect, and no chain crosses deliveries, so the causal graph has no cycle.
+  that chain: caused by the reading before it, it causes the next one. A problem
+  that spread names the other shipment's problem instead (#1059). Every cause is
+  strictly earlier than its effect, so the causal graph has no cycle, across
+  deliveries too.
 - **Freight.** The carrier's bill arrives a drawn delay after the hand-over
   (`freight_delay_min`/`freight_delay_max`). It is then recorded as a
   `logistics_freight_charge` with `carrier`, `amount_minor` (an integer in minor
@@ -91,14 +112,23 @@ courier resource or delivery attempts.
   `exception:<n>`, `exception_at:<n>`, `exception_reason:<n>`). The exception
   draws are their own mechanisms, so setting `route_exceptions` moves no other
   reading. They never depend on the
-  tick, the worker or a restart.
+  tick, the worker or a restart. With `spread` the route is no longer a function
+  of its own shipment alone: stream `logistics/exception_spread`, keyed by
+  `("logistics_delivery", <shipment id>, <other shipment id>)`, draws
+  `spread:exception:<n>` and `spread_at:exception:<n>`, and a route depends on
+  the plans and the `received_at` of the received deliveries, which are durable,
+  so a restart reads them back. The part of a route the clock has reached never
+  changes later: a problem at `t` adds readings after `t`, from shipments received
+  by `t`.
 
 `sose.examples.storefront_delivery.StorefrontDelivery` runs the storefront,
 fulfillment and logistics jobs on one persistence and tick grid. The example
 population in `tests/support/storefront_delivery.py` has deliveries on time,
 late and still on their way at the cut, a carrier change and freight bills not
 yet arrived. Its `EXCEPTIONS` intake adds route exceptions: at the cut some
-troubled shipments are delivered and others are still on their way. Its tests check the acceptance criteria of #1026, the canonical
+troubled shipments are delivered and others are still on their way. Its
+`SPREADING` intake lets half of the problems spread, and some chains cross from
+one shipment to another and end in that shipment's delivery. Its tests check the acceptance criteria of #1026, the canonical
 export of the three record types, and that a SQLite run reopened before every
 trigger equals a continuous run. The mode adds facts only: lateness and freight
 totals are metrics of the analytical layer (ADR-0023). Canonical configurations

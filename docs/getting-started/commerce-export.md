@@ -93,6 +93,7 @@ another run's cut.
 | shipment item -> order item | `warehouse_shipment.items[].line` and `.sku` = `storefront_order.lines[line][0]` |
 | delivery -> shipment | `logistics_delivery.warehouse_shipment_id` |
 | reading, freight -> delivery | `logistics_route_reading.delivery_id`, `logistics_freight_charge.delivery_id` |
+| reading -> its cause | `logistics_route_reading.causation_id`: an earlier reading, of the same delivery or, for a problem that spread (#1059), of another one; the first reading's is its delivery's `message_id` |
 | pick -> shipment | `warehouse_stock_pick.warehouse_shipment_id` |
 | stock movement -> its cause | `warehouse_stock_movement.cause_type` and `.cause_id` (null for an adjustment) |
 | purchase order -> reorder, contract, supplier | `p2p_purchase_order.replenishment_id`, `.contract_id`, `.supplier_id` |
@@ -103,6 +104,8 @@ another run's cut.
 The referential check (`sose.examples.commerce_run.references`) reads only the
 exported files and fails the export, before its manifest is written, when any
 of these references does not resolve, when an item is not an item of its order,
+when a route reading's cause is not strictly earlier than it (or, for a first
+reading, is not its delivery's hand-over message),
 when two paths to one storefront order disagree, when a shipped shipment has no
 delivery or pick, when a received purchase order has no receipt, or when a
 released order has no fulfillment order or a reorder no purchase order, unless
@@ -155,5 +158,6 @@ the whole event log at every trigger (#1042), so it grows faster than linearly
 with the population and the number of ticks. A durable `--state` SQLite run is
 slower again (about 3.5 times in a 20-trigger measurement). The tests use a
 sixteen-trigger configuration (`tests/support/commerce_run.py`); it also turns on the
-Logistics route exceptions (#1058), so its export carries `exception` readings for the
-referential check.
+Logistics route exceptions (#1058) and lets half of them spread to another shipment
+(#1059), so its export carries `exception` readings, some caused across shipments, for
+the referential check.

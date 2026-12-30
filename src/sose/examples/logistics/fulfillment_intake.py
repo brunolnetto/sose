@@ -23,9 +23,11 @@ observation order, numbered by ``sequence``.
 Each reading names its cause in ``causation_id``: the reading before it, or the
 hand-over boundary message for the first one. An ``exception`` reading (opt-in
 ``route_exceptions``, #1058) is one link of that chain: caused by the reading
-before it, it causes the next one; it does not move the delivery. A cause is never later than its
-effect and the chain of one delivery never reaches another delivery, so the
-causal graph has no cycle.
+before it, it causes the next one; it does not move the delivery. A problem that
+spread from another shipment (``route_exceptions.spread``, #1059,
+:mod:`.route_spread`) names that shipment's problem instead. Every cause is
+strictly earlier than its effect, so the causal graph has no cycle, across
+deliveries too. The routes and causes come from :class:`.route_book.RouteBook`.
 
 A delivery's freight is unknown, and absent, until its bill is recorded. Every
 step is idempotent (records are saved once, a command runs at most once), so a
@@ -33,8 +35,6 @@ retried or restarted tick continues where the durable state stands.
 """
 
 from __future__ import annotations
-
-from datetime import datetime
 
 from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.composition.model import BoundaryLease
@@ -45,22 +45,17 @@ from sose.domain.entity import Entity
 from ..boundary_handoff import due_deliveries as shared_due_deliveries
 from ..boundary_handoff import lease_delivery
 from .intake_chart import DELIVERY, FREIGHT, READING
-from .route_plan import DELIVERY_EVENTS, Reading, RoutePlan, plan
+from .route_book import KEY_PREFIX, RouteBook, delivery_plan
+from .route_plan import DELIVERY_EVENTS, Reading, RoutePlan
 
 CONTRACT = ("warehouse_fulfillment.shipment_shipped", 1)
 SOURCE_DOMAIN = "warehouse_fulfillment"
 DOMAIN = "logistics"
-KEY_PREFIX = "logistics-fulfillment-intake"
 
 
 def _create(engine, entity_type: str, key: tuple[object, ...], attributes) -> Entity:
     return engine.context.entities.create(Entity, key=(KEY_PREFIX, *key), entity_type=entity_type,
                                           state="pending", attributes=attributes)
-
-
-def reading_id(shipment_id: str, sequence: int) -> str:
-    """The id of a delivery's reading ``sequence``; ``_create`` derives the same."""
-    return deterministic_id("entity", READING, KEY_PREFIX, shipment_id, sequence)
 
 
 def freight_id(shipment_id: str) -> str:
@@ -85,14 +80,6 @@ def _settled(persistence, delivery: Entity) -> bool:
         return False
     charge = entity_reads_of(persistence).entity(FREIGHT, freight_id(delivery.attributes["warehouse_shipment_id"]))
     return charge is not None and charge.state == "billed"
-
-
-def delivery_plan(delivery: Entity, config) -> RoutePlan:
-    attributes = delivery.attributes
-    return plan(config.fulfillment_intake, seed=config.random_seed,
-                shipment_id=attributes["warehouse_shipment_id"],
-                handed_at=datetime.fromisoformat(attributes["handed_at"]),
-                units=int(attributes["units"]), origin_warehouse=attributes["origin_warehouse"])
 
 
 class _Receive:
@@ -159,8 +146,8 @@ _ENTERS = {"hand_over": "handed_over", "pick_up": "in_transit", "send_out": "out
 class _Advance:
     """Bring one delivery's records up to the tick's logical time."""
 
-    def __init__(self, persistence, engine, config) -> None:
-        self.persistence, self.engine, self.config = persistence, engine, config
+    def __init__(self, persistence, engine, config, book: RouteBook) -> None:
+        self.persistence, self.engine, self.config, self.book = persistence, engine, config, book
         self.now = engine.context.clock.now
 
     def _act(self, target: Entity, event: str, correlation_id: str) -> None:
@@ -184,10 +171,8 @@ class _Advance:
                 uow.save_entity(entity)
         self._act(entity, event, correlation_id)
 
-    def _readings(self, delivery: Entity, route: RoutePlan, correlation_id: str) -> None:
-        cause = delivery.attributes["message_id"]
-        shipment_id = delivery.attributes["warehouse_shipment_id"]
-        for reading in route.readings:
+    def _readings(self, delivery: Entity, shipment_id: str, correlation_id: str) -> None:
+        for reading, cause in zip(self.book.readings(shipment_id), self.book.causes(shipment_id), strict=True):
             if reading.observed_at > self.now:
                 return
             record = _create(self.engine, READING, (shipment_id, reading.sequence),
@@ -196,7 +181,6 @@ class _Advance:
             event = DELIVERY_EVENTS.get(reading.kind)
             if event is not None:
                 self._move(delivery, event, correlation_id)
-            cause = record.id
 
     def _freight(self, delivery: Entity, route: RoutePlan, correlation_id: str) -> None:
         if route.freight_billed_at > self.now:
@@ -210,16 +194,16 @@ class _Advance:
     def __call__(self, delivery: Entity) -> None:
         correlation_id = delivery.attributes["correlation_id"]
         self._move(delivery, "hand_over", correlation_id)
-        route = delivery_plan(delivery, self.config)
-        self._readings(delivery, route, correlation_id)
-        self._freight(delivery, route, correlation_id)
+        shipment_id = delivery.attributes["warehouse_shipment_id"]
+        self._readings(delivery, shipment_id, correlation_id)
+        self._freight(delivery, self.book.plan(shipment_id), correlation_id)
 
 
 def advance_deliveries(persistence, engine, config) -> None:
     """Record every reading and freight bill due by now, delivery by delivery."""
-    advance = _Advance(persistence, engine, config)
-    deliveries = sorted((entity for entity in entity_reads_of(persistence).entities()
-                         if entity.entity_type == DELIVERY and not _settled(persistence, entity)),
+    received = [entity for entity in entity_reads_of(persistence).entities() if entity.entity_type == DELIVERY]
+    advance = _Advance(persistence, engine, config, RouteBook(config, received))
+    deliveries = sorted((entity for entity in received if not _settled(persistence, entity)),
                         key=lambda entity: (entity.attributes["handed_at"], entity.id))
     for delivery in deliveries:
         advance(delivery)
