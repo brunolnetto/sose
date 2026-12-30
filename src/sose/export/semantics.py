@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from . import posting_semantics
 from .schema import ExportContractError
 
 FIDELITIES = frozenset({"exact", "assumed", "proxy", "missing"})
@@ -35,6 +36,8 @@ VALUE_KINDS = {
     "count": frozenset({"integer"}),
     "ordinal": frozenset({"integer"}),
     "quantity": frozenset({"integer", "number"}),
+    # An amount of money in integer minor units; its currency is another column (#1033).
+    "money_minor": frozenset({"integer"}),
     "flag": frozenset({"boolean"}),
     "document": frozenset({"json"}),
 }
@@ -319,6 +322,18 @@ _JOB_TRIGGER = KindSemantics(
                         f"Job run counter at the end of {_TRIGGER}."),
     },
 )
+_POSTING_ENTRY = KindSemantics(
+    describes=posting_semantics.DESCRIBES, grain=posting_semantics.GRAIN,
+    absent_when=posting_semantics.ABSENT_WHEN,
+    columns={"run_id": _RUN, "batch_id": _BATCH,
+             **{name: _s(*binding) for name, binding in posting_semantics.COLUMNS.items()}},
+)
+
+# The (currency, exponent) columns of each money_minor column, by (kind, column).
+MONEY_COLUMNS: dict[tuple[str, str], tuple[str, str]] = {
+    ("posting_entry", column): columns
+    for column, columns in posting_semantics.MONEY_COLUMNS.items()
+}
 
 # Semantics per (kind, schema major). A new major needs its own entry.
 SEMANTICS: dict[tuple[str, int], KindSemantics] = {
@@ -328,6 +343,7 @@ SEMANTICS: dict[tuple[str, int], KindSemantics] = {
     ("resource_occupancy", 1): _OCCUPANCY,
     ("resource_preemption", 1): _PREEMPTION,
     ("job_trigger", 1): _JOB_TRIGGER,
+    ("posting_entry", 1): _POSTING_ENTRY,
 }
 
 GAPS: tuple[Gap, ...] = (

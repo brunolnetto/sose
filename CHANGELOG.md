@@ -17,6 +17,56 @@
   their bytes. The tiny commerce run of the tests turns it on (half the legs held up for
   10 to 20 minutes, every one recording a problem): its export carries exception readings,
   and the referential check finds none dangling. The bundled small profile is unchanged.
+- The canonical export has a `posting_entry` dataset kind (#1033, ADR-0017, ADR-0023
+  decision 5), added in export contract 1.3. It has one row per line of each committed
+  posting entry of the run, keyed by `run_id, entry_id, line`. Each row carries the
+  account, the side and `amount_minor` (integer minor units) with its `currency`, the
+  entry's chart, rule and content hash, and its owner-qualified source effect.
+  - An entry belongs to the run when its source effect's `owner_id` is the job's. A
+    source event of another owner is refused.
+  - A reversal is its own rows and is never netted. A consumer can rebuild the
+    ledger's balances from the rows.
+  - Bindings (new value kind `money_minor`) and the ODCS contract are generated for
+    the kind. Each row carries `currency_exponent`, taken from the entry's chart
+    (passed as `export_run(..., charts=...)` / `export_job(..., charts=...)`) and never
+    assumed from ISO 4217. The contract names the `currency` and `currency_exponent`
+    columns of `amount_minor`.
+  - Each dataset kind maps to the contract minor that introduced it. A manifest whose
+    `contract_version` is lower than a kind it carries is refused.
+  - An example sits in `docs/architecture/examples/canonical-export/posting_entry/`,
+    and a test keeps it in sync.
+  - The dataset is emitted only when the run has postings. An export without it keeps
+    contract version `1.2` and its bytes: each export now declares the lowest minor
+    that has its kinds (`contract_version_of`).
+- Export attribute columns declared "only when observed" (#1041). `AttributeColumn`
+  gains `emit` (`"always"`, the default, or `"when_observed"`); a `when_observed`
+  declaration must be nullable, and its column is emitted only when an exported
+  entity of its type carries the attribute (a `null` value counts), with `null` for
+  the others. The manifest, bindings and ODCS contracts describe the columns the
+  export has, so a run without the opt-in feature exports, binds and contracts byte
+  for byte as before the declaration; no contract, bindings or schema version
+  changes (canonical export contract sections 5 and 9). Declared this way:
+  `account_id` on `storefront_order` and `storefront_session` (now bound as an
+  `identifier` with its meaning when accounts are on, instead of an inferred
+  column), `storefront_order.promised_delivery_at`, and
+  `warehouse_replenishment.cancelled_at` and `retry_at` (#1028), which a network
+  without P2P declines no longer exports as columns of nulls; these had not been in
+  a release.
+- Recorded stock counts with a calendar per warehouse in the Warehouse Management
+  network (#1062, part of #1020; consumer brunolnetto/sqldim#204). The network's opt-in
+  `count_calendars` (`CountCalendar`: `warehouse`, `every_days`, `first_day`) counts a
+  warehouse every `every_days` days from day `first_day` of the run, at midnight in
+  `start_at`'s offset on the logical clock; a warehouse without an entry is counted daily. Every count of a position
+  is a `warehouse_stock_count` fact (`counted_at`, `book_units`, `counted_units`,
+  `adjustment_movement_id`, `through_sequence`), with or without a difference, and its
+  `adjustment` movement names the count as its cause, so the consumer compares counted
+  with book stock from the export alone. The draws stay keyed by position and day.
+  `sose commerce-export` accepts the field and its referential check resolves the new
+  references. Opt-in: unset, the count stays daily, the field is omitted from the
+  serialized network and the count chart is not registered, so canonical and existing
+  network runs keep their bytes. The network's docs now say what the count already did:
+  it runs at midnight in `start_at`'s offset, which is 00:00 UTC only for a UTC start.
+
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,
