@@ -4,6 +4,17 @@
 
 ### Added
 
+- Storefront account closure (#1061 part 1, part of #1020; consumer brunolnetto/sqldim#204).
+  With the opt-in `accounts.closure_probability` (omitted when unset), a returning visit
+  draws `account_closure` and closes its account when nothing of it is still open: no
+  other session not ended, no order outside `cancelled`/`returned`/`closed`, no return or
+  return line not received (a return in course prevents the closure). The account moves
+  to `closed` and its last revision `end`s at the same instant, with no successor; the
+  closing visit and every later visit that picks the account continue as guests, so no
+  session, order or contact names a closed account after its closure, and earlier
+  orders and returns keep their `account_id`. New invariant SF-13; SF-07 and SF-08 accept
+  a closed account. The account charts gain `close` and `end`; canonical runs and runs
+  without the option are unchanged.
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,

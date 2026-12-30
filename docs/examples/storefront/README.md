@@ -24,7 +24,9 @@ the order it places, and the order's cancellation or return.
   sampled decisions with declared weights.
 - Workload mode can also sign visits in to an opt-in population of customer
   accounts (#1021): a returning account buys again, and its region and segment
-  change through dated revisions that a consumer turns into SCD2 versions.
+  change through dated revisions that a consumer turns into SCD2 versions. An
+  account may also close (#1061, opt-in) once nothing of it is open: its last
+  version ends there, and later visits that pick it shop as guests.
 - Workload mode can also promise a delivery date at placement and return orders
   by item (#1023, opt-in): an order may have two returns, each with items,
   quantities, a refund due (at most the price of the units) and an optional

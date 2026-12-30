@@ -17,6 +17,9 @@ so canonical runs and visit-only workload runs are unchanged.
   ``take_effect``\\ s at the visit's first step, and its predecessor is
   ``supersede``\\ d at the same instant. At most one revision of an account takes
   effect at one instant, so versions never have zero length.
+- With the opt-in closure (#1061, ``account_closure.py``), a returning visit may
+  close its account instead: the last revision ends, and the visit and every
+  later one that picks the account continue as guests.
 
 Draws are keyed, never sequential: a visit's draws by its workload index
 (``sose.workload.arrivals.draw``), an account's by its number on stream
@@ -36,6 +39,7 @@ from sose.core.randomness import CounterRandomSource
 from sose.workload.arrivals import draw
 
 from .account_chart import ACCOUNT, ACCOUNT_REVISION
+from .account_closure import closure_violations, has_open_activity
 from .config import AccountPopulation
 from .entities import StorefrontAccount, StorefrontAccountRevision
 from .foundation import NAMESPACE, ORDER, SESSION, act, entity_id, require, save_new, session_id
@@ -143,6 +147,25 @@ class _Visit:
                  self._revision(account, revision + 1, profile, f"{dimension}_change"))
         self._take_effect(revision + 1, account)
 
+    def close(self, account: str) -> bool:
+        """Close the account now if this visit draws its closure and nothing of it is open."""
+        probability = self.accounts.closure_probability
+        if probability is None or self.draws.visit(self.index, "account_closure") >= probability:
+            return False
+        reads = entity_reads_of(self.persistence)
+        if has_open_activity(reads, account, self.session):
+            return False
+        act(self.engine, require(reads, ACCOUNT, account), "close", session=self.session, step=0)
+        self.end_history(account)
+        return True
+
+    def end_history(self, account: str) -> None:
+        """End the last revision of a closed account (resumes a closure that crashed)."""
+        reads = entity_reads_of(self.persistence)
+        latest = require(reads, ACCOUNT_REVISION, revision_id(account, latest_revision(reads, account)))
+        if latest.state == "effective":
+            act(self.engine, latest, "end", session=self.session, step=0)
+
 
 def latest_revision(reads, account: str) -> int:
     """The number of an account's latest revision (a registered account has one)."""
@@ -153,7 +176,7 @@ def latest_revision(reads, account: str) -> int:
 
 
 def link_account(persistence, engine, accounts: AccountPopulation | None, run, case) -> str | None:
-    """Sign the visit in to its account, registering or revising it; ``None`` for a guest."""
+    """Sign the visit in to its account, registering, revising or closing it; ``None`` for a guest."""
     if accounts is None:
         return None
     draws = _Draws(run)
@@ -166,6 +189,11 @@ def link_account(persistence, engine, accounts: AccountPopulation | None, run, c
     stored = entity_reads_of(persistence).entity(ACCOUNT, account)
     if stored is None or stored.state == "pending":
         visit.register(number, account)
+    elif stored.state == "closed":  # a closed account signs no visit in
+        visit.end_history(account)
+        return None
+    elif visit.close(account):
+        return None
     else:
         visit.revise(account)
     return account
@@ -179,7 +207,7 @@ def _transition_times(reads) -> dict[tuple[str, str], object]:
 def _order_problems(reads, order) -> list[str]:
     account = reads.entity(ACCOUNT, order.attributes["account_id"])
     session = reads.entity(SESSION, order.attributes["session_id"])
-    if account is None or account.state != "registered":
+    if account is None or account.state not in {"registered", "closed"}:
         return [f"SF-07 order {order.id} names an unregistered account"]
     problems = []
     if datetime.fromisoformat(order.attributes["placed_at"]) < account.created_at:
@@ -197,13 +225,21 @@ def _history_problems(account: str, revisions: dict[int, object], times: dict) -
     ends = [times.get((revisions[n].id, "supersede")) for n in range(1, last)]
     if starts[0] != times.get((account, "register")) or ends != starts[1:] or None in starts:
         return [f"SF-08 account {account} has a gap or an overlap between its revisions"]
-    if revisions[last].state != "effective" or len(set(starts)) != last:
+    return _last_problems(account, revisions[last], starts, times)
+
+
+def _last_problems(account: str, last, starts: list, times: dict) -> list[str]:
+    """The last revision is effective, or ended at the closure after it took effect."""
+    closed = times.get((account, "close"))
+    if last.state != ("effective" if closed is None else "ended") or len(set(starts)) != len(starts):
         return [f"SF-08 account {account} has no single effective revision per instant"]
+    if closed is not None and not times.get((last.id, "end")) == closed > starts[-1]:
+        return [f"SF-08 account {account} did not end its last revision at its closure"]
     return []
 
 
 def account_violations(persistence) -> list[str]:
-    """SF-07 (linked orders) and SF-08 (revision history) of the opt-in accounts."""
+    """SF-07 (linked orders), SF-08 (revision history) and SF-13 (closure) of the opt-in accounts."""
     reads = entity_reads_of(persistence)
     histories: dict[str, dict[int, object]] = {}
     problems: list[str] = []
@@ -215,4 +251,5 @@ def account_violations(persistence) -> list[str]:
     times = _transition_times(reads) if histories else {}
     for account, revisions in sorted(histories.items()):
         problems.extend(_history_problems(account, revisions, times))
-    return problems
+    closed = {entity: at for (entity, trigger), at in times.items() if trigger == "close"}
+    return problems + closure_violations(reads, closed)

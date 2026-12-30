@@ -100,6 +100,10 @@ def _weights(vocabulary: tuple[str, ...]) -> dict[str, float]:
     return dict.fromkeys(vocabulary, 1.0)
 
 
+# Opt-in fields of the account population, omitted from the serialized configuration when unset.
+_ACCOUNT_OPTIONS = ("closure_probability",)
+
+
 class AccountPopulation(BaseModel):
     """Opt-in customer accounts of workload mode (#1021).
 
@@ -109,8 +113,11 @@ class AccountPopulation(BaseModel):
     region and a segment drawn from ``regions`` and ``segments`` and a birth year
     in ``birth_years`` (inclusive), missing with ``birth_year_missing_probability``.
     A later visit changes the account's region (share ``region_change_share``) or
-    segment with ``change_probability``. Every number is an assumed model
-    parameter (EvidenceClass ``assumed``); the labels carry no behaviour.
+    segment with ``change_probability``. With the opt-in ``closure_probability``
+    (#1061) a returning visit closes its account when nothing of it is still open
+    (a session, an order or a return). Every number is an assumed model parameter
+    (EvidenceClass ``assumed``); the labels carry no behaviour. An unset opt-in
+    field is omitted from the serialized configuration.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -123,6 +130,15 @@ class AccountPopulation(BaseModel):
     birth_year_missing_probability: float = Field(default=0.15, ge=0.0, le=1.0, allow_inf_nan=False)
     change_probability: float = Field(default=0.2, ge=0.0, le=1.0, allow_inf_nan=False)
     region_change_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
+    closure_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        for name in _ACCOUNT_OPTIONS:
+            if getattr(self, name) is None:
+                data.pop(name, None)
+        return data
 
     @model_validator(mode="after")
     def _consistent(self) -> AccountPopulation:

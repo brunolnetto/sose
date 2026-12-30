@@ -76,6 +76,9 @@ OPT_IN = {
         # count, the campaign and the earlier contact's offset.
         "workload_campaign_contacts": {"tick_step": "PT1H", "step_interval": "PT1H",
                                        "campaign_contacts": {"count_weights": [0.0, 0.0, 1.0]}},
+        # #1061: hourly ticks so the account returns and draws its closure.
+        "workload_account_lifecycle": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
+            "size": 1, "link_probability": 1.0, "closure_probability": 1.0}},
     },
 }
 # Decision weights an opt-in run needs to reach its draws, merged into ``WORKLOAD``

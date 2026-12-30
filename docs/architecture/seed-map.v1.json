@@ -913,6 +913,127 @@
             "workload/arrivals"
           ]
         },
+        "workload_account_lifecycle": {
+          "draws": [
+            [
+              "storefront.accounts",
+              "birth_year",
+              "storefront_account"
+            ],
+            [
+              "storefront.accounts",
+              "birth_year_missing",
+              "storefront_account"
+            ],
+            [
+              "storefront.accounts",
+              "region",
+              "storefront_account"
+            ],
+            [
+              "storefront.accounts",
+              "segment",
+              "storefront_account"
+            ],
+            [
+              "workload/arrivals",
+              "account_closure",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "account_link",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "account_pick",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:after_purchase:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:authorization:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:browse:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:cart:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "decision:pay:<n>",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "interarrival",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "profile_change",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "profile_change_kind",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "profile_change_value",
+              "workload-case"
+            ],
+            [
+              "workload/arrivals",
+              "sku:<n>",
+              "workload-case"
+            ]
+          ],
+          "mechanisms": [
+            "account_closure",
+            "account_link",
+            "account_pick",
+            "birth_year",
+            "birth_year_missing",
+            "decision:after_purchase:<n>",
+            "decision:authorization:<n>",
+            "decision:browse:<n>",
+            "decision:cart:<n>",
+            "decision:pay:<n>",
+            "interarrival",
+            "profile_change",
+            "profile_change_kind",
+            "profile_change_value",
+            "region",
+            "segment",
+            "sku:<n>"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7371,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "storefront.accounts",
+            "workload/arrivals"
+          ]
+        },
         "workload_accounts": {
           "draws": [
             [
@@ -1567,6 +1688,15 @@
     "opt_in": {
       "config": {
         "storefront": {
+          "workload_account_lifecycle": {
+            "accounts": {
+              "closure_probability": 1.0,
+              "link_probability": 1.0,
+              "size": 1
+            },
+            "step_interval": "PT1H",
+            "tick_step": "PT1H"
+          },
           "workload_accounts": {
             "accounts": {
               "change_probability": 1.0,
