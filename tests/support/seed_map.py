@@ -118,6 +118,11 @@ COMPOSED = {
                           "p2p, warehouse_management and logistics under one root seed); draws of "
                           "logistics/* streams"),
                          "tests.support.commerce_run:seed_map_run"),
+        # #1058: the same chain with route exceptions, so the exception draws appear.
+        "route_exceptions": (("the tests.support.storefront_delivery chain with route_exceptions "
+                              "(storefront workload, warehouse_fulfillment storefront_intake, logistics "
+                              "fulfillment_intake with route_exceptions); draws of logistics/* streams"),
+                             "tests.support.storefront_delivery:seed_map_exceptions_run"),
         # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
         "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
                                 "workload, warehouse_fulfillment storefront_intake, logistics "

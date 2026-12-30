@@ -27,18 +27,26 @@ LOGISTICS = {
     "freight_delay_min": "PT5M", "freight_delay_max": "PT3H",
 }
 TRIGGERS = 30
+# #1058: the same routes, more often held up, most held-up legs recording a problem
+# on the way; the cut sees troubled shipments delivered and still on their way.
+EXCEPTIONS = {**LOGISTICS, "delay_probability": 0.3, "delay_min": "PT10M", "delay_max": "PT30M",
+              "route_exceptions": {"probability": 0.8,
+                                   "reasons": ["weather", "vehicle_breakdown", "sorting_backlog"]}}
 
 
 def chain(store) -> StorefrontDelivery:
     return StorefrontDelivery(store)
 
 
-def run(store, *, triggers: int = TRIGGERS, restart_with=None) -> StorefrontDelivery:
-    """Run the chain to the cut; ``restart_with(store)`` reopens the store before every trigger."""
+def run(store, *, triggers: int = TRIGGERS, restart_with=None, logistics=None) -> StorefrontDelivery:
+    """Run the chain to the cut; ``restart_with(store)`` reopens the store before every trigger.
+
+    ``logistics`` replaces the ``fulfillment_intake`` of ``LOGISTICS``.
+    """
     current = chain(store)
     current.initialize(storefront_config=COMPRESSED, storefront_workload=WORKLOAD,
                        fulfillment_config={"storefront_intake": INTAKE},
-                       logistics_config={"fulfillment_intake": LOGISTICS})
+                       logistics_config={"fulfillment_intake": logistics or LOGISTICS})
     for index in range(triggers):
         if restart_with is not None:
             store = restart_with(store)
@@ -66,10 +74,15 @@ def deliveries(store) -> list:
 SEED_MAP_TRIGGERS = 18
 
 
-def seed_map_run():
+def seed_map_run(logistics=None):
     """The chain run of the seed map (``tests.support.seed_map.COMPOSED``)."""
     from sose.persistence.memory import MemoryPersistence
 
     store = MemoryPersistence()
-    run(store, triggers=SEED_MAP_TRIGGERS)
+    run(store, triggers=SEED_MAP_TRIGGERS, logistics=logistics)
     return store
+
+
+def seed_map_exceptions_run():
+    """The seed map's chain run with route exceptions (#1058)."""
+    return seed_map_run(EXCEPTIONS)

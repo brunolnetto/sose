@@ -44,6 +44,22 @@ courier resource or delivery attempts.
   one `delivered` reading, the last. Another carrier may take the last mile at
   the hub (`carrier_change_probability`): a `carrier_handoff` reading names it,
   and the readings after it carry it.
+- **Problems on the way (opt-in, #1058).** With `route_exceptions` in the
+  intake, a held-up leg (`delay_probability`) records, with
+  `route_exceptions.probability`, one reading of kind `exception`: a problem
+  after which the shipment goes on along the same route. It has its own
+  `observed_at`, while the leg is under way: strictly after the reading before it
+  and strictly before the next one, which still comes the whole delay later. It
+  carries the `location` and `carrier` of the reading before it (where the
+  shipment was last seen and who held it) and a `reason` drawn from
+  `route_exceptions.reasons` (default `weather`, `vehicle_breakdown`,
+  `sorting_backlog`, `address_issue`); no other reading has a `reason`, so the
+  exported column is null for them. An exception does not move the delivery,
+  the readings after it are numbered one higher, and the delivery stays the last
+  reading, and the only one. A leg has at most one exception, so a route has at
+  most eleven readings. `route_exceptions` is refused with
+  `delay_probability = 0`, where it would record nothing; unset, it is omitted
+  from the serialized intake, so intakes without it keep their bytes.
 - **Two times per fact.** `observed_at` is the logical instant of the reading.
   The reading is `recorded` in the first tick that reaches that instant: the
   `entered_at` of its exported state entry is when the fact reached the job.
@@ -52,7 +68,8 @@ courier resource or delivery attempts.
   the history in order. An opt-in seeded reporting lag is a follow-up; see the
   [integrated commerce export](../../getting-started/commerce-export.md#known-limitations) (#1029).
 - **Causation.** A reading's `causation_id` is the reading before it, or the
-  hand-over boundary message for the first one. A cause is never later than
+  hand-over boundary message for the first one. An `exception` reading is one link of
+  that chain: caused by the reading before it, it causes the next one. A cause is never later than
   its effect, and no chain crosses deliveries, so the causal graph has no cycle.
 - **Freight.** The carrier's bill arrives a drawn delay after the hand-over
   (`freight_delay_min`/`freight_delay_max`). It is then recorded as a
@@ -70,14 +87,18 @@ courier resource or delivery attempts.
   and the configuration: counter draws on stream `logistics/fulfillment_intake`,
   keyed by `("logistics_delivery", <shipment id>)` and a mechanism (`carrier`,
   `carrier_change`, `last_mile_carrier`, `hub`, `pickup_delay`, `leg:<n>`,
-  `delay:<n>`, `delay_length:<n>`, `freight_delay`). They never depend on the
+  `delay:<n>`, `delay_length:<n>`, `freight_delay`, and with `route_exceptions`
+  `exception:<n>`, `exception_at:<n>`, `exception_reason:<n>`). The exception
+  draws are their own mechanisms, so setting `route_exceptions` moves no other
+  reading. They never depend on the
   tick, the worker or a restart.
 
 `sose.examples.storefront_delivery.StorefrontDelivery` runs the storefront,
 fulfillment and logistics jobs on one persistence and tick grid. The example
 population in `tests/support/storefront_delivery.py` has deliveries on time,
 late and still on their way at the cut, a carrier change and freight bills not
-yet arrived. Its tests check the acceptance criteria of #1026, the canonical
+yet arrived. Its `EXCEPTIONS` intake adds route exceptions: at the cut some
+troubled shipments are delivered and others are still on their way. Its tests check the acceptance criteria of #1026, the canonical
 export of the three record types, and that a SQLite run reopened before every
 trigger equals a continuous run. The mode adds facts only: lateness and freight
 totals are metrics of the analytical layer (ADR-0023). Canonical configurations

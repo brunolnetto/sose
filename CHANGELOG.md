@@ -4,6 +4,17 @@
 
 ### Added
 
+- Logistics route exceptions: a problem on the way of a shipment that goes on to
+  its delivery (#1058, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
+  `fulfillment_intake.route_exceptions` (`probability`, `reasons`): a held-up leg
+  records, with that probability, a `logistics_route_reading` of kind `exception` with
+  its own `observed_at` between its neighbours, the `location` and `carrier` of the
+  reading before it and a drawn `reason`. It is one link of the `causation_id` chain and
+  does not move the delivery, whose `delivered` reading stays the last and only one.
+  New draws `exception:<n>`, `exception_at:<n>`, `exception_reason:<n>` on stream
+  `logistics/fulfillment_intake` (seed map run `logistics/route_exceptions`). Refused with
+  `delay_probability = 0`; unset, omitted from the serialized intake, so existing runs keep
+  their bytes.
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,
