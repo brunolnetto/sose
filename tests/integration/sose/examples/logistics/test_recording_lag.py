@@ -5,11 +5,13 @@ from datetime import timedelta
 
 import pytest
 
+from sose.examples.commerce_run import check_references, load_entities
 from sose.examples.logistics.definition import definition
 from sose.examples.logistics.fulfillment_intake import reading_attributes
 from sose.examples.logistics.intake_chart import DELIVERY, READING
 from sose.examples.logistics.route_book import RouteBook, reading_id
 from sose.persistence.memory import MemoryPersistence
+from sose.sinks.canonical_export import export_job
 from tests.support.storefront import data, of_type
 from tests.support.storefront_delivery import LAGGING, SPREADING, at, deliveries, run
 
@@ -21,10 +23,13 @@ LAGGING_MIN = timedelta(minutes=10)
 
 
 @pytest.fixture(scope="module")
-def lagging():
-    store = MemoryPersistence()
-    run(store, logistics=LAGGING)
-    return store
+def lagging_chain():
+    return run(MemoryPersistence(), logistics=LAGGING)
+
+
+@pytest.fixture(scope="module")
+def lagging(lagging_chain):
+    return lagging_chain.persistence
 
 
 def _recorded_at(store) -> dict:
@@ -76,7 +81,7 @@ def test_a_reading_is_recorded_after_a_later_reading_of_its_shipment(lagging):
                for index, earlier in enumerate(shipment) for later in shipment[index + 1:])
 
 
-def test_a_delivery_is_in_the_furthest_state_its_recorded_readings_reach(lagging):
+def test_a_delivery_is_in_the_furthest_state_its_recorded_readings_reach(lagging, lagging_chain, tmp_path):
     kinds: dict[str, set] = {}
     for reading in of_type(lagging, READING):
         kinds.setdefault(reading.attributes["delivery_id"], set()).add(reading.attributes["kind"])
@@ -84,6 +89,14 @@ def test_a_delivery_is_in_the_furthest_state_its_recorded_readings_reach(lagging
         reached = [MOVES[kind] for kind in kinds.get(delivery.id, ()) if kind in MOVES]
         assert delivery.state == max(reached, key=ORDER.index, default="handed_over")
         assert (delivery.state == "delivered") == ("delivered" in kinds.get(delivery.id, ()))
+    # The exported files pass the logistics rules of the commerce referential check.
+    jobs = (lagging_chain.storefront, lagging_chain.fulfillment, lagging_chain.logistics)
+    rows = load_entities(export_job(job, tmp_path).path for job in jobs)
+    report = check_references(rows, strict=False)
+    logistics = {name: rule for name, rule in report["rules"].items() if "logistics" in name}
+    assert logistics["delivered logistics_delivery has its delivered reading"]["checked"] > 0
+    assert logistics["logistics_route_reading.causation_id"]["checked"] == len(rows["logistics_route_reading"])
+    assert sum(len(rule["dangling"]) for rule in logistics.values()) == 0
 
 
 def test_a_restarted_sqlite_run_with_a_recording_lag_equals_a_continuous_run(tmp_path):

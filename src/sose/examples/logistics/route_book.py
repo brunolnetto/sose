@@ -102,6 +102,17 @@ class RouteBook:
     def _spread_cause(self, reading: Reading) -> str:
         return reading_id(*self._source(reading))
 
+    def _closure(self, shipment_id: str) -> list[str]:
+        """The routes not yet filled whose due instants ``shipment_id``'s depend on, itself included."""
+        needed, pending = [], [shipment_id]
+        while pending:
+            current = pending.pop()
+            if current in needed or (current, 1) in self._due:
+                continue
+            needed.append(current)
+            pending.extend(reading.cause[0] for reading in self.readings(current) if reading.cause is not None)
+        return needed
+
     def _fill_due(self, lag: RecordingLag, shipment_ids: Iterable[str]) -> None:
         """The due instant of every reading of ``shipment_ids``, causes first (they are earlier)."""
         pending = sorted(((reading.observed_at, shipment_id, reading) for shipment_id in shipment_ids
@@ -119,8 +130,8 @@ class RouteBook:
         if lag is None:
             return [reading.observed_at for reading in self.readings(shipment_id)]
         if (shipment_id, 1) not in self._due:
-            # A problem that spread is due after its cause in another route: fill every route at once.
-            self._fill_due(lag, self.deliveries if self._spread is not None else (shipment_id,))
+            # A problem that spread is due after its cause in another route: fill those routes too.
+            self._fill_due(lag, self._closure(shipment_id))
         return [self._due[(shipment_id, reading.sequence)] for reading in self.readings(shipment_id)]
 
     def causes(self, shipment_id: str) -> list[str]:
