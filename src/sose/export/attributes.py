@@ -19,6 +19,10 @@ RESERVED_ENTITY_COLUMNS = frozenset({
     "attribute_revision", "created_at", "updated_at",
 })
 
+ALWAYS = "always"
+WHEN_OBSERVED = "when_observed"
+EMIT_MODES = (ALWAYS, WHEN_OBSERVED)
+
 
 @dataclass(frozen=True, slots=True)
 class AttributeColumn:
@@ -38,6 +42,7 @@ class AttributeColumn:
     nullable: bool = False
     meaning: str | None = None
     value_kind: str | None = None
+    emit: str = "always"
 
     def __post_init__(self) -> None:
         if not self.entity_type or self.entity_type.startswith(RESERVED_ENTITY_TYPE_PREFIX):
@@ -49,6 +54,7 @@ class AttributeColumn:
         if not isinstance(self.nullable, bool):
             raise ExportContractError(f"attribute column {self.name!r}: nullable must be a bool")
         _check_semantics(self)
+        _check_emit(self)
 
 
 def _check_semantics(column: AttributeColumn) -> None:
@@ -59,6 +65,15 @@ def _check_semantics(column: AttributeColumn) -> None:
         raise ExportContractError(
             f"attribute column {column.name!r}: value kind {column.value_kind!r} does not fit "
             f"a {column.type} column")
+
+
+def _check_emit(column: AttributeColumn) -> None:
+    if column.emit not in EMIT_MODES:
+        raise ExportContractError(f"attribute column {column.name!r}: emit must be one of "
+                                  f"{list(EMIT_MODES)}, not {column.emit!r}")
+    if column.emit == WHEN_OBSERVED and not column.nullable:
+        raise ExportContractError(f"attribute column {column.name!r}: emit={WHEN_OBSERVED!r} "
+                                  "needs nullable=True")
 
 
 def check_attribute_columns(columns: tuple[AttributeColumn, ...]) -> None:

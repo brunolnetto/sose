@@ -27,6 +27,9 @@ bindings manifest is **derived** from it:
   declaration from the export manifest and adds its meaning from the semantic
   registry (`sose.export.semantics.SEMANTICS`, keyed by dataset kind and schema
   major) or, for an entity attribute, from the domain's `export_attributes`.
+  A declaration with `emit="when_observed"` (#1041) binds its column only in an
+  export that has the column; an export without it has no binding for it, so the
+  document of a run without the opt-in feature is unchanged.
 - The registry holds meanings, value kinds and fidelities only. It never declares a
   type, role or nullability; it is checked against the export's declarations.
 - `check_bindings(document, manifest_raw, files)` rebuilds the document from the

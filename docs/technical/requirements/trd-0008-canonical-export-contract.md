@@ -51,7 +51,9 @@ writes no file:
   `validate_dataset_file`, `encode_row(s)`; `Manifest.to_dict()` / `to_json()`
   write `manifest.json` (two-space indent, UTF-8, final newline).
 - `attributes.py`: `AttributeColumn`, a domain's declared column type of one entity
-  attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`.
+  attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`. Its `emit` is `"always"`
+  (default) or `"when_observed"` (#1041): such a column must be nullable and is
+  emitted only when an exported entity of its type carries the attribute.
 
 Every model validates on construction, so a producer cannot build a manifest that
 breaks the contract.
@@ -94,7 +96,8 @@ Producers add no `event` dataset (decision 7).
 - `entity_datasets.py`: `entity.<type>` has `run_id`, `entity_id`, `state`,
   `version`, `created_at`, `updated_at`, the attribute columns and `batch_id`.
   Attribute columns come first from `DomainDefinition.export_attributes` in
-  declaration order, then inferred ones sorted by name; an inferred column is
+  declaration order (a `when_observed` declaration only when an entity of the type
+  carries the attribute, even as `null`), then inferred ones sorted by name; an inferred column is
   nullable when an entity lacks the attribute or holds `null`. Values are copied,
   never coerced: a mismatch, mixed types, an all-null undeclared attribute or a
   collision with a reserved name fails the export. `state_entry.<type>` has one row

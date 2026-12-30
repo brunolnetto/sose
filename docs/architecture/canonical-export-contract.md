@@ -181,6 +181,13 @@ Rules:
   `entity_type`, `state`, `version`, `attribute_revision`, `created_at` and
   `updated_at`. Each other exported entity attribute is one column with the
   attribute's name. A producer fails on a collision; it never renames silently.
+- A domain may declare an attribute column `emit="when_observed"` (#1041). The
+  column is then in the dataset only when at least one exported entity of the type
+  carries the attribute (a `null` value counts); the other entities export `null`.
+  Such a declaration must be nullable. An opt-in feature declares its columns this
+  way, so a run without the feature exports exactly the bytes it exported before
+  the feature existed. The manifest, the bindings and the ODCS contracts describe
+  the columns the export has, so they stay derived from it.
 
 ## 6. Dataset kinds in v1
 
@@ -331,6 +338,14 @@ changing a column's `type`, `role`, `nullable`, `source` or meaning, changing a
 The verifiable rule: for every dataset of the previous version, the new schema has a
 dataset with the same name and major, the same `row_key`, and every old column with
 an identical declaration. Every added column is nullable.
+
+An entity dataset's attribute columns depend on the run (section 5). A
+`when_observed` column that first appears at a later cut of a run is the addition
+of a nullable column, which this rule allows, so it changes no `schema_version`.
+Declaring an existing opt-in column `when_observed` removes it only from exports of
+runs that never wrote the attribute; there it was a column of nulls the run did not
+produce. The columns #1041 moved (`warehouse_replenishment.cancelled_at` and
+`retry_at`) had not been in a release.
 `sose.export.minor_compatible()` states this rule as code, next to the typed models.
 `tests/unit/sose/sinks/test_canonical_export_contract.py` keeps an independent copy
 over the fixture JSON, and both are checked against the `v1/` fixtures.
