@@ -99,7 +99,9 @@ definition = DomainDefinition(
         AttributeColumn(ACCOUNT_REVISION, "segment", "string", value_kind="category",
                         meaning="Segment of the account from the revision's take_effect until its supersede"),
         AttributeColumn(ACCOUNT_REVISION, "cause", "string", value_kind="category",
-                        meaning="registration, region_change or segment_change"),
+                        meaning="registration, region_change or segment_change (at a visit's first step), or "
+                                "checkout_region_change or checkout_segment_change (at the placement "
+                                "of the visit's order)"),
         _id(ACCOUNT_REVISION, "visit_id", "Workload visit that registered or changed the account"),
         # Opt-in item returns (#1023): exported only by runs that request item returns.
         _id(RETURN, "order_id", "Order whose items the return takes back"),

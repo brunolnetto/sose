@@ -1,14 +1,16 @@
-"""#1061: opt-in account closure of the Storefront workload, judged from the export."""
+"""#1061: opt-in account closure and profile changes at checkout of the Storefront workload."""
 from __future__ import annotations
 
+import copy
 import json
+from collections import Counter
 from datetime import datetime
 
 import pytest
 
 from sose.examples.commerce_run import check_references, load_entities
 from sose.examples.storefront import accounts as store_accounts
-from sose.examples.storefront.account_chart import ACCOUNT
+from sose.examples.storefront.account_chart import ACCOUNT, ACCOUNT_REVISION
 from sose.examples.storefront.accounts import account_violations
 from sose.examples.storefront.foundation import ORDER, SESSION
 from sose.examples.storefront.return_audit import return_violations
@@ -22,7 +24,8 @@ LIFECYCLE = {
     "cancellation_window": "PT10M", "cancel_after": "PT5M", "delivery_lead_time": "PT15M",
     "return_window": "PT30M", "return_after": "PT10M", "return_transit": "PT10M",
     "item_returns": {"second_return_after": "PT10M"},
-    "accounts": {"size": 3, "link_probability": 0.8, "change_probability": 0.2, "closure_probability": 0.4},
+    "accounts": {"size": 3, "link_probability": 0.8, "change_probability": 0.2, "closure_probability": 0.4,
+                 "checkout_change_probability": 0.5},
 }
 BUYING = {**WORKLOAD, "arrival": {"kind": "poisson", "rate": 20.0, "per": "PT1H"}, "horizon": {"until": "PT2H30M"},
           "decisions": {
@@ -92,6 +95,51 @@ def test_no_session_order_or_return_of_a_closed_account_follows_its_closure(popu
     assert account_violations(store) == [] and return_violations(store) == []
 
 
+def _version_spans(rows) -> dict[str, list[tuple]]:
+    """Each account's versions as half-open spans ``[effective, superseded or ended)``, from the export."""
+    entries = {(r["entity_id"], r["state"]): _at(r["entered_at"])
+               for r in rows("state_entry.storefront_account_revision")}
+    spans: dict[str, list[tuple]] = {}
+    for revision in sorted(rows("entity.storefront_account_revision"), key=lambda r: r["revision"]):
+        rid = revision["entity_id"]
+        end = entries.get((rid, "superseded"), entries.get((rid, "ended")))
+        spans.setdefault(revision["account_id"], []).append((entries[(rid, "effective")], end, revision))
+    return spans
+
+
+def test_an_order_can_change_the_profile_at_its_placement_and_belongs_to_the_new_version(exported):
+    spans = _version_spans(exported)
+    orders = [o for o in exported("entity.storefront_order") if o["account_id"] is not None]
+    at_change = []
+    for order in orders:
+        placed = _at(order["placed_at"])
+        history = spans[order["account_id"]]
+        [current] = [r for start, end, r in history if start <= placed and (end is None or placed < end)]
+        if current["cause"].startswith("checkout_") and history[current["revision"] - 1][0] == placed:
+            previous = history[current["revision"] - 2]
+            assert previous[1] == placed  # the previous version ends where the new one begins
+            at_change.append((order, current))
+    assert "checkout_segment_change" in {current["cause"] for _, current in at_change}
+    changes = [r for r in exported("entity.storefront_account_revision") if r["cause"].startswith("checkout_")]
+    assert sorted(r["entity_id"] for _, r in at_change) == sorted(r["entity_id"] for r in changes)
+    for account, history in spans.items():
+        starts = [start for start, _, _ in history]
+        assert len(set(starts)) == len(starts), account  # at most one revision begins at an instant
+
+
+def test_one_account_buying_often_takes_at_most_one_revision_per_instant():
+    store = MemoryPersistence()
+    busy = {**BUYING, "arrival": {"kind": "poisson", "rate": 60.0, "per": "PT1H"}, "horizon": {"until": "PT30M"}}
+    accounts = {"size": 1, "link_probability": 1.0, "change_probability": 0.0, "checkout_change_probability": 1.0}
+    run(store, config={**LIFECYCLE, "accounts": accounts}, ticks=10, workload=busy)
+    revisions = of_type(store, ACCOUNT_REVISION)
+    placements = Counter(o.attributes["placed_at"] for o in of_type(store, ORDER))
+    assert max(placements.values()) > 1  # two orders of the account at one instant: one change only
+    assert len(revisions) == 1 + len(placements)
+    assert {r.created_at.isoformat() for r in revisions if r.attributes["revision"] > 1} == set(placements)
+    assert account_violations(store) == []
+
+
 def test_every_exported_storefront_reference_still_resolves(exported):
     report = check_references(load_entities([exported.path]), strict=False)
     storefront = {name: rule for name, rule in report["rules"].items() if name.startswith("storefront_")}
@@ -106,13 +154,14 @@ def test_a_run_restarted_at_every_trigger_equals_a_continuous_one(population):
     assert data(restarted) == data(store)
 
 
-def test_a_crash_inside_a_closure_recovers_to_the_same_data(population, monkeypatch):
+def test_a_crash_inside_a_closure_or_a_checkout_change_recovers_to_the_same_data(population, monkeypatch):
     store, _ = population
     crashed: list = []
     original = store_accounts.act
 
     def act(engine, target, name, **kwargs):
-        if name in {"close", "end"} and (target.id, name) not in crashed:
+        checkout = name == "take_effect" and target.attributes.get("cause", "").startswith("checkout_")
+        if (checkout or name in {"close", "end"}) and (target.id, name) not in crashed:
             crashed.append((target.id, name))
             raise RuntimeError(f"process died before {name}")
         return original(engine, target, name, **kwargs)
@@ -130,7 +179,7 @@ def test_a_crash_inside_a_closure_recovers_to_the_same_data(population, monkeypa
             except RuntimeError as exc:
                 assert "process died" in str(exc)
                 current, recover = job(recovered), True
-    assert {name for _, name in crashed} == {"close", "end"}
+    assert {name for _, name in crashed} == {"close", "end", "take_effect"}
     assert data(recovered) == data(store)
 
 
@@ -154,10 +203,28 @@ def test_a_restarted_sqlite_store_closes_the_same_accounts_as_a_continuous_memor
         durable.close()
 
 
-def test_without_a_closure_probability_no_account_closes():
+def test_without_the_options_no_account_closes_or_changes_at_checkout():
     store = MemoryPersistence()
-    accounts = {key: value for key, value in LIFECYCLE["accounts"].items() if key != "closure_probability"}
+    accounts = {key: value for key, value in LIFECYCLE["accounts"].items()
+                if key not in {"closure_probability", "checkout_change_probability"}}
     current = run(store, config={**LIFECYCLE, "accounts": accounts}, ticks=12, workload=BUYING)
     assert "closure_probability" not in current.state().config_json
+    assert "checkout_change_probability" not in current.state().config_json
     assert of_type(store, ACCOUNT) and {a.state for a in of_type(store, ACCOUNT)} == {"registered"}
     assert of_type(store, ORDER)
+    assert not [r for r in of_type(store, ACCOUNT_REVISION) if r.attributes["cause"].startswith("checkout_")]
+
+
+def test_the_commerce_export_takes_both_options_with_no_dangling_reference(tmp_path):
+    from sose.examples.commerce_run import generate_commerce_export, verify_commerce_export
+    from tests.support.commerce_run import TINY
+
+    config = copy.deepcopy(TINY)
+    config["storefront"]["accounts"] = {**config["storefront"]["accounts"], "size": 6, "closure_probability": 0.5,
+                                        "checkout_change_probability": 0.5}
+    assert generate_commerce_export(config, tmp_path, commit="0" * 40).complete
+    manifest = verify_commerce_export(tmp_path)  # raises on a dangling reference
+    assert manifest["references"]["dangling"] == 0
+    rows = load_entities(tmp_path / component["partition"] for component in manifest["components"])
+    assert "closed" in {row["state"] for row in rows["storefront_account"]}
+    assert {row["cause"] for row in rows["storefront_account_revision"]} >= {"checkout_segment_change"}

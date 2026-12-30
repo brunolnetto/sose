@@ -101,7 +101,7 @@ def _weights(vocabulary: tuple[str, ...]) -> dict[str, float]:
 
 
 # Opt-in fields of the account population, omitted from the serialized configuration when unset.
-_ACCOUNT_OPTIONS = ("closure_probability",)
+_ACCOUNT_OPTIONS = ("closure_probability", "checkout_change_probability")
 
 
 class AccountPopulation(BaseModel):
@@ -115,7 +115,10 @@ class AccountPopulation(BaseModel):
     A later visit changes the account's region (share ``region_change_share``) or
     segment with ``change_probability``. With the opt-in ``closure_probability``
     (#1061) a returning visit closes its account when nothing of it is still open
-    (a session, an order or a return). Every number is an assumed model parameter
+    (a session, an order or a return). With the opt-in
+    ``checkout_change_probability`` an order placed by a signed-in visit changes
+    the account's region (share ``region_change_share``) or segment at its
+    placement. Every number is an assumed model parameter
     (EvidenceClass ``assumed``); the labels carry no behaviour. An unset opt-in
     field is omitted from the serialized configuration.
     """
@@ -131,6 +134,7 @@ class AccountPopulation(BaseModel):
     change_probability: float = Field(default=0.2, ge=0.0, le=1.0, allow_inf_nan=False)
     region_change_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
     closure_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+    checkout_change_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
 
     @model_serializer(mode="wrap")
     def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
@@ -147,7 +151,18 @@ class AccountPopulation(BaseModel):
         low, high = self.birth_years
         if not 1900 <= low <= high <= 2100:
             raise ValueError("birth_years must be an ordered pair of years in 1900..2100")
+        if self.checkout_change_probability is not None and not self._changeable():
+            raise ValueError("checkout_change_probability: no dimension it may change has a second label "
+                             "(regions, segments and region_change_share)")
         return self
+
+    def _changeable(self) -> bool:
+        """Whether a change can pick a dimension with two labels of positive weight."""
+        def labels(mix: dict[str, float]) -> int:
+            return sum(1 for weight in mix.values() if weight > 0)
+
+        return ((self.region_change_share > 0 and labels(self.regions) > 1)
+                or (self.region_change_share < 1 and labels(self.segments) > 1))
 
 
 class DeliveryPromise(BaseModel):

@@ -22,7 +22,8 @@ each decision command is consumed at most once. The visit ``departs`` when its
 session ends. The weights are assumed model parameters (EvidenceClass
 ``assumed``); the ``authorization`` weights stand for the payment provider.
 With the opt-in customer accounts (#1021), a visit may sign in to an account
-before its session starts (``accounts.py``). With the opt-in delivery promise
+before its session starts (``accounts.py``), and (#1061) the order it places
+may change the account's profile at its placement. With the opt-in delivery promise
 (#1023), an authorized order is promised a sampled number of days (or none);
 with the opt-in item returns, a ``return_order`` intention becomes returns by
 order item, requested at their time (``item_returns.py``). With the opt-in
@@ -45,7 +46,7 @@ from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
 from sose.workload.support import WorkloadSupport
 
-from .accounts import link_account
+from .accounts import link_account, revise_at_checkout
 from .assortment import seed_assortment
 from .campaign_contacts import record_contacts
 from .contact_links import link_due_orders
@@ -191,6 +192,7 @@ def _advance(persistence, engine, config, case, run) -> None:
         signed_in = {} if account is None else {"account_id": account}
         start(persistence, engine, case.id, {"case_id": case.id, **signed_in})
     step(persistence, engine, config, case.id, _Visit(persistence, engine, config, run, case.id).choose)
+    revise_at_checkout(persistence, engine, config.accounts, run, case)
     session = persistence.entity(SESSION, session_id(case.id))
     if session.state == "ended":
         act(engine, case, "depart", session=session.id, step=0)

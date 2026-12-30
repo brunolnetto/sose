@@ -138,7 +138,9 @@ closed account keeps its identity and every reference to it.
 
 **Responsibility:** one version of an account's `region` and `segment`, with
 its `revision` number (from 1), its `cause` (`registration`, `region_change`,
-`segment_change`) and the `visit_id` that caused it. It takes effect at its
+`segment_change`, or with the opt-in checkout change of #1061
+`checkout_region_change`, `checkout_segment_change`) and the `visit_id` that
+caused it (for a checkout change, the visit whose order was placed then). It takes effect at its
 logical instant and is superseded when the next revision takes effect. The last
 revision of a closed account `end`s at the closure instead.
 
@@ -390,13 +392,27 @@ to `entered_at` of `superseded` (open while current), with no gap and no
 overlap. A consumer rebuilds SCD2 versions from them; SOSE builds none.
 
 **Tie rule.** A version is half-open, `[effective, superseded)`. A change takes
-effect at the tick boundary where the changing visit takes its first step, and
+effect at the tick boundary where the changing visit takes its first step (or,
+at checkout, places its order), and
 other sessions of the same account act at that boundary too. A fact of the
 account at the instant of a change, such as an order placed at that boundary,
 belongs to the **new** version, whatever the order of the events of that
 boundary in the event log (an earlier-arrived session may place its order before
 the change is recorded). `test_an_order_at_the_instant_of_a_change_belongs_to_the_new_version`
 pins it.
+
+**Change at checkout (opt-in, #1061).** With
+`accounts.checkout_change_probability` set, a signed-in visit that places its
+order draws `checkout_change` in the same step (keyed by its workload index),
+then `checkout_change_kind` and `checkout_change_value` as in step 3. A change
+creates the next revision, which takes effect at the order's `placed_at`, and
+supersedes the current one at the same instant: by the tie rule below, the
+order belongs to the new version. No change is taken when a revision of the
+account already took effect at that instant (another visit's change or a second
+order of the account at the same boundary), so at most one revision begins per
+instant. The configuration is refused when no dimension the change may pick
+(by `region_change_share`) has a second label of positive weight. A visit that
+crashed after creating the revision resumes it.
 
 **Closure (opt-in, #1061, `account_closure.py`).** With
 `accounts.closure_probability` set, a visit that picks a registered account it
@@ -716,6 +732,7 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `birth_year_missing_probability` | 0.15 | share of accounts without a birth year (`null`) |
 | `change_probability` | 0.2 | chance that a returning visit changes the account |
 | `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
+| `checkout_change_probability` | unset | opt-in (#1061): chance that a signed-in visit's order changes the account's region or segment at its placement (section 5.3); in (0, 1], omitted when unset |
 | `closure_probability` | unset | opt-in (#1061): chance that a returning visit closes the account, when nothing of it is open (section 5.3); in (0, 1], omitted from the serialized configuration when unset |
 
 `DeliveryPromise` (#1023), all **assumed**:

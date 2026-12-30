@@ -4,6 +4,15 @@
 
 ### Added
 
+- Storefront profile changes at checkout (#1061 part 2, part of #1020). With the opt-in
+  `accounts.checkout_change_probability` (omitted when unset), a signed-in visit that
+  places its order draws `checkout_change` and may change the account's region or
+  segment: the next revision (cause `checkout_region_change` or
+  `checkout_segment_change`) takes effect at the order's `placed_at` and the previous one
+  is superseded at the same instant, so the order belongs to the new version. No change
+  is taken when a revision already began at that instant (at most one per instant). A
+  configuration whose change could pick no dimension with a second label is refused,
+  naming the field.
 - Storefront account closure (#1061 part 1, part of #1020; consumer brunolnetto/sqldim#204).
   With the opt-in `accounts.closure_probability` (omitted when unset), a returning visit
   draws `account_closure` and closes its account when nothing of it is still open: no

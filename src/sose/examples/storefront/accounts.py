@@ -20,6 +20,12 @@ so canonical runs and visit-only workload runs are unchanged.
 - With the opt-in closure (#1061, ``account_closure.py``), a returning visit may
   close its account instead: the last revision ends, and the visit and every
   later one that picks the account continue as guests.
+- With the opt-in checkout change (#1061), an order placed by a signed-in visit
+  may change the account's region or segment at its placement: the next
+  revision takes effect at the order's ``placed_at`` and supersedes the current
+  one at the same instant (cause ``checkout_region_change`` or
+  ``checkout_segment_change``), unless a revision already took effect then. The
+  order belongs to the new version (the tie rule).
 
 Draws are keyed, never sequential: a visit's draws by its workload index
 (``sose.workload.arrivals.draw``), an account's by its number on stream
@@ -42,7 +48,18 @@ from .account_chart import ACCOUNT, ACCOUNT_REVISION
 from .account_closure import closure_violations, has_open_activity
 from .config import AccountPopulation
 from .entities import StorefrontAccount, StorefrontAccountRevision
-from .foundation import NAMESPACE, ORDER, SESSION, act, entity_id, require, save_new, session_id
+from .foundation import (
+    CART,
+    NAMESPACE,
+    ORDER,
+    SESSION,
+    act,
+    cart_id,
+    entity_id,
+    require,
+    save_new,
+    session_id,
+)
 
 STREAM = "storefront.accounts"
 REGISTRATION = "registration"
@@ -119,16 +136,25 @@ class _Visit:
         act(self.engine, require(self.persistence, ACCOUNT, account), "register", session=self.session, step=0)
         self._take_effect(1, account)
 
-    def _changed(self, latest) -> tuple[str, str] | None:
+    def _changed(self, latest, mechanism: str, probability: float) -> tuple[str, str] | None:
         """The dimension and value this visit changes, or ``None``."""
-        if self.draws.visit(self.index, "profile_change") >= self.accounts.change_probability:
+        if self.draws.visit(self.index, mechanism) >= probability:
             return None
-        region = self.draws.visit(self.index, "profile_change_kind") < self.accounts.region_change_share
+        region = self.draws.visit(self.index, f"{mechanism}_kind") < self.accounts.region_change_share
         dimension = "region" if region else "segment"
         weights = self.accounts.regions if region else self.accounts.segments
-        value = choose(self.draws.visit(self.index, "profile_change_value"), weights,
+        value = choose(self.draws.visit(self.index, f"{mechanism}_value"), weights,
                        exclude=latest.attributes[dimension])
         return None if value is None else (dimension, value)
+
+    def _append(self, account: str, revision: int, latest, change: tuple[str, str], cause: str) -> None:
+        """Begin revision ``revision + 1`` with ``change`` applied to ``latest``, now."""
+        dimension, value = change
+        profile = {"region": latest.attributes["region"], "segment": latest.attributes["segment"],
+                   dimension: value}
+        save_new(self.persistence, self.engine.owner_id,
+                 self._revision(account, revision + 1, profile, f"{cause}{dimension}_change"))
+        self._take_effect(revision + 1, account)
 
     def revise(self, account: str) -> None:
         reads = entity_reads_of(self.persistence)
@@ -137,15 +163,26 @@ class _Visit:
         if latest.attributes["visit_id"] == self.visit:  # resume what this visit began
             self._take_effect(revision, account)
             return
-        change = None if latest.created_at >= self.engine.context.clock.now else self._changed(latest)
-        if change is None:
+        if latest.created_at >= self.engine.context.clock.now:  # one revision per instant
             return
-        dimension, value = change
-        profile = {"region": latest.attributes["region"], "segment": latest.attributes["segment"],
-                   dimension: value}
-        save_new(self.persistence, self.engine.owner_id,
-                 self._revision(account, revision + 1, profile, f"{dimension}_change"))
-        self._take_effect(revision + 1, account)
+        change = self._changed(latest, "profile_change", self.accounts.change_probability)
+        if change is not None:
+            self._append(account, revision, latest, change, "")
+
+    def revise_at_checkout(self, account: str) -> None:
+        """Change the account's profile at the placement of this visit's order, now (idempotent)."""
+        reads = entity_reads_of(self.persistence)
+        revision = latest_revision(reads, account)
+        latest = require(reads, ACCOUNT_REVISION, revision_id(account, revision))
+        now = self.engine.context.clock.now
+        if latest.attributes["visit_id"] == self.visit and latest.created_at == now:  # resume it
+            self._take_effect(revision, account)
+            return
+        if latest.created_at >= now:  # one revision per instant
+            return
+        change = self._changed(latest, "checkout_change", self.accounts.checkout_change_probability)
+        if change is not None:
+            self._append(account, revision, latest, change, "checkout_")
 
     def close(self, account: str) -> bool:
         """Close the account now if this visit draws its closure and nothing of it is open."""
@@ -197,6 +234,20 @@ def link_account(persistence, engine, accounts: AccountPopulation | None, run, c
     else:
         visit.revise(account)
     return account
+
+
+def revise_at_checkout(persistence, engine, accounts: AccountPopulation | None, run, case) -> None:
+    """With ``checkout_change_probability``, the order the visit placed now may change its account."""
+    if accounts is None or accounts.checkout_change_probability is None:
+        return
+    reads = entity_reads_of(persistence)
+    session = require(reads, SESSION, session_id(case.id))
+    account, cart = session.attributes.get("account_id"), reads.entity(CART, cart_id(session.id))
+    order = None if account is None or cart is None else cart.attributes["order_id"]
+    # A visit departs in the step that places its order (or in its recovery, at the same instant),
+    # so an order on the cart of a visit still shopping was placed now.
+    if order is not None:
+        _Visit(persistence, engine, accounts, _Draws(run), case).revise_at_checkout(account)
 
 
 def _transition_times(reads) -> dict[tuple[str, str], object]:

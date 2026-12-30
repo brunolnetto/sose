@@ -26,7 +26,9 @@ the order it places, and the order's cancellation or return.
   accounts (#1021): a returning account buys again, and its region and segment
   change through dated revisions that a consumer turns into SCD2 versions. An
   account may also close (#1061, opt-in) once nothing of it is open: its last
-  version ends there, and later visits that pick it shop as guests.
+  version ends there, and later visits that pick it shop as guests. An order
+  can also change the account's region or segment at its placement (#1061,
+  opt-in): the new version begins at the order's `placed_at`.
 - Workload mode can also promise a delivery date at placement and return orders
   by item (#1023, opt-in): an order may have two returns, each with items,
   quantities, a refund due (at most the price of the units) and an optional

@@ -201,7 +201,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `software_delivery` | metric | 7351 | workload | 7351 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `storefront` | metric | 7371 | canonical | — | — | — | 0 | 0 |
 | `storefront` | metric | 7371 | workload | 7371 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
-| `storefront` | metric | 7371 | workload_account_lifecycle | 7371 (domain_default) | counter | `storefront.accounts`, `workload/arrivals` | 17 | 17 |
+| `storefront` | metric | 7371 | workload_account_lifecycle | 7371 (domain_default) | counter | `storefront.accounts`, `workload/arrivals` | 21 | 21 |
 | `storefront` | metric | 7371 | workload_accounts | 7371 (domain_default) | counter | `storefront.accounts`, `workload/arrivals` | 16 | 16 |
 | `storefront` | metric | 7371 | workload_campaign_contacts | 7371 (domain_default) | counter | `workload/arrivals` | 10 | 10 |
 | `storefront` | metric | 7371 | workload_item_returns | 7371 (domain_default) | counter | `workload/arrivals` | 16 | 16 |
@@ -404,6 +404,9 @@ Default `random_seed` 7371, declared in `sose.examples.storefront.config.Storefr
 | `workload/arrivals` | `account_closure` | `workload-case` |
 | `workload/arrivals` | `account_link` | `workload-case` |
 | `workload/arrivals` | `account_pick` | `workload-case` |
+| `workload/arrivals` | `checkout_change` | `workload-case` |
+| `workload/arrivals` | `checkout_change_kind` | `workload-case` |
+| `workload/arrivals` | `checkout_change_value` | `workload-case` |
 | `workload/arrivals` | `decision:after_purchase:<n>` | `workload-case` |
 | `workload/arrivals` | `decision:authorization:<n>` | `workload-case` |
 | `workload/arrivals` | `decision:browse:<n>` | `workload-case` |
@@ -413,6 +416,7 @@ Default `random_seed` 7371, declared in `sose.examples.storefront.config.Storefr
 | `workload/arrivals` | `profile_change` | `workload-case` |
 | `workload/arrivals` | `profile_change_kind` | `workload-case` |
 | `workload/arrivals` | `profile_change_value` | `workload-case` |
+| `workload/arrivals` | `return_reason:<n>` | `workload-case` |
 | `workload/arrivals` | `sku:<n>` | `workload-case` |
 
 **workload_accounts** — root seed 7371 (domain_default); RNG counter.

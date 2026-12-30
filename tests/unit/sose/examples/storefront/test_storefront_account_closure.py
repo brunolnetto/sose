@@ -1,4 +1,4 @@
-"""#1061: the opt-in account closure: configuration, what keeps an account open, SF-08 and SF-13."""
+"""#1061: the opt-in account closure and checkout change: configuration, what keeps an account open, SF-08, SF-13."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -30,6 +30,31 @@ def test_the_closure_is_opt_in_and_omitted_when_unset():
 def test_a_closure_probability_that_closes_nothing_or_is_no_probability_is_refused(value):
     with pytest.raises(ValidationError, match="closure_probability"):
         StorefrontConfig(accounts={"closure_probability": value})
+
+
+def test_the_checkout_change_is_opt_in_and_omitted_when_unset():
+    assert AccountPopulation().checkout_change_probability is None
+    assert "checkout_change_probability" not in StorefrontConfig(accounts={}).model_dump_json()
+    accounts = StorefrontConfig(accounts={"checkout_change_probability": 0.5}).model_dump()["accounts"]
+    assert accounts["checkout_change_probability"] == 0.5 and "closure_probability" not in accounts
+
+
+@pytest.mark.parametrize("accounts", [
+    {"checkout_change_probability": 0.0},
+    {"checkout_change_probability": 0.5, "regions": {"north": 1.0}, "segments": {"consumer": 1.0}},
+    {"checkout_change_probability": 0.5, "regions": {"north": 1.0}, "region_change_share": 1.0},
+    {"checkout_change_probability": 0.5, "segments": {"consumer": 1.0, "corporate": 0.0},
+     "region_change_share": 0.0},
+])
+def test_a_checkout_change_that_could_change_nothing_is_refused(accounts):
+    with pytest.raises(ValidationError, match="checkout_change_probability"):
+        StorefrontConfig(accounts=accounts)
+
+
+def test_a_checkout_change_with_one_changeable_dimension_is_accepted():
+    accounts = StorefrontConfig(accounts={"checkout_change_probability": 0.5, "regions": {"north": 1.0},
+                                          "region_change_share": 0.0}).accounts
+    assert accounts.checkout_change_probability == 0.5
 
 
 def _entity(entity_type, entity_id, state, **attributes):
