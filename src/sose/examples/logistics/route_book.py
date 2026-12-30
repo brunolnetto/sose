@@ -20,7 +20,7 @@ from sose.domain.entity import Entity
 
 from .intake_chart import READING
 from .route_plan import Reading, RoutePlan, plan
-from .route_spread import Route, spread_routes
+from .route_spread import Route, Spreader
 
 KEY_PREFIX = "logistics-fulfillment-intake"
 
@@ -52,8 +52,8 @@ class RouteBook:
             routes = (Route(shipment_id, datetime.fromisoformat(delivery.attributes["received_at"]),
                             self.plan(shipment_id).readings)
                       for shipment_id, delivery in self.deliveries.items())
-            self._spread = spread_routes(routes, exceptions.spread, hubs=config.fulfillment_intake.hubs,
-                                         seed=config.random_seed)
+            self._spread = Spreader(routes, exceptions.spread, hubs=config.fulfillment_intake.hubs,
+                                    seed=config.random_seed)
 
     def plan(self, shipment_id: str) -> RoutePlan:
         if shipment_id not in self._plans:
@@ -63,7 +63,7 @@ class RouteBook:
     def readings(self, shipment_id: str) -> tuple[Reading, ...]:
         if self._spread is None:
             return self.plan(shipment_id).readings
-        return self._spread[shipment_id]
+        return self._spread.route(shipment_id)
 
     def _spread_cause(self, reading: Reading) -> str:
         source, key = reading.cause

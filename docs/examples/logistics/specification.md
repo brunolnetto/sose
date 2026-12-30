@@ -427,10 +427,33 @@ The recurring Logistics reference uses `LogisticsConfig`.
 | `hub_queue_capacity` | 10 | capacity of each durable hub Store queue, minimum 1 | no |
 | `pickup_delay` | 1 hour | positive delay before scheduled pickup | no |
 | `auto_progress_shipment` | true | allow recurring reconciliation to progress legal stages | yes |
-| `fulfillment_intake` | unset (omitted) | opt-in population mode (#1026): deliver the fulfillment shipments received by boundary message, with carriers, promise, freight and route readings; see the [README](README.md#fulfillment-shipments-population-mode-opt-in). Its `route_exceptions` block (unset, omitted) records an `exception` reading, with a `reason`, on a held-up leg (#1058) | no |
+| `fulfillment_intake` | unset (omitted) | opt-in population mode (#1026): deliver the fulfillment shipments received by boundary message, with carriers, promise, freight and route readings; see the [README](README.md#fulfillment-shipments-population-mode-opt-in). Its `route_exceptions` block (unset, omitted) records an `exception` reading, with a `reason`, on a held-up leg (#1058); its `spread` block (unset, omitted) lets that problem reach another shipment (#1059, below) | no |
 
 The runtime-mutable fields are exactly `tick_step`, `random_seed`, and
 `auto_progress_shipment`.
+
+**Problems that spread (`route_exceptions.spread`, #1059).** A shipment's own
+problem at `t` reaches another shipment only through a shared hub or a shared
+carrier, read from each shipment's last reading before `t`. "Shared hub" means
+that both shipments were last seen at that hub: the problem's `location` (the
+hub of the reading before it) is the location of the other shipment's last
+reading before `t`. It does not mean that both are at the hub at `t`; either may
+already be on the next leg, as after a `hub_departure`. "Shared carrier" is the
+same comparison on `carrier`. The spread is one hop: only a shipment's own
+problem spreads, and a problem that spread does not spread again. Walking back
+along `causation_id` from a spread reading leads to the other shipment's
+problem; the shipment's own previous reading is not a cause, and stays
+reachable as the reading of the same delivery with `sequence − 1`.
+
+**Cost.** Each tick draws the plan of every delivery received so far, settled
+ones included, because a settled shipment's problems can still reach a shipment
+under way and its route numbers the readings they name. The spread itself is
+worked out only for the deliveries the tick advances, and for the problems they
+name, and each route reads only the problems observed while it is under way
+(a sorted window), so its cost grows with the overlapping shipments rather than
+with all routes times all problems. Re-planning stays linear in the deliveries
+received per tick, so a long workload run grows quadratically with its length,
+as the intake's boundary reads already do.
 
 Configuration does not bypass StateCharts, finite resource ownership, durable Store
 queues, retry ScheduledWork, or scenario semantics.

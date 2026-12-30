@@ -20,7 +20,9 @@
   block is omitted and existing runs keep their bytes. The commerce referential check
   now resolves `logistics_route_reading.causation_id` (a reading, or the delivery's
   hand-over `message_id`; `Reference.also`) and checks that the cause is earlier. The
-  tiny commerce run of the tests lets half of its problems spread.
+  tiny commerce run of the tests lets half of its problems spread. A tick works out the
+  spread only for the deliveries it advances, each against the problems of its own time
+  window; every received delivery is still re-planned (documented in the specification).
 - Logistics route exceptions: a problem on the way of a shipment that goes on to
   its delivery (#1058, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.route_exceptions` (`probability`, `reasons`): a held-up leg
