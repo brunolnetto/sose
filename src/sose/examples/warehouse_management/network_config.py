@@ -21,7 +21,14 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
   cancels the declined orders) it reports, instead of drawing a supplier lead time.
   That job must be initialized first, and a contract must cover every SKU a supplier
   replenishes (``network_purchases.check_purchasing``). Unset, the network draws its
-  own lead time, and the field is omitted from the serialized configuration.
+  own lead time, and the field is omitted from the serialized configuration;
+- ``count_calendars`` (opt-in, #1062): when each warehouse is counted, as
+  ``CountCalendar`` entries (a warehouse, an interval ``every_days`` and the
+  ``first_day`` of its counts, in days after the run's start date). A warehouse
+  without an entry is counted every day. Set, every count of a position is a
+  ``warehouse_stock_count`` record, with or without a difference, and a count's
+  adjustment names it as its cause. Unset, the count runs daily, records nothing
+  but its differences, and the field is omitted from the serialized configuration.
 """
 
 from __future__ import annotations
@@ -67,6 +74,21 @@ class NetworkStock(_Frozen):
     replenish_from: str | None = Field(default=None, pattern=NAME, max_length=64)
 
 
+class CountCalendar(_Frozen):
+    """The cycle counts of one warehouse: on day ``first_day`` of the run, then every ``every_days`` days.
+
+    Day ``n`` is the midnight, in ``start_at``'s offset, ``n`` days after the run's start date; the
+    first count of a run is on day 1.
+    """
+
+    warehouse: str = Field(pattern=NAME, max_length=64)
+    every_days: int = Field(ge=1)
+    first_day: int = Field(default=1, ge=1)
+
+    def counts_on(self, day: int) -> bool:
+        return day >= self.first_day and (day - self.first_day) % self.every_days == 0
+
+
 DEFAULT_WAREHOUSES = (
     NetworkWarehouse(name="dc-north", country="BR", substitute="dc-south"),
     NetworkWarehouse(name="dc-south", country="BR", substitute="dc-north"),
@@ -101,12 +123,15 @@ class WarehouseNetwork(_Frozen):
     adjustment_probability: float = Field(default=0.05, ge=0, le=1, allow_inf_nan=False)
     adjustment_max_units: int = Field(default=2, ge=1)
     purchasing: str | None = Field(default=None, min_length=1, max_length=128)
+    count_calendars: tuple[CountCalendar, ...] | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> WarehouseNetwork:
         names = _check_warehouses(self.warehouses)
         legs = _check_routes(self.routes, names)
         _check_stock(self.stock, names, legs)
+        if self.count_calendars is not None:
+            _check_calendars(self.count_calendars, {line.warehouse for line in self.stock})
         if self.supplier_lead_time_min > self.supplier_lead_time_max:
             raise ValueError("supplier_lead_time_min must not exceed supplier_lead_time_max")
         if self.purchasing is not None:
@@ -117,11 +142,17 @@ class WarehouseNetwork(_Frozen):
         return self
 
     @model_serializer(mode="wrap")
-    def _omit_unset_purchasing(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _omit_unset_opt_ins(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
-        if self.purchasing is None:
-            data.pop("purchasing", None)
+        for name in ("purchasing", "count_calendars"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
         return data
+
+    def counts_on(self, warehouse: str, day: int) -> bool:
+        """Whether the positions of ``warehouse`` are counted on day ``day`` of the run."""
+        calendar = next((c for c in self.count_calendars or () if c.warehouse == warehouse), None)
+        return calendar is None or calendar.counts_on(day)
 
     def route(self, origin: str, destination: str) -> NetworkRoute:
         return next(r for r in self.routes if (r.origin, r.destination) == (origin, destination))
@@ -162,3 +193,14 @@ def _check_stock(stock: tuple[NetworkStock, ...], names: set[str], legs: set[tup
             raise ValueError(f"stock[{index}].replenish_from needs a route {source} -> {line.warehouse}")
         if (source, line.sku) not in positions:
             raise ValueError(f"stock[{index}].replenish_from holds no {line.sku} position")
+
+
+def _check_calendars(calendars: tuple[CountCalendar, ...], stocked: set[str]) -> None:
+    if not calendars:
+        raise ValueError("count_calendars must hold at least one calendar")
+    names = [calendar.warehouse for calendar in calendars]
+    for index, name in enumerate(names):
+        if name in names[:index]:
+            raise ValueError(f"count_calendars[{index}].warehouse repeats a warehouse already calendared")
+        if name not in stocked:
+            raise ValueError(f"count_calendars[{index}].warehouse holds no stock position of the network")

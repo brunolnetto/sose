@@ -11,6 +11,7 @@ from .config import WarehouseManagementConfig
 from .network import reconcile_network
 from .network import seed as seed_network
 from .network_chart import (
+    COUNT_TYPE,
     MOVEMENT_TYPE,
     PICK_TYPE,
     POSITION_TYPE,
@@ -45,7 +46,7 @@ def _build(
         random_seed=config.random_seed,
     )
     if config.network is not None:
-        register_network_types(engine.registry)
+        register_network_types(engine.registry, counts=config.network.count_calendars is not None)
     return context, engine
 
 
@@ -102,12 +103,14 @@ def _advance_in_transit(persistence, engine, entities) -> None:
         arrive_truck(persistence, engine, entities=entities)
 
 
-def _column(entity_type, name, kind, meaning, value_kind=None, *, nullable=False):
-    return AttributeColumn(entity_type, name, kind, nullable=nullable, meaning=meaning, value_kind=value_kind)
+def _column(entity_type, name, kind, meaning, value_kind=None, *, nullable=False, emit="always"):
+    return AttributeColumn(entity_type, name, kind, nullable=nullable, meaning=meaning, value_kind=value_kind,
+                           emit=emit)
 
 
 # The opt-in network's facts (#1027): a daily snapshot is the opening units plus the
-# movements up to the end of the day. Present only in runs that set ``network``.
+# movements up to the end of the day; a recorded count (#1062) names its adjustment.
+# Present only in runs that set ``network``.
 NETWORK_COLUMNS = (
     _column(SITE_TYPE, "substitute", "string", "warehouse that serves what this one cannot pick",
             "identifier", nullable=True),
@@ -129,16 +132,27 @@ NETWORK_COLUMNS = (
             nullable=True),
     _column(REPLENISHMENT_TYPE, "received_at", "timestamp", "when the receipt was booked", "timestamp",
             nullable=True),
+    # Written only by a P2P decline (``purchasing``, #1028): columns only of runs that
+    # cancelled an order, so a network without declines exports as before (#1041).
     _column(REPLENISHMENT_TYPE, "cancelled_at", "timestamp", "when P2P's decline cancelled the order (#1028)",
-            "timestamp", nullable=True),
+            "timestamp", nullable=True, emit="when_observed"),
     _column(REPLENISHMENT_TYPE, "retry_at", "timestamp", "when a cancelled order's position may reorder: the "
-            "next contract start; null when none starts later or not cancelled", "timestamp", nullable=True),
+            "next contract start; null when none starts later or not cancelled", "timestamp", nullable=True,
+            emit="when_observed"),
     _column(TRANSFER_TYPE, "departed_at", "timestamp", "when the units left the source warehouse", "timestamp"),
     _column(TRANSFER_TYPE, "due_at", "timestamp", "when the units arrive", "timestamp"),
     _column(TRANSFER_TYPE, "arrived_at", "timestamp", "when the arrival was booked", "timestamp", nullable=True),
     _column(PICK_TYPE, "shipped_at", "timestamp", "when the fulfillment shipment left", "timestamp"),
     _column(PICK_TYPE, "substitute_warehouse", "string", "substitute of the origin warehouse", "identifier",
             nullable=True),
+    # Recorded counts (#1062), only when the network sets ``count_calendars``.
+    _column(COUNT_TYPE, "counted_at", "timestamp", "logical instant of the cycle count", "timestamp"),
+    _column(COUNT_TYPE, "book_units", "integer", "on-hand units of the ledger before the count", "quantity"),
+    _column(COUNT_TYPE, "counted_units", "integer", "on-hand units the count found", "quantity"),
+    _column(COUNT_TYPE, "adjustment_movement_id", "string", "adjustment movement of the count's difference; "
+            "null when it found none", "identifier", nullable=True),
+    _column(COUNT_TYPE, "through_sequence", "integer", "last ledger movement the counted units include",
+            "ordinal"),
 )
 
 

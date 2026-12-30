@@ -2,7 +2,7 @@
 
 Each tick books, in instant order, every stock fact due by now: replenishments
 received and transfers arrived (their scheduled transition has fired), the daily
-cycle counts and the fulfillment shipments to pick (``network_intake``); with
+cycle counts (``network_counts``) and the fulfillment shipments to pick (``network_intake``); with
 ``purchasing``, also the receipts and declines P2P reports (``network_purchases``). At an
 equal instant, receipts come first, then counts, then picks. Each fact commits
 in its own transaction, so a retried or restarted tick books none twice.
@@ -21,14 +21,13 @@ from __future__ import annotations
 
 from functools import partial
 
+from .network_counts import count_days, cycle_count
 from .network_intake import due_deliveries, pick_shipment
 from .network_purchases import check_purchasing, due_settlements, settle_purchase
 from .network_stock import (
     announce,
     apply_arrival,
     arrived_orders,
-    count_days,
-    cycle_count,
     reorder,
     seed_network,
 )
