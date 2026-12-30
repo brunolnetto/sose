@@ -53,7 +53,9 @@ writes no file:
 - `attributes.py`: `AttributeColumn`, a domain's declared column type of one entity
   attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`. Its `emit` is `"always"`
   (default) or `"when_observed"` (#1041): such a column must be nullable and is
-  emitted only when an exported entity of its type carries the attribute.
+  emitted only when an exported entity of its type carries the attribute. The
+  attribute column set is run-dependent under one `schema_version`; the bindings'
+  `schema_sha256` identifies the exact set (contract sections 5 and 9).
 
 Every model validates on construction, so a producer cannot build a manifest that
 breaks the contract.

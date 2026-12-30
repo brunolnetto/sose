@@ -34,6 +34,12 @@ class AttributeColumn:
     ordinal, quantity, ... of ``semantics.VALUE_KINDS``) are passed to downstream
     catalogs by the dataset bindings manifest (#753). They never change the
     export files.
+
+    ``emit`` is ``"always"`` (the default) or ``"when_observed"`` (#1041): the
+    column is emitted only when an exported entity of the type carries the
+    attribute, and must be nullable. The attribute column set is therefore
+    run-dependent under one ``schema_version``; the bindings' ``schema_sha256``
+    identifies the exact set (contract sections 5 and 9).
     """
 
     entity_type: str
