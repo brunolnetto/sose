@@ -141,6 +141,11 @@ COMPOSED = {
                               "fulfillment_intake with route_exceptions and spread); draws of logistics/* "
                               "streams"),
                              "tests.support.storefront_delivery:seed_map_spread_run"),
+        # #1060: the spreading chain with a recording lag, so the lag draws appear.
+        "recording_lag": (("the tests.support.storefront_delivery chain with route_exceptions.spread and "
+                           "recording_lag (storefront workload, warehouse_fulfillment storefront_intake, "
+                           "logistics fulfillment_intake); draws of logistics/* streams"),
+                          "tests.support.storefront_delivery:seed_map_lag_run"),
         # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
         "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
                                 "workload, warehouse_fulfillment storefront_intake, logistics "

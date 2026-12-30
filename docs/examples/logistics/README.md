@@ -80,12 +80,27 @@ courier resource or delivery attempts.
   later readings, so a route has at most sixteen readings. Unset, `spread` is
   omitted from the serialized intake.
 - **Two times per fact.** `observed_at` is the logical instant of the reading.
-  The reading is `recorded` in the first tick that reaches that instant: the
-  `entered_at` of its exported state entry is when the fact reached the job.
-  History is never reordered. ADR-0015's `late_arrival` fault does not model late
-  readings: it moves an ingestion stamp after the cut on a faulted copy, and keeps
-  the history in order. An opt-in seeded reporting lag is a follow-up; see the
-  [integrated commerce export](../../getting-started/commerce-export.md#known-limitations) (#1029).
+  The reading is `recorded` in the first tick that reaches the instant it is due:
+  the `entered_at` of its exported state entry is when the fact reached the job.
+  Without a lag a reading is due at its `observed_at`. ADR-0015's `late_arrival`
+  fault does not model late readings: it moves an ingestion stamp after the cut
+  on a faulted copy, and keeps the history in order.
+- **Recording lag (opt-in, #1060).** With `recording_lag` (`probability`,
+  default 0.2; `lag_min`/`lag_max`, default 30 minutes to 6 hours) a reading
+  reaches the job, with that probability, a drawn lag after its `observed_at`.
+  It is due at the later of that arrival and the instant its cause is due, so it
+  is never recorded before `observed_at` nor before its cause, including the
+  other shipment's problem a spread problem names (#1059). The lag changes no
+  reading: `observed_at`, `sequence` and `causation_id` stay those of the run
+  without it. A reading observed but not yet due at the cut has no record, so it
+  is not exported, and no exported reading names a cause the export does not
+  hold. The reading before a problem that spread causes nothing after it, so it
+  can be recorded after later readings of its shipment. **The delivery's
+  state** is the furthest one its recorded readings reach: a pickup, last-mile
+  or delivery reading moves it there, through every state before it in the same
+  tick, and a late reading of an earlier stop moves nothing. So a delivery is
+  `delivered` only once its delivery reading is recorded, and exported. Unset,
+  `recording_lag` is omitted from the serialized intake.
 - **Causation.** A reading's `causation_id` is the reading before it, or the
   hand-over boundary message for the first one. An `exception` reading is one link of
   that chain: caused by the reading before it, it causes the next one. A problem
@@ -119,7 +134,10 @@ courier resource or delivery attempts.
   the plans and the `received_at` of the received deliveries, which are durable,
   so a restart reads them back. The part of a route the clock has reached never
   changes later: a problem at `t` adds readings after `t`, from shipments received
-  by `t`.
+  by `t`. With `recording_lag`, stream `logistics/recording_lag`, keyed by the
+  delivery (and for a spread problem the other shipment), draws `lag:<key>` and
+  `lag_length:<key>`, where the key is the stop's kind, `exception:<n>` or
+  `spread:exception:<n>`.
 
 `sose.examples.storefront_delivery.StorefrontDelivery` runs the storefront,
 fulfillment and logistics jobs on one persistence and tick grid. The example
@@ -128,7 +146,9 @@ late and still on their way at the cut, a carrier change and freight bills not
 yet arrived. Its `EXCEPTIONS` intake adds route exceptions: at the cut some
 troubled shipments are delivered and others are still on their way. Its
 `SPREADING` intake lets half of the problems spread, and some chains cross from
-one shipment to another and end in that shipment's delivery. Its tests check the acceptance criteria of #1026, the canonical
+one shipment to another and end in that shipment's delivery. Its `LAGGING`
+intake adds a recording lag: at the cut some readings are observed and not yet
+recorded, and one is recorded after a later reading of its shipment. Its tests check the acceptance criteria of #1026, the canonical
 export of the three record types, and that a SQLite run reopened before every
 trigger equals a continuous run. The mode adds facts only: lateness and freight
 totals are metrics of the analytical layer (ADR-0023). Canonical configurations

@@ -14,8 +14,8 @@ checks four kinds of rule:
 - **reach at the cut**: a producer and its consumer run in the same trigger, so
   a shipped shipment has reached the carrier and the network, a received
   purchase order has been booked, a released order has reached fulfillment and
-  a reorder has been bought. The consumer's first transition runs at the next
-  tick, so a release or a reorder of the cut's last tick (:class:`LastTick`) may
+  a reorder has been bought (and, within Logistics, a delivered delivery has its
+  delivery reading). The consumer's first transition runs at the next tick, so a release or a reorder of the cut's last tick (:class:`LastTick`) may
   wait: it is counted with that window, never anywhere earlier.
 
 Any failure is a dangling reference: :func:`check_references` reports it and
@@ -241,12 +241,21 @@ class _Check:
                 self.expect("shipped warehouse_shipment reached the network", row["entity_id"],
                             row["entity_id"] in picked)
         self._reach_with_last_tick()
+        self._delivered_readings()
         booked = {row["cause_id"] for row in self.rows.get("warehouse_stock_movement", ())
                   if row["kind"] == "receipt"}
         for row in self.rows.get("p2p_purchase_order", ()):
             if row["state"] == "received":
                 self.expect("received p2p_purchase_order booked by the network", row["entity_id"],
                             row["replenishment_id"] in booked)
+
+    def _delivered_readings(self) -> None:
+        """A delivery is delivered only with its delivery reading in the export (#1060)."""
+        read = {row["delivery_id"] for row in self.rows.get("logistics_route_reading", ()) if row["kind"] == "delivered"}
+        for row in self.rows.get("logistics_delivery", ()):
+            if row["state"] == "delivered":
+                self.expect("delivered logistics_delivery has its delivered reading", row["entity_id"],
+                            row["entity_id"] in read)
 
     def _expect_or_wait(self, rule: str, fact: str, row: dict, holds: bool, instant: str | None) -> None:
         """``rule`` holds for ``row``, or its fact happened in the last tick and waits for the next one."""

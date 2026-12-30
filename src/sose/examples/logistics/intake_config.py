@@ -21,7 +21,9 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
   serialized intake when unset, so intakes without it keep their bytes;
 - ``route_exceptions.spread`` (opt-in, #1059): the chance that such a problem
   reaches another shipment that shares its hub or its carrier at that instant,
-  and how soon after it (``within``). Omitted when unset.
+  and how soon after it (``within``). Omitted when unset;
+- ``recording_lag`` (opt-in, #1060): the chance that a reading reaches the job
+  late, and the range of that lag after its ``observed_at``. Omitted when unset.
 """
 
 from __future__ import annotations
@@ -102,6 +104,22 @@ def _range(low: timedelta, high: timedelta, name: str) -> None:
         raise ValueError(f"{name}_min must not exceed {name}_max")
 
 
+class RecordingLag(BaseModel):
+    """A reading that reaches the job some time after it was observed (#1060)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    probability: float = Field(default=0.2, gt=0, le=1, allow_inf_nan=False)
+    lag_min: timedelta = Field(default=timedelta(minutes=30), ge=timedelta(seconds=1))
+    lag_max: timedelta = Field(default=timedelta(hours=6), ge=timedelta(seconds=1))
+
+    @model_validator(mode="after")
+    def _ordered(self) -> RecordingLag:
+        if self.lag_min > self.lag_max:
+            raise ValueError("recording_lag.lag_min must not exceed recording_lag.lag_max")
+        return self
+
+
 class FulfillmentIntake(BaseModel):
     """Deliver the shipments Warehouse Fulfillment hands over, instead of one reference shipment."""
 
@@ -121,6 +139,7 @@ class FulfillmentIntake(BaseModel):
     freight_delay_min: timedelta = Field(default=timedelta(days=1), ge=timedelta(0))
     freight_delay_max: timedelta = Field(default=timedelta(days=10), ge=timedelta(0))
     route_exceptions: RouteExceptions | None = None
+    recording_lag: RecordingLag | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> FulfillmentIntake:
@@ -137,8 +156,9 @@ class FulfillmentIntake(BaseModel):
         return self
 
     @model_serializer(mode="wrap")
-    def _omit_unset_exceptions(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
-        if self.route_exceptions is None:
-            data.pop("route_exceptions", None)
+        for name in ("route_exceptions", "recording_lag"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
         return data

@@ -8,17 +8,22 @@ reference shipment, queues or courier: at each tick it
    (claim, consume, acknowledge), creating one ``logistics_delivery`` per
    shipment in the same transaction, so no shipment is received twice;
 2. advances every delivery to the tick's logical time: a delivery received is
-   ``hand_over``\\ ed; each reading of its route (:mod:`.route_plan`) whose
-   observation time the clock has reached is recorded as a
-   ``logistics_route_reading`` and moves the delivery when it is a pickup, a
-   last-mile or a delivery reading; the freight bill, once its billing time is
+   ``hand_over``\\ ed; each reading of its route (:mod:`.route_book`) whose
+   due time the clock has reached is recorded as a ``logistics_route_reading``
+   and moves the delivery when it is a pickup, a last-mile or a delivery reading; the freight bill, once its billing time is
    reached, is recorded as a ``logistics_freight_charge``.
 
 Each record keeps two times apart: the logical instant of the fact
 (``observed_at`` of a reading, ``billed_at`` of a bill, ``handed_at`` of a
 delivery) and the tick it reached the job, which is the ``entered_at`` of its
-exported state entry. History is never reordered: readings are recorded in
-observation order, numbered by ``sequence``.
+exported state entry. A reading is due at its observation time, or with the
+opt-in ``recording_lag`` (#1060) at the later of its drawn arrival and the
+instant its cause is due, so it is never recorded before its cause. A reading
+that causes no later one (the one before a problem that spread) can then be
+recorded after later readings; ``sequence`` keeps the observation order. The
+delivery's state is the furthest one its recorded readings reach: a moving
+reading takes it there through every state before it, in the same tick, and a
+late reading of an earlier stop moves nothing.
 
 Each reading names its cause in ``causation_id``: the reading before it, or the
 hand-over boundary message for the first one. An ``exception`` reading (opt-in
@@ -45,7 +50,7 @@ from sose.domain.entity import Entity
 from ..boundary_handoff import due_deliveries as shared_due_deliveries
 from ..boundary_handoff import lease_delivery
 from .intake_chart import DELIVERY, FREIGHT, READING
-from .route_book import KEY_PREFIX, RouteBook, delivery_plan
+from .route_book import KEY_PREFIX, RouteBook, delivery_plan, reading_id
 from .route_plan import DELIVERY_EVENTS, Reading, RoutePlan
 
 CONTRACT = ("warehouse_fulfillment.shipment_shipped", 1)
@@ -74,12 +79,18 @@ def reading_attributes(delivery_id: str, reading: Reading, cause: str) -> dict[s
     return attributes
 
 
-def _settled(persistence, delivery: Entity) -> bool:
-    """Delivered and billed: nothing is left to record."""
+def _settled(persistence, delivery: Entity, book: RouteBook) -> bool:
+    """Delivered and billed, and with a recording lag every reading recorded: nothing is left to record."""
     if delivery.state != "delivered":
         return False
-    charge = entity_reads_of(persistence).entity(FREIGHT, freight_id(delivery.attributes["warehouse_shipment_id"]))
-    return charge is not None and charge.state == "billed"
+    reads = entity_reads_of(persistence)
+    shipment_id = delivery.attributes["warehouse_shipment_id"]
+    charge = reads.entity(FREIGHT, freight_id(shipment_id))
+    if charge is None or charge.state != "billed":
+        return False
+    return book.config.fulfillment_intake.recording_lag is None or all(
+        reads.entity(READING, reading_id(shipment_id, reading.sequence)) is not None
+        for reading in book.readings(shipment_id))
 
 
 class _Receive:
@@ -141,6 +152,7 @@ def receive_shipments(persistence, engine, config) -> int:
 _PROGRESS = ("pending", "handed_over", "in_transit", "out_for_delivery", "delivered")
 _ENTERS = {"hand_over": "handed_over", "pick_up": "in_transit", "send_out": "out_for_delivery",
            "deliver": "delivered"}
+_ROUTE_EVENTS = ("pick_up", "send_out", "deliver")
 
 
 class _Advance:
@@ -171,16 +183,23 @@ class _Advance:
                 uow.save_entity(entity)
         self._act(entity, event, correlation_id)
 
+    def _reach(self, delivery: Entity, event: str, correlation_id: str) -> None:
+        """Move the delivery to the state ``event`` enters, through every state before it (#1060)."""
+        for step in _ROUTE_EVENTS[:_ROUTE_EVENTS.index(event) + 1]:
+            self._move(delivery, step, correlation_id)
+
     def _readings(self, delivery: Entity, shipment_id: str, correlation_id: str) -> None:
-        for reading, cause in zip(self.book.readings(shipment_id), self.book.causes(shipment_id), strict=True):
-            if reading.observed_at > self.now:
-                return
+        book = self.book
+        for reading, cause, due in zip(book.readings(shipment_id), book.causes(shipment_id), book.due(shipment_id),
+                                       strict=True):
+            if due > self.now:
+                continue
             record = _create(self.engine, READING, (shipment_id, reading.sequence),
                              reading_attributes(delivery.id, reading, cause))
             self._record(record, "record", correlation_id)
             event = DELIVERY_EVENTS.get(reading.kind)
             if event is not None:
-                self._move(delivery, event, correlation_id)
+                self._reach(delivery, event, correlation_id)
 
     def _freight(self, delivery: Entity, route: RoutePlan, correlation_id: str) -> None:
         if route.freight_billed_at > self.now:
@@ -202,8 +221,9 @@ class _Advance:
 def advance_deliveries(persistence, engine, config) -> None:
     """Record every reading and freight bill due by now, delivery by delivery."""
     received = [entity for entity in entity_reads_of(persistence).entities() if entity.entity_type == DELIVERY]
-    advance = _Advance(persistence, engine, config, RouteBook(config, received))
-    deliveries = sorted((entity for entity in received if not _settled(persistence, entity)),
+    book = RouteBook(config, received)
+    advance = _Advance(persistence, engine, config, book)
+    deliveries = sorted((entity for entity in received if not _settled(persistence, entity, book)),
                         key=lambda entity: (entity.attributes["handed_at"], entity.id))
     for delivery in deliveries:
         advance(delivery)
