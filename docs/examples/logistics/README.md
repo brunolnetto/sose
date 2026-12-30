@@ -64,14 +64,18 @@ courier resource or delivery attempts.
   (`probability`, default 0.25; `within`, default two hours), a shipment's own
   problem observed at `t` can reach another shipment B that shares its hub or
   its carrier at that instant: B is under way at `t` and its last reading before
-  `t` names the problem's carrier, or its location when that location is a hub.
+  `t` names the problem's carrier, or its location when that location is a hub:
+  both shipments were last seen at that hub, which does not require both to be
+  there at `t`.
   The job must have received the first shipment by `t`. B then records an
   `exception` reading at `t` plus a draw in `[1 s, within]`, strictly before B's
   next reading, with the location and carrier of B's last reading and the
   problem's `reason`. Its `causation_id` names the other shipment's problem, and
   B's next reading names it in turn, so the chain crosses to B and goes on to
   B's delivery. B's reading before it is not a cause: it only came before, which
-  `sequence` and `observed_at` keep. A leg of B takes at most one spread problem
+  `sequence` and `observed_at` keep. Walking back from a spread reading leads to
+  the other shipment's problem; B's own previous reading is the reading of B with
+  `sequence − 1`. The spread is one hop. A leg of B takes at most one spread problem
   (the earliest), a spread problem does not spread again and does not move B's
   later readings, so a route has at most sixteen readings. Unset, `spread` is
   omitted from the serialized intake.

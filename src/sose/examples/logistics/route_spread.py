@@ -32,7 +32,7 @@ from shipments received by ``t``.
 
 from __future__ import annotations
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -100,7 +100,7 @@ def merge(readings: Iterable[Reading], spread: Iterable[Reading]) -> tuple[Readi
     return tuple(replace(reading, sequence=sequence) for sequence, reading in enumerate(combined, start=1))
 
 
-def _reached(target: Route, problems: list[tuple[str, Reading]], reach: _Reach) -> list[Reading]:
+def _reached(target: Route, problems: Iterable[tuple[str, Reading]], reach: _Reach) -> list[Reading]:
     """The earliest spread problem of each leg of ``target``."""
     times = [reading.observed_at for reading in target.readings]
     chosen: dict[int, Reading] = {}
@@ -116,10 +116,35 @@ def _reached(target: Route, problems: list[tuple[str, Reading]], reach: _Reach) 
     return list(chosen.values())
 
 
+class Spreader:
+    """The routes with the problems that reached them, each worked out when first asked for.
+
+    A route is reached only by problems observed while it is under way, so each
+    route reads only the problems of its own time window: a settled delivery that
+    nobody asks about costs its own plan, never a scan of the problems.
+    """
+
+    def __init__(self, routes: Iterable[Route], spread: ExceptionSpread, *, hubs: Iterable[str],
+                 seed: int) -> None:
+        self.routes = {route.shipment_id: route for route in routes}
+        self._problems = sorted(_problems(self.routes.values()),
+                                key=lambda item: (item[1].observed_at, item[0], item[1].key))
+        self._times = [problem.observed_at for _, problem in self._problems]
+        self._reach = _Reach(spread, frozenset(hubs), seed)
+        self._merged: dict[str, tuple[Reading, ...]] = {}
+
+    def route(self, shipment_id: str) -> tuple[Reading, ...]:
+        if shipment_id not in self._merged:
+            target = self.routes[shipment_id]
+            low = bisect_right(self._times, target.readings[0].observed_at)
+            high = bisect_left(self._times, target.readings[-1].observed_at)
+            window = self._problems[low:high]
+            self._merged[shipment_id] = merge(target.readings, _reached(target, window, self._reach))
+        return self._merged[shipment_id]
+
+
 def spread_routes(routes: Iterable[Route], spread: ExceptionSpread, *, hubs: Iterable[str],
                   seed: int) -> dict[str, tuple[Reading, ...]]:
     """Every route with the problems that reached it from the other routes."""
-    ordered = sorted(routes, key=lambda route: route.shipment_id)
-    problems = _problems(ordered)
-    reach = _Reach(spread, frozenset(hubs), seed)
-    return {route.shipment_id: merge(route.readings, _reached(route, problems, reach)) for route in ordered}
+    spreader = Spreader(routes, spread, hubs=hubs, seed=seed)
+    return {shipment_id: spreader.route(shipment_id) for shipment_id in sorted(spreader.routes)}
