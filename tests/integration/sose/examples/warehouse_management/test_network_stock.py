@@ -12,7 +12,7 @@ from sose.examples.warehouse_fulfillment.intake_chart import SHIPMENT_TYPE
 from sose.examples.warehouse_fulfillment.shipment_handoff import CONTRACT_NAME, publish_shipments
 from sose.examples.warehouse_management.network_chart import MOVEMENT_TYPE, PICK_TYPE, POSITION_TYPE
 from sose.persistence.memory import MemoryPersistence
-from sose.sinks.canonical_export import export_job
+from sose.sinks.canonical_export import export_job, export_run
 from tests.support.fulfillment_network import NETWORK, run
 from tests.support.storefront import data, of_type
 
@@ -199,3 +199,20 @@ def test_a_restarted_sqlite_run_equals_a_continuous_run(tmp_path):
         assert durable.boundary_protocol_snapshot() == continuous.boundary_protocol_snapshot()
     finally:
         durable.close()
+
+
+def test_a_network_without_declines_exports_as_before_the_cancellation_columns(population, tmp_path):
+    """#1041: cancelled_at and retry_at are when_observed, so a run P2P never declined has neither column."""
+    _, current, _ = population
+    job = current.management
+    declared = job.definition.export_attributes
+    before = tuple(c for c in declared if (c.entity_type, c.name) not in {
+        ("warehouse_replenishment", "cancelled_at"), ("warehouse_replenishment", "retry_at")})
+    trees = []
+    for root, columns in ((tmp_path / "declared", declared), (tmp_path / "before", before)):
+        result = export_run(job.persistence, job.domain_persistence, job_id=job.job_id, root=root,
+                            attribute_columns=columns)
+        columns = result.manifest.schemas()["entity.warehouse_replenishment"].by_name()
+        assert "due_at" in columns and not {"cancelled_at", "retry_at"} & set(columns)
+        trees.append({str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()})
+    assert trees[0] == trees[1]

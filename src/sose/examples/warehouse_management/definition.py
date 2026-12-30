@@ -103,8 +103,9 @@ def _advance_in_transit(persistence, engine, entities) -> None:
         arrive_truck(persistence, engine, entities=entities)
 
 
-def _column(entity_type, name, kind, meaning, value_kind=None, *, nullable=False):
-    return AttributeColumn(entity_type, name, kind, nullable=nullable, meaning=meaning, value_kind=value_kind)
+def _column(entity_type, name, kind, meaning, value_kind=None, *, nullable=False, emit="always"):
+    return AttributeColumn(entity_type, name, kind, nullable=nullable, meaning=meaning, value_kind=value_kind,
+                           emit=emit)
 
 
 # The opt-in network's facts (#1027): a daily snapshot is the opening units plus the
@@ -131,10 +132,13 @@ NETWORK_COLUMNS = (
             nullable=True),
     _column(REPLENISHMENT_TYPE, "received_at", "timestamp", "when the receipt was booked", "timestamp",
             nullable=True),
+    # Written only by a P2P decline (``purchasing``, #1028): columns only of runs that
+    # cancelled an order, so a network without declines exports as before (#1041).
     _column(REPLENISHMENT_TYPE, "cancelled_at", "timestamp", "when P2P's decline cancelled the order (#1028)",
-            "timestamp", nullable=True),
+            "timestamp", nullable=True, emit="when_observed"),
     _column(REPLENISHMENT_TYPE, "retry_at", "timestamp", "when a cancelled order's position may reorder: the "
-            "next contract start; null when none starts later or not cancelled", "timestamp", nullable=True),
+            "next contract start; null when none starts later or not cancelled", "timestamp", nullable=True,
+            emit="when_observed"),
     _column(TRANSFER_TYPE, "departed_at", "timestamp", "when the units left the source warehouse", "timestamp"),
     _column(TRANSFER_TYPE, "due_at", "timestamp", "when the units arrive", "timestamp"),
     _column(TRANSFER_TYPE, "arrived_at", "timestamp", "when the arrival was booked", "timestamp", nullable=True),

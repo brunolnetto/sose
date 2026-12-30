@@ -181,6 +181,16 @@ Rules:
   `entity_type`, `state`, `version`, `attribute_revision`, `created_at` and
   `updated_at`. Each other exported entity attribute is one column with the
   attribute's name. A producer fails on a collision; it never renames silently.
+- A domain may declare an attribute column `emit="when_observed"` (#1041). The
+  column is then in the dataset only when at least one exported entity of the type
+  carries the attribute (a `null` value counts); the other entities export `null`.
+  Such a declaration must be nullable. An opt-in feature declares its columns this
+  way, so a run without the feature exports exactly the bytes it exported before
+  the feature existed. The manifest, the bindings and the ODCS contracts describe
+  the columns the export has, so they stay derived from it.
+- Attribute columns are therefore run-dependent: under one `schema_version`, the
+  attribute column set of an `entity` dataset can vary by run and by cut. The
+  bindings' `schema_sha256` identifies the exact column set (section 9).
 
 ## 6. Dataset kinds in v1
 
@@ -331,6 +341,16 @@ changing a column's `type`, `role`, `nullable`, `source` or meaning, changing a
 The verifiable rule: for every dataset of the previous version, the new schema has a
 dataset with the same name and major, the same `row_key`, and every old column with
 an identical declaration. Every added column is nullable.
+
+These rules version the contract's own columns. The attribute columns of an
+`entity` dataset are run-dependent (section 5): under one `schema_version`, the set
+of attribute columns can differ between runs and between cuts of one run, through
+inferred attributes and `when_observed` declarations. Such a difference is not a
+schema version change, minor or major. The dataset's `schema_sha256` in the
+bindings document identifies the exact column set of a batch. A consumer that
+needs a fixed column set compares `schema_sha256`, not `schema_version`.
+The columns #1041 declared `when_observed` (`warehouse_replenishment.cancelled_at`
+and `retry_at`) had not been in a release.
 `sose.export.minor_compatible()` states this rule as code, next to the typed models.
 `tests/unit/sose/sinks/test_canonical_export_contract.py` keeps an independent copy
 over the fixture JSON, and both are checked against the `v1/` fixtures.

@@ -15,8 +15,11 @@ from sose.examples.storefront.account_chart import ACCOUNT, ACCOUNT_REVISION
 from sose.examples.storefront.config import StorefrontConfig
 from sose.examples.storefront.foundation import ORDER, SESSION
 from sose.examples.storefront.invariants import violations
+from sose.export.semantics import ATTRIBUTE_SEMANTIC_ID
 from sose.persistence.memory import MemoryPersistence
-from sose.sinks.canonical_export import export_job
+from sose.sinks.canonical_export import export_job, export_run
+from sose.sinks.canonical_export.bindings import partition_bindings
+from sose.sinks.canonical_export.contracts import partition_contracts
 from tests.support.storefront import COMPRESSED, WORKLOAD, data, job, of_type, run
 
 DSN = os.environ.get("SOSE_TEST_POSTGRES_DSN")
@@ -275,3 +278,36 @@ def test_a_restarted_durable_store_holds_the_same_accounts_as_a_continuous_memor
         close = getattr(durable, "close", None)
         if callable(close):
             close()
+
+
+def _tree(root) -> dict[str, bytes]:
+    return {str(path.relative_to(root)): path.read_bytes() for path in sorted(root.rglob("*")) if path.is_file()}
+
+
+def test_with_accounts_the_bindings_give_account_id_its_semantics(population, tmp_path):
+    """#1041: account_id is declared when_observed, so a run with accounts binds it exactly."""
+    _, current = population
+    result = export_job(current, tmp_path / "export")
+    bindings = partition_bindings(result.path, current.definition.export_attributes)
+    for dataset in (f"entity.{ORDER}", f"entity.{SESSION}"):
+        binding = next(b for d in bindings["datasets"] if d["name"] == dataset
+                       for b in d["bindings"] if b["column"] == "account_id")
+        assert (binding["semantic_id"], binding["value_kind"], binding["fidelity"], binding["nullable"]) == (
+            ATTRIBUTE_SEMANTIC_ID, "identifier", "exact", True), dataset
+        prop = next(p for p in partition_contracts(result.path, bindings)[dataset]["schema"][0]["properties"]
+                    if p["name"] == "account_id")
+        assert {c["property"]: c["value"] for c in prop["customProperties"]}["valueKind"] == "identifier"
+
+
+def test_without_accounts_the_export_is_the_one_before_the_declaration(tmp_path):
+    """#1041: a run without the opt-in features exports byte for byte as without its when_observed columns."""
+    store = MemoryPersistence()
+    current = run(store, config=COMPRESSED, ticks=12, workload=BUYING)
+    declared = current.definition.export_attributes
+    before = tuple(c for c in declared if c.emit != "when_observed")
+    assert len(before) < len(declared)
+    for root, columns in ((tmp_path / "declared", declared), (tmp_path / "before", before)):
+        result = export_run(current.persistence, current.domain_persistence, job_id=current.job_id, root=root,
+                            attribute_columns=columns)
+        assert {f"entity.{ORDER}", f"entity.{SESSION}"} <= set(result.manifest.schemas())
+    assert _tree(tmp_path / "declared") == _tree(tmp_path / "before")

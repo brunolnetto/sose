@@ -4,6 +4,20 @@
 
 ### Added
 
+- Export attribute columns declared "only when observed" (#1041). `AttributeColumn`
+  gains `emit` (`"always"`, the default, or `"when_observed"`); a `when_observed`
+  declaration must be nullable, and its column is emitted only when an exported
+  entity of its type carries the attribute (a `null` value counts), with `null` for
+  the others. The manifest, bindings and ODCS contracts describe the columns the
+  export has, so a run without the opt-in feature exports, binds and contracts byte
+  for byte as before the declaration; no contract, bindings or schema version
+  changes (canonical export contract sections 5 and 9). Declared this way:
+  `account_id` on `storefront_order` and `storefront_session` (now bound as an
+  `identifier` with its meaning when accounts are on, instead of an inferred
+  column), `storefront_order.promised_delivery_at`, and
+  `warehouse_replenishment.cancelled_at` and `retry_at` (#1028), which a network
+  without P2P declines no longer exports as columns of nulls; these had not been in
+  a release.
 - Recorded stock counts with a calendar per warehouse in the Warehouse Management
   network (#1062, part of #1020; consumer brunolnetto/sqldim#204). The network's opt-in
   `count_calendars` (`CountCalendar`: `warehouse`, `every_days`, `first_day`) counts a

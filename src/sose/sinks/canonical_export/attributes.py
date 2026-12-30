@@ -12,6 +12,7 @@ from datetime import datetime
 
 from sose.domain.entity import Entity
 from sose.export import RESERVED_ENTITY_COLUMNS, AttributeColumn, Column, ExportContractError
+from sose.export.attributes import WHEN_OBSERVED
 from sose.export.manifest import value_matches
 
 ATTRIBUTE_SOURCE = "entity.attributes"
@@ -39,17 +40,26 @@ def _inferred_column(entity_type: str, name: str, values: Sequence[object]) -> C
                   source=ATTRIBUTE_SOURCE)
 
 
+def _declared_columns(declared: Iterable[AttributeColumn], *, observed: set[str]) -> list[Column]:
+    """Every declared column, but a ``when_observed`` one only if an entity carries it (#1041)."""
+    return [Column(name=column.name, type=column.type, nullable=column.nullable,
+                   role="authoritative", source=ATTRIBUTE_SOURCE)
+            for column in declared if column.emit != WHEN_OBSERVED or column.name in observed]
+
+
 def attribute_columns(entity_type: str, entities: Sequence[Entity],
                       declared: Iterable[AttributeColumn]) -> tuple[Column, ...]:
-    """Declared columns in declaration order, then inferred ones sorted by name."""
+    """Declared columns in declaration order, then inferred ones sorted by name.
+
+    A declared ``when_observed`` column is left out unless an entity of the type
+    carries the attribute (#1041).
+    """
     declared_here = {column.name: column for column in declared if column.entity_type == entity_type}
     names = sorted({name for entity in entities for name in entity.attributes})
     reserved = sorted(RESERVED_ENTITY_COLUMNS.intersection(names))
     if reserved:
         raise ExportContractError(f"{entity_type}: attributes collide with reserved columns {reserved}")
-    columns = [Column(name=column.name, type=column.type, nullable=column.nullable,
-                      role="authoritative", source=ATTRIBUTE_SOURCE)
-               for column in declared_here.values()]
+    columns = _declared_columns(declared_here.values(), observed=set(names))
     columns.extend(
         _inferred_column(entity_type, name, [entity.attributes.get(name) for entity in entities])
         for name in names if name not in declared_here
