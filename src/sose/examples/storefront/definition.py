@@ -103,6 +103,9 @@ definition = DomainDefinition(
                   "Account the order's session signed in to; null for a guest order"),
         _observed(SESSION, "account_id", "string", "identifier",
                   "Account the session signed in to; null for a guest session"),
+        _observed(SESSION, "closed_account_id", "string", "identifier",
+                  "Closed account the visit picked and left at its first step without buying "
+                  "(accounts.closed_account_visits = \"leave\"); null otherwise"),
         # Opt-in customer accounts (#1021): exported only by runs that register accounts.
         AttributeColumn(ACCOUNT, "account_number", "integer", value_kind="ordinal",
                         meaning="0-based number of the account in the configured population"),
@@ -116,7 +119,9 @@ definition = DomainDefinition(
         AttributeColumn(ACCOUNT_REVISION, "segment", "string", value_kind="category",
                         meaning="Segment of the account from the revision's take_effect until its supersede"),
         AttributeColumn(ACCOUNT_REVISION, "cause", "string", value_kind="category",
-                        meaning="registration, region_change or segment_change"),
+                        meaning="registration, region_change or segment_change (at a visit's first step), or "
+                                "checkout_region_change or checkout_segment_change (at the placement "
+                                "of the visit's order)"),
         _id(ACCOUNT_REVISION, "visit_id", "Workload visit that registered or changed the account"),
         # Opt-in item returns (#1023): exported only by runs that request item returns.
         _id(RETURN, "order_id", "Order whose items the return takes back"),

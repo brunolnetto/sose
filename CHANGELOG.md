@@ -23,6 +23,38 @@
   tiny commerce run of the tests lets half of its problems spread. A tick works out the
   spread only for the deliveries it advances, each against the problems of its own time
   window; every received delivery is still re-planned (documented in the specification).
+- Storefront visits that leave a closed account (#1061, consumer brunolnetto/sqldim#204).
+  The opt-in `accounts.closed_account_visits` (omitted when unset) takes `"guest"`, the
+  behaviour when unset, or `"leave"`: the closing visit and every later visit that picks a
+  closed account record it as the session's `closed_account_id` and end the session at
+  their first step, with no cart, checkout or order, so closed accounts with earlier
+  orders get no later guest orders. `"leave"` without `closure_probability` is refused,
+  naming the field; no draw moves. SF-13 also reports a checkout or order of such a visit,
+  and the commerce referential check resolves `storefront_session.closed_account_id`.
+- Storefront profile changes at checkout (#1061 part 2, part of #1020). With the opt-in
+  `accounts.checkout_change_probability` (omitted when unset), a signed-in visit that
+  places its order draws `checkout_change` and may change the account's region or
+  segment: the next revision (cause `checkout_region_change` or
+  `checkout_segment_change`) takes effect at the order's `placed_at` and the previous one
+  is superseded at the same instant, so the order belongs to the new version. No change
+  is taken when a revision already began at that instant (at most one per instant). A
+  configuration whose change could pick no dimension with a second label is refused,
+  naming the field.
+- Storefront account closure (#1061 part 1, part of #1020; consumer brunolnetto/sqldim#204).
+  With the opt-in `accounts.closure_probability` (omitted when unset), a returning visit
+  draws `account_closure` and closes its account when nothing of it is still open: no
+  other session not ended, no order outside `cancelled`/`returned`/`closed`, no return or
+  return line not received (a return in course prevents the closure). The account moves
+  to `closed` and its last revision `end`s at the same instant, with no successor; the
+  closing visit and every later visit that picks the account continue as guests, so no
+  session, order or contact names a closed account after its closure, and earlier
+  orders and returns keep their `account_id`. New invariant SF-13 (sessions, orders and
+  campaign contacts of a closed account start before its closure); SF-07 and SF-08 accept
+  a closed account. The account charts gain `close` and `end`. Canonical runs are unchanged; every run
+  with accounts, with or without the new options, exports a longer description of the
+  revision `cause` column in its bindings and ODCS contracts. The integrated commerce
+  referential check now also resolves the `account_id` of sessions, campaign contacts and
+  account revisions.
 - Logistics route exceptions: a problem on the way of a shipment that goes on to
   its delivery (#1058, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.route_exceptions` (`probability`, `reasons`): a held-up leg
