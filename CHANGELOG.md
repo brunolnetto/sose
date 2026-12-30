@@ -4,6 +4,19 @@
 
 ### Added
 
+- Logistics route exceptions: a problem on the way of a shipment that goes on to
+  its delivery (#1058, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
+  `fulfillment_intake.route_exceptions` (`probability`, `reasons`): a held-up leg
+  records, with that probability, a `logistics_route_reading` of kind `exception` with
+  its own `observed_at` between its neighbours, the `location` and `carrier` of the
+  reading before it and a drawn `reason`. It is one link of the `causation_id` chain and
+  does not move the delivery, whose `delivered` reading stays the last and only one.
+  New draws `exception:<n>`, `exception_at:<n>`, `exception_reason:<n>` on stream
+  `logistics/fulfillment_intake` (seed map run `logistics/route_exceptions`). Refused with
+  `delay_probability = 0`; unset, omitted from the serialized intake, so existing runs keep
+  their bytes. The tiny commerce run of the tests turns it on (half the legs held up for
+  10 to 20 minutes, every one recording a problem): its export carries exception readings,
+  and the referential check finds none dangling. The bundled small profile is unchanged.
 - The canonical export has a `posting_entry` dataset kind (#1033, ADR-0017, ADR-0023
   decision 5), added in export contract 1.3. It has one row per line of each committed
   posting entry of the run, keyed by `run_id, entry_id, line`. Each row carries the

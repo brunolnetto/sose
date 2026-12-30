@@ -154,4 +154,6 @@ expect less on an idle machine. Most of the time is the boundary scans that read
 the whole event log at every trigger (#1042), so it grows faster than linearly
 with the population and the number of ticks. A durable `--state` SQLite run is
 slower again (about 3.5 times in a 20-trigger measurement). The tests use a
-sixteen-trigger configuration (`tests/support/commerce_run.py`).
+sixteen-trigger configuration (`tests/support/commerce_run.py`); it also turns on the
+Logistics route exceptions (#1058), so its export carries `exception` readings for the
+referential check.
