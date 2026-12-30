@@ -77,9 +77,9 @@ def _rows():
                                 "message_id": "hand-over-s1"}],
         "logistics_route_reading": [
             {"entity_id": "r1", "delivery_id": "d1", "sequence": 1, "causation_id": "hand-over-s1",
-             "observed_at": "2027-06-07T09:00:00+00:00"},
+             "kind": "picked_up", "observed_at": "2027-06-07T09:00:00+00:00"},
             {"entity_id": "r2", "delivery_id": "d1", "sequence": 2, "causation_id": "r1",
-             "observed_at": "2027-06-07T10:00:00+00:00"}],
+             "kind": "hub_arrival", "observed_at": "2027-06-07T10:00:00+00:00"}],
         "warehouse_stock_pick": [{"entity_id": "p1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
                                   "units_short": 1, "lines": shipment["items"]}],
         "warehouse_stock_movement": [{"entity_id": "m1", "position_id": "x1", "kind": "adjustment",
@@ -94,6 +94,8 @@ def test_known_limitations_are_counted_and_never_fail_the_check():
     rows["warehouse_storefront_order"][0]["shipment_ids"].append("s3")
     rows["logistics_delivery"].append({**rows["logistics_delivery"][0], "entity_id": "d0", "state": "delivered",
                                        "units": 1})
+    rows["logistics_route_reading"].append({**rows["logistics_route_reading"][0], "entity_id": "r0",
+                                            "delivery_id": "d0", "kind": "delivered"})
     report = check_references(rows)
     assert report["dangling"] == 0 and report["checked"] > 0
     limits = report["known_limitations"]
@@ -145,6 +147,7 @@ def test_a_reading_cause_that_is_missing_or_not_earlier_fails_the_check(reading,
     ("warehouse_stock_movement", {"cause_id": "x"}, "warehouse_stock_movement.cause_id"),
     ("warehouse_shipment", {"state": "shipped", "entity_id": "s9"}, "shipped warehouse_shipment reached"),
     ("warehouse_storefront_order", {"shipment_ids": ["s1", "s2"]}, "warehouse_storefront_order.shipment_ids"),
+    ("logistics_delivery", {"state": "delivered"}, "delivered logistics_delivery has its delivered reading"),
 ])
 def test_a_dangling_reference_fails_the_check(entity_type, change, rule):
     rows = _rows()

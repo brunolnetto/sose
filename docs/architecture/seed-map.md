@@ -176,9 +176,10 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `itsm` | builtin | 210 | workload | 210 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
 | `job_shop` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `logistics` | builtin | 126 | canonical | — | — | — | 0 | 0 |
-| `logistics` | builtin | 126 | commerce_run | 9066751305644516414 (derived) | counter | `logistics/exception_spread`, `logistics/fulfillment_intake` | 14 | 14 |
+| `logistics` | builtin | 126 | commerce_run | 9066751305644516414 (derived) | counter | `logistics/exception_spread`, `logistics/fulfillment_intake`, `logistics/recording_lag` | 28 | 28 |
 | `logistics` | builtin | 126 | exception_spread | 126 (domain_default) | counter | `logistics/exception_spread`, `logistics/fulfillment_intake` | 14 | 14 |
 | `logistics` | builtin | 126 | fulfillment_intake | 126 (domain_default) | counter | `logistics/fulfillment_intake` | 9 | 9 |
+| `logistics` | builtin | 126 | recording_lag | 126 (domain_default) | counter | `logistics/exception_spread`, `logistics/fulfillment_intake`, `logistics/recording_lag` | 30 | 30 |
 | `logistics` | builtin | 126 | route_exceptions | 126 (domain_default) | counter | `logistics/fulfillment_intake` | 12 | 12 |
 | `manufacturing` | builtin | 84 | canonical | — | — | — | 0 | 0 |
 | `manufacturing` | builtin | 84 | workload | 84 (domain_default) | counter | `workload/arrivals` | 4 | 4 |
@@ -281,6 +282,20 @@ Default `random_seed` 126, declared in `sose.examples.logistics.config.Logistics
 | `logistics/fulfillment_intake` | `last_mile_carrier` | `logistics_delivery` |
 | `logistics/fulfillment_intake` | `leg:<n>` | `logistics_delivery` |
 | `logistics/fulfillment_intake` | `pickup_delay` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:carrier_handoff` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:delivered` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:hub_arrival` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:hub_departure` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:out_for_delivery` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:picked_up` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:spread:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:delivered` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:hub_arrival` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:hub_departure` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:out_for_delivery` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:spread:exception:<n>` | `logistics_delivery` |
 
 **exception_spread** — root seed 126 (domain_default); RNG counter.
 
@@ -314,6 +329,41 @@ Default `random_seed` 126, declared in `sose.examples.logistics.config.Logistics
 | `logistics/fulfillment_intake` | `last_mile_carrier` | `logistics_delivery` |
 | `logistics/fulfillment_intake` | `leg:<n>` | `logistics_delivery` |
 | `logistics/fulfillment_intake` | `pickup_delay` | `logistics_delivery` |
+
+**recording_lag** — root seed 126 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `logistics/exception_spread` | `spread:exception:<n>` | `logistics_delivery` |
+| `logistics/exception_spread` | `spread_at:exception:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `carrier_change` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `delay_length:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `exception:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `exception_at:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `exception_reason:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `freight_delay` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `hub` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `last_mile_carrier` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `leg:<n>` | `logistics_delivery` |
+| `logistics/fulfillment_intake` | `pickup_delay` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:carrier_handoff` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:delivered` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:hub_arrival` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:hub_departure` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:out_for_delivery` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:picked_up` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag:spread:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:carrier_handoff` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:delivered` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:exception:<n>` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:hub_arrival` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:hub_departure` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:out_for_delivery` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:picked_up` | `logistics_delivery` |
+| `logistics/recording_lag` | `lag_length:spread:exception:<n>` | `logistics_delivery` |
 
 **route_exceptions** — root seed 126 (domain_default); RNG counter.
 

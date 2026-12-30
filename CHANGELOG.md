@@ -4,6 +4,22 @@
 
 ### Added
 
+- Logistics recording lag: a route reading reaches the job some time after it was
+  observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
+  `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is
+  due, with that probability, a drawn lag after its `observed_at`, and never before its
+  cause is due, so the `entered_at` of its `recorded` state entry is never before
+  `observed_at` nor before its cause's, across shipments too. `observed_at`, `sequence`
+  and `causation_id` do not change. A reading observed and not yet due at the cut has no
+  record and is not exported. The reading before a problem that spread (#1059) causes
+  nothing after it, so it can be recorded after later readings of its shipment. The
+  delivery's state is the furthest one its recorded readings reach, through every state
+  before it in the same tick; a late reading of an earlier stop moves nothing, so a
+  delivery is `delivered` only with its delivery reading recorded. New stream
+  `logistics/recording_lag` (seed map run `logistics/recording_lag`); unset, the block is
+  omitted and existing runs keep their bytes. The commerce referential check adds
+  "delivered logistics_delivery has its delivered reading". The tiny commerce run of the
+  tests records a third of its readings 30 minutes to 2 hours late.
 - Logistics problems that spread from one shipment to another (#1059, part of #1020;
   consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.route_exceptions.spread` (`probability`, `within`): a shipment's own

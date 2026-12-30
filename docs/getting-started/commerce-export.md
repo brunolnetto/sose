@@ -105,7 +105,8 @@ The referential check (`sose.examples.commerce_run.references`) reads only the
 exported files and fails the export, before its manifest is written, when any
 of these references does not resolve, when an item is not an item of its order,
 when a route reading's cause is not strictly earlier than it (or, for a first
-reading, is not its delivery's hand-over message),
+reading, is not its delivery's hand-over message), when a delivered delivery has
+no delivery reading,
 when two paths to one storefront order disagree, when a shipped shipment has no
 delivery or pick, when a received purchase order has no receipt, or when a
 released order has no fulfillment order or a reorder no purchase order, unless
@@ -138,12 +139,14 @@ references:
   fulfillment order yet (`released_in_the_last_tick`), and a reorder placed in it
   is bought at the next tick (`reordered_in_the_last_tick`). Both facts carry
   that `window`; the same gap anywhere earlier is a dangling reference.
-- **No reporting lag on route readings.** A reading is recorded in the first
-  tick that reaches its `observed_at`, which is the `entered_at` of its state
-  entry; readings never arrive out of order. ADR-0015's `late_arrival` fault
-  does not cover this: it moves a row's ingestion stamp after the cut, on a
-  faulted copy, and leaves the history in order. An opt-in seeded lag in the
-  Logistics intake is the follow-up.
+- **Route readings arrive late only when asked.** By default a reading is
+  recorded in the first tick that reaches its `observed_at`, the `entered_at` of
+  its state entry. The opt-in `fulfillment_intake.recording_lag` (#1060) records a
+  drawn share of readings later, never before its cause, so a reading observed
+  but not yet recorded at the cut is not exported, and a delivery is `delivered`
+  only with its delivery reading in the export (both are checked). ADR-0015's
+  `late_arrival` fault is different: it moves a row's ingestion stamp after the
+  cut, on a faulted copy, and leaves the history in order.
 
 ## Size and time
 
@@ -160,4 +163,4 @@ slower again (about 3.5 times in a 20-trigger measurement). The tests use a
 sixteen-trigger configuration (`tests/support/commerce_run.py`); it also turns on the
 Logistics route exceptions (#1058) and lets half of them spread to another shipment
 (#1059), so its export carries `exception` readings, some caused across shipments, for
-the referential check.
+the referential check; a third of its readings reach the job late (#1060).

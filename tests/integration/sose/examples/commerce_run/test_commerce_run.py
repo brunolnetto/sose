@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -158,6 +159,14 @@ def test_every_cross_domain_reference_resolves_in_the_exported_files(continuous)
                for row in readings.values() if row["causation_id"] in readings)
     for rule in ("logistics_route_reading.causation_id", "logistics_route_reading.causation_id earlier"):
         assert report["rules"][rule]["checked"] == len(readings) and not report["rules"][rule]["dangling"]
+    # #1060: some readings were recorded at least half an hour after they were observed.
+    (partition,) = [c["partition"] for c in result.manifest["components"] if c["component_id"] == "logistics"]
+    entries = (output / partition / "state_entry.logistics_route_reading.jsonl").read_text().splitlines()
+    recorded = {row["entity_id"]: row["entered_at"] for row in map(json.loads, entries) if row["state"] == "recorded"}
+    assert set(recorded) == set(readings)
+    lags = [datetime.fromisoformat(recorded[rid]) - datetime.fromisoformat(row["observed_at"])
+            for rid, row in readings.items()]
+    assert min(lags) >= timedelta(0) and max(lags) >= timedelta(minutes=30)
 
 
 def test_a_tampered_file_fails_the_verification(continuous, tmp_path):

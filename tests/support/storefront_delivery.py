@@ -38,6 +38,11 @@ EXCEPTIONS = {**LOGISTICS, "delay_probability": 0.3, "delay_min": "PT10M", "dela
 SPREADING = {**EXCEPTIONS, "route_exceptions": {**EXCEPTIONS["route_exceptions"],
                                                 "spread": {"probability": 0.5, "within": "PT10M"}}}
 
+# #1060: the same routes, two readings in five reaching the job ten minutes to an hour
+# late; the cut sees readings observed and not yet recorded, and a reading recorded
+# after a later one of its shipment (the one before a problem that spread).
+LAGGING = {**SPREADING, "recording_lag": {"probability": 0.4, "lag_min": "PT10M", "lag_max": "PT1H"}}
+
 
 def chain(store) -> StorefrontDelivery:
     return StorefrontDelivery(store)
@@ -96,3 +101,8 @@ def seed_map_exceptions_run():
 def seed_map_spread_run():
     """The seed map's chain run with problems that spread (#1059)."""
     return seed_map_run(SPREADING)
+
+
+def seed_map_lag_run():
+    """The seed map's chain run with a recording lag (#1060)."""
+    return seed_map_run(LAGGING)

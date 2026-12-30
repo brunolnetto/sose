@@ -5,7 +5,7 @@ shoppers who return half their orders, a compressed order lifecycle, low opening
 stock and short supplier lead times, so
 a short run still reaches every link of the chain: shipped orders delivered and
 picked, reorders bought and received, returns by item, campaign contacts and
-problems on the way of a shipment (#1058), some of which reach another shipment (#1059).
+problems on the way of a shipment (#1058), some of which reach another shipment (#1059), and readings that reach the job late (#1060).
 """
 
 from __future__ import annotations
@@ -41,7 +41,9 @@ def _tiny() -> dict:
     # #1059: half the problems reach another shipment at the same hub or with the same carrier.
     config["logistics"]["fulfillment_intake"].update(
         delay_probability=0.5, delay_min="PT10M", delay_max="PT20M",
-        route_exceptions={"probability": 1.0, "spread": {"probability": 0.5, "within": "PT10M"}})
+        route_exceptions={"probability": 1.0, "spread": {"probability": 0.5, "within": "PT10M"}},
+        # #1060: a third of the readings reach the job half an hour to two hours late.
+        recording_lag={"probability": 0.35, "lag_min": "PT30M", "lag_max": "PT2H"})
     return config
 
 
