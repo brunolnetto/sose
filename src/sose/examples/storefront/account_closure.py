@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from .contact_chart import CONTACT
 from .foundation import ORDER, SESSION
 from .return_chart import RETURN, RETURN_LINE
 
@@ -55,13 +56,18 @@ def has_open_activity(reads, account: str, own_session: str) -> bool:
     return not orders.isdisjoint(returning)
 
 
+_STARTED_AT = {SESSION: "started_at", ORDER: "placed_at"}
+
+
 def _start(entity) -> datetime:
-    name = "started_at" if entity.entity_type == SESSION else "placed_at"
-    return datetime.fromisoformat(entity.attributes[name])
+    """When a session started, an order was placed or a campaign contact was recorded."""
+    if entity.entity_type == CONTACT:
+        return entity.created_at
+    return datetime.fromisoformat(entity.attributes[_STARTED_AT[entity.entity_type]])
 
 
 def _started_after(reads, closed: dict[str, datetime]) -> tuple[list[str], dict[str, str]]:
-    """SF-13 problems of sessions and orders, and the account of each order and return of a closed account."""
+    """SF-13 problems of sessions, orders and contacts, and the account of each order and return of a closed account."""
     problems: list[str] = []
     owner: dict[str, str] = {}
     returns: dict[str, str] = {}
@@ -69,7 +75,7 @@ def _started_after(reads, closed: dict[str, datetime]) -> tuple[list[str], dict[
         account = entity.attributes.get("account_id")
         if entity.entity_type in _RETURN_TYPES:
             returns[entity.id] = entity.attributes["order_id"]
-        elif entity.entity_type in (SESSION, ORDER) and account in closed:
+        elif entity.entity_type in (SESSION, ORDER, CONTACT) and account in closed:
             if _start(entity) >= closed[account]:
                 problems.append(f"SF-13 {entity.entity_type} {entity.id} starts after account {account} closed")
             if entity.entity_type == ORDER:
@@ -79,7 +85,7 @@ def _started_after(reads, closed: dict[str, datetime]) -> tuple[list[str], dict[
 
 
 def closure_violations(reads, closed: dict[str, datetime]) -> list[str]:
-    """SF-13: nothing of a closed account starts at or after its closure, nothing of its orders acts after it."""
+    """SF-13: no session, order or contact of a closed account starts at or after its closure, nothing of its orders acts after it."""
     if not closed:
         return []
     problems, owner = _started_after(reads, closed)

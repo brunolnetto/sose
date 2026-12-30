@@ -151,6 +151,9 @@ class AccountPopulation(BaseModel):
         low, high = self.birth_years
         if not 1900 <= low <= high <= 2100:
             raise ValueError("birth_years must be an ordered pair of years in 1900..2100")
+        for name in _ACCOUNT_OPTIONS:
+            if getattr(self, name) is not None and self.link_probability == 0:
+                raise ValueError(f"{name}: no visit signs in with link_probability 0, so it would do nothing")
         if self.checkout_change_probability is not None and not self._changeable():
             raise ValueError("checkout_change_probability: no dimension it may change has a second label "
                              "(regions, segments and region_change_share)")

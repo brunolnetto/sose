@@ -51,6 +51,12 @@ def test_a_checkout_change_that_could_change_nothing_is_refused(accounts):
         StorefrontConfig(accounts=accounts)
 
 
+@pytest.mark.parametrize("name", ["closure_probability", "checkout_change_probability"])
+def test_an_option_without_a_signed_in_visit_is_refused(name):
+    with pytest.raises(ValidationError, match=f"{name}: no visit signs in"):
+        StorefrontConfig(accounts={"link_probability": 0.0, name: 0.5})
+
+
 def test_a_checkout_change_with_one_changeable_dimension_is_accepted():
     accounts = StorefrontConfig(accounts={"checkout_change_probability": 0.5, "regions": {"north": 1.0},
                                           "region_change_share": 0.0}).accounts
@@ -114,9 +120,11 @@ def closed_store():
     """Shoppers who leave at once, so the accounts close at a later visit."""
     store = MemoryPersistence()
     accounts = {"size": 2, "link_probability": 1.0, "closure_probability": 0.5}
+    contacts = {"count_weights": [0.0, 1.0]}
     leave = {**WORKLOAD, "horizon": {"until": "PT1H"},
              "decisions": {"browse": {"view_product": 0.0, "add_to_cart": 0.0, "leave": 1.0}}}
-    run(store, config={**COMPRESSED, "accounts": accounts}, ticks=12, workload=leave)
+    run(store, config={**COMPRESSED, "accounts": accounts, "campaign_contacts": contacts}, ticks=12,
+        workload=leave)
     assert account_violations(store) == []
     return store
 
@@ -173,3 +181,21 @@ def test_sf13_a_guest_session_signed_in_to_a_closed_account_is_reported(closed_s
 
     assert account_violations(_copy(closed_store, entity=sign_in)) == [
         f"SF-13 {SESSION} {guest.id} starts after account {account.id} closed"]
+
+
+def test_sf13_a_guest_contact_naming_a_closed_account_is_reported(closed_store):
+    from sose.examples.storefront.contact_chart import CONTACT
+
+    account = _closed(closed_store)
+    closed_at = next(e.occurred_at for e in closed_store.events()
+                     if e.entity_id == account.id and e.payload.get("trigger") == "close")
+    contact = next(c for c in of_type(closed_store, CONTACT)
+                   if c.attributes["account_id"] is None and c.created_at >= closed_at)
+
+    def sign_in(entity):
+        if entity.id == contact.id:
+            entity.attributes = {**entity.attributes, "account_id": account.id}
+        return entity
+
+    assert account_violations(_copy(closed_store, entity=sign_in)) == [
+        f"SF-13 {CONTACT} {contact.id} starts after account {account.id} closed"]

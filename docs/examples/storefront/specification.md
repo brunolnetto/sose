@@ -643,8 +643,8 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   guest, its visit) recorded before the placement: a dropped or extra link is
   reported. A linked contact is at or before its recording and names the
   campaign of its link (`contact_links.py`).
-- **SF-13** (opt-in account closure, #1061) No session or order of a closed
-  account starts at or after its closure, and no order of it, return or return
+- **SF-13** (opt-in account closure, #1061) No session, order or campaign
+  contact of a closed account starts (is recorded) at or after its closure, and no order of it, return or return
   line of those orders transitions after it (`account_closure.py`).
 
 ## 9. Durable truth and ownership
@@ -733,7 +733,7 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `change_probability` | 0.2 | chance that a returning visit changes the account |
 | `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
 | `checkout_change_probability` | unset | opt-in (#1061): chance that a signed-in visit's order changes the account's region or segment at its placement (section 5.3); in (0, 1], omitted when unset |
-| `closure_probability` | unset | opt-in (#1061): chance that a returning visit closes the account, when nothing of it is open (section 5.3); in (0, 1], omitted from the serialized configuration when unset |
+| `closure_probability` | unset | opt-in (#1061): chance that a returning visit closes the account, when nothing of it is open (section 5.3); in (0, 1], omitted from the serialized configuration when unset; refused with `link_probability` 0, as is `checkout_change_probability` |
 
 `DeliveryPromise` (#1023), all **assumed**:
 
