@@ -386,6 +386,33 @@ Adding a dataset kind is a contract minor (section 9), so `CONTRACT_VERSION` is
 `1.2`. Earlier manifests stay valid, and earlier kinds keep their declarations and
 bytes. The semantic gap `sose.resource.preemption` is closed.
 
+### 3.8 Posting entries and `posting_entry` (#1033)
+
+`posting_entry_datasets` (`src/sose/sinks/canonical_export/posting_datasets.py`) reads
+the `posting_ledger` capability (`posting_entries()`). It decodes and re-validates each
+`PostingRecord` (ADR-0017) and keeps the entries whose source effect has the run's owner.
+It writes one row per line. The row key is `run_id, entry_id, line`.
+
+| Column | Role | Source |
+|---|---|---|
+| `entry_id`, `line` | identity | the entry and its line number |
+| `posting_id` | derived | `deterministic_id('accounting-posting', entry_id, line)` |
+| `chart_id`, `chart_version`, `rule_id`, `content_hash` | authoritative | the stored entry |
+| `account`, `side`, `amount_minor` | authoritative | the line; `amount_minor` is a positive integer in minor units |
+| `currency`, `owner_id`, `component_id`, `domain`, `entity_type`, `entity_id`, `event`, `source_event_id`, `occurred_at`, `period`, `value_status` | authoritative | the source effect |
+| `currency_exponent` | authoritative | the minor-unit exponent of `currency` in the entry's chart (`ExportSource.charts`, same id and major); a missing chart or currency is refused |
+| `effect_id` | derived | the ADR-0017 effect identity |
+
+No column is nullable. An unavailable amount is never posted (ADR-0017), so it has no
+row. The rows are not netted: a reversal is its own entry. Postings are a projection,
+and the export computes no balance or metric. When a source event in the log was
+written by another owner, the export is refused.
+
+The dataset is emitted only when the run has an entry. Stores without the capability,
+and runs without postings, export the bytes they exported before. Their manifests stay
+at contract `1.2`. `contract_version_of` gives `1.3` only to an export that carries
+`posting_entry`.
+
 ## 4. Data model and ownership
 
 Two persisted record families are added: `resource_occupancies` (#838, section 3.6)

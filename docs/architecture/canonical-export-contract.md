@@ -12,8 +12,8 @@
 - **Typed models:** `src/sose/export/` (#750 PR 2)
 - **Producers:** `src/sose/sinks/canonical_export/`: `entity` and `state_entry` (#751),
   `resource_interval` and `job_trigger` (#752), `resource_occupancy` (#838, contract
-  1.1), `resource_preemption` (#909, contract 1.2); implementation facts are in
-  TRD-0008 sections 3.3, 3.4, 3.6 and 3.7
+  1.1), `resource_preemption` (#909, contract 1.2), `posting_entry` (#1033, contract
+  1.3); implementation facts are in TRD-0008 sections 3.3, 3.4, 3.6, 3.7 and 3.8
 - **Catalog bindings:** [dataset-bindings-manifest.md](dataset-bindings-manifest.md)
   (#753), derived from this manifest
 
@@ -206,6 +206,7 @@ producers will add.
 | `resource_occupancy` | one resource | `run_id, occupancy_id` | #838 (contract 1.1) | none (TRD-0008 §3.6 has the columns) |
 | `resource_preemption` | one preemptive resource | `run_id, occupancy_id` | #909 (contract 1.2) | none (TRD-0008 §3.7 has the columns) |
 | `job_trigger` | run | `run_id, trigger_id` | #752 | `job_trigger.jsonl` |
+| `posting_entry` | run | `run_id, entry_id, line` | #1033 (contract 1.3) | `posting_entry/` |
 
 Notes:
 
@@ -263,6 +264,36 @@ Notes:
 - `job_trigger` copies `SimulationJobState.completed_batch_triggers`. These are
   authoritative job records, not domain facts. The dataset is present, possibly
   empty, at every cut.
+- `posting_entry` (#1033, added in contract 1.3, a minor) has one row per line of
+  each committed posting entry (ADR-0017) of the run, from the `posting_ledger`
+  store. Each stored entry is decoded and re-validated first.
+  - Membership is owner-qualified: an entry belongs to the run when its source
+    effect's `owner_id` is the job's. When the effect's `source_event_id` names an
+    event in the log that another owner wrote, the export is refused.
+  - A reversal (a refund, a reversing rule) is its own entry, so it has its own
+    rows. The export never nets, sums or balances lines.
+  - Money is `amount_minor`, a positive integer in minor units, with `currency`
+    and `side`. `currency_exponent` is the minor-unit exponent of the currency,
+    as the chart that recorded the entry declares it. It is not assumed from
+    ISO 4217, because a chart may declare any exponent from 0 to 4. The value in
+    currency units is `amount_minor / 10 ** currency_exponent` of the same row.
+    Charts are not stored, so the exporter receives them (`export_run(...,
+    charts=...)`). A run with an entry whose chart (same id and major) is not
+    given, or does not declare the currency, is refused. The ODCS contract names
+    both columns (`currencyColumn: currency`, `exponentColumn: currency_exponent`)
+    and the `scale`. Open point: the chart itself (accounts and their types) is
+    not exported. A consumer that needs account types takes them from the chart,
+    outside the export.
+  - The entry's chart, rule, `content_hash` and source effect (owner, component,
+    domain, entity, event, `source_event_id`, `occurred_at`, `period`,
+    `value_status`) repeat on each line. A consumer rebuilds the ledger's balances
+    from the rows alone, grouping by owner, component, period, currency, value
+    status and account.
+
+  The dataset exists only when the run has an entry. An export declares the lowest
+  minor that has every kind it carries, and never less than `1.2`. So an export
+  without `posting_entry` keeps its 1.2 manifest and bytes, and its bindings do not
+  list `posting_entry` as absent. Section 9 states the version rule.
 - A domain may add an extension column to an `entity` dataset only as an entity
   attribute. It may not change the meaning of a canonical column (ADR-0005).
 
@@ -355,6 +386,18 @@ and `retry_at`) had not been in a release.
 `tests/unit/sose/sinks/test_canonical_export_contract.py` keeps an independent copy
 over the fixture JSON, and both are checked against the `v1/` fixtures.
 
+Each dataset kind belongs to the contract minor that introduced it: `entity`,
+`state_entry`, `resource_interval` and `job_trigger` to 1.0, `resource_occupancy` to
+1.1, `resource_preemption` to 1.2 and `posting_entry` to 1.3
+(`sose.export.manifest.KIND_CONTRACT_VERSIONS`). Two rules follow:
+
+- A manifest whose `contract_version` is lower than the minor of any kind it
+  carries is refused.
+- From 1.3 on, an export declares the lowest minor that has every kind it carries,
+  and never less than `1.2` (`contract_version_of`). An export without a 1.3 kind
+  therefore keeps its 1.2 manifest and bytes. Its bindings do not list a kind newer
+  than the export's minor as absent.
+
 Deprecation (ADR-0011):
 
 - A column or dataset to be removed is first marked in the manifest with
@@ -438,6 +481,16 @@ allow.
 run with two cases at cut `next_tick = 3`. The values are hand-written, not produced
 by a run. The export-level identities and content hashes are real, and
 `tests/unit/sose/sinks/test_canonical_export_contract.py` recomputes them.
+
+`examples/canonical-export/posting_entry/` is a contract 1.3 export of a run with
+three posting entries: an invoice, its collection and a refund that reverses part of
+the revenue. Another owner's entry in the same store is left out. The folder holds
+the partition (`manifest.json`, `posting_entry.jsonl`, an empty `job_trigger.jsonl`),
+its `bindings.json` and `posting_entry.odcs.yaml`. `tests/support/posting_export.py`
+generates the files (`write()`) with the producer version pinned to
+`0.0.0-example`, and `tests/unit/sose/sinks/test_canonical_export_postings.py` checks
+that the committed bytes match. The chart `example.commerce` and its refund rule are
+illustrative.
 
 `examples/canonical-export/existing-analytical-batch.json` is the v0 event stream
 record, generated by the current `JSONLAnalyticalSink`.

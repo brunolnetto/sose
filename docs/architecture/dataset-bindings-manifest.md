@@ -53,7 +53,8 @@ cut                 next_tick, logical_time
 time_basis          "sose_logical_time": every timestamp is SOSE logical time
 datasets[]          one per dataset of the export, in manifest order
 absent_datasets[]   dataset kinds this release produces that the export does not hold,
-                    with the reason
+                    with the reason; a kind newer than the export's contract_version
+                    (posting_entry in a 1.2 export) is not listed
 gaps[]              quantities with no column at all, each "missing", with an optional
                     labelled proxy
 ```
@@ -66,7 +67,7 @@ Each `datasets[]` entry:
 | `name`, `kind`, `entity_type`, `schema_version`, `row_key` | From the export manifest. |
 | `family` | `<name>@<schema major>`. Datasets of one family from different runs share a meaning, never rows: every row carries `run_id`. Families of different majors are not interchangeable. |
 | `domain` | The run's `domain_name`, the owner of the semantics. |
-| `describes`, `grain` | What one row is (`entity`, `state_entry`, `resource_request`, `resource_grant`, `job_trigger`) and the row grain in words. |
+| `describes`, `grain` | What one row is (`entity`, `state_entry`, `resource_request`, `resource_grant`, `job_trigger`, `posting_line`) and the row grain in words. |
 | `schema_sha256` | SHA-256 of the canonical JSON (export row encoding) of `name`, `kind`, `entity_type`, `schema_version`, `row_key`, `columns` as the export manifest declares them. |
 | `bindings[]` | One per column, in column order. |
 
@@ -76,7 +77,7 @@ Each binding:
 |---|---|
 | `column`, `type`, `nullable`, `role`, `source`, `derivation` | The export manifest's declaration of the column. |
 | `semantic_id` | Stable SOSE identifier of the quantity, such as `sose.state_entry.entered_at`. Entity attributes use `sose.entity.attribute` with the `attribute` object. |
-| `value_kind` | `identifier`, `category`, `text`, `timestamp`, `count`, `ordinal`, `quantity`, `flag` or `document`. Each kind admits only some column types. |
+| `value_kind` | `identifier`, `category`, `text`, `timestamp`, `count`, `ordinal`, `quantity`, `money_minor` (an integer amount in minor units; its currency is another column, #1033), `flag` or `document`. Each kind admits only some column types. |
 | `fidelity` | `exact`, `assumed`, `proxy` or `missing` (section 3). |
 | `meaning` | What the value is, in words. |
 | `note` | Required unless `exact`: the assumption, the stand-in, or why the value is missing. |
@@ -206,7 +207,7 @@ Each property:
 | `primaryKey`, `primaryKeyPosition` | set on each `row_key` column, positions from 1 | manifest |
 | `description` | `meaning` | bindings |
 | `tags` | `["fidelity:<fidelity>"]` | bindings |
-| `customProperties` | `semanticId`, `valueKind`, `fidelity`, `fidelityNote` (unless `exact`), `consumable`, `role`, `source`, `derivation` (if any), `attribute` (entity attributes) | manifest, bindings |
+| `customProperties` | `semanticId`, `valueKind`, `fidelity`, `fidelityNote` (unless `exact`), `consumable`, `currencyColumn`, `exponentColumn` and `scale` (money columns only, #1033), `role`, `source`, `derivation` (if any), `attribute` (entity attributes) | manifest, bindings |
 
 Every custom property carries `vendor: sose`.
 
