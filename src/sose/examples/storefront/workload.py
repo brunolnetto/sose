@@ -22,7 +22,10 @@ each decision command is consumed at most once. The visit ``departs`` when its
 session ends. The weights are assumed model parameters (EvidenceClass
 ``assumed``); the ``authorization`` weights stand for the payment provider.
 With the opt-in customer accounts (#1021), a visit may sign in to an account
-before its session starts (``accounts.py``). With the opt-in delivery promise
+before its session starts (``accounts.py``), and (#1061) the order it places
+may change the account's profile at its placement. With
+``accounts.closed_account_visits`` ``"leave"``, a visit that picked a closed
+account records it as ``closed_account_id`` and leaves at its first step. With the opt-in delivery promise
 (#1023), an authorized order is promised a sampled number of days (or none);
 with the opt-in item returns, a ``return_order`` intention becomes returns by
 order item, requested at their time (``item_returns.py``). With the opt-in
@@ -45,7 +48,8 @@ from sose.workload.driver import CURSOR_TYPE, cursor_id
 from sose.workload.driver import case_id as workload_case_id
 from sose.workload.support import WorkloadSupport
 
-from .accounts import link_account
+from .account_closure import LEAVES_CLOSED
+from .accounts import link_account, revise_at_checkout
 from .assortment import seed_assortment
 from .campaign_contacts import record_contacts
 from .contact_links import link_due_orders
@@ -172,6 +176,8 @@ class _Visit:
         return CART if cart is not None and cart.attributes["lines"] else BROWSE
 
     def choose(self, persistence, session, index: int) -> tuple[Action, Action | None]:
+        if index == 0 and LEAVES_CLOSED in session.attributes:  # #1061: it picked a closed account
+            return Action("leave"), None
         if index == 0:
             return Action("view", sku=self._sku(0)), None
         point = self._point(persistence, session, index)
@@ -186,11 +192,14 @@ def _advance(persistence, engine, config, case, run) -> None:
     persistence = entity_reads_of(persistence)
     session = persistence.entity(SESSION, session_id(case.id))
     if session is None or session.state == "scheduled":
-        account = link_account(persistence, engine, config.accounts, run, case)
+        account, closed = link_account(persistence, engine, config.accounts, run, case)
         record_contacts(persistence, engine, config.campaign_contacts, run, case, account)
         signed_in = {} if account is None else {"account_id": account}
+        if closed is not None and config.accounts.closed_account_visits == "leave":
+            signed_in[LEAVES_CLOSED] = closed
         start(persistence, engine, case.id, {"case_id": case.id, **signed_in})
     step(persistence, engine, config, case.id, _Visit(persistence, engine, config, run, case.id).choose)
+    revise_at_checkout(persistence, engine, config.accounts, run, case)
     session = persistence.entity(SESSION, session_id(case.id))
     if session.state == "ended":
         act(engine, case, "depart", session=session.id, step=0)

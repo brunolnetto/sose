@@ -78,6 +78,10 @@ class LastTick:
 REFERENCES = (
     # Storefront: accounts, campaign contacts (#1024) and returns by item (#1023).
     Reference("storefront_order", "account_id", "storefront_account", nullable=True),
+    Reference("storefront_session", "account_id", "storefront_account", nullable=True),
+    Reference("storefront_session", "closed_account_id", "storefront_account", nullable=True),
+    Reference("storefront_campaign_contact", "account_id", "storefront_account", nullable=True),
+    Reference("storefront_account_revision", "account_id", "storefront_account"),
     Reference("storefront_order_contact", "order_id", "storefront_order"),
     Reference("storefront_order_contact", "contact_id", "storefront_campaign_contact"),
     Reference("storefront_return", "order_id", "storefront_order"),

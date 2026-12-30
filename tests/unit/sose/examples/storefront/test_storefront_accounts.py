@@ -144,8 +144,10 @@ def test_the_account_charts_are_registered_only_with_accounts():
     def edges(chart):
         return {(e.source, e.event, t) for e in graph_from_statechart(chart()).edges for t in e.targets}
 
-    assert edges(StorefrontAccountChart) == {("pending", "register", "registered")}
+    assert edges(StorefrontAccountChart) == {("pending", "register", "registered"),
+                                             ("registered", "close", "closed")}
     assert edges(StorefrontAccountRevisionChart) == {("pending", "take_effect", "effective"),
-                                                     ("effective", "supersede", "superseded")}
+                                                     ("effective", "supersede", "superseded"),
+                                                     ("effective", "end", "ended")}
     names = {entry.name for entry in metric_domain_catalog().get("storefront").registered_entity_types}
     assert not names & {ACCOUNT, ACCOUNT_REVISION}

@@ -133,6 +133,9 @@ identity (`account_number` in the configured population) and the holder's
 `birth_year`, `null` when missing (never 0). It is created and `registered` by
 its first linked visit, before that visit's session starts, and never changes
 afterwards. A linked session and the orders it places carry its `account_id`.
+With the opt-in closure (#1061) a later visit may `close` it (section 5.3); a
+closed account keeps its identity and every reference to it.
+
 `account_id` on `storefront_session` and `storefront_order` is declared
 `emit="when_observed"` (#1041): an identifier with its meaning in the bindings when
 accounts are on, `null` for a guest, and no column at all in a run without accounts.
@@ -141,8 +144,11 @@ accounts are on, `null` for a guest, and no column at all in a run without accou
 
 **Responsibility:** one version of an account's `region` and `segment`, with
 its `revision` number (from 1), its `cause` (`registration`, `region_change`,
-`segment_change`) and the `visit_id` that caused it. It takes effect at its
-logical instant and is superseded when the next revision takes effect.
+`segment_change`, or with the opt-in checkout change of #1061
+`checkout_region_change`, `checkout_segment_change`) and the `visit_id` that
+caused it (for a checkout change, the visit whose order was placed then). It takes effect at its
+logical instant and is superseded when the next revision takes effect. The last
+revision of a closed account `end`s at the closure instead.
 
 ### StorefrontReturn (`storefront_return`, opt-in)
 
@@ -360,11 +366,13 @@ stateDiagram-v2
     state "storefront_account" as account {
         [*] --> pending
         pending --> registered : register
+        registered --> closed : close
     }
     state "storefront_account_revision" as revision {
         [*] --> rpending
         rpending --> effective : take_effect
         effective --> superseded : supersede
+        effective --> ended : end
     }
 ```
 
@@ -390,13 +398,53 @@ to `entered_at` of `superseded` (open while current), with no gap and no
 overlap. A consumer rebuilds SCD2 versions from them; SOSE builds none.
 
 **Tie rule.** A version is half-open, `[effective, superseded)`. A change takes
-effect at the tick boundary where the changing visit takes its first step, and
+effect at the tick boundary where the changing visit takes its first step (or,
+at checkout, places its order), and
 other sessions of the same account act at that boundary too. A fact of the
 account at the instant of a change, such as an order placed at that boundary,
 belongs to the **new** version, whatever the order of the events of that
 boundary in the event log (an earlier-arrived session may place its order before
 the change is recorded). `test_an_order_at_the_instant_of_a_change_belongs_to_the_new_version`
 pins it.
+
+**Change at checkout (opt-in, #1061).** With
+`accounts.checkout_change_probability` set, a signed-in visit that places its
+order draws `checkout_change` in the same step (keyed by its workload index),
+then `checkout_change_kind` and `checkout_change_value` as in step 3. A change
+creates the next revision, which takes effect at the order's `placed_at`, and
+supersedes the current one at the same instant: by the tie rule below, the
+order belongs to the new version. No change is taken when a revision of the
+account already took effect at that instant (another visit's change or a second
+order of the account at the same boundary), so at most one revision begins per
+instant. The configuration is refused when no dimension the change may pick
+(by `region_change_share`) has a second label of positive weight. A visit that
+crashed after creating the revision resumes it.
+
+**Closure (opt-in, #1061, `account_closure.py`).** With
+`accounts.closure_probability` set, a visit that picks a registered account it
+did not just register draws `account_closure` (keyed by its workload index)
+before step 3. Below the probability, the account closes now **only if nothing
+of it is still open**: no other session of the account that has not ended, no
+order of it outside `cancelled`, `returned` and `closed`, and no return or
+return line of those orders not yet `received`. So a return in course prevents
+the closure, and every transition of the account's orders and returns happens
+at or before it. A closure moves the account to `closed` and `end`s its last
+revision at the same instant; no revision follows, and the closed version has
+a positive length (the revision that took effect last was made by a visit whose
+session or order would still be open). The closing visit, and every later visit
+that picks a closed account, continues **as a guest**: its session, order and
+campaign contacts carry no account. With `accounts.closed_account_visits`
+`"leave"` such a visit leaves instead: its session records the account as
+`closed_account_id`, takes no `view` and ends at its first step (a bounce, with
+no cart, checkout or order), so a closed account's customer buys nothing more,
+with or without an account. `"guest"` (the behaviour when unset) keeps the
+guest visit. The choice draws nothing: a leaving visit only skips its own keyed
+draws, so no other draw moves. Earlier orders, returns and contacts keep
+their `account_id`, so every reference resolves. In the export, the account's
+`closed` and the last revision's `ended` state entries carry the closure
+instant: the last SCD2 version is closed there. Checking what is open reads the
+run's records once (O(state)), only for a visit whose draw falls below the
+probability.
 
 ### 5.4 Item return charts (opt-in, `return_chart.py`)
 
@@ -588,11 +636,12 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
 - **SF-06** No metric reads a reason, a decision, or an attribute that says how a
   record ended (tested by stripping them).
 - **SF-07** (opt-in accounts) An order linked to an account names a registered
-  account, the same as its session's, and is not placed before the account's
+  (or closed) account, the same as its session's, and is not placed before the account's
   creation (`invariants.violations`).
 - **SF-08** (opt-in accounts) An account's revisions are numbered 1..n; the first
   takes effect at the registration, each later one when its predecessor is
-  superseded, no two at one instant, and only the last is effective.
+  superseded, no two at one instant, and only the last is effective; the last
+  of a closed account `end`s at its closure instead, after it took effect.
 - **SF-09** (opt-in item returns) At every return, the units returned so far of an
   order item are at most its units delivered by then: none before the order's
   `deliver`, its quantity after (`return_audit.py`).
@@ -606,6 +655,10 @@ Checked by `invariants.violations` on persisted records (canonical and workload 
   guest, its visit) recorded before the placement: a dropped or extra link is
   reported. A linked contact is at or before its recording and names the
   campaign of its link (`contact_links.py`).
+- **SF-13** (opt-in account closure, #1061) No session, order or campaign
+  contact of a closed account starts (is recorded) at or after its closure, and no order of it, return or return
+  line of those orders transitions after it; with `"leave"`, no checkout or order
+  belongs to a session that picked a closed account (`account_closure.py`).
 
 ## 9. Durable truth and ownership
 
@@ -692,6 +745,9 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `birth_year_missing_probability` | 0.15 | share of accounts without a birth year (`null`) |
 | `change_probability` | 0.2 | chance that a returning visit changes the account |
 | `region_change_share` | 0.5 | share of changes that move the region; the rest change the segment |
+| `checkout_change_probability` | unset | opt-in (#1061): chance that a signed-in visit's order changes the account's region or segment at its placement (section 5.3); in (0, 1], omitted when unset |
+| `closed_account_visits` | unset (`"guest"`) | opt-in (#1061): what a visit that picks a closed account does, `"guest"` (shops without an account) or `"leave"` (ends its session at its first step, buying nothing); `"leave"` is refused without `closure_probability`, and any value with `link_probability` 0; omitted when unset |
+| `closure_probability` | unset | opt-in (#1061): chance that a returning visit closes the account, when nothing of it is open (section 5.3); in (0, 1], omitted from the serialized configuration when unset; refused with `link_probability` 0, as is `checkout_change_probability` |
 
 `DeliveryPromise` (#1023), all **assumed**:
 

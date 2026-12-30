@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -100,6 +100,10 @@ def _weights(vocabulary: tuple[str, ...]) -> dict[str, float]:
     return dict.fromkeys(vocabulary, 1.0)
 
 
+# Opt-in fields of the account population, omitted from the serialized configuration when unset.
+_ACCOUNT_OPTIONS = ("closure_probability", "checkout_change_probability", "closed_account_visits")
+
+
 class AccountPopulation(BaseModel):
     """Opt-in customer accounts of workload mode (#1021).
 
@@ -109,8 +113,16 @@ class AccountPopulation(BaseModel):
     region and a segment drawn from ``regions`` and ``segments`` and a birth year
     in ``birth_years`` (inclusive), missing with ``birth_year_missing_probability``.
     A later visit changes the account's region (share ``region_change_share``) or
-    segment with ``change_probability``. Every number is an assumed model
-    parameter (EvidenceClass ``assumed``); the labels carry no behaviour.
+    segment with ``change_probability``. With the opt-in ``closure_probability``
+    (#1061) a returning visit closes its account when nothing of it is still open
+    (a session, an order or a return). With the opt-in
+    ``checkout_change_probability`` an order placed by a signed-in visit changes
+    the account's region (share ``region_change_share``) or segment at its
+    placement. With ``closed_account_visits`` ``"leave"`` a visit that picks a
+    closed account leaves at its first step instead of shopping as a guest
+    (``"guest"``, the behaviour when unset). Every number is an assumed model parameter
+    (EvidenceClass ``assumed``); the labels carry no behaviour. An unset opt-in
+    field is omitted from the serialized configuration.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -123,6 +135,19 @@ class AccountPopulation(BaseModel):
     birth_year_missing_probability: float = Field(default=0.15, ge=0.0, le=1.0, allow_inf_nan=False)
     change_probability: float = Field(default=0.2, ge=0.0, le=1.0, allow_inf_nan=False)
     region_change_share: float = Field(default=0.5, ge=0.0, le=1.0, allow_inf_nan=False)
+    closure_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+    checkout_change_probability: float | None = Field(default=None, gt=0.0, le=1.0, allow_inf_nan=False)
+    # What a visit that picks a closed account does: ``"guest"`` (unset) shops without an
+    # account, ``"leave"`` leaves at its first step without buying (#1061).
+    closed_account_visits: Literal["guest", "leave"] | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        for name in _ACCOUNT_OPTIONS:
+            if getattr(self, name) is None:
+                data.pop(name, None)
+        return data
 
     @model_validator(mode="after")
     def _consistent(self) -> AccountPopulation:
@@ -131,7 +156,23 @@ class AccountPopulation(BaseModel):
         low, high = self.birth_years
         if not 1900 <= low <= high <= 2100:
             raise ValueError("birth_years must be an ordered pair of years in 1900..2100")
+        for name in _ACCOUNT_OPTIONS:
+            if getattr(self, name) is not None and self.link_probability == 0:
+                raise ValueError(f"{name}: no visit signs in with link_probability 0, so it would do nothing")
+        if self.closed_account_visits == "leave" and self.closure_probability is None:
+            raise ValueError("closed_account_visits: 'leave' needs closure_probability, or no account closes")
+        if self.checkout_change_probability is not None and not self._changeable():
+            raise ValueError("checkout_change_probability: no dimension it may change has a second label "
+                             "(regions, segments and region_change_share)")
         return self
+
+    def _changeable(self) -> bool:
+        """Whether a change can pick a dimension with two labels of positive weight."""
+        def labels(mix: dict[str, float]) -> int:
+            return sum(1 for weight in mix.values() if weight > 0)
+
+        return ((self.region_change_share > 0 and labels(self.regions) > 1)
+                or (self.region_change_share < 1 and labels(self.segments) > 1))
 
 
 class DeliveryPromise(BaseModel):

@@ -14,7 +14,8 @@
 - **SF-08** (opt-in accounts) An account's revisions are numbered 1..n; the first
   takes effect at the registration, each later one at the instant its
   predecessor is superseded, no two at one instant, and only the last is
-  effective: no gap and no overlap.
+  effective (or, for a closed account, ended at the closure): no gap and no
+  overlap.
 - **SF-09**, **SF-10**, **SF-11** (opt-in delivery promise and item returns,
   #1023): returned units never exceed the delivered units of an order item, a
   refund due never exceeds the price of the returned units, and a promise never
@@ -23,6 +24,9 @@
   first transition, to exactly the contacts its account (or, for a guest, its
   visit) recorded before the placement; each linked contact is at or before its
   recording and has the campaign identity of its link (``contact_links.py``).
+- **SF-13** (opt-in account closure, #1061): nothing of a closed account starts
+  at or after its closure, and nothing of its orders or their returns acts after
+  it (``account_closure.py``).
 """
 
 from __future__ import annotations

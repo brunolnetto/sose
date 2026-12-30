@@ -76,6 +76,11 @@ OPT_IN = {
         # count, the campaign and the earlier contact's offset.
         "workload_campaign_contacts": {"tick_step": "PT1H", "step_interval": "PT1H",
                                        "campaign_contacts": {"count_weights": [0.0, 0.0, 1.0]}},
+        # #1061: hourly ticks so the account returns and draws its closure, and its orders
+        # draw a profile change at their placement.
+        "workload_account_lifecycle": {"tick_step": "PT1H", "step_interval": "PT1H", "accounts": {
+            "size": 1, "link_probability": 1.0, "closure_probability": 1.0,
+            "checkout_change_probability": 1.0}},
     },
 }
 # Decision weights an opt-in run needs to reach its draws, merged into ``WORKLOAD``
@@ -90,6 +95,13 @@ OPT_IN_DECISIONS = {
             "pay": {"submit_payment": 1.0, "abandon_checkout": 0.0},
             "authorization": {"authorize": 1.0, "decline": 0.0},
             "after_purchase": {"keep_order": 0.0, "cancel_order": 0.0, "return_order": 1.0}},
+        # #1061: every visit buys at once, so its order draws the checkout change.
+        "workload_account_lifecycle": {
+            "browse": {"view_product": 0.0, "add_to_cart": 1.0, "leave": 0.0},
+            "cart": {"keep_browsing": 0.0, "add_viewed": 0.0, "remove_item": 0.0, "checkout": 1.0,
+                     "abandon_cart": 0.0},
+            "pay": {"submit_payment": 1.0, "abandon_checkout": 0.0},
+            "authorization": {"authorize": 1.0, "decline": 0.0}},
     },
 }
 # Opt-in features that draw only inside a chain of jobs on one persistence:
