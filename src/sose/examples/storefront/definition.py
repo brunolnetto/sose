@@ -26,6 +26,7 @@ from .foundation import (
     PAYMENT,
     REGISTERED_ENTITY_TYPES,
     RESERVATION,
+    SESSION,
     build_runtime,
 )
 from .return_chart import RETURN, RETURN_LINE
@@ -47,6 +48,12 @@ def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
 
 def _minor(entity_type: str, name: str, meaning: str) -> AttributeColumn:
     return AttributeColumn(entity_type, name, "integer", value_kind="quantity", meaning=meaning)
+
+
+def _observed(entity_type: str, name: str, column_type: str, value_kind: str, meaning: str) -> AttributeColumn:
+    """An opt-in feature's column: emitted only by runs that write the attribute (#1041)."""
+    return AttributeColumn(entity_type, name, column_type, nullable=True, value_kind=value_kind,
+                           meaning=meaning, emit="when_observed")
 
 
 def _campaign(entity_type: str) -> tuple[AttributeColumn, ...]:
@@ -86,6 +93,16 @@ definition = DomainDefinition(
         AttributeColumn(ORDER, "units", "integer", value_kind="count", meaning="Units in the order"),
         AttributeColumn(ORDER, "placed_at", "string", value_kind="text",
                         meaning="Placement time (ISO 8601 text), the checkout's complete transition"),
+        # Opt-in promised delivery date (#1023) and customer accounts (#1021) on orders and
+        # sessions: columns only of runs that write them, so a run without the feature
+        # exports what it exported before the feature (#1041).
+        _observed(ORDER, "promised_delivery_at", "string", "text",
+                  "Promised delivery instant (ISO 8601 text), never before placed_at; null when the "
+                  "order was placed without a promise"),
+        _observed(ORDER, "account_id", "string", "identifier",
+                  "Account the order's session signed in to; null for a guest order"),
+        _observed(SESSION, "account_id", "string", "identifier",
+                  "Account the session signed in to; null for a guest session"),
         # Opt-in customer accounts (#1021): exported only by runs that register accounts.
         AttributeColumn(ACCOUNT, "account_number", "integer", value_kind="ordinal",
                         meaning="0-based number of the account in the configured population"),

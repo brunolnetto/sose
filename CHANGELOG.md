@@ -25,6 +25,35 @@
   - The dataset is emitted only when the run has postings. An export without it keeps
     contract version `1.2` and its bytes: each export now declares the lowest minor
     that has its kinds (`contract_version_of`).
+- Export attribute columns declared "only when observed" (#1041). `AttributeColumn`
+  gains `emit` (`"always"`, the default, or `"when_observed"`); a `when_observed`
+  declaration must be nullable, and its column is emitted only when an exported
+  entity of its type carries the attribute (a `null` value counts), with `null` for
+  the others. The manifest, bindings and ODCS contracts describe the columns the
+  export has, so a run without the opt-in feature exports, binds and contracts byte
+  for byte as before the declaration; no contract, bindings or schema version
+  changes (canonical export contract sections 5 and 9). Declared this way:
+  `account_id` on `storefront_order` and `storefront_session` (now bound as an
+  `identifier` with its meaning when accounts are on, instead of an inferred
+  column), `storefront_order.promised_delivery_at`, and
+  `warehouse_replenishment.cancelled_at` and `retry_at` (#1028), which a network
+  without P2P declines no longer exports as columns of nulls; these had not been in
+  a release.
+- Recorded stock counts with a calendar per warehouse in the Warehouse Management
+  network (#1062, part of #1020; consumer brunolnetto/sqldim#204). The network's opt-in
+  `count_calendars` (`CountCalendar`: `warehouse`, `every_days`, `first_day`) counts a
+  warehouse every `every_days` days from day `first_day` of the run, at midnight in
+  `start_at`'s offset on the logical clock; a warehouse without an entry is counted daily. Every count of a position
+  is a `warehouse_stock_count` fact (`counted_at`, `book_units`, `counted_units`,
+  `adjustment_movement_id`, `through_sequence`), with or without a difference, and its
+  `adjustment` movement names the count as its cause, so the consumer compares counted
+  with book stock from the export alone. The draws stay keyed by position and day.
+  `sose commerce-export` accepts the field and its referential check resolves the new
+  references. Opt-in: unset, the count stays daily, the field is omitted from the
+  serialized network and the count chart is not registered, so canonical and existing
+  network runs keep their bytes. The network's docs now say what the count already did:
+  it runs at midnight in `start_at`'s offset, which is 00:00 UTC only for a UTC start.
+
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,
