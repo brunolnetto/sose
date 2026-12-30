@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import BoundaryMessage, DeliveryStatus
 from sose.examples.logistics import fulfillment_intake as intake
+from sose.examples.logistics import route_book
 from sose.examples.logistics.config import LogisticsConfig
 from sose.examples.logistics.definition import definition
 from sose.examples.logistics.delivery_notice import _delivery_reading
@@ -298,7 +299,7 @@ def test_a_settled_delivery_is_not_planned_again(monkeypatch):
     def no_plan(*_args, **_kwargs):
         raise AssertionError("a settled delivery was planned again")
 
-    monkeypatch.setattr(intake, "delivery_plan", no_plan)
+    monkeypatch.setattr(route_book, "delivery_plan", no_plan)
     advance_deliveries(store, engine, config)
 
 

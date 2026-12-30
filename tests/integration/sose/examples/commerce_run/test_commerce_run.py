@@ -152,6 +152,12 @@ def test_every_cross_domain_reference_resolves_in_the_exported_files(continuous)
     exceptions = [row for row in rows["logistics_route_reading"] if row["kind"] == "exception"]
     assert exceptions and all(row["reason"] for row in exceptions)
     assert report["rules"]["logistics_route_reading.delivery_id"]["dangling"] == []
+    # #1059: some problems reached another shipment; every cause resolves and is earlier.
+    readings = {row["entity_id"]: row for row in rows["logistics_route_reading"]}
+    assert any(readings[row["causation_id"]]["delivery_id"] != row["delivery_id"]
+               for row in readings.values() if row["causation_id"] in readings)
+    for rule in ("logistics_route_reading.causation_id", "logistics_route_reading.causation_id earlier"):
+        assert report["rules"][rule]["checked"] == len(readings) and not report["rules"][rule]["dangling"]
 
 
 def test_a_tampered_file_fails_the_verification(continuous, tmp_path):

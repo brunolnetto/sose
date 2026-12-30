@@ -30,6 +30,9 @@ reading before it (where the shipment was last seen and who held it) and a
 ``reason`` drawn from ``route_exceptions.reasons``. The readings after it are
 numbered one higher, so the delivery stays the last reading, and the only one.
 :func:`route_exception` is the one place that decides a leg's problem.
+This plan stays a function of the shipment alone; with ``route_exceptions.spread``
+(#1059) :mod:`.route_spread` inserts the problems that reach it from other
+shipments.
 The promise is the hand-over plus the first carrier's ``promised_transit``. The
 freight is the first carrier's tariff, in integer minor units, billed after a
 draw in ``[freight_delay_min, freight_delay_max]``.
@@ -50,11 +53,12 @@ from .intake_config import CarrierSpec, FulfillmentIntake, RouteExceptions
 STREAM = "logistics/fulfillment_intake"
 DESTINATION = "destination"
 EXCEPTION = "exception"
-# Readings that move the delivery itself, by the delivery event they fire.
 # A route has at most six stops (five, plus a carrier hand-off), hence five legs
-# after the pickup, each with at most one exception.
+# after the pickup, each with at most one exception of its own and at most one
+# that spread from another shipment (#1059, :mod:`.route_spread`).
 MAX_LEGS = 5
-MAX_READINGS = 6 + MAX_LEGS
+MAX_READINGS = 6 + 2 * MAX_LEGS
+# Readings that move the delivery itself, by the delivery event they fire.
 DELIVERY_EVENTS = {"picked_up": "pick_up", "out_for_delivery": "send_out", "delivered": "deliver"}
 
 
@@ -66,6 +70,10 @@ class Reading:
     carrier: str
     observed_at: datetime
     reason: str | None = None  # an ``exception`` reading's reason; None for any other kind
+    leg: int = 0  # the leg the reading belongs to: 0 for the pickup, ``n`` for leg ``n``
+    key: str = ""  # stable within the route: the kind of a stop, ``exception:<n>`` of a problem
+    # A problem that spread from another shipment (#1059): (its shipment id, its key).
+    cause: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +143,8 @@ def _exception_reading(draws: _Draws, intake: FulfillmentIntake, index: int, bef
     if problem is None:
         return None
     at, reason = problem
-    return Reading(before.sequence + 1, EXCEPTION, before.location, before.carrier, at, reason=reason)
+    return Reading(before.sequence + 1, EXCEPTION, before.location, before.carrier, at, reason=reason,
+                   leg=index, key=f"{EXCEPTION}:{index}")
 
 
 def _stops(hub: str, first: str, last: str):
@@ -153,7 +162,7 @@ def plan(intake: FulfillmentIntake, *, seed: int, shipment_id: str, handed_at: d
     last = _last_mile_carrier(draws, intake, first)
     hub = intake.hubs[min(int(draws.uniform("hub") * len(intake.hubs)), len(intake.hubs) - 1)]
     at = handed_at + draws.span("pickup_delay", intake.pickup_delay_min, intake.pickup_delay_max)
-    readings = [Reading(1, "picked_up", origin_warehouse, first.key, at)]
+    readings = [Reading(1, "picked_up", origin_warehouse, first.key, at, key="picked_up")]
     for index, (kind, location, carrier) in enumerate(
             _stops(hub, first.key, last.key), start=1):
         duration, delay = _leg(draws, intake, index)
@@ -161,7 +170,7 @@ def plan(intake: FulfillmentIntake, *, seed: int, shipment_id: str, handed_at: d
         if problem is not None:
             readings.append(problem)
         at += duration + (delay or timedelta(0))
-        readings.append(Reading(len(readings) + 1, kind, location, carrier, at))
+        readings.append(Reading(len(readings) + 1, kind, location, carrier, at, leg=index, key=kind))
     billed_at = handed_at + draws.span("freight_delay", intake.freight_delay_min, intake.freight_delay_max)
     return RoutePlan(carrier=first, promised_at=handed_at + first.promised_transit,
                      readings=tuple(readings),

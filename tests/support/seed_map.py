@@ -123,6 +123,12 @@ COMPOSED = {
                               "(storefront workload, warehouse_fulfillment storefront_intake, logistics "
                               "fulfillment_intake with route_exceptions); draws of logistics/* streams"),
                              "tests.support.storefront_delivery:seed_map_exceptions_run"),
+        # #1059: the same chain with problems that spread, so the spread draws appear.
+        "exception_spread": (("the tests.support.storefront_delivery chain with route_exceptions.spread "
+                              "(storefront workload, warehouse_fulfillment storefront_intake, logistics "
+                              "fulfillment_intake with route_exceptions and spread); draws of logistics/* "
+                              "streams"),
+                             "tests.support.storefront_delivery:seed_map_spread_run"),
         # #1026: storefront -> warehouse_fulfillment -> logistics, by boundary messages.
         "fulfillment_intake": (("the tests.support.storefront_delivery chain (storefront "
                                 "workload, warehouse_fulfillment storefront_intake, logistics "

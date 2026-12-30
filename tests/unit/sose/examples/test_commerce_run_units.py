@@ -73,7 +73,13 @@ def _rows():
                                         "shipment_ids": ["s1"]}],
         "warehouse_shipment": [shipment],
         "logistics_delivery": [{"entity_id": "d1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
-                                "state": "in_transit", "units": 2, "items": shipment["items"]}],
+                                "state": "in_transit", "units": 2, "items": shipment["items"],
+                                "message_id": "hand-over-s1"}],
+        "logistics_route_reading": [
+            {"entity_id": "r1", "delivery_id": "d1", "sequence": 1, "causation_id": "hand-over-s1",
+             "observed_at": "2027-06-07T09:00:00+00:00"},
+            {"entity_id": "r2", "delivery_id": "d1", "sequence": 2, "causation_id": "r1",
+             "observed_at": "2027-06-07T10:00:00+00:00"}],
         "warehouse_stock_pick": [{"entity_id": "p1", "warehouse_shipment_id": "s1", "storefront_order_id": "o1",
                                   "units_short": 1, "lines": shipment["items"]}],
         "warehouse_stock_movement": [{"entity_id": "m1", "position_id": "x1", "kind": "adjustment",
@@ -118,6 +124,18 @@ def test_only_a_reorder_or_release_of_the_last_tick_may_wait_for_its_consumer(in
         assert report["rules"]["released storefront_order reached fulfillment"]["dangling"] == ["o9"]
     # Without the cut's last tick nothing may wait.
     assert check_references(rows, strict=False)["dangling"] == 2
+
+
+@pytest.mark.parametrize(("reading", "change", "rule"), [
+    (1, {"causation_id": "r9"}, "logistics_route_reading.causation_id"),
+    (1, {"observed_at": "2027-06-07T09:00:00+00:00"}, "logistics_route_reading.causation_id earlier"),
+    (0, {"sequence": 2}, "logistics_route_reading.causation_id earlier"),
+])
+def test_a_reading_cause_that_is_missing_or_not_earlier_fails_the_check(reading, change, rule):
+    rows = _rows()
+    rows["logistics_route_reading"][reading].update(change)
+    report = check_references(rows, strict=False)
+    assert report["rules"][rule]["dangling"] == [rows["logistics_route_reading"][reading]["entity_id"]]
 
 
 @pytest.mark.parametrize(("entity_type", "change", "rule"), [

@@ -4,6 +4,23 @@
 
 ### Added
 
+- Logistics problems that spread from one shipment to another (#1059, part of #1020;
+  consumer brunolnetto/sqldim#204). Opt-in through
+  `fulfillment_intake.route_exceptions.spread` (`probability`, `within`): a shipment's own
+  `exception` reading at `t` can reach another shipment under way at `t` whose last
+  reading names the same carrier, or the same hub. That shipment records an `exception`
+  reading at `t` plus a draw in `[1 s, within]`, before its next reading, with the
+  problem's `reason`; its `causation_id` names the other shipment's problem, and its next
+  reading names it, so the chain crosses shipments and goes on to the delivery. At most
+  one per leg; a spread problem does not spread again and moves no other reading
+  (`MAX_READINGS` 11 -> 16). Every cause is strictly earlier, so the causal graph has no
+  cycle. The spread depends only on the seed, the shipments' plans and their durable
+  `received_at`, so a restart equals a continuous run. New stream
+  `logistics/exception_spread` (seed map run `logistics/exception_spread`); unset, the
+  block is omitted and existing runs keep their bytes. The commerce referential check
+  now resolves `logistics_route_reading.causation_id` (a reading, or the delivery's
+  hand-over `message_id`; `Reference.also`) and checks that the cause is earlier. The
+  tiny commerce run of the tests lets half of its problems spread.
 - Logistics route exceptions: a problem on the way of a shipment that goes on to
   its delivery (#1058, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.route_exceptions` (`probability`, `reasons`): a held-up leg

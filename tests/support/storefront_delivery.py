@@ -33,6 +33,11 @@ EXCEPTIONS = {**LOGISTICS, "delay_probability": 0.3, "delay_min": "PT10M", "dela
               "route_exceptions": {"probability": 0.8,
                                    "reasons": ["weather", "vehicle_breakdown", "sorting_backlog"]}}
 
+# #1059: the same problems, half of which reach another shipment at the same hub or
+# with the same carrier within minutes; the cut sees such chains end in a delivery.
+SPREADING = {**EXCEPTIONS, "route_exceptions": {**EXCEPTIONS["route_exceptions"],
+                                                "spread": {"probability": 0.5, "within": "PT10M"}}}
+
 
 def chain(store) -> StorefrontDelivery:
     return StorefrontDelivery(store)
@@ -86,3 +91,8 @@ def seed_map_run(logistics=None):
 def seed_map_exceptions_run():
     """The seed map's chain run with route exceptions (#1058)."""
     return seed_map_run(EXCEPTIONS)
+
+
+def seed_map_spread_run():
+    """The seed map's chain run with problems that spread (#1059)."""
+    return seed_map_run(SPREADING)

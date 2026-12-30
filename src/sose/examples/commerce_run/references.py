@@ -5,7 +5,8 @@ checks four kinds of rule:
 
 - **references**: each id column names a row of its target dataset in the same
   export (storefront order -> fulfillment -> logistics shipment -> WMS pick and
-  movement -> P2P purchase order, campaign contacts -> orders, returns -> items);
+  movement -> P2P purchase order, campaign contacts -> orders, returns -> items,
+  a route reading -> its cause, which is an earlier reading or the hand-over);
 - **items**: an order item a shipment, a delivery, a pick or a return line
   names is an item (``line`` and SKU) of its storefront order;
 - **agreement**: two paths to the same storefront order, or the same reorder,
@@ -51,6 +52,7 @@ class Reference:
     """``child.column`` names an ``entity_id`` of ``parent``; null only when ``nullable``.
 
     With ``many`` the column is a list, and each of its ids names a row of ``parent``.
+    ``also`` lists ``(entity_type, column)`` pairs whose values the id may name instead.
     """
 
     child: str
@@ -58,6 +60,7 @@ class Reference:
     parent: str
     nullable: bool = False
     many: bool = False
+    also: tuple[tuple[str, str], ...] = ()
 
     @property
     def name(self) -> str:
@@ -92,6 +95,10 @@ REFERENCES = (
     Reference("logistics_delivery", "warehouse_shipment_id", "warehouse_shipment"),
     Reference("logistics_delivery", "storefront_order_id", "storefront_order"),
     Reference("logistics_route_reading", "delivery_id", "logistics_delivery"),
+    # A reading's cause: a reading, of its own delivery or, for a problem that spread,
+    # of another one (#1059); the first reading's is the hand-over message.
+    Reference("logistics_route_reading", "causation_id", "logistics_route_reading",
+              also=(("logistics_delivery", "message_id"),)),
     Reference("logistics_freight_charge", "delivery_id", "logistics_delivery"),
     # Warehouse Fulfillment -> Warehouse Management (#1027).
     Reference("warehouse_stock_pick", "warehouse_shipment_id", "warehouse_shipment"),
@@ -144,9 +151,15 @@ class _Check:
         if not holds:
             self.failures[rule].append(subject)
 
+    def _targets(self, reference: Reference) -> set:
+        targets = set(self.ids(reference.parent))
+        for entity_type, column in reference.also:
+            targets |= self._values(entity_type, column)
+        return targets
+
     def references(self) -> None:
         for reference in REFERENCES:
-            parents = self.ids(reference.parent)
+            parents = self._targets(reference)
             for row in self.rows.get(reference.child, ()):
                 value = row.get(reference.column)
                 if value is None and reference.nullable:
@@ -154,6 +167,19 @@ class _Check:
                 for item in (value if reference.many else (value,)):
                     self.expect(reference.name, row["entity_id"], item in parents)
         self._movement_causes()
+        self._reading_causes()
+
+    def _reading_causes(self) -> None:
+        """A reading's cause is an earlier reading, or the hand-over message of its own delivery."""
+        readings, deliveries = self.ids("logistics_route_reading"), self.ids("logistics_delivery")
+        for row in self.rows.get("logistics_route_reading", ()):
+            cause = readings.get(row["causation_id"])
+            if cause is None:
+                message = deliveries.get(row["delivery_id"], {}).get("message_id")
+                holds = row["sequence"] == 1 and row["causation_id"] == message
+            else:
+                holds = datetime.fromisoformat(cause["observed_at"]) < datetime.fromisoformat(row["observed_at"])
+            self.expect("logistics_route_reading.causation_id earlier", row["entity_id"], holds)
 
     def _movement_causes(self) -> None:
         """A movement's ``cause_id`` names a row of its ``cause_type``; an adjustment has none."""

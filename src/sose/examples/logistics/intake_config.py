@@ -18,7 +18,10 @@ Every number here is an assumed model parameter (EvidenceClass ``assumed``):
   arrives, after the hand-over. Until then the freight is unknown;
 - ``route_exceptions`` (opt-in, #1058): the chance that a held-up leg records an
   ``exception`` reading, and the reasons one is drawn from. Omitted from the
-  serialized intake when unset, so intakes without it keep their bytes.
+  serialized intake when unset, so intakes without it keep their bytes;
+- ``route_exceptions.spread`` (opt-in, #1059): the chance that such a problem
+  reaches another shipment that shares its hub or its carrier at that instant,
+  and how soon after it (``within``). Omitted when unset.
 """
 
 from __future__ import annotations
@@ -62,6 +65,15 @@ DEFAULT_CARRIERS = (
 DEFAULT_EXCEPTION_REASONS = ("weather", "vehicle_breakdown", "sorting_backlog", "address_issue")
 
 
+class ExceptionSpread(BaseModel):
+    """A problem that reaches another shipment at the same hub or with the same carrier (#1059)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    probability: float = Field(default=0.25, gt=0, le=1, allow_inf_nan=False)
+    within: timedelta = Field(default=timedelta(hours=2), ge=timedelta(seconds=1))
+
+
 class RouteExceptions(BaseModel):
     """Problems on the way (#1058): a held-up leg records why, and the shipment goes on."""
 
@@ -69,12 +81,20 @@ class RouteExceptions(BaseModel):
 
     probability: float = Field(default=1.0, gt=0, le=1, allow_inf_nan=False)
     reasons: tuple[Label, ...] = Field(default=DEFAULT_EXCEPTION_REASONS, min_length=1)
+    spread: ExceptionSpread | None = None
 
     @model_validator(mode="after")
     def _unique(self) -> RouteExceptions:
         if len(set(self.reasons)) != len(self.reasons):
             raise ValueError("route_exceptions.reasons must be unique")
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_spread(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.spread is None:
+            data.pop("spread", None)
+        return data
 
 
 def _range(low: timedelta, high: timedelta, name: str) -> None:
