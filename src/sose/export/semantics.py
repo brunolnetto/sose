@@ -329,12 +329,11 @@ _POSTING_ENTRY = KindSemantics(
              **{name: _s(*binding) for name, binding in posting_semantics.COLUMNS.items()}},
 )
 
-# The currency column of each money_minor column, by (kind, column).
-CURRENCY_COLUMNS: dict[tuple[str, str], str] = {
-    ("posting_entry", column): currency
-    for column, currency in posting_semantics.CURRENCY_COLUMNS.items()
+# The (currency, exponent) columns of each money_minor column, by (kind, column).
+MONEY_COLUMNS: dict[tuple[str, str], tuple[str, str]] = {
+    ("posting_entry", column): columns
+    for column, columns in posting_semantics.MONEY_COLUMNS.items()
 }
-MINOR_UNIT_EXPONENT = "ISO 4217 minor unit of the currency column's code"
 
 # Semantics per (kind, schema major). A new major needs its own entry.
 SEMANTICS: dict[tuple[str, int], KindSemantics] = {

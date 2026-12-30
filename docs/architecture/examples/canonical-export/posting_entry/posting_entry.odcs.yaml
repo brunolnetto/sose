@@ -315,7 +315,8 @@ schema:
     physicalType: integer
     required: true
     description: Amount of the line in integer minor units of currency, always positive; the
-      side gives its direction. The exponent is the ISO 4217 minor unit of currency.
+      side gives its direction. The value in currency units is amount_minor / 10 ** currency_exponent
+      of the same row.
     tags:
     - fidelity:exact
     customProperties:
@@ -334,8 +335,11 @@ schema:
     - property: currencyColumn
       value: currency
       vendor: sose
-    - property: minorUnitExponent
-      value: ISO 4217 minor unit of the currency column's code
+    - property: exponentColumn
+      value: currency_exponent
+      vendor: sose
+    - property: scale
+      value: amount_minor / 10 ** currency_exponent of the same row
       vendor: sose
     - property: role
       value: authoritative
@@ -369,6 +373,34 @@ schema:
       vendor: sose
     - property: source
       value: accounting.posting_entry.source
+      vendor: sose
+  - name: currency_exponent
+    physicalName: currency_exponent
+    logicalType: integer
+    physicalType: integer
+    required: true
+    description: Minor-unit exponent of currency, as the chart of accounts of the entry declares
+      it; it is not assumed from ISO 4217.
+    tags:
+    - fidelity:exact
+    customProperties:
+    - property: semanticId
+      value: sose.posting.currency_exponent
+      vendor: sose
+    - property: valueKind
+      value: count
+      vendor: sose
+    - property: fidelity
+      value: exact
+      vendor: sose
+    - property: consumable
+      value: true
+      vendor: sose
+    - property: role
+      value: authoritative
+      vendor: sose
+    - property: source
+      value: accounting.chart.currencies
       vendor: sose
   - name: owner_id
     physicalName: owner_id
@@ -720,7 +752,7 @@ schema:
     - line
     vendor: sose
   - property: schemaSha256
-    value: 726792e26db036291075c2832df081ba45fd0031b9ab7c460ad32483e06756b3
+    value: b5a76563edbe4ae9df28149acb9140efaba0a6bfa28a318b38e58236cc7ba2cf
     vendor: sose
   - property: fileFormat
     value: jsonl
@@ -742,7 +774,7 @@ customProperties:
   value: 63a75c42-c908-524d-9487-16623bca2c51
   vendor: sose
 - property: manifestSha256
-  value: 284fad34395d6e366878239f03868db435dbe77afa12a35349121667068cf716
+  value: 74959058bd1827c4c8ae47e9cde7dd4c2e46a01cfb656be538c4a1263b8e0047
   vendor: sose
 - property: bindingsContract
   value: sose.dataset_bindings

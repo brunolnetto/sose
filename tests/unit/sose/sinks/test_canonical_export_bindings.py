@@ -39,7 +39,7 @@ from sose.sinks.canonical_export.bindings import read_partition
 from sose.sinks.canonical_export.resource_datasets import reservation_id_for
 from tests.support import organization_workers as org
 from tests.support.canonical_export import OWNER, T0, Store, entity, state, transition
-from tests.support.posting_export import record_postings
+from tests.support.posting_export import CHART, record_postings
 
 CATALOG = builtin_catalog()
 WORKLOAD = {"arrival": {"kind": "poisson", "rate": 4.0}, "horizon": {"until": "PT12H"}, "seed": 7}
@@ -165,7 +165,8 @@ def test_every_column_the_producers_emit_has_semantics(tmp_path):
         seen[entry.schema.kind] = entry.schema
     # A run whose owner has committed posting entries exports posting_entry (#1033).
     postings = record_postings(MemoryPersistence())
-    for entry in export_run(postings, postings, job_id=OWNER, root=tmp_path).manifest.datasets:
+    for entry in export_run(postings, postings, job_id=OWNER, root=tmp_path,
+                            charts=(CHART,)).manifest.datasets:
         seen[entry.schema.kind] = entry.schema
     assert set(seen) == {kind for kind, _ in SEMANTICS}
     for (kind, schema_major), semantics in SEMANTICS.items():

@@ -5,7 +5,7 @@
     "contract": "sose.canonical_export",
     "contract_version": "1.3",
     "export_id": "63a75c42-c908-524d-9487-16623bca2c51",
-    "manifest_sha256": "284fad34395d6e366878239f03868db435dbe77afa12a35349121667068cf716",
+    "manifest_sha256": "74959058bd1827c4c8ae47e9cde7dd4c2e46a01cfb656be538c4a1263b8e0047",
     "producer": {
       "name": "sose",
       "version": "0.0.0-example"
@@ -177,7 +177,7 @@
       "describes": "posting_line",
       "grain": "one row per line of each committed posting entry (ADR-0017) whose source effect the run's owner wrote; a reversal is its own entry with its own rows, never netted",
       "schema_version": "1.0",
-      "schema_sha256": "726792e26db036291075c2832df081ba45fd0031b9ab7c460ad32483e06756b3",
+      "schema_sha256": "b5a76563edbe4ae9df28149acb9140efaba0a6bfa28a318b38e58236cc7ba2cf",
       "row_key": [
         "run_id",
         "entry_id",
@@ -186,7 +186,7 @@
       "batch_id": "dd0d5e5f-7291-587f-968f-33a64679a39f",
       "path": "posting_entry.jsonl",
       "row_count": 6,
-      "content_sha256": "64f0357ac9bb1aae977ee907aa8400aa278f8442d8bc808382c99d5b44101e83",
+      "content_sha256": "5e187adff7f54a451dceace9c0df243c81f782d18fdb1baf958dd09211a1b89b",
       "bindings": [
         {
           "column": "run_id",
@@ -328,7 +328,7 @@
           "semantic_id": "sose.posting.amount_minor",
           "value_kind": "money_minor",
           "fidelity": "exact",
-          "meaning": "Amount of the line in integer minor units of currency, always positive; the side gives its direction. The exponent is the ISO 4217 minor unit of currency.",
+          "meaning": "Amount of the line in integer minor units of currency, always positive; the side gives its direction. The value in currency units is amount_minor / 10 ** currency_exponent of the same row.",
           "note": null,
           "attribute": null
         },
@@ -342,6 +342,19 @@
           "value_kind": "category",
           "fidelity": "exact",
           "meaning": "ISO 4217 code of the amount, declared in the chart.",
+          "note": null,
+          "attribute": null
+        },
+        {
+          "column": "currency_exponent",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "accounting.chart.currencies",
+          "semantic_id": "sose.posting.currency_exponent",
+          "value_kind": "count",
+          "fidelity": "exact",
+          "meaning": "Minor-unit exponent of currency, as the chart of accounts of the entry declares it; it is not assumed from ISO 4217.",
           "note": null,
           "attribute": null
         },

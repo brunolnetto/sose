@@ -83,7 +83,8 @@ def example_files() -> dict[str, bytes]:
     with mock.patch.object(producer, "PRODUCER", PRODUCER):
         manifest, files = producer.build_export(producer.ExportSource(
             persistence=store, state=store.job_state(OWNER),
-            records=producer.select_run(store.events(), store, owner_id=OWNER)), namespace="sose")
+            records=producer.select_run(store.events(), store, owner_id=OWNER),
+            charts=(CHART,)), namespace="sose")
     raw = manifest.to_json()
     bindings = build_bindings(manifest, manifest_sha256=hashlib.sha256(raw).hexdigest())
     contract = build_contracts(manifest, json.loads(bindings_json(bindings)))[KIND]

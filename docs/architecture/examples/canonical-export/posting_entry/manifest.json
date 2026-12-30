@@ -205,6 +205,13 @@
           "source": "accounting.posting_entry.source"
         },
         {
+          "name": "currency_exponent",
+          "type": "integer",
+          "nullable": false,
+          "role": "authoritative",
+          "source": "accounting.chart.currencies"
+        },
+        {
           "name": "owner_id",
           "type": "string",
           "nullable": false,
@@ -292,7 +299,7 @@
       ],
       "row_count": 6,
       "path": "posting_entry.jsonl",
-      "content_sha256": "64f0357ac9bb1aae977ee907aa8400aa278f8442d8bc808382c99d5b44101e83"
+      "content_sha256": "5e187adff7f54a451dceace9c0df243c81f782d18fdb1baf958dd09211a1b89b"
     }
   ]
 }

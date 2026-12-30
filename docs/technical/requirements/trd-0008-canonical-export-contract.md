@@ -395,6 +395,7 @@ It writes one row per line. The row key is `run_id, entry_id, line`.
 | `chart_id`, `chart_version`, `rule_id`, `content_hash` | authoritative | the stored entry |
 | `account`, `side`, `amount_minor` | authoritative | the line; `amount_minor` is a positive integer in minor units |
 | `currency`, `owner_id`, `component_id`, `domain`, `entity_type`, `entity_id`, `event`, `source_event_id`, `occurred_at`, `period`, `value_status` | authoritative | the source effect |
+| `currency_exponent` | authoritative | the minor-unit exponent of `currency` in the entry's chart (`ExportSource.charts`, same id and major); a missing chart or currency is refused |
 | `effect_id` | derived | the ADR-0017 effect identity |
 
 No column is nullable. An unavailable amount is never posted (ADR-0017), so it has no

@@ -263,11 +263,17 @@ Notes:
   - A reversal (a refund, a reversing rule) is its own entry, so it has its own
     rows. The export never nets, sums or balances lines.
   - Money is `amount_minor`, a positive integer in minor units, with `currency`
-    and `side`. The exponent is the ISO 4217 minor unit of `currency`. The ODCS
-    contract names the currency column (`currencyColumn: currency`) and the exponent
-    rule (`minorUnitExponent`). Open point: the chart (its accounts, types and
-    declared exponents) is not exported. A consumer that needs account types takes
-    them from the chart outside the export.
+    and `side`. `currency_exponent` is the minor-unit exponent of the currency,
+    as the chart that recorded the entry declares it. It is not assumed from
+    ISO 4217, because a chart may declare any exponent from 0 to 4. The value in
+    currency units is `amount_minor / 10 ** currency_exponent` of the same row.
+    Charts are not stored, so the exporter receives them (`export_run(...,
+    charts=...)`). A run with an entry whose chart (same id and major) is not
+    given, or does not declare the currency, is refused. The ODCS contract names
+    both columns (`currencyColumn: currency`, `exponentColumn: currency_exponent`)
+    and the `scale`. Open point: the chart itself (accounts and their types) is
+    not exported. A consumer that needs account types takes them from the chart,
+    outside the export.
   - The entry's chart, rule, `content_hash` and source effect (owner, component,
     domain, entity, event, `source_event_id`, `occurred_at`, `period`,
     `value_status`) repeat on each line. A consumer rebuilds the ledger's balances

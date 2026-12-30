@@ -48,8 +48,8 @@ from tests.unit.sose.export.test_odcs_contracts import assert_valid_odcs
 WITHOUT_POSTINGS = tuple(b for b in DATASET_BUILDERS if b is not posting_entry_datasets)
 
 
-def _export(store, root, *, builders=DATASET_BUILDERS):
-    result = export_run(store, store, job_id=OWNER, root=root, builders=builders)
+def _export(store, root, *, builders=DATASET_BUILDERS, charts=(CHART,)):
+    result = export_run(store, store, job_id=OWNER, root=root, builders=builders, charts=charts)
     manifest = parse_manifest(json.loads((result.path / "manifest.json").read_text("utf-8")))
     rows = {entry.schema.name: validate_dataset_file(
         entry, (result.path / entry.path).read_bytes(), run=manifest.run.run_id,
@@ -87,7 +87,8 @@ def test_every_entry_of_the_owner_has_one_row_per_line_and_a_reversal_is_not_net
     assert first["posting_id"] == entry.posting_id(entry.lines[0])
     assert first["effect_id"] == entry.source.effect_id
     assert first["content_hash"] == entry.content_hash
-    assert (first["occurred_at"], first["currency"]) == (T0.isoformat(), "USD")
+    assert (first["occurred_at"], first["currency"], first["currency_exponent"]) == (
+        T0.isoformat(), "USD", 2)
 
 
 def test_a_consumer_rebuilds_the_ledger_balances_from_the_rows_alone(tmp_path):
@@ -177,10 +178,38 @@ def test_a_manifest_older_than_a_kind_it_carries_is_refused(kind, version):
         kind_contract_version("event")
 
 
-def test_a_money_column_without_its_currency_column_is_refused():
+def test_the_exponent_is_the_charts_not_iso_4217(tmp_path):
+    """A chart may declare any exponent; the rows carry the chart's, here USD 3."""
+    chart = CHART.model_copy(update={"currencies": {"USD": 3, "JPY": 0}})
+    store = MemoryPersistence()
+    with store.transaction() as uow:
+        uow.save_job_state(state(OWNER))
+    DurablePostingLedger(store, chart).record_all(post(item, chart) for item in EFFECTS)
+    rows = _export(store, tmp_path, charts=(chart,))[1][KIND]
+    assert {row["currency_exponent"] for row in rows} == {3}
+
+
+@pytest.mark.parametrize("charts", [
+    (), (CHART.model_copy(update={"chart_id": "other.chart"}),),
+    (CHART.model_copy(update={"currencies": {"JPY": 0}}),)])
+def test_a_posting_without_its_chart_or_currency_is_refused(tmp_path, charts):
+    with pytest.raises(ExportContractError, match="pass it in charts"):
+        _export(record_postings(MemoryPersistence()), tmp_path, charts=charts)
+
+
+def test_charts_that_disagree_on_an_exponent_are_refused(tmp_path):
+    other = CHART.model_copy(update={"version": "1.1", "currencies": {"USD": 3}})
+    with pytest.raises(ExportContractError, match="disagree on a currency exponent"):
+        _export(record_postings(MemoryPersistence()), tmp_path, charts=(CHART, other))
+    same = CHART.model_copy(update={"version": "1.1", "currencies": {"USD": 2, "EUR": 2}})
+    assert _export(record_postings(MemoryPersistence()), tmp_path / "ok",
+                   charts=(CHART, same))[1][KIND]
+
+
+def test_a_money_column_without_its_currency_columns_is_refused():
     amount = next(c for c in COLUMNS if c.name == "amount_minor")
-    with pytest.raises(ExportContractError, match="currency column currency is missing"):
-        _money(KIND, amount, {"amount_minor"})
+    with pytest.raises(ExportContractError, match="money columns .*currency_exponent"):
+        _money(KIND, amount, {"amount_minor", "currency"})
     assert _money("job_trigger", amount, set()) == {}
 
 
@@ -210,7 +239,9 @@ def test_the_example_is_what_the_producer_writes():
     money = {c["property"]: c["value"] for c in properties["amount_minor"]["customProperties"]}
     assert (money["valueKind"], money["fidelity"], properties["amount_minor"]["logicalType"]) == (
         "money_minor", "exact", "integer")
-    assert money["currencyColumn"] == "currency" and "ISO 4217" in money["minorUnitExponent"]
+    assert (money["currencyColumn"], money["exponentColumn"]) == ("currency", "currency_exponent")
+    assert money["scale"] == "amount_minor / 10 ** currency_exponent of the same row"
+    assert "minorUnitExponent" not in money
     assert "currencyColumn" not in {c["property"] for p in properties.values()
                                     if p["name"] != "amount_minor"
                                     for c in p["customProperties"]}

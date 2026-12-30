@@ -14,8 +14,10 @@
   - A reversal is its own rows and is never netted. A consumer can rebuild the
     ledger's balances from the rows.
   - Bindings (new value kind `money_minor`) and the ODCS contract are generated for
-    the kind. The contract names the currency column of `amount_minor`
-    (`currencyColumn`) and takes the exponent from ISO 4217 (`minorUnitExponent`).
+    the kind. Each row carries `currency_exponent`, taken from the entry's chart
+    (passed as `export_run(..., charts=...)` / `export_job(..., charts=...)`) and never
+    assumed from ISO 4217. The contract names the `currency` and `currency_exponent`
+    columns of `amount_minor`.
   - Each dataset kind maps to the contract minor that introduced it. A manifest whose
     `contract_version` is lower than a kind it carries is refused.
   - An example sits in `docs/architecture/examples/canonical-export/posting_entry/`,

@@ -12,8 +12,10 @@ Rules (issue #1033):
   names an event that another owner wrote cannot be attributed and is refused;
 - a reversal (a refund, a reversing rule) is its own entry, so it has its own
   rows; nothing is netted, summed or balanced here;
-- money is the line's integer ``amount_minor`` with the entry's ``currency``;
-  the chart declares the minor-unit exponent;
+- money is the line's integer ``amount_minor`` with the entry's ``currency`` and
+  ``currency_exponent``, read from the chart of the entry (``ExportSource.charts``),
+  never assumed from ISO 4217. A run with an entry whose chart (same id and major)
+  is not given, or does not declare the currency, is refused;
 - the dataset exists only when the run has an entry: a run without postings, or
   a store without the capability, exports exactly what it exported before.
 """
@@ -55,6 +57,7 @@ COLUMNS = (
     _column("side", source=LINE_SOURCE),
     _column("amount_minor", "integer", source=LINE_SOURCE),
     _column("currency", source=EFFECT_SOURCE),
+    _column("currency_exponent", "integer", source="accounting.chart.currencies"),
     _column("owner_id", source=EFFECT_SOURCE),
     _column("component_id", source=EFFECT_SOURCE),
     _column("domain", source=EFFECT_SOURCE),
@@ -73,11 +76,32 @@ COLUMNS = (
 _PRODUCED = frozenset({RUN_ID.name, BATCH_ID.name})
 
 
-def _entry_values(record, entry) -> dict[str, object]:
+def _exponents(charts) -> dict[tuple[str, int], dict[str, int]]:
+    exponents: dict[tuple[str, int], dict[str, int]] = {}
+    for chart in charts:
+        known = exponents.setdefault((chart.chart_id, chart.major), dict(chart.currencies))
+        if any(known.get(code, value) != value for code, value in chart.currencies.items()):
+            raise ExportContractError(
+                f"charts {chart.chart_id} {chart.major}.x disagree on a currency exponent")
+        known.update(chart.currencies)
+    return exponents
+
+
+def _exponent(exponents, entry) -> int:
+    currencies = exponents.get((entry.chart_id, entry.chart_major))
+    if currencies is None or entry.source.currency not in currencies:
+        raise ExportContractError(
+            f"posting entry {entry.entry_id} needs chart {entry.chart_id} "
+            f"{entry.chart_major}.x with currency {entry.source.currency}: pass it in charts")
+    return currencies[entry.source.currency]
+
+
+def _entry_values(record, entry, exponent: int) -> dict[str, object]:
     source = entry.source
     return {"entry_id": entry.entry_id, "chart_id": entry.chart_id,
             "chart_version": entry.chart_version, "rule_id": entry.rule_id,
             "content_hash": record.content_hash, "currency": source.currency,
+            "currency_exponent": exponent,
             "owner_id": source.owner_id, "component_id": source.component_id,
             "domain": source.domain, "entity_type": source.entity_type,
             "entity_id": source.entity_id, "event": source.event,
@@ -86,8 +110,8 @@ def _entry_values(record, entry) -> dict[str, object]:
             "value_status": source.value_status.value}
 
 
-def _rows(record, entry) -> Iterator[dict[str, object]]:
-    shared = _entry_values(record, entry)
+def _rows(record, entry, exponent: int) -> Iterator[dict[str, object]]:
+    shared = _entry_values(record, entry, exponent)
     for line in entry.lines:
         values = {**shared, "line": line.line, "posting_id": entry.posting_id(line),
                   "account": line.account, "side": line.side.value,
@@ -124,7 +148,8 @@ def posting_entry_datasets(source: ExportSource) -> Iterator[BuiltDataset]:
     owned = owner_entries(source.persistence, source.records.owner_id)
     if not owned:
         return
+    exponents = _exponents(source.charts)
     schema = DatasetSchema(name=KIND, kind=KIND, entity_type=None, schema_version=SCHEMA_VERSION,
                            row_key=("run_id", "entry_id", "line"), columns=COLUMNS)
     yield BuiltDataset(schema, tuple(row for record, entry in owned
-                                     for row in _rows(record, entry)))
+                                     for row in _rows(record, entry, _exponent(exponents, entry))))

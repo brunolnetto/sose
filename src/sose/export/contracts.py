@@ -19,7 +19,7 @@ import yaml
 from .bindings import _first_difference, _plain, check_bindings
 from .manifest import CONTRACT, DatasetEntry, Manifest
 from .schema import Column, ExportContractError
-from .semantics import CURRENCY_COLUMNS, MINOR_UNIT_EXPONENT
+from .semantics import MONEY_COLUMNS
 
 # The ODCS release the documents follow; its JSON Schema validates them in the tests.
 ODCS_API_VERSION = "v3.2.0"
@@ -58,13 +58,16 @@ def _logical(column: Column) -> dict:
 
 
 def _money(kind: str, column: Column, names: set[str]) -> dict[str, object]:
-    """A money column names its currency column and where its exponent comes from."""
-    currency = CURRENCY_COLUMNS.get((kind, column.name))
-    if currency is None:
+    """A money column names the columns of its row with its currency and its exponent."""
+    columns = MONEY_COLUMNS.get((kind, column.name))
+    if columns is None:
         return {}
-    if currency not in names:
-        raise ExportContractError(f"{kind}.{column.name}: currency column {currency} is missing")
-    return {"currencyColumn": currency, "minorUnitExponent": MINOR_UNIT_EXPONENT}
+    missing = [name for name in columns if name not in names]
+    if missing:
+        raise ExportContractError(f"{kind}.{column.name}: money columns {missing} are missing")
+    currency, exponent = columns
+    return {"currencyColumn": currency, "exponentColumn": exponent,
+            "scale": f"{column.name} / 10 ** {exponent} of the same row"}
 
 
 def _property(column: Column, binding: Mapping, row_key: tuple[str, ...],

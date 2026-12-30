@@ -16,8 +16,9 @@ GRAIN = ("one row per line of each committed posting entry (ADR-0017) whose sour
 ABSENT_WHEN = ("the run's owner has no committed posting entry, or the store lacks the "
                "posting_ledger capability")
 
-# The column holding the currency code of each money column.
-CURRENCY_COLUMNS = {"amount_minor": "currency"}
+# Each money column: the columns of the same row that hold its currency code and
+# its minor-unit exponent.
+MONEY_COLUMNS = {"amount_minor": ("currency", "currency_exponent")}
 
 _ENTRY = "the posting entry"
 _SOURCE = "the source effect of the entry"
@@ -46,10 +47,13 @@ COLUMNS: dict[str, tuple[str, str, str]] = {
     "side": ("sose.posting.side", "category", "'debit' or 'credit'."),
     "amount_minor": ("sose.posting.amount_minor", "money_minor",
                      ("Amount of the line in integer minor units of currency, always positive; "
-                      "the side gives its direction. The exponent is the ISO 4217 minor unit "
-                      "of currency.")),
+                      "the side gives its direction. The value in currency units is "
+                      "amount_minor / 10 ** currency_exponent of the same row.")),
     "currency": ("sose.posting.currency", "category",
                  "ISO 4217 code of the amount, declared in the chart."),
+    "currency_exponent": ("sose.posting.currency_exponent", "count",
+                          ("Minor-unit exponent of currency, as the chart of accounts of the "
+                           "entry declares it; it is not assumed from ISO 4217.")),
     "owner_id": ("sose.run.owner_id", "identifier",
                  f"Owner of {_SOURCE}: the run's job."),
     "component_id": ("sose.posting.component_id", "identifier",

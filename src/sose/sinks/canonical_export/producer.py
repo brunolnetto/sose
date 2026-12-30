@@ -118,19 +118,25 @@ def build_export(
 def export_run(
     persistence, entities: EntityReader, *, job_id: str, root: Path | str,
     attribute_columns: tuple[AttributeColumn, ...] = (), namespace: str | None = None,
-    builders: Sequence[DatasetBuilder] = DATASET_BUILDERS,
+    builders: Sequence[DatasetBuilder] = DATASET_BUILDERS, charts: tuple = (),
 ) -> PublishResult:
-    """Export job ``job_id`` of ``persistence`` at its current committed cut."""
+    """Export job ``job_id`` of ``persistence`` at its current committed cut.
+
+    ``charts`` are the charts of accounts of the run's posting entries; a run with
+    entries of a chart not given is refused (#1033).
+    """
     state = require_committed_cut(persistence.job_state(job_id))
     records = select_run(persistence.events(), entities, owner_id=state.job_id)
     source = ExportSource(persistence=persistence, state=state, records=records,
-                          attribute_columns=attribute_columns)
+                          attribute_columns=attribute_columns, charts=tuple(charts))
     manifest, files = build_export(source, namespace=run_namespace(persistence, namespace),
                                    builders=builders)
     return publish(Path(root), manifest, files)
 
 
-def export_job(job, root: Path | str, *, namespace: str | None = None) -> PublishResult:
+def export_job(job, root: Path | str, *, namespace: str | None = None,
+               charts: tuple = ()) -> PublishResult:
     """Export a ``SimulationJob`` at its current cut, with its domain's attribute types."""
     return export_run(job.persistence, job.domain_persistence, job_id=job.job_id, root=root,
-                      attribute_columns=job.definition.export_attributes, namespace=namespace)
+                      attribute_columns=job.definition.export_attributes, namespace=namespace,
+                      charts=charts)
