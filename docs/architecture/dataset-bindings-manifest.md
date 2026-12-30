@@ -204,7 +204,7 @@ Each property:
 | `primaryKey`, `primaryKeyPosition` | set on each `row_key` column, positions from 1 | manifest |
 | `description` | `meaning` | bindings |
 | `tags` | `["fidelity:<fidelity>"]` | bindings |
-| `customProperties` | `semanticId`, `valueKind`, `fidelity`, `fidelityNote` (unless `exact`), `consumable`, `role`, `source`, `derivation` (if any), `attribute` (entity attributes) | manifest, bindings |
+| `customProperties` | `semanticId`, `valueKind`, `fidelity`, `fidelityNote` (unless `exact`), `consumable`, `currencyColumn` and `minorUnitExponent` (money columns only, #1033), `role`, `source`, `derivation` (if any), `attribute` (entity attributes) | manifest, bindings |
 
 Every custom property carries `vendor: sose`.
 

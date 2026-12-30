@@ -315,7 +315,7 @@ schema:
     physicalType: integer
     required: true
     description: Amount of the line in integer minor units of currency, always positive; the
-      side gives its direction. The chart declares the minor-unit exponent.
+      side gives its direction. The exponent is the ISO 4217 minor unit of currency.
     tags:
     - fidelity:exact
     customProperties:
@@ -330,6 +330,12 @@ schema:
       vendor: sose
     - property: consumable
       value: true
+      vendor: sose
+    - property: currencyColumn
+      value: currency
+      vendor: sose
+    - property: minorUnitExponent
+      value: ISO 4217 minor unit of the currency column's code
       vendor: sose
     - property: role
       value: authoritative

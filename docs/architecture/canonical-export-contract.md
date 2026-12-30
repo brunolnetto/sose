@@ -263,7 +263,11 @@ Notes:
   - A reversal (a refund, a reversing rule) is its own entry, so it has its own
     rows. The export never nets, sums or balances lines.
   - Money is `amount_minor`, a positive integer in minor units, with `currency`
-    and `side`. The chart declares the exponent of each currency.
+    and `side`. The exponent is the ISO 4217 minor unit of `currency`. The ODCS
+    contract names the currency column (`currencyColumn: currency`) and the exponent
+    rule (`minorUnitExponent`). Open point: the chart (its accounts, types and
+    declared exponents) is not exported. A consumer that needs account types takes
+    them from the chart outside the export.
   - The entry's chart, rule, `content_hash` and source effect (owner, component,
     domain, entity, event, `source_event_id`, `occurred_at`, `period`,
     `value_status`) repeat on each line. A consumer rebuilds the ledger's balances
@@ -273,8 +277,7 @@ Notes:
   The dataset exists only when the run has an entry. An export declares the lowest
   minor that has every kind it carries, and never less than `1.2`. So an export
   without `posting_entry` keeps its 1.2 manifest and bytes, and its bindings do not
-  list `posting_entry` as absent. A manifest that carries a kind newer than its
-  `contract_version` is refused.
+  list `posting_entry` as absent. Section 9 states the version rule.
 - A domain may add an extension column to an `entity` dataset only as an entity
   attribute. It may not change the meaning of a canonical column (ADR-0005).
 
@@ -356,6 +359,18 @@ an identical declaration. Every added column is nullable.
 `sose.export.minor_compatible()` states this rule as code, next to the typed models.
 `tests/unit/sose/sinks/test_canonical_export_contract.py` keeps an independent copy
 over the fixture JSON, and both are checked against the `v1/` fixtures.
+
+Each dataset kind belongs to the contract minor that introduced it: `entity`,
+`state_entry`, `resource_interval` and `job_trigger` to 1.0, `resource_occupancy` to
+1.1, `resource_preemption` to 1.2 and `posting_entry` to 1.3
+(`sose.export.manifest.KIND_CONTRACT_VERSIONS`). Two rules follow:
+
+- A manifest whose `contract_version` is lower than the minor of any kind it
+  carries is refused.
+- From 1.3 on, an export declares the lowest minor that has every kind it carries,
+  and never less than `1.2` (`contract_version_of`). An export without a 1.3 kind
+  therefore keeps its 1.2 manifest and bytes. Its bindings do not list a kind newer
+  than the export's minor as absent.
 
 Deprecation (ADR-0011):
 

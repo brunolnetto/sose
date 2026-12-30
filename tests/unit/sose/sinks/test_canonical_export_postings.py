@@ -19,13 +19,20 @@ import yaml
 from sose.accounting import DurablePostingLedger, PostingRecord, ValueStatus, post
 from sose.core.events import DomainEvent
 from sose.export import ExportContractError, Manifest, parse_manifest, validate_dataset_file
+from sose.export import identity as ids
 from sose.export.bindings import build_bindings
-from sose.export.contracts import build_contracts, check_contracts, contract_file
-from sose.export.manifest import contract_version_of, in_contract
+from sose.export.contracts import _money, build_contracts, check_contracts, contract_file
+from sose.export.manifest import (
+    KIND_CONTRACT_VERSIONS,
+    contract_version_of,
+    in_contract,
+    kind_contract_version,
+)
+from sose.export.schema import KINDS
 from sose.persistence.memory import MemoryPersistence
 from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 from sose.sinks.canonical_export import DATASET_BUILDERS, export_run
-from sose.sinks.canonical_export.posting_datasets import KIND, posting_entry_datasets
+from sose.sinks.canonical_export.posting_datasets import COLUMNS, KIND, posting_entry_datasets
 from tests.support.canonical_export import OWNER, T0, Store, state
 from tests.support.posting_export import (
     CHART,
@@ -144,10 +151,37 @@ def test_a_source_event_written_by_another_owner_is_refused(tmp_path):
 def test_a_kind_needs_the_contract_minor_that_added_it():
     assert contract_version_of(["entity", "job_trigger"]) == "1.2"
     assert contract_version_of(["job_trigger", KIND]) == "1.3"
-    assert in_contract("resource_preemption", "1.0") and not in_contract(KIND, "1.2")
+    assert in_contract("resource_preemption", "1.2") and not in_contract(KIND, "1.2")
     manifest = parse_manifest(json.loads((EXAMPLE / "manifest.json").read_bytes()))
     with pytest.raises(ExportContractError, match="needs contract 1.3, not 1.2"):
         Manifest(**{**manifest.__dict__, "contract_version": "1.2"})
+
+
+@pytest.mark.parametrize(("kind", "version"), [
+    ("resource_occupancy", "1.0"), ("resource_preemption", "1.1"), (KIND, "1.2")])
+def test_a_manifest_older_than_a_kind_it_carries_is_refused(kind, version):
+    assert not in_contract(kind, version)
+    assert in_contract(kind, kind_contract_version(kind))
+    assert set(KIND_CONTRACT_VERSIONS) == KINDS
+    manifest = parse_manifest(json.loads((EXAMPLE / "manifest.json").read_bytes()))
+    entry = manifest.datasets[1]
+    schema = replace(entry.schema, kind=kind, name=f"{kind}.dock", entity_type="dock") \
+        if kind != KIND else entry.schema
+    dataset = ids.dataset_id(manifest.run.run_id, schema.name, schema.major)
+    moved = replace(entry, schema=schema, dataset_id=dataset,
+                    batch_id=ids.batch_id(dataset, manifest.cut.next_tick),
+                    path=f"{schema.name}.jsonl")
+    with pytest.raises(ExportContractError, match=f"needs contract .*, not {version}"):
+        Manifest(**{**manifest.__dict__, "contract_version": version, "datasets": (moved,)})
+    with pytest.raises(ExportContractError, match="unknown dataset kind"):
+        kind_contract_version("event")
+
+
+def test_a_money_column_without_its_currency_column_is_refused():
+    amount = next(c for c in COLUMNS if c.name == "amount_minor")
+    with pytest.raises(ExportContractError, match="currency column currency is missing"):
+        _money(KIND, amount, {"amount_minor"})
+    assert _money("job_trigger", amount, set()) == {}
 
 
 def test_a_12_export_lists_no_posting_dataset_as_absent(tmp_path):
@@ -176,3 +210,7 @@ def test_the_example_is_what_the_producer_writes():
     money = {c["property"]: c["value"] for c in properties["amount_minor"]["customProperties"]}
     assert (money["valueKind"], money["fidelity"], properties["amount_minor"]["logicalType"]) == (
         "money_minor", "exact", "integer")
+    assert money["currencyColumn"] == "currency" and "ISO 4217" in money["minorUnitExponent"]
+    assert "currencyColumn" not in {c["property"] for p in properties.values()
+                                    if p["name"] != "amount_minor"
+                                    for c in p["customProperties"]}

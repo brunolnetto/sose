@@ -19,6 +19,7 @@ import yaml
 from .bindings import _first_difference, _plain, check_bindings
 from .manifest import CONTRACT, DatasetEntry, Manifest
 from .schema import Column, ExportContractError
+from .semantics import CURRENCY_COLUMNS, MINOR_UNIT_EXPONENT
 
 # The ODCS release the documents follow; its JSON Schema validates them in the tests.
 ODCS_API_VERSION = "v3.2.0"
@@ -56,7 +57,18 @@ def _logical(column: Column) -> dict:
     return {"logicalType": logical}
 
 
-def _property(column: Column, binding: Mapping, row_key: tuple[str, ...]) -> dict:
+def _money(kind: str, column: Column, names: set[str]) -> dict[str, object]:
+    """A money column names its currency column and where its exponent comes from."""
+    currency = CURRENCY_COLUMNS.get((kind, column.name))
+    if currency is None:
+        return {}
+    if currency not in names:
+        raise ExportContractError(f"{kind}.{column.name}: currency column {currency} is missing")
+    return {"currencyColumn": currency, "minorUnitExponent": MINOR_UNIT_EXPONENT}
+
+
+def _property(column: Column, binding: Mapping, row_key: tuple[str, ...],
+              money: Mapping[str, object]) -> dict:
     fidelity = binding["fidelity"]
     out = {"name": column.name, "physicalName": column.name, **_logical(column),
            "physicalType": column.type, "required": not column.nullable}
@@ -68,7 +80,8 @@ def _property(column: Column, binding: Mapping, row_key: tuple[str, ...]) -> dic
     out["customProperties"] = _customs({
         "semanticId": binding["semantic_id"], "valueKind": binding["value_kind"],
         "fidelity": fidelity, "fidelityNote": binding["note"],
-        "consumable": fidelity != "missing", "role": column.role, "source": column.source,
+        "consumable": fidelity != "missing", **money, "role": column.role,
+        "source": column.source,
         "derivation": column.derivation, "attribute": binding["attribute"]})
     return out
 
@@ -98,7 +111,9 @@ def _contract(manifest: Manifest, entry: DatasetEntry, dataset: Mapping,
               bindings: Mapping) -> dict:
     schema = entry.schema
     bound = _bindings_of(entry, dataset)
-    properties = [_property(column, bound[column.name], schema.row_key)
+    names = set(schema.by_name())
+    properties = [_property(column, bound[column.name], schema.row_key,
+                            _money(schema.kind, column, names))
                   for column in schema.columns]
     missing = [column.name for column in schema.columns
                if bound[column.name]["fidelity"] == "missing"]

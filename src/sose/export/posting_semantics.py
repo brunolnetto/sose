@@ -16,6 +16,9 @@ GRAIN = ("one row per line of each committed posting entry (ADR-0017) whose sour
 ABSENT_WHEN = ("the run's owner has no committed posting entry, or the store lacks the "
                "posting_ledger capability")
 
+# The column holding the currency code of each money column.
+CURRENCY_COLUMNS = {"amount_minor": "currency"}
+
 _ENTRY = "the posting entry"
 _SOURCE = "the source effect of the entry"
 
@@ -43,7 +46,8 @@ COLUMNS: dict[str, tuple[str, str, str]] = {
     "side": ("sose.posting.side", "category", "'debit' or 'credit'."),
     "amount_minor": ("sose.posting.amount_minor", "money_minor",
                      ("Amount of the line in integer minor units of currency, always positive; "
-                      "the side gives its direction. The chart declares the minor-unit exponent.")),
+                      "the side gives its direction. The exponent is the ISO 4217 minor unit "
+                      "of currency.")),
     "currency": ("sose.posting.currency", "category",
                  "ISO 4217 code of the amount, declared in the chart."),
     "owner_id": ("sose.run.owner_id", "identifier",

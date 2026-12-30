@@ -18,13 +18,16 @@ CONTRACT = "sose.canonical_export"
 # resource_preemption dataset and 1.3 (#1033) the posting_entry dataset; earlier
 # manifests stay valid.
 CONTRACT_VERSION = "1.3"
-# From 1.3 on, an export declares the lowest minor that has every dataset kind it
-# carries, never below BASE_CONTRACT_VERSION: an export without a posting_entry
-# dataset keeps the bytes it had under 1.2. A kind added before 1.3 names no
-# minimum (those manifests declared their release's latest minor).
+# The contract minor that introduced each dataset kind (section 9). A manifest
+# whose contract_version is lower than a kind it carries is refused. From 1.3 on,
+# an export declares the lowest minor that has every kind it carries, never below
+# BASE_CONTRACT_VERSION: an export without a posting_entry dataset keeps the bytes
+# it had under 1.2.
 BASE_CONTRACT_VERSION = "1.2"
-KIND_CONTRACT_VERSIONS = {"posting_entry": "1.3"}
-_FIRST_MINOR = "1.0"
+KIND_CONTRACT_VERSIONS = {
+    "entity": "1.0", "state_entry": "1.0", "resource_interval": "1.0", "job_trigger": "1.0",
+    "resource_occupancy": "1.1", "resource_preemption": "1.2", "posting_entry": "1.3",
+}
 # Wall-clock export metadata would make equal runs hash differently.
 FORBIDDEN_FIELDS = frozenset({"exported_at", "generated_at", "created_on", "wall_time", "now"})
 _ORGANIZATION_FIELDS = frozenset(
@@ -36,25 +39,28 @@ def _sha256(value: object) -> bool:
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
-def _minor(version: str) -> int:
+def minor(version: str) -> int:
     major(version)
     return int(version.split(".")[1])
 
 
 def kind_contract_version(kind: str) -> str:
-    """The lowest contract minor that may carry dataset ``kind``."""
-    return KIND_CONTRACT_VERSIONS.get(kind, _FIRST_MINOR)
+    """The contract minor that introduced dataset ``kind``."""
+    try:
+        return KIND_CONTRACT_VERSIONS[kind]
+    except KeyError:
+        raise ExportContractError(f"unknown dataset kind {kind!r}") from None
 
 
 def in_contract(kind: str, contract_version: str) -> bool:
     """Whether an export of ``contract_version`` may carry a dataset of ``kind``."""
-    return _minor(kind_contract_version(kind)) <= _minor(contract_version)
+    return minor(kind_contract_version(kind)) <= minor(contract_version)
 
 
 def contract_version_of(kinds: Iterable[str]) -> str:
     """The ``contract_version`` an export of these dataset kinds declares."""
     return max((BASE_CONTRACT_VERSION, *(kind_contract_version(kind) for kind in kinds)),
-               key=_minor)
+               key=minor)
 
 
 def encode_row(row: Mapping[str, object]) -> str:

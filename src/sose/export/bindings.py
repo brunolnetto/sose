@@ -17,11 +17,13 @@ from collections.abc import Iterable, Mapping
 
 from .attributes import AttributeColumn
 from .manifest import (
+    BASE_CONTRACT_VERSION,
     CONTRACT,
     DatasetEntry,
     Manifest,
     encode_row,
     in_contract,
+    minor,
     parse_manifest,
     validate_dataset_file,
 )
@@ -117,11 +119,17 @@ def _dataset(entry: DatasetEntry, domain: str, declared) -> dict:
 
 
 def _absent_datasets(manifest: Manifest) -> list[dict]:
-    """Kinds of the manifest's contract minor that it does not carry; a later kind is not absent."""
+    """Kinds this release produces that the export does not carry.
+
+    A kind newer than the export's minor (posting_entry in a 1.2 export) is not
+    absent. Kinds up to BASE_CONTRACT_VERSION are always listed, as they were
+    before the per-export minor, so older bindings keep their bytes.
+    """
     present = {entry.schema.kind for entry in manifest.datasets}
+    version = max(manifest.contract_version, BASE_CONTRACT_VERSION, key=minor)
     return [{"kind": kind, "schema_major": schema_major, "reason": semantics.absent_when}
             for (kind, schema_major), semantics in sorted(SEMANTICS.items())
-            if kind not in present and in_contract(kind, manifest.contract_version)]
+            if kind not in present and in_contract(kind, version)]
 
 
 def build_bindings(manifest: Manifest, *, manifest_sha256: str,

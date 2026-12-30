@@ -328,7 +328,7 @@
           "semantic_id": "sose.posting.amount_minor",
           "value_kind": "money_minor",
           "fidelity": "exact",
-          "meaning": "Amount of the line in integer minor units of currency, always positive; the side gives its direction. The chart declares the minor-unit exponent.",
+          "meaning": "Amount of the line in integer minor units of currency, always positive; the side gives its direction. The exponent is the ISO 4217 minor unit of currency.",
           "note": null,
           "attribute": null
         },
