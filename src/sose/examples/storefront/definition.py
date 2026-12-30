@@ -103,6 +103,9 @@ definition = DomainDefinition(
                   "Account the order's session signed in to; null for a guest order"),
         _observed(SESSION, "account_id", "string", "identifier",
                   "Account the session signed in to; null for a guest session"),
+        _observed(SESSION, "closed_account_id", "string", "identifier",
+                  "Closed account the visit picked and left at its first step without buying "
+                  "(accounts.closed_account_visits = \"leave\"); null otherwise"),
         # Opt-in customer accounts (#1021): exported only by runs that register accounts.
         AttributeColumn(ACCOUNT, "account_number", "integer", value_kind="ordinal",
                         meaning="0-based number of the account in the configured population"),
