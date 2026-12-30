@@ -14,7 +14,9 @@
   New draws `exception:<n>`, `exception_at:<n>`, `exception_reason:<n>` on stream
   `logistics/fulfillment_intake` (seed map run `logistics/route_exceptions`). Refused with
   `delay_probability = 0`; unset, omitted from the serialized intake, so existing runs keep
-  their bytes.
+  their bytes. The tiny commerce run of the tests turns it on (half the legs held up for
+  10 to 20 minutes, every one recording a problem): its export carries exception readings,
+  and the referential check finds none dangling. The bundled small profile is unchanged.
 - An integrated commerce run: one organization, one seed, one cutoff and one coherent
   export across domains (#1029, part of #1020; consumer brunolnetto/sqldim#204).
   `sose.examples.commerce_organization.CommerceOrganization` runs the storefront,

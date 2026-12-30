@@ -148,6 +148,10 @@ def test_every_cross_domain_reference_resolves_in_the_exported_files(continuous)
     waiting = [shipments[sid] for row in rows["warehouse_storefront_order"]
                if row["state"] == "partially_shipped" for sid in row["shipment_ids"]]
     assert any(shipment["state"] == "planned" for shipment in waiting)
+    # #1058: the tiny run's held-up legs export problems on the way, and none is dangling.
+    exceptions = [row for row in rows["logistics_route_reading"] if row["kind"] == "exception"]
+    assert exceptions and all(row["reason"] for row in exceptions)
+    assert report["rules"]["logistics_route_reading.delivery_id"]["dangling"] == []
 
 
 def test_a_tampered_file_fails_the_verification(continuous, tmp_path):

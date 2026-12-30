@@ -36,8 +36,10 @@ def _tiny() -> dict:
         line.update(opening=max(2, line["opening"] // 6), reorder_point=max(1, line["reorder_point"] // 6))
     for contract in config["p2p"]["population"]["contracts"]:
         contract["lead_time"] = "PT2H"
-    # #1058: held-up legs record a problem on the way, and the referential check covers them.
-    config["logistics"]["fulfillment_intake"]["route_exceptions"] = {"probability": 0.5}
+    # #1058: half the legs are held up for minutes, not hours, and every held-up leg records
+    # a problem on the way, so the short cut exports exception readings to the referential check.
+    config["logistics"]["fulfillment_intake"].update(
+        delay_probability=0.5, delay_min="PT10M", delay_max="PT20M", route_exceptions={"probability": 1.0})
     return config
 
 

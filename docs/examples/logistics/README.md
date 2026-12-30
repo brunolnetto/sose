@@ -53,8 +53,8 @@ courier resource or delivery attempts.
   carries the `location` and `carrier` of the reading before it (where the
   shipment was last seen and who held it) and a `reason` drawn from
   `route_exceptions.reasons` (default `weather`, `vehicle_breakdown`,
-  `sorting_backlog`, `address_issue`); no other reading has a `reason`, so the
-  exported column is null for them. An exception does not move the delivery,
+  `sorting_backlog`, `address_issue`). Other readings record no reason: their
+  exported `reason` is null. An exception does not move the delivery,
   the readings after it are numbered one higher, and the delivery stays the last
   reading, and the only one. A leg has at most one exception, so a route has at
   most eleven readings. `route_exceptions` is refused with
