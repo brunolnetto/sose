@@ -9,7 +9,8 @@ with its own logical instant (``moved_at``), warehouse, SKU, signed integer
 - ``transfer_out`` / ``transfer_in``: units leaving a warehouse along a leg, and
   arriving ``hours`` later at the other end;
 - ``pick``: units of a fulfillment shipment, at its ship time (``network_intake``);
-- ``adjustment``: the difference a daily cycle count finds, at 00:00 UTC.
+- ``adjustment``: the difference a cycle count finds, at midnight in
+  ``start_at``'s offset (``network_counts``).
 
 The position's ``opening_on_hand`` plus the sum of its movements up to an
 instant is its on-hand stock at that instant, so a daily snapshot is a sum of
@@ -189,45 +190,6 @@ def arrived_orders(persistence) -> list[tuple[datetime, str, str]]:
             if order.state in {"received", "arrived"} and not order.attributes["applied"]:
                 due.append((_at(order.attributes["due_at"]), entity_type, order_id))
     return due
-
-
-def count_days(persistence, now: datetime) -> list[datetime]:
-    """The 00:00 UTC instants after the last cycle count, up to ``now``."""
-    with persistence.transaction() as uow:
-        counted = _at(uow.get_entity(LEDGER_TYPE, ledger_id()).attributes["counted_through"])
-    day = datetime.combine(counted.date(), datetime.min.time(), tzinfo=counted.tzinfo) + timedelta(days=1)
-    days = []
-    while day <= now:
-        days.append(day)
-        day += timedelta(days=1)
-    return days
-
-
-def _difference(network, seed: int, key: tuple[object, ...], on_hand: int) -> int:
-    if uniform(seed, key, "adjustment") >= network.adjustment_probability:
-        return 0
-    span = network.adjustment_max_units
-    drawn = min(int(uniform(seed, key, "adjustment_units") * 2 * span), 2 * span - 1) - span
-    units = drawn if drawn < 0 else drawn + 1
-    return max(units, -on_hand)
-
-
-def cycle_count(persistence, engine, config, day: datetime) -> None:
-    """Book the differences the cycle count of ``day`` finds, once."""
-    network = config.network
-    ordinal = (day.date() - config.start_at.date()).days
-    with persistence.transaction() as uow:
-        book = Book(engine, uow)
-        if _at(book.ledger.attributes["counted_through"]) >= day:
-            return
-        for line in network.stock:
-            position = book.position(line.warehouse, line.sku)
-            key = (POSITION_TYPE, line.warehouse, line.sku, ordinal)
-            difference = _difference(network, config.random_seed, key, int(position.attributes["on_hand"]))
-            if difference:
-                book.move(position, difference, kind="adjustment", at=day, cause=None)
-        book.ledger.attributes["counted_through"] = day.isoformat()
-        book.save()
 
 
 def _supplier_due_at(config, key: tuple[object, ...], now: datetime) -> str | None:
