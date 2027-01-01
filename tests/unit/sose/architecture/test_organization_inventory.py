@@ -15,6 +15,7 @@ import ast
 import copy
 import gc
 import inspect
+import types
 
 import pytest
 
@@ -87,13 +88,28 @@ def test_every_contract_names_a_cataloged_producer_and_consumer(generated):
         assert all(consumer["domain"] in domains for consumer in row["consumers"]), row["contract"]
 
 
-def test_a_new_contract_or_entity_type_fails_the_byte_check(generated):
-    changed = copy.deepcopy(generated)
-    changed["contracts"].append({**changed["contracts"][0], "contract": "new.contract.v1", "name": "new.contract"})
-    assert inventory.dumps(changed) != inventory.dumps(generated)
-    changed = copy.deepcopy(generated)
-    changed["domains"][0]["base_entity_types"].append("new_entity_type")
-    assert "new_entity_type" in inventory.stale_message(generated, changed)
+def test_every_intake_module_is_detected_as_a_consumer(generated, modules):
+    detected = {consumer["module"] for row in generated["contracts"] for consumer in row["consumers"]}
+    undetected = set(inventory.intake_modules(modules)) - detected
+    assert not undetected, (
+        f"modules read boundary deliveries but hold no module-level (name, version) contract tuple, so the "
+        f"inventory would mark their contract published_only: {sorted(undetected)}")
+
+
+def test_a_new_contract_module_makes_the_committed_inventory_stale(generated, modules):
+    """The real discovery path: a producer and an intake module that the inventory does not list."""
+    producer = types.ModuleType("sose.examples.storefront.fake_handoff")
+    producer.CONTRACT_NAME, producer.CONTRACT_VERSION = "storefront.fake_fact", 1
+    producer.SOURCE_DOMAIN, producer.DESTINATION = "storefront", "logistics"
+    intake = types.ModuleType("sose.examples.logistics.fake_intake")
+    intake.CONTRACT = ("storefront.fake_fact", 1)
+    packages = {"storefront": "storefront", "logistics": "logistics"}
+    rows = inventory.contracts([*modules, producer, intake], packages)
+    changed = {**generated, "contracts": rows}
+    assert inventory.dumps(changed) != inventory.INVENTORY_JSON.read_text(encoding="utf-8")
+    assert "storefront.fake_fact.v1" in inventory.stale_message(inventory.load(), changed)
+    fake = next(row for row in rows if row["name"] == "storefront.fake_fact")
+    assert fake["consumers"] == [{"domain": "logistics", "module": "sose.examples.logistics.fake_intake"}]
 
 
 def test_the_inventory_covers_both_catalogs_and_every_organization(generated):
@@ -109,7 +125,11 @@ def test_the_inventory_covers_both_catalogs_and_every_organization(generated):
 
 def test_a_missing_boundary_is_named_and_a_consumed_edge_satisfies_it(generated):
     commerce = next(org for org in generated["organizations"] if org["id"] == "commerce_organization")
-    assert commerce["executable_status"] == "end_to_end"
+    assert commerce["executable"] == "end_to_end"
+    # Contracts among their components exist, but no runner composes these organizations.
+    for org in generated["organizations"]:
+        if org["id"] != "commerce_organization":
+            assert org["executable"] == "none", org["id"]
     assert {(m["producer"], m["consumer"]) for m in commerce["missing_boundaries"]} == {
         ("logistics", "storefront"), ("warehouse_fulfillment", "storefront")}
     # The delivery notice is published, but no storefront intake reads it.
@@ -119,14 +139,14 @@ def test_a_missing_boundary_is_named_and_a_consumed_edge_satisfies_it(generated)
         assert all(m["business_fact"] for m in org["missing_boundaries"])
 
 
-def test_status_falls_to_partial_when_the_runner_is_gone(generated):
+def test_executable_falls_to_none_when_the_runner_is_gone(generated):
     matrix = inventory.json.loads(inventory.MATRIX_JSON.read_text(encoding="utf-8"))
     organization = copy.deepcopy(matrix["integrated_organizations"][0])
     organization["runner"] = "NoSuchRunner"
     assert "NoSuchRunner" in inventory.runner_status(organization)
     edges = inventory.contract_edges(generated["contracts"])
     assert inventory.organization_record(matrix, organization, edges, integrated=True)[
-        "executable_status"] == "partial"
+        "executable"] == "none"
     organization = copy.deepcopy(matrix["integrated_organizations"][0])
     organization["process_components"] = organization["process_components"][:-1]
     assert "differs" in inventory.runner_status(organization)

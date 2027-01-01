@@ -6,9 +6,13 @@
     "entity_types": 175,
     "contracts": 6,
     "organizations": 11,
-    "organizations_by_status": {
+    "organizations_by_boundary_coverage": {
       "none": 5,
-      "partial": 5,
+      "partial": 6,
+      "complete": 0
+    },
+    "organizations_by_executable": {
+      "none": 10,
       "end_to_end": 1
     }
   },
@@ -752,7 +756,8 @@
         "record_to_report",
         "p2p"
       ],
-      "executable_status": "partial",
+      "boundary_coverage": "partial",
+      "executable": "none",
       "existing_boundaries": [
         {
           "producer": "cards_payments",
@@ -881,7 +886,8 @@
         "logistics",
         "record_to_report"
       ],
-      "executable_status": "partial",
+      "boundary_coverage": "partial",
+      "executable": "none",
       "existing_boundaries": [
         {
           "producer": "p2p",
@@ -947,7 +953,8 @@
         "mro",
         "record_to_report"
       ],
-      "executable_status": "partial",
+      "boundary_coverage": "partial",
+      "executable": "none",
       "existing_boundaries": [
         {
           "producer": "p2p",
@@ -1007,7 +1014,8 @@
         "transit",
         "hospitality"
       ],
-      "executable_status": "none",
+      "boundary_coverage": "none",
+      "executable": "none",
       "existing_boundaries": [],
       "missing_boundaries": [
         {
@@ -1046,7 +1054,8 @@
         "logistics",
         "cards_payments"
       ],
-      "executable_status": "none",
+      "boundary_coverage": "none",
+      "executable": "none",
       "existing_boundaries": [],
       "missing_boundaries": [
         {
@@ -1076,7 +1085,8 @@
         "warehouse_management",
         "record_to_report"
       ],
-      "executable_status": "none",
+      "boundary_coverage": "none",
+      "executable": "none",
       "existing_boundaries": [],
       "missing_boundaries": [
         {
@@ -1111,7 +1121,8 @@
         "cards_payments",
         "record_to_report"
       ],
-      "executable_status": "none",
+      "boundary_coverage": "none",
+      "executable": "none",
       "existing_boundaries": [],
       "missing_boundaries": [
         {
@@ -1155,7 +1166,8 @@
         "cards_payments",
         "record_to_report"
       ],
-      "executable_status": "none",
+      "boundary_coverage": "none",
+      "executable": "none",
       "existing_boundaries": [],
       "missing_boundaries": [
         {
@@ -1196,7 +1208,8 @@
         "cards_payments",
         "record_to_report"
       ],
-      "executable_status": "partial",
+      "boundary_coverage": "partial",
+      "executable": "none",
       "existing_boundaries": [
         {
           "producer": "p2p",
@@ -1250,7 +1263,8 @@
         "field_service",
         "cards_payments"
       ],
-      "executable_status": "partial",
+      "boundary_coverage": "partial",
+      "executable": "none",
       "existing_boundaries": [
         {
           "producer": "p2p",
@@ -1299,7 +1313,8 @@
         "warehouse_management",
         "logistics"
       ],
-      "executable_status": "end_to_end",
+      "boundary_coverage": "partial",
+      "executable": "end_to_end",
       "existing_boundaries": [
         {
           "producer": "logistics",

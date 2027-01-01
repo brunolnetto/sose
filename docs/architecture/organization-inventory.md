@@ -23,21 +23,23 @@ python -c "from tests.support.organization_inventory import write; write()"
 | Contratos de fronteira | Todo módulo de `sose.examples` que declara um `*CONTRACT_NAME` com `CONTRACT_VERSION`. O produtor é `SOURCE_DOMAIN` (senão `DOMAIN`) e o destino padrão é `DESTINATION`. Um consumidor é um módulo de outro pacote de domínio com uma tupla `(nome, versão)` desse contrato no nível do módulo (as intakes leem as entregas com ela). Um destino sem esse módulo fica `published_only`. |
 | Organizações | Componentes e fronteiras exigidas vêm da [matriz](canonical-domain-organization-matrix.md) (`organizations` e `integrated_organizations`). As fronteiras existentes são as arestas de contrato entre dois componentes, mais os registros dos fluxos compostos da própria organização. Uma fronteira exigida falta quando nenhuma aresta consumida liga o seu produtor ao seu consumidor. |
 
-**Status executável.** `end_to_end` quando a matriz nomeia uma classe runner que existe e
-cujos componentes são os da organização; `partial` quando ao menos uma aresta consumida liga
-dois componentes; `none` nos outros casos. O status não é admissão (#494–#496) e não muda
-OD-5a.
+**Dois fatos separados por organização.**
+
+- `boundary_coverage` (`none`, `partial` ou `complete`): quantas fronteiras exigidas têm uma aresta consumida entre componentes. Diz que os contratos tipados existem no código, não que algo os compõe: as intakes p2p↔warehouse_management, por exemplo, só rodam dentro de `CommerceOrganization`.
+- `executable` (`none` ou `end_to_end`): `end_to_end` só quando a matriz nomeia uma classe runner que existe e cujos componentes são os da organização, isto é, quando um runner de fato compõe a organização.
+
+Nenhum dos dois é admissão (#494–#496) nem muda OD-5a.
 
 **Guardas do teste.** Além dos bytes, o teste falha quando um tipo de entidade de
 `sose.examples` (toda instância de `EntityType` cujo chart mora lá) não está no inventário,
-quando um módulo de `sose.examples` cria `BoundaryMessage` sem declarar `CONTRACT_NAME`, ou
+quando um módulo de `sose.examples` cria `BoundaryMessage` sem declarar `CONTRACT_NAME`, quando um módulo que importa `due_deliveries` ou `lease_delivery` de `boundary_handoff` não é detectado como consumidor (uma tupla de contrato dentro de função, por exemplo), ou
 quando um item do inventário sumiu do código.
 
 <!-- BEGIN GENERATED from organization-inventory.v1.json -->
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 175 entity types, 6 boundary contracts, 11 organizations (none 5, partial 5, end_to_end 1).
+Matrix `1.2.0`: 37 definitions, 175 entity types, 6 boundary contracts, 11 organizations (boundary coverage: none 5, partial 6, complete 0; executable: none 10, end_to_end 1).
 
 ## Domains
 
@@ -94,21 +96,21 @@ Matrix `1.2.0`: 37 definitions, 175 entity types, 6 boundary contracts, 11 organ
 
 ## Organizations
 
-| Organization | Source | Status | Existing (consumed) | Published only | Missing |
-|---|---|---|---|---|---|
-| `trading_company` | organizations | `partial` | 17 | 0 | 2 |
-| `industrial_manufacturer` | organizations | `partial` | 3 | 0 | 6 |
-| `construction_company` | organizations | `partial` | 3 | 0 | 5 |
-| `airport_ecosystem` | organizations | `none` | 0 | 0 | 5 |
-| `transport_operator` | organizations | `none` | 0 | 0 | 3 |
-| `utility_operator` | organizations | `none` | 0 | 0 | 4 |
-| `digital_service_provider` | organizations | `none` | 0 | 0 | 6 |
-| `financial_services_group` | organizations | `none` | 0 | 0 | 5 |
-| `hospital_network` | organizations | `partial` | 3 | 0 | 4 |
-| `hospitality_operator` | organizations | `partial` | 3 | 0 | 3 |
-| `commerce_organization` | integrated_organizations | `end_to_end` | 6 | 1 | 2 |
+| Organization | Source | Boundary coverage | Executable | Existing (consumed) | Published only | Missing |
+|---|---|---|---|---|---|---|
+| `trading_company` | organizations | `partial` | `none` | 17 | 0 | 2 |
+| `industrial_manufacturer` | organizations | `partial` | `none` | 3 | 0 | 6 |
+| `construction_company` | organizations | `partial` | `none` | 3 | 0 | 5 |
+| `airport_ecosystem` | organizations | `none` | `none` | 0 | 0 | 5 |
+| `transport_operator` | organizations | `none` | `none` | 0 | 0 | 3 |
+| `utility_operator` | organizations | `none` | `none` | 0 | 0 | 4 |
+| `digital_service_provider` | organizations | `none` | `none` | 0 | 0 | 6 |
+| `financial_services_group` | organizations | `none` | `none` | 0 | 0 | 5 |
+| `hospital_network` | organizations | `partial` | `none` | 3 | 0 | 4 |
+| `hospitality_operator` | organizations | `partial` | `none` | 3 | 0 | 3 |
+| `commerce_organization` | integrated_organizations | `partial` | `end_to_end` | 6 | 1 | 2 |
 
-### `trading_company` — `partial`
+### `trading_company` — coverage `partial`, executable `none`
 
 Components: `order_to_cash`, `warehouse_fulfillment`, `warehouse_management`, `logistics`, `cards_payments`, `record_to_report`, `p2p`.
 
@@ -134,7 +136,7 @@ Components: `order_to_cash`, `warehouse_fulfillment`, `warehouse_management`, `l
 | `cards_payments` | `order_to_cash` | a payment is settled or declined | **missing** |
 | `order_to_cash` | `record_to_report` | revenue and receivables are posted to the ledger | **missing** |
 
-### `industrial_manufacturer` — `partial`
+### `industrial_manufacturer` — coverage `partial`, executable `none`
 
 Components: `manufacturing`, `mro`, `warehouse_management`, `p2p`, `logistics`, `record_to_report`.
 
@@ -150,7 +152,7 @@ Components: `manufacturing`, `mro`, `warehouse_management`, `p2p`, `logistics`, 
 | `manufacturing` | `record_to_report` | production cost is posted to the ledger | **missing** |
 | `p2p` | `record_to_report` | a supplier invoice is posted to the ledger | **missing** |
 
-### `construction_company` — `partial`
+### `construction_company` — coverage `partial`, executable `none`
 
 Components: `construction`, `field_service`, `p2p`, `warehouse_management`, `logistics`, `mro`, `record_to_report`.
 
@@ -165,7 +167,7 @@ Components: `construction`, `field_service`, `p2p`, `warehouse_management`, `log
 | `construction` | `mro` | site equipment needs maintenance | **missing** |
 | `construction` | `record_to_report` | project cost is posted to the ledger | **missing** |
 
-### `airport_ecosystem` — `none`
+### `airport_ecosystem` — coverage `none`, executable `none`
 
 Components: `airports`, `aviation`, `mro`, `logistics`, `transit`, `hospitality`.
 
@@ -177,7 +179,7 @@ Components: `airports`, `aviation`, `mro`, `logistics`, `transit`, `hospitality`
 | `airports` | `transit` | arriving passengers need ground transport | **missing** |
 | `aviation` | `hospitality` | disrupted passengers need accommodation | **missing** |
 
-### `transport_operator` — `none`
+### `transport_operator` — coverage `none`, executable `none`
 
 Components: `transit`, `mro`, `logistics`, `cards_payments`.
 
@@ -187,7 +189,7 @@ Components: `transit`, `mro`, `logistics`, `cards_payments`.
 | `transit` | `cards_payments` | a fare requests a payment | **missing** |
 | `mro` | `logistics` | spare parts are delivered to a depot | **missing** |
 
-### `utility_operator` — `none`
+### `utility_operator` — coverage `none`, executable `none`
 
 Components: `energy_utilities`, `field_service`, `mro`, `warehouse_management`, `record_to_report`.
 
@@ -198,7 +200,7 @@ Components: `energy_utilities`, `field_service`, `mro`, `warehouse_management`, 
 | `field_service` | `warehouse_management` | a field visit consumes material | **missing** |
 | `energy_utilities` | `record_to_report` | billed consumption is posted to the ledger | **missing** |
 
-### `digital_service_provider` — `none`
+### `digital_service_provider` — coverage `none`, executable `none`
 
 Components: `telecom`, `subscription_saas`, `itsm`, `cards_payments`, `record_to_report`.
 
@@ -211,7 +213,7 @@ Components: `telecom`, `subscription_saas`, `itsm`, `cards_payments`, `record_to
 | `cards_payments` | `record_to_report` | a payment is posted to the ledger | **missing** |
 | `subscription_saas` | `record_to_report` | subscription revenue is posted to the ledger | **missing** |
 
-### `financial_services_group` — `none`
+### `financial_services_group` — coverage `none`, executable `none`
 
 Components: `credit_loans`, `insurance`, `cards_payments`, `record_to_report`.
 
@@ -223,7 +225,7 @@ Components: `credit_loans`, `insurance`, `cards_payments`, `record_to_report`.
 | `credit_loans` | `record_to_report` | loan balances and interest are posted to the ledger | **missing** |
 | `insurance` | `record_to_report` | premiums and claim reserves are posted to the ledger | **missing** |
 
-### `hospital_network` — `partial`
+### `hospital_network` — coverage `partial`, executable `none`
 
 Components: `hospitals`, `warehouse_management`, `p2p`, `mro`, `cards_payments`, `record_to_report`.
 
@@ -237,7 +239,7 @@ Components: `hospitals`, `warehouse_management`, `p2p`, `mro`, `cards_payments`,
 | `hospitals` | `cards_payments` | a patient bill requests a payment | **missing** |
 | `cards_payments` | `record_to_report` | a payment is posted to the ledger | **missing** |
 
-### `hospitality_operator` — `partial`
+### `hospitality_operator` — coverage `partial`, executable `none`
 
 Components: `hospitality`, `p2p`, `warehouse_management`, `field_service`, `cards_payments`.
 
@@ -250,7 +252,7 @@ Components: `hospitality`, `p2p`, `warehouse_management`, `field_service`, `card
 | `hospitality` | `field_service` | a room fault becomes a maintenance request | **missing** |
 | `hospitality` | `warehouse_management` | a stay consumes amenities and supplies | **missing** |
 
-### `commerce_organization` — `end_to_end`
+### `commerce_organization` — coverage `partial`, executable `end_to_end`
 
 Components: `storefront`, `warehouse_fulfillment`, `p2p`, `warehouse_management`, `logistics`.
 

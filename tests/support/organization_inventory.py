@@ -35,9 +35,12 @@ Sources, one method each:
   (``organizations`` and ``integrated_organizations``). Existing boundaries are the
   contract edges between two components, plus the registrations of the matrix's
   composed flows of that organization. A requirement is missing when no consumed edge
-  joins its producer and consumer. Status: ``end_to_end`` when the matrix names a runner
-  class that exists and whose components are the organization's, ``partial`` when at
-  least one consumed edge joins two components, ``none`` otherwise.
+  joins its producer and consumer. Two separate facts per organization:
+  ``boundary_coverage`` is ``complete`` when every required boundary has a consumed edge,
+  ``none`` when none has, ``partial`` otherwise: the typed boundaries exist in code, which
+  does not mean anything composes them. ``executable`` is ``end_to_end`` only when the
+  matrix names a runner class that exists and whose components are the organization's,
+  else ``none``.
 """
 
 from __future__ import annotations
@@ -184,6 +187,15 @@ def contracts(modules: list, packages: dict[str, str]) -> list[dict]:
     return sorted(produced, key=lambda row: row["contract"])
 
 
+def intake_modules(modules: list) -> list[str]:
+    """Modules that read boundary deliveries: they import the shared intake functions."""
+    from sose.examples import boundary_handoff
+
+    intake = (boundary_handoff.due_deliveries, boundary_handoff.lease_delivery)
+    return sorted(module.__name__ for module in modules if module is not boundary_handoff
+                  and any(value is function for value in vars(module).values() for function in intake))
+
+
 def contract_edges(rows: list[dict]) -> list[dict]:
     """One edge per consumer of each contract, and a ``published_only`` edge per unread destination."""
     edges = []
@@ -231,12 +243,11 @@ def organization_record(matrix: dict, organization: dict, edges: list[dict], *, 
     consumed = {(edge["producer"], edge["consumer"]) for edge in existing if edge["via"] != "published_only"}
     missing = [requirement for requirement in organization["boundary_requirements"]
                if (requirement["producer"], requirement["consumer"]) not in consumed]
-    if integrated and runner_status(organization) is None:
-        status = "end_to_end"
-    else:
-        status = "partial" if consumed else "none"
+    required = organization["boundary_requirements"]
+    coverage = "complete" if not missing else ("none" if len(missing) == len(required) else "partial")
+    executable = "end_to_end" if integrated and runner_status(organization) is None else "none"
     return {"id": organization["id"], "source": "integrated_organizations" if integrated else "organizations",
-            "components": components, "executable_status": status,
+            "components": components, "boundary_coverage": coverage, "executable": executable,
             "existing_boundaries": existing, "missing_boundaries": missing}
 
 
@@ -260,9 +271,12 @@ def counts(domains: list[dict], rows: list[dict], orgs: list[dict]) -> dict:
     types = {name for domain in domains for name in domain["base_entity_types"]}
     types |= {domain["workload_entity_type"] for domain in domains if domain["workload_entity_type"]}
     types |= {name for domain in domains for entry in domain["opt_in_entity_types"] for name in entry["entity_types"]}
-    status = {name: sum(org["executable_status"] == name for org in orgs) for name in ("none", "partial", "end_to_end")}
+    coverage = {name: sum(org["boundary_coverage"] == name for org in orgs)
+                for name in ("none", "partial", "complete")}
+    executable = {name: sum(org["executable"] == name for org in orgs) for name in ("none", "end_to_end")}
     return {"definitions": len(domains), "entity_types": len(types), "contracts": len(rows),
-            "organizations": len(orgs), "organizations_by_status": status}
+            "organizations": len(orgs), "organizations_by_boundary_coverage": coverage,
+            "organizations_by_executable": executable}
 
 
 def collect() -> dict:
@@ -339,15 +353,15 @@ def _render_contracts(document: dict) -> list[str]:
 
 
 def _render_organizations(document: dict) -> list[str]:
-    lines = ["", "## Organizations", "", ("| Organization | Source | Status | Existing (consumed) | Published only "
-             "| Missing |"), "|---|---|---|---|---|---|"]
+    lines = ["", "## Organizations", "", ("| Organization | Source | Boundary coverage | Executable | Existing (consumed) "
+             "| Published only | Missing |"), "|---|---|---|---|---|---|---|"]
     for o in document["organizations"]:
         edges = o["existing_boundaries"]
         consumed = sum(e["via"] != "published_only" for e in edges)
-        lines.append(f"| `{o['id']}` | {o['source']} | `{o['executable_status']}` | {consumed} | "
+        lines.append(f"| `{o['id']}` | {o['source']} | `{o['boundary_coverage']}` | `{o['executable']}` | {consumed} | "
                      f"{len(edges) - consumed} | {len(o['missing_boundaries'])} |")
     for o in document["organizations"]:
-        lines += ["", f"### `{o['id']}` — `{o['executable_status']}`", "", f"Components: {_codes(o['components'])}.", ""]
+        lines += ["", f"### `{o['id']}` — coverage `{o['boundary_coverage']}`, executable `{o['executable']}`", "", f"Components: {_codes(o['components'])}.", ""]
         lines += ["| Producer | Consumer | Boundary | State |", "|---|---|---|---|"]
         lines += [f"| `{e['producer']}` | `{e['consumer']}` | `{e['contract']}` | {e['via']} |"
                   for e in o["existing_boundaries"]]
@@ -358,10 +372,11 @@ def _render_organizations(document: dict) -> list[str]:
 
 def render(document: dict) -> str:
     c = document["counts"]
-    status = ", ".join(f"{key} {value}" for key, value in c["organizations_by_status"].items())
+    coverage = ", ".join(f"{key} {value}" for key, value in c["organizations_by_boundary_coverage"].items())
+    executable = ", ".join(f"{key} {value}" for key, value in c["organizations_by_executable"].items())
     lines = ["## Counts", "", (f"Matrix `{document['matrix_version']}`: {c['definitions']} definitions, "
              f"{c['entity_types']} entity types, {c['contracts']} boundary contracts, {c['organizations']} "
-             f"organizations ({status})."), ""]
+             f"organizations (boundary coverage: {coverage}; executable: {executable})."), ""]
     return "\n".join(lines + _render_domains(document) + _render_contracts(document)
                      + _render_organizations(document)) + "\n"
 
