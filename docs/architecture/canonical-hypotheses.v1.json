@@ -4,31 +4,36 @@
   "counts": {
     "domains": 31,
     "hypotheses": 93,
-    "verified": 25,
-    "undetectable": 31,
-    "refuted": 37,
+    "verified": 21,
+    "undetectable": 34,
+    "no_primitive": 38,
     "unhypothesised": 8
   },
   "calibration": [
     {
       "canonical": "producer_consumer",
-      "own_mechanism": "verified"
+      "own_mechanism": "verified",
+      "also_verified": []
     },
     {
       "canonical": "sleeping_barber",
-      "own_mechanism": "verified"
+      "own_mechanism": "verified",
+      "also_verified": []
     },
     {
       "canonical": "dining_philosophers",
-      "own_mechanism": "verified"
+      "own_mechanism": "verified",
+      "also_verified": []
     },
     {
       "canonical": "readers_writers",
-      "own_mechanism": "verified"
+      "own_mechanism": "verified",
+      "also_verified": []
     },
     {
       "canonical": "job_shop",
-      "own_mechanism": "verified"
+      "own_mechanism": "verified",
+      "also_verified": []
     }
   ],
   "adoption_candidates": {
@@ -45,15 +50,10 @@
       "p2p"
     ],
     "sleeping_barber": [
-      "credit_loans",
-      "field_service",
       "hospitals",
       "insurance",
       "itsm",
-      "logistics",
-      "mro",
-      "order_to_cash",
-      "workforce_recruiting"
+      "logistics"
     ],
     "dining_philosophers": [
       "construction",
@@ -66,12 +66,13 @@
       "cards_payments",
       "construction",
       "hospitals",
-      "insurance",
       "itsm",
       "logistics",
       "manufacturing",
       "mro",
+      "p2p",
       "record_to_report",
+      "warehouse_fulfillment",
       "workforce_recruiting"
     ]
   },
@@ -97,7 +98,7 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: gate, ground_team, tug",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -105,7 +106,7 @@
           "status": "undetectable",
           "evidence": [
             "resources: gate, ground_team, tug",
-            "missing: co-acquisition or hold and wait in one function"
+            "missing: two resources acquired in one block, or hold and wait"
           ]
         },
         {
@@ -113,7 +114,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: gate, ground_team, tug",
-            "missing: a release routing work to another resource"
+            "missing: a request on one resource after work on another is released"
           ]
         }
       ],
@@ -146,12 +147,12 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: acc_quality_engineers",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
           "canonical": "job_shop",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources requested"
           ]
@@ -189,7 +190,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: flight_crew, inspection_team, maintenance_bay",
-            "missing: a release routing work to another resource"
+            "missing: a request on one resource after work on another is released"
           ]
         },
         {
@@ -197,7 +198,7 @@
           "status": "undetectable",
           "evidence": [
             "resources: flight_crew, inspection_team, maintenance_bay",
-            "missing: co-acquisition or hold and wait in one function"
+            "missing: two resources acquired in one block, or hold and wait"
           ]
         },
         {
@@ -205,7 +206,7 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: flight_crew, inspection_team, maintenance_bay",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         }
       ],
@@ -238,7 +239,7 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -256,7 +257,7 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: authorization_processor, dispute_analyst, settlement_processor",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         }
       ],
@@ -265,11 +266,10 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/cards_payments/definition.py::_reconcile_tick",
-            "stage src/sose/examples/cards_payments/simulation.py::reconcile_authorization requests authorization_processor",
-            "stage src/sose/examples/cards_payments/simulation.py::reconcile_settlement requests settlement_processor",
-            "stage src/sose/examples/cards_payments/simulation.py::reconcile_refund requests settlement_processor",
-            "stage src/sose/examples/cards_payments/simulation.py::reconcile_dispute requests dispute_analyst"
+            "precedence in src/sose/examples/cards_payments/paths.py::run_dispute_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_happy_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_refund_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_retry_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202"
           ]
         }
       ]
@@ -294,16 +294,15 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/construction/execution_resources.py::_ensure_execution_capacity",
-            "stage src/sose/examples/construction/execution.py::reconcile_inspection requests inspector",
-            "stage src/sose/examples/construction/execution_resources.py::_ensure_execution_capacity requests crew, equipment"
+            "precedence in src/sose/examples/construction/simulation.py::run_happy_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171",
+            "also src/sose/examples/construction/simulation.py::run_rework_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171"
           ]
         },
         {
           "canonical": "dining_philosophers",
           "status": "verified",
           "evidence": [
-            "src/sose/examples/construction/execution_resources.py::_ensure_execution_capacity requests crew, equipment"
+            "src/sose/examples/construction/execution_resources.py::_ensure_execution_capacity acquires crew, equipment together"
           ]
         },
         {
@@ -333,14 +332,10 @@
       "hypotheses": [
         {
           "canonical": "sleeping_barber",
-          "status": "verified",
+          "status": "undetectable",
           "evidence": [
-            "cancel_pending at src/sose/examples/credit_loans/simulation_delinquency.py:181 (cure_delinquency)",
-            "cancel_pending at src/sose/examples/credit_loans/simulation_payments.py:170 (_dispatch_installment_payment_progress)",
-            "cancel_pending at src/sose/examples/credit_loans/simulation_restructure.py:84 (_mark_installments_restructured)",
-            "cancel_pending at src/sose/examples/credit_loans/simulation_restructure.py:89 (_mark_installments_restructured)",
-            "cancel_pending at src/sose/examples/credit_loans/simulation_restructure.py:180 (_resolve_restructure_collection)",
-            "servers requested: collection_agent, credit_analyst"
+            "servers requested: collection_agent, credit_analyst",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -353,7 +348,7 @@
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -373,21 +368,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
         },
         {
           "canonical": "readers_writers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -411,12 +406,10 @@
       "hypotheses": [
         {
           "canonical": "sleeping_barber",
-          "status": "verified",
+          "status": "undetectable",
           "evidence": [
-            "cancel_pending at src/sose/examples/field_service/simulation.py:221 (_release_technician)",
-            "cancel_pending at src/sose/examples/field_service/simulation.py:285 (record_visit)",
-            "cancel_pending at src/sose/examples/field_service/simulation.py:290 (record_visit)",
-            "servers requested: field-tech:*"
+            "servers requested: field-tech:*",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -424,7 +417,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: field-tech:*",
-            "missing: requests on distinct resources from separate stages"
+            "missing: a request on one resource after work on another is released"
           ]
         },
         {
@@ -432,7 +425,7 @@
           "status": "undetectable",
           "evidence": [
             "resources: field-tech:*",
-            "missing: co-acquisition or hold and wait in one function"
+            "missing: two resources acquired in one block, or hold and wait"
           ]
         }
       ],
@@ -460,21 +453,21 @@
       "hypotheses": [
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
         },
         {
           "canonical": "job_shop",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources requested"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -494,21 +487,21 @@
       "hypotheses": [
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
@@ -545,20 +538,16 @@
           "canonical": "dining_philosophers",
           "status": "verified",
           "evidence": [
-            "src/sose/examples/hospitals/patient_flow.py::claim_next_ward_admission requests clinical_team, ward_bed",
-            "src/sose/examples/hospitals/patient_flow.py::reconcile_icu_allocation requests clinical_team, icu_bed"
+            "src/sose/examples/hospitals/patient_flow.py::claim_next_ward_admission acquires clinical_team, ward_bed together",
+            "src/sose/examples/hospitals/patient_flow.py::reconcile_icu_allocation acquires clinical_team, icu_bed together"
           ]
         },
         {
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/hospitals/definition.py::_reconcile_tick",
-            "stage src/sose/examples/hospitals/patient_flow.py::claim_next_ward_admission requests clinical_team, ward_bed",
-            "stage src/sose/examples/hospitals/patient_flow.py::reconcile_icu_allocation requests clinical_team, icu_bed",
-            "stage src/sose/examples/hospitals/procedures.py::reconcile_procedure_start requests procedure_suite",
-            "stage src/sose/examples/hospitals/procedures.py::commit_emergency_preemption requests procedure_suite",
-            "stage src/sose/examples/hospitals/procedures.py::complete_emergency_and_resume requests procedure_suite"
+            "precedence in src/sose/examples/hospitals/simulation.py::run_icu_path: `clinical_team` requested, a reservation released, then `icu_bed` requested at src/sose/examples/hospitals/patient_flow.py:262",
+            "also src/sose/examples/hospitals/simulation.py::run_preemption_path: `clinical_team` requested, a reservation released, then `procedure_suite` requested at src/sose/examples/hospitals/procedures.py:81"
           ]
         }
       ],
@@ -595,7 +584,6 @@
           "status": "verified",
           "evidence": [
             "waiting room `claim_queue` taken before a server request in src/sose/examples/insurance/simulation.py::claim_next_for_assessment",
-            "cancel_pending at src/sose/examples/insurance/simulation.py:114 (satisfy_documents)",
             "servers requested: claims_adjuster, fraud_investigator, payment_processor"
           ]
         },
@@ -617,18 +605,7 @@
           ]
         }
       ],
-      "unhypothesised": [
-        {
-          "canonical": "job_shop",
-          "status": "verified",
-          "evidence": [
-            "release and requests on distinct resources in src/sose/examples/insurance/definition.py::_reconcile_tick",
-            "stage src/sose/examples/insurance/fraud.py::reconcile_fraud requests fraud_investigator",
-            "stage src/sose/examples/insurance/payments.py::reconcile_payment requests payment_processor",
-            "stage src/sose/examples/insurance/simulation.py::claim_next_for_assessment requests claims_adjuster"
-          ]
-        }
-      ]
+      "unhypothesised": []
     },
     {
       "id": "itsm",
@@ -650,7 +627,6 @@
           "status": "verified",
           "evidence": [
             "waiting room `incident_queue` taken before a server request in src/sose/examples/itsm/queueing.py::claim_next_incident",
-            "cancel_pending at src/sose/examples/itsm/foundation.py:127 (cancel_sla)",
             "servers requested: escalation_manager, support_agent"
           ]
         },
@@ -677,11 +653,8 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/itsm/simulation.py::run_escalation_path",
-            "stage src/sose/examples/itsm/queueing.py::claim_next_incident requests support_agent",
-            "stage src/sose/examples/itsm/simulation.py::reconcile_escalation requests escalation_manager",
-            "stage src/sose/examples/itsm/workload.py::_escalate requests escalation_manager",
-            "stage src/sose/examples/itsm/workload.py::_start_round requests support_agent"
+            "precedence in src/sose/examples/itsm/simulation.py::run_escalation_path: `support_agent` requested, a reservation released, then `escalation_manager` requested at src/sose/examples/itsm/simulation.py:147",
+            "also src/sose/examples/itsm/workload.py::reconcile_cases: `escalation_manager` requested, a reservation released, then `support_agent` requested at src/sose/examples/itsm/workload.py:258"
           ]
         }
       ]
@@ -711,22 +684,17 @@
         },
         {
           "canonical": "dining_philosophers",
-          "status": "undetectable",
+          "status": "no_primitive",
           "evidence": [
-            "resources: <name>",
-            "missing: co-acquisition or hold and wait in one function"
+            "fewer than two resources defined"
           ]
         },
         {
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/logistics/simulation.py::reconcile_transfer",
-            "stage src/sose/examples/logistics/delivery.py::reconcile_delivery_dispatch requests delivery_courier",
-            "stage src/sose/examples/logistics/simulation.py::_pickup_with_local_courier requests pickup_courier",
-            "stage src/sose/examples/logistics/simulation.py::reconcile_origin_hub requests origin_dock",
-            "stage src/sose/examples/logistics/simulation.py::_dispatch_transfer requests transfer_vehicle",
-            "stage src/sose/examples/logistics/simulation.py::reconcile_transfer requests destination_dock"
+            "precedence in src/sose/examples/logistics/simulation.py::run_failed_retry_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257",
+            "also src/sose/examples/logistics/simulation.py::run_happy_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257"
           ]
         }
       ],
@@ -752,19 +720,16 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/manufacturing/simulation.py::run_happy_path",
-            "stage src/sose/examples/manufacturing/simulation_resources.py::reconcile_setup_resources requests machine, operator",
-            "stage src/sose/examples/manufacturing/simulation_resources.py::reconcile_breakdown requests machine",
-            "stage src/sose/examples/manufacturing/simulation_resources.py::reconcile_repair requests machine",
-            "stage src/sose/examples/manufacturing/workload_flow.py::_acquire requests machine, operator"
+            "precedence in src/sose/examples/manufacturing/workload_flow.py::_start_round: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106",
+            "also src/sose/examples/manufacturing/workload_flow.py::reconcile_cases: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106"
           ]
         },
         {
           "canonical": "dining_philosophers",
           "status": "verified",
           "evidence": [
-            "src/sose/examples/manufacturing/simulation_resources.py::reconcile_setup_resources requests machine, operator",
-            "src/sose/examples/manufacturing/workload_flow.py::_acquire requests machine, operator"
+            "src/sose/examples/manufacturing/simulation_resources.py::reconcile_setup_resources acquires machine, operator together",
+            "src/sose/examples/manufacturing/workload_flow.py::_acquire acquires machine, operator together"
           ]
         },
         {
@@ -792,21 +757,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
         },
         {
           "canonical": "readers_writers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -833,28 +798,24 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/mro/simulation_capacity.py::reconcile_capacity",
-            "stage src/sose/examples/mro/simulation.py::reconcile_emergency_interrupt requests maintenance_bay",
-            "stage src/sose/examples/mro/simulation_capacity.py::reconcile_capacity requests maintenance_bay, technician",
-            "stage src/sose/examples/mro/simulation_emergency.py::reconcile_emergency_resume requests maintenance_bay",
-            "stage src/sose/examples/mro/workload_flow.py::_request_bay requests maintenance_bay",
-            "stage src/sose/examples/mro/workload_flow.py::_acquire requests technician"
+            "precedence in src/sose/examples/mro/simulation.py::reconcile_start: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
+            "also src/sose/examples/mro/simulation.py::run_happy_path: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
+            "also src/sose/examples/mro/simulation_capacity.py::reconcile_capacity: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65"
           ]
         },
         {
           "canonical": "dining_philosophers",
           "status": "verified",
           "evidence": [
-            "src/sose/examples/mro/simulation_capacity.py::reconcile_capacity requests maintenance_bay, technician"
+            "src/sose/examples/mro/simulation_capacity.py::reconcile_capacity acquires maintenance_bay, technician together"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "verified",
+          "status": "undetectable",
           "evidence": [
-            "cancel_pending at src/sose/examples/mro/simulation_closeout.py:78 (reconcile_cancel)",
-            "cancel_pending at src/sose/examples/mro/workload_flow.py:167 (_settle_in_progress)",
-            "servers requested: maintenance_bay, technician"
+            "servers requested: maintenance_bay, technician",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         }
       ],
@@ -885,18 +846,17 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "verified",
+          "status": "undetectable",
           "evidence": [
-            "cancel_pending at src/sose/examples/order_to_cash/collections_flow.py:146 (collect_receivable)",
-            "cancel_pending at src/sose/examples/order_to_cash/collections_flow.py:161 (collect_receivable)",
-            "servers requested: collection_agent, fulfillment_team"
+            "servers requested: collection_agent, fulfillment_team",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -939,7 +899,7 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: inspector, receiving_dock",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -951,7 +911,16 @@
           ]
         }
       ],
-      "unhypothesised": []
+      "unhypothesised": [
+        {
+          "canonical": "job_shop",
+          "status": "verified",
+          "evidence": [
+            "precedence in src/sose/examples/p2p/receiving.py::reconcile_receiving_resources: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43",
+            "also src/sose/examples/p2p/simulation.py::run_happy_path: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43"
+          ]
+        }
+      ]
     },
     {
       "id": "product_usage",
@@ -965,21 +934,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "readers_writers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -1011,7 +980,7 @@
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1020,11 +989,8 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/record_to_report/definition.py::_reconcile_reference",
-            "stage src/sose/examples/record_to_report/adjustments.py::post_adjustment requests posting_processor",
-            "stage src/sose/examples/record_to_report/close.py::reconcile_close requests close_accountant",
-            "stage src/sose/examples/record_to_report/simulation.py::submit_and_post_journal requests posting_processor",
-            "stage src/sose/examples/record_to_report/simulation.py::reconcile_item requests reconciliation_analyst"
+            "precedence in src/sose/examples/record_to_report/simulation.py::run_adjustment_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114",
+            "also src/sose/examples/record_to_report/simulation.py::run_happy_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114"
           ]
         }
       ],
@@ -1047,12 +1013,12 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: <v.rep_resource(rep_key)>",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1085,12 +1051,12 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: secops_analysts",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1125,12 +1091,12 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: ci_runner, on_call_responder, production_deploy_lock",
-            "missing: a release routing work to another resource"
+            "missing: a request on one resource after work on another is released"
           ]
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1140,7 +1106,7 @@
           "status": "undetectable",
           "evidence": [
             "resources: ci_runner, on_call_responder, production_deploy_lock",
-            "missing: co-acquisition or hold and wait in one function"
+            "missing: two resources acquired in one block, or hold and wait"
           ]
         }
       ],
@@ -1158,21 +1124,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -1192,21 +1158,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "readers_writers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
         },
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
@@ -1228,7 +1194,7 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1238,7 +1204,7 @@
           "status": "undetectable",
           "evidence": [
             "servers requested: provisioning_worker",
-            "missing: bounded waiting room, overflow or cancel_pending"
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
@@ -1264,21 +1230,21 @@
       "hypotheses": [
         {
           "canonical": "sleeping_barber",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no resource request site in the package"
           ]
         },
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
         },
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
@@ -1297,22 +1263,22 @@
           "shipping_dock"
         ],
         "stores": [],
-        "request_sites": 2
+        "request_sites": 6
       },
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "job_shop",
-          "status": "undetectable",
+          "status": "verified",
           "evidence": [
-            "resources requested: <stage.resource>, <str(task.attributes['resource_name'])>",
-            "missing: a release routing work to another resource"
+            "precedence in src/sose/examples/warehouse_fulfillment/simulation.py::_reconcile_picking_services: `fulfillment_picker` requested, a reservation released, then `packing_station` requested at src/sose/examples/warehouse_fulfillment/simulation.py:170",
+            "also src/sose/examples/warehouse_fulfillment/simulation.py::reconcile_fulfillment_services: `fulfillment_picker` requested, a reservation released, then `shipping_dock` requested at src/sose/examples/warehouse_fulfillment/simulation.py:238"
           ]
         },
         {
@@ -1320,7 +1286,7 @@
           "status": "undetectable",
           "evidence": [
             "resources: fulfillment_picker, packing_station, shipping_dock",
-            "missing: co-acquisition or hold and wait in one function"
+            "missing: two resources acquired in one block, or hold and wait"
           ]
         }
       ],
@@ -1338,21 +1304,21 @@
       "hypotheses": [
         {
           "canonical": "producer_consumer",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "no StoreDefinition in the package"
           ]
         },
         {
           "canonical": "dining_philosophers",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources defined"
           ]
         },
         {
           "canonical": "job_shop",
-          "status": "refuted",
+          "status": "no_primitive",
           "evidence": [
             "fewer than two resources requested"
           ]
@@ -1375,19 +1341,18 @@
       "hypotheses": [
         {
           "canonical": "sleeping_barber",
-          "status": "verified",
+          "status": "undetectable",
           "evidence": [
-            "cancel_pending at src/sose/examples/workforce_recruiting/recruiting.py:208 (_respond)",
-            "servers requested: interviewer, recruiter"
+            "servers requested: interviewer, recruiter",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
           ]
         },
         {
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "release and requests on distinct resources in src/sose/examples/workforce_recruiting/recruiting.py::advance_applications",
-            "stage src/sose/examples/workforce_recruiting/recruiting.py::_screen requests recruiter",
-            "stage src/sose/examples/workforce_recruiting/recruiting.py::_interview requests interviewer"
+            "precedence in src/sose/examples/workforce_recruiting/recruiting.py::advance_applications: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140",
+            "also src/sose/examples/workforce_recruiting/simulation.py::reconcile_workforce: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140"
           ]
         },
         {

@@ -2,9 +2,9 @@
 
 ``tests/support/canonical_hypotheses.py`` reads each domain's resources, stores and their
 use, and classifies every ``canonical_pattern_hypotheses`` entry of the matrix as
-``verified``, ``undetectable`` or ``refuted``. These tests check that the committed JSON
+``verified``, ``undetectable`` or ``no_primitive``. These tests check that the committed JSON
 equals a fresh classification byte for byte, that its Markdown is its rendering, that
-the rules recognise each canonical's own mechanism, and that every hypothesis is covered.
+the rules recognise each canonical's own mechanism and no other, and that every hypothesis is covered.
 Regenerate both with::
 
     python -c "from tests.support.canonical_hypotheses import write; write()"
@@ -12,7 +12,6 @@ Regenerate both with::
 
 from __future__ import annotations
 
-import ast
 import json
 import types
 
@@ -38,9 +37,10 @@ def test_markdown_block_is_the_rendering_of_the_json():
     assert hypotheses.generated_block(markdown) == hypotheses.render(hypotheses.load())
 
 
-def test_each_canonical_verifies_its_own_mechanism(generated):
+def test_each_canonical_verifies_its_own_mechanism_and_no_other(generated):
     assert generated["calibration"] == [
-        {"canonical": canonical, "own_mechanism": "verified"} for canonical in hypotheses.CANONICALS
+        {"canonical": canonical, "own_mechanism": "verified", "also_verified": []}
+        for canonical in hypotheses.CANONICALS
     ]
 
 
@@ -58,7 +58,7 @@ def test_every_matrix_hypothesis_is_classified_once(generated):
     counts = generated["counts"]
     assert (
         counts["hypotheses"]
-        == counts["verified"] + counts["undetectable"] + counts["refuted"]
+        == counts["verified"] + counts["undetectable"] + counts["no_primitive"]
         == len(rows)
     )
 
@@ -73,37 +73,64 @@ def test_unhypothesised_mechanisms_are_verified_and_absent_from_the_matrix(gener
 
 
 def _facts(source: str) -> hypotheses.Facts:
-    module = types.ModuleType("probe")
-    facts = hypotheses.Facts()
-    tree = ast.parse(source)
-    hypotheses._Module(module, "probe.py", facts, hypotheses._wrappers([(module, tree)])).visit(
-        tree
-    )
-    return facts
+    return hypotheses._scan_source(types.ModuleType("probe"), source)
 
 
-def test_the_rules_refute_a_domain_without_primitives():
+def test_a_domain_without_primitives_is_no_primitive_not_refuted():
     results = hypotheses.classify(
         _facts("def reconcile(case):\n    case.attributes['queue'] = []\n")
     )
     assert {name: row["status"] for name, row in results.items()} == dict.fromkeys(
-        hypotheses.CANONICALS, "refuted"
+        hypotheses.CANONICALS, "no_primitive"
     )
 
 
-def test_a_request_wrapper_and_a_literal_loop_resolve_their_resources():
+def test_a_request_wrapper_resolves_by_position_and_keyword_and_a_literal_loop_expands():
     facts = _facts(
         "for name in ('crew', 'equipment'):\n"
         "    ResourceDefinition(name, capacity=1)\n"
         "def acquire(resource, backend):\n"
         "    resources.ensure_requested(backend, resource_name=resource, request_id='x')\n"
+        "def stage(backend, *, resource_name):\n"
+        "    record(resource_name)\n"
         "def start(backend):\n"
         "    acquire('crew', backend)\n"
-        "    acquire('equipment', backend)\n"
+        "    acquire(resource='equipment', backend=backend)\n"
+        "    stage(backend, resource_name='inspector')\n"
     )
     assert sorted(r["name"] for r in facts.resources) == ["crew", "equipment"]
-    assert sorted(r["resource"] for r in facts.requests) == ["crew", "equipment"]
+    assert sorted(r["resource"] for r in facts.requests) == ["crew", "equipment", "inspector"]
     assert hypotheses.dining_philosophers(facts)["status"] == "verified"
+
+
+def test_a_scheduler_cancel_pending_is_not_abandonment():
+    source = (
+        "ResourceDefinition('agent', capacity=1)\n"
+        "def serve(engine, backend):\n"
+        "    engine.resources.ensure_requested(backend, resource_name='agent', request_id='a')\n"
+        "    engine.scheduler.cancel_pending(entity_id='a', name='expire')\n"
+    )
+    assert hypotheses.sleeping_barber(_facts(source))["status"] == "undetectable"
+    abandoning = source.replace(
+        "engine.scheduler.cancel_pending(entity_id='a', name='expire')",
+        "engine.resources.cancel_pending(backend, 'a')",
+    )
+    assert hypotheses.sleeping_barber(_facts(abandoning))["status"] == "verified"
+
+
+def test_job_shop_needs_a_release_before_the_next_resource():
+    source = (
+        "def flow(engine, backend):\n"
+        "    engine.resources.ensure_requested(backend, resource_name='picker', request_id='a')\n"
+        "    engine.resources.ensure_requested(backend, resource_name='packer', request_id='a')\n"
+    )
+    assert hypotheses.job_shop(_facts(source))["status"] == "undetectable"
+    ordered = source.replace(
+        "    engine.resources.ensure_requested(backend, resource_name='packer'",
+        "    engine.resources.withdraw(backend, 'a')\n"
+        "    engine.resources.ensure_requested(backend, resource_name='packer'",
+    )
+    assert hypotheses.job_shop(_facts(ordered))["status"] == "verified"
 
 
 def test_an_unbounded_store_is_only_undetectable_for_producer_consumer():

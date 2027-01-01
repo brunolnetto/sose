@@ -6,15 +6,25 @@
 
 - Code verification of the matrix's canonical hypotheses (#1092, part of #1075; ADR
   issue #1091). `tests/support/canonical_hypotheses.py` reads each domain package's
-  resources, stores and their use (`ResourceDefinition`, `StoreDefinition`, request,
-  put/get, release and `cancel_pending` sites, hold-and-wait) with `ast`, and classifies
-  every `canonical_pattern_hypotheses` entry of the 31 domains as `verified`,
-  `undetectable` or `refuted`, with its evidence. It also lists the unhypothesised
-  mechanisms, and per canonical the domains that reimplement it (the adoption
-  candidates). The five canonicals go through the same rules as a calibration. The
-  result is generated data, `docs/architecture/canonical-hypotheses.v1.json`, rendered in
-  `docs/architecture/canonical-hypotheses.md`, guarded by a byte-for-byte regeneration
-  test. The matrix hypotheses are unchanged; no runtime or export bytes change.
+  resources, stores and their use with `ast`: `ResourceDefinition`, `StoreDefinition`,
+  request sites (request wrappers included, resolved by position or keyword), put/get,
+  `resources.release`/`withdraw` and `resources.cancel_pending` (the receiver is checked,
+  so `scheduler.cancel_pending` timers do not count), hold-and-wait, and call-order
+  traces for job-shop precedence. It classifies every `canonical_pattern_hypotheses`
+  entry of the 31 domains as `verified`, `undetectable` (part of the shape) or
+  `no_primitive` (none of the SOSE primitives; a hand-rolled mechanism is not refuted),
+  with its evidence: 21 verified, 34 undetectable, 38 no_primitive, and 8 unhypothesised
+  mechanisms. Adoption candidates per canonical: producer_consumer in airports, aviation,
+  construction, field_service, hospitals, insurance, itsm, manufacturing, mro and p2p;
+  sleeping_barber in hospitals, insurance, itsm and logistics; dining_philosophers in
+  construction, hospitals, manufacturing and mro; readers_writers in none;
+  job_shop in cards_payments, construction, hospitals, itsm, logistics, manufacturing,
+  mro, p2p, record_to_report, warehouse_fulfillment and workforce_recruiting. The five
+  canonicals are the calibration: each verifies its own mechanism and no other. The
+  result is generated data, `docs/architecture/canonical-hypotheses.v1.json`, rendered
+  in `docs/architecture/canonical-hypotheses.md`, guarded by a byte-for-byte
+  regeneration test. The matrix hypotheses are unchanged; no runtime or export bytes
+  change.
 - Typed boundaries to two shared domains: postings to Record to Report and card
   billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
   consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`
