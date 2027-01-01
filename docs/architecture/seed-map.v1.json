@@ -88,6 +88,30 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "payment_intake": {
+          "draws": [
+            [
+              "cards_payments/payment_intake",
+              "authorization",
+              "card_payment"
+            ]
+          ],
+          "mechanisms": [
+            "authorization"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 168,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "cards_payments/payment_intake"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.cards_payments.config.CardsPaymentsConfig"
@@ -2201,6 +2225,9 @@
       "triggers": 12
     },
     "composed": {
+      "cards_payments": {
+        "payment_intake": "the tests.support.order_to_cash_finance chain (order_to_cash card_billing, cards_payments payment_intake, record_to_report posting_intake); draws of cards_payments/* streams"
+      },
       "logistics": {
         "commerce_run": "the tests.support.commerce_run chain (storefront, warehouse_fulfillment, p2p, warehouse_management and logistics under one root seed); draws of logistics/* streams",
         "exception_spread": "the tests.support.storefront_delivery chain with route_exceptions.spread (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake with route_exceptions and spread); draws of logistics/* streams",

@@ -162,10 +162,12 @@ def publish_transitions(persistence, source: TransitionSource, *, until: datetim
 
 
 def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
-                   source_domain: str) -> list[tuple[datetime, BoundaryDelivery]]:
+                   source_domain: str | None) -> list[tuple[datetime, BoundaryDelivery]]:
     """Unconsumed ``contract`` deliveries from ``source_domain`` to ``domain`` produced by ``now``.
 
-    As (produced_at, delivery), in production order (ties by delivery id).
+    As (produced_at, delivery), in production order (ties by delivery id). A
+    ``source_domain`` of None takes every producer: a shared consumer (#1077)
+    does not depend on which domain sent the message.
     """
     with persistence.transaction() as uow:
         due = []
@@ -174,7 +176,7 @@ def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[s
                     or (delivery.contract_name, delivery.contract_version) != contract):
                 continue
             message = uow.get_boundary_message(delivery.message_id)
-            if message.source_domain == source_domain and message.produced_at <= now:
+            if source_domain in (None, message.source_domain) and message.produced_at <= now:
                 due.append((message.produced_at, delivery.delivery_id, delivery))
     return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
 

@@ -164,6 +164,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `audit_capa_complaints` | metric | 738 | workload | 738 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
 | `aviation` | builtin | 713 | canonical | — | — | — | 0 | 0 |
 | `cards_payments` | builtin | 168 | canonical | — | — | — | 0 | 0 |
+| `cards_payments` | builtin | 168 | payment_intake | 168 (domain_default) | counter | `cards_payments/payment_intake` | 1 | 1 |
 | `construction` | builtin | 294 | canonical | — | — | — | 0 | 0 |
 | `credit_loans` | builtin | 842 | canonical | — | — | — | 0 | 0 |
 | `dining_philosophers` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
@@ -248,6 +249,16 @@ Default `random_seed` 738, declared in `sose.examples.audit_capa_complaints.conf
 | `workload/arrivals` | `decision:action:<n>` | `workload-case` |
 | `workload/arrivals` | `decision:verdict:<n>` | `workload-case` |
 | `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `cards_payments`
+
+Default `random_seed` 168, declared in `sose.examples.cards_payments.config.CardsPaymentsConfig`.
+
+**payment_intake** — root seed 168 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `cards_payments/payment_intake` | `authorization` | `card_payment` |
 
 ### `itsm`
 

@@ -4,6 +4,7 @@ from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
+from .card_billing import reconcile_payments
 from .config import OrderToCashConfig
 from .records import REGISTERED_ENTITY_TYPES
 from .simulation import (
@@ -76,6 +77,11 @@ def _reconcile_receivable_state(
     entities,
     receivable,
 ) -> None:
+    if config.card_billing is not None and receivable.state != "open":
+        # The card outcome decides the receivable (#1077); an overdue one stays so.
+        if receivable.state == "due":
+            reconcile_payments(persistence, engine, config)
+        return
     if receivable.state == "open":
         schedule_due(
             persistence,

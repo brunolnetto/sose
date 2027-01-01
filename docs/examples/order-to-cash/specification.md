@@ -363,6 +363,7 @@ The persistent Order-to-Cash job uses `OrderToCashConfig`.
 | `overdue_delay` | 2 hours | durable delay from due to overdue; positive | yes |
 | `auto_collect` | true | collect due/overdue Receivable automatically when reconciled | yes |
 | `collection_promise` | false | use promise-to-pay/follow-up branch for collection | yes |
+| `card_billing` | unset (omitted) | opt-in card billing (#1077, section 16); refuses a non-default `auto_collect`, `collection_promise` or `overdue_delay` | no |
 
 The runtime-mutable fields are exactly those declared by the domain definition:
 `tick_step`, `random_seed`, `partial_fulfillment`, `due_delay`,
@@ -370,3 +371,24 @@ The runtime-mutable fields are exactly those declared by the domain definition:
 
 Configuration never bypasses StateCharts, causal entity creation, durable ScheduledWork,
 or finite resource ownership.
+
+## 16. Card billing and postable facts (opt-in, #1077)
+
+With `card_billing: {}` in the configuration, the due receivable waits for a card
+payment instead of collecting at once. A composition publishes its `mark_due`
+transition as `billing.payment_requested` to Cards & Payments (see the Cards &
+Payments specification, section 20). While the receivable is `due`, each tick
+consumes the `billing.payment_outcome` sent back to `order_to_cash`, records
+`payment_id` and `payment_outcome` on the receivable in the consumption transaction,
+and schedules its effect at the tick's instant as durable work: `collect` on
+`authorized`, `mark_overdue` on `declined`. A declined receivable stays `overdue`;
+no collection case is opened.
+
+Order to Cash is also a producer of `ledger.postable_fact` (Record to Report
+specification, section 19): the composition
+`sose.examples.order_to_cash_finance.OrderToCashFinance` publishes the
+`sales_order`/`invoice` (revenue) and `receivable`/`collect` (cash) transitions, with
+the amount read exactly in minor units of the `sose.reference` chart. Card
+settlement is not posted: the collection is the one authoritative source of that
+cash (ADR-0017 section 8). The composition checks, over the exported rows alone,
+that every cross-domain reference resolves (`check_finance_references`).
