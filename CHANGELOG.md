@@ -14,7 +14,9 @@
     production order across sources. The warehouse keeps its
     `warehouse_management.replenishment_ordered` v1 unchanged, byte for byte: a
     message identity includes the contract name. The first producer is Manufacturing:
-    a production order's `wait_for_material`. Composition:
+    a production order's `wait_for_material`. With `ManufacturingConfig.purchasing`
+    the plant consumes the outcome: a receipt stocks the lot and releases the order,
+    a decline cancels it and keeps P2P's `retry_at`. Composition:
     `sose.examples.procured_manufacturing.ProcuredManufacturing`. The supplier draw
     of a requisition reuses stream `p2p/population` (new seed map run
     `p2p/material_intake`).
@@ -31,7 +33,9 @@
     Restart and crash tests show that a recovered run equals a continuous one. The
     commerce referential check gains `TypedReference` rules (`p2p_requisition.demand_id`,
     `mro_maintenance_order.request_id` and `asset_id`, whose target type is a column of
-    the row) and the requisition's contract and supplier references. A handoff `build`
+    the row), the requisition's contract and supplier references, and production
+    order rules (its outcome matches its requisition; it leaves waiting only with its
+    receipt). A handoff `build`
     may return None, so completions and receipts are routed to each requester.
     Unset, every new block is omitted and existing runs keep their bytes.
 

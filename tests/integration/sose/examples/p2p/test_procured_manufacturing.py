@@ -14,6 +14,7 @@ import pytest
 from sose.composition.boundary import BoundaryService
 from sose.core.events import DomainEvent
 from sose.examples.commerce_run.references import check_references, load_entities
+from sose.examples.manufacturing import material_intake
 from sose.examples.manufacturing.material_request_handoff import (
     SOURCE,
     SOURCE_DOMAIN,
@@ -39,7 +40,7 @@ from sose.examples.procured_manufacturing import ProcuredManufacturing
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export import export_job
 from tests.support import procured_manufacturing as plant_run
-from tests.support.storefront import data, of_type
+from tests.support.storefront import data, of_type, transitions
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +58,6 @@ def _messages(store, contract_name):
 def test_the_waiting_order_is_requested_once_and_bought_under_a_contract(plant):
     store, _jobs = plant
     (order,) = of_type(store, "production_order")
-    assert order.state == "waiting_material"
     (request,) = _messages(store, CONTRACT_NAME)
     assert request.message_id == material_request_message_id(SOURCE_DOMAIN, order.id)
     assert (request.source_domain, request.destination_domain, request.contract_version) == (
@@ -98,6 +98,26 @@ def test_the_receipt_flows_back_to_the_requester_and_publishing_again_is_a_no_op
     assert publish_material_receipts(store, owner_id="p2p", until=until, destination="construction") == ()
 
 
+def test_the_receipt_stocks_the_lot_and_releases_the_waiting_order_to_completion(plant):
+    store, _jobs = plant
+    (order,) = of_type(store, "production_order")
+    (requisition,) = of_type(store, REQUISITION_TYPE)
+    (receipt,) = _messages(store, RECEIVED_CONTRACT_NAME)
+    assert order.state == "completed"
+    values = order.attributes
+    assert (values["material_requisition_id"], values["material_outcome"], values["material_retry_at"]) == (
+        requisition.id, "received", None)
+    # Published after P2P's tick that received it, consumed at the plant's next tick and
+    # released at that same tick.
+    settled = datetime.fromisoformat(values["material_settled_at"])
+    assert receipt.produced_at < settled <= receipt.produced_at + timedelta(hours=2)
+    history = transitions(store, order.id)
+    triggers = [trigger for trigger, _ in history]
+    assert triggers[triggers.index("wait_for_material") + 1] == "material_ready"
+    assert dict(history)["material_ready"] == settled
+    assert triggers.count("wait_for_material") == 1
+
+
 def test_the_export_references_resolve(plant, tmp_path):
     _store, jobs = plant
     partitions = [export_job(job, tmp_path / job.job_id).path for job in jobs.jobs]
@@ -107,6 +127,19 @@ def test_the_export_references_resolve(plant, tmp_path):
     assert report["dangling"] == 0
     assert report["rules"]["p2p_requisition.demand_id"]["checked"] == 1
     assert report["rules"]["p2p_requisition.contract_id"]["checked"] == 1
+    assert report["rules"]["production_order.material_requisition_id"]["checked"] == 1
+    assert report["rules"]["production_order material outcome is its requisition's"]["checked"] == 1
+    assert report["rules"]["production_order left waiting with its receipt"]["checked"] == 1
+
+
+def test_a_release_without_its_receipt_is_a_dangling_reference(plant, tmp_path):
+    _store, jobs = plant
+    rows = load_entities([export_job(job, tmp_path / job.job_id).path for job in jobs.jobs])
+    rows["production_order"] = [{**row, "material_requisition_id": None, "material_outcome": None}
+                                for row in rows["production_order"]]
+    report = check_references(rows, strict=False)
+    assert report["rules"]["production_order left waiting with its receipt"]["dangling"] == [
+        rows["production_order"][0]["entity_id"]]
 
 
 def test_a_demand_without_a_contract_in_force_is_declined_back_to_the_requester():
@@ -116,6 +149,11 @@ def test_a_demand_without_a_contract_in_force_is_declined_back_to_the_requester(
         {**plant_run.POPULATION["contracts"][0], "valid_from": later.isoformat()}]}
     plant_run.run(store, population=population, triggers=4)
     (requisition,) = of_type(store, REQUISITION_TYPE)
+    (order,) = of_type(store, "production_order")
+    # The decline cancels the waiting order; the P2P retry time stays on it.
+    assert order.state == "cancelled"
+    assert (order.attributes["material_outcome"], order.attributes["material_retry_at"],
+            order.attributes["material_requisition_id"]) == ("declined", later.isoformat(), requisition.id)
     assert requisition.state == "unsourced"
     assert requisition.attributes["retry_at"] == later.isoformat()
     assert requisition.attributes["supplier"] is None and requisition.attributes["amount_minor"] is None
@@ -147,49 +185,81 @@ def test_demands_of_two_sources_are_taken_in_production_order():
                                                 sources=("construction", "hospitals")) == []
 
 
-def _interrupt_consumption(monkeypatch):
-    """Fail the first consumption right after it commits, before its announcement."""
-    original = requisition_tick.consume_delivery
+def _interrupt(monkeypatch, module, mode):
+    """Fail ``module``'s first consumption right after it commits: before its announcements
+    (``announce``) or before the rest of the tick (``tick``)."""
+    original = module.consume_delivery
 
     def interrupted(persistence, engine, *args, **kwargs):
         def crash(item):
             raise RuntimeError("crash after the consumption committed")
 
-        engine.dispatch_scheduled = crash
-        return original(persistence, engine, *args, **kwargs)
+        if mode == "announce":
+            engine.dispatch_scheduled = crash
+        consumed = original(persistence, engine, *args, **kwargs)
+        if mode == "tick":
+            raise RuntimeError("crash after the consumption committed")
+        return consumed
 
-    monkeypatch.setattr(requisition_tick, "consume_delivery", interrupted)
+    monkeypatch.setattr(module, "consume_delivery", interrupted)
 
 
-def _crash_run(root, monkeypatch, crash_at):
+def _due(store, domain, now):
+    with store.transaction() as uow:
+        return any(d.destination_domain == domain and d.status.name != "CONSUMED"
+                   and uow.get_boundary_message(d.message_id).produced_at <= now
+                   for d in uow.boundary_deliveries())
+
+
+def _step(store, job, trigger_id, domain, crash, monkeypatch):
+    """Run ``job``'s trigger; with ``crash`` = (module, mode, crashed list), crash its first consumption once."""
+    if crash is not None and not crash[2] and _due(store, domain, job.state().logical_time + timedelta(hours=1)):
+        crash[2].append(trigger_id)
+        _interrupt(monkeypatch, crash[0], crash[1])
+        with pytest.raises(RuntimeError, match="crash after the consumption"):
+            job.run_trigger(trigger_id=trigger_id)
+        monkeypatch.undo()
+        job.run_trigger(trigger_id=trigger_id, recover=True)
+    else:
+        job.run_trigger(trigger_id=trigger_id)
+
+
+def _crash_run(root, monkeypatch, crash, *, population=plant_run.POPULATION):
+    """The plant run; ``crash`` is None or (job, module, mode) for the consumption that crashes."""
     store = MemoryPersistence()
-    plant = plant_run.initialize(store)
+    plant = plant_run.initialize(store, population=population)
+    crashes = {"manufacturing": None, "p2p": None}
+    if crash is not None:
+        crashes[crash[0]] = (crash[1], crash[2], [])
     for index in range(plant_run.TRIGGERS):
-        plant.manufacturing.run_trigger(trigger_id=f"t{index}")
+        _step(store, plant.manufacturing, f"t{index}", "manufacturing", crashes["manufacturing"], monkeypatch)
         publish_material_requests(store, owner_id="manufacturing", until=plant.manufacturing.state().logical_time)
-        if index == crash_at:
-            _interrupt_consumption(monkeypatch)
-            with pytest.raises(RuntimeError, match="crash after the consumption"):
-                plant.p2p.run_trigger(trigger_id=f"t{index}:p2p")
-            monkeypatch.undo()
-            plant.p2p.run_trigger(trigger_id=f"t{index}:p2p", recover=True)
-        else:
-            plant.p2p.run_trigger(trigger_id=f"t{index}:p2p")
+        _step(store, plant.p2p, f"t{index}:p2p", "p2p", crashes["p2p"], monkeypatch)
         for publish in (publish_material_receipts, publish_material_declines):
             publish(store, owner_id="p2p", until=plant.p2p.state().logical_time, destination="manufacturing")
+    if crash is not None:
+        assert crashes[crash[0]][2], "the run never crashed"
     rows = load_entities([export_job(job, root / job.job_id).path for job in plant.jobs])
     return store, rows
 
 
-def test_a_crash_after_the_consumption_leaves_the_history_of_an_uncrashed_run(monkeypatch, tmp_path):
-    """The announcement is durable work scheduled with the consumption: the recovered tick
-    fires it at the same instant as the uncrashed run."""
-    clean, clean_rows = _crash_run(tmp_path / "clean", monkeypatch, None)
-    (requisition,) = of_type(clean, REQUISITION_TYPE)
-    assert requisition.state == "received"
-    start = datetime.fromisoformat("2026-02-01T08:00:00+00:00")
-    bought_at = int((datetime.fromisoformat(requisition.attributes["ordered_at"]) - start) / timedelta(hours=1)) - 1
-    crashed, crashed_rows = _crash_run(tmp_path / "crashed", monkeypatch, bought_at)
+DECLINING = {**plant_run.POPULATION, "contracts": [
+    {**plant_run.POPULATION["contracts"][0], "valid_from": "2026-03-01T00:00:00+00:00"}]}
+
+
+@pytest.mark.parametrize("crash, population", [
+    (("p2p", requisition_tick, "announce"), plant_run.POPULATION),
+    (("manufacturing", material_intake, "tick"), plant_run.POPULATION),
+    (("manufacturing", material_intake, "announce"), DECLINING),
+], ids=["purchase", "receipt-before-stocking", "decline-before-cancel"])
+def test_a_crash_after_a_consumption_leaves_the_history_of_an_uncrashed_run(monkeypatch, tmp_path, crash,
+                                                                             population):
+    """Follow-up work of a consumption is durable (scheduled work, or the recorded receipt the
+    tick stocks from): the recovered tick does it at the same instant as the uncrashed run."""
+    clean, clean_rows = _crash_run(tmp_path / "clean", monkeypatch, None, population=population)
+    (order,) = of_type(clean, "production_order")
+    assert order.state == ("completed" if population is plant_run.POPULATION else "cancelled")
+    crashed, crashed_rows = _crash_run(tmp_path / "crashed", monkeypatch, crash, population=population)
     assert data(crashed) == data(clean)
     assert crashed_rows == clean_rows
 
@@ -208,6 +278,27 @@ def test_a_restarted_sqlite_run_equals_a_continuous_run(plant, tmp_path):
     durable = durable_plant.persistence
     try:
         assert of_type(durable, REQUISITION_TYPE)
+        assert data(durable) == data(continuous)
+        assert durable.boundary_protocol_snapshot() == continuous.boundary_protocol_snapshot()
+    finally:
+        durable.close()
+
+
+def test_a_sqlite_run_that_declines_restarts_to_a_continuous_run(tmp_path):
+    from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
+
+    continuous = MemoryPersistence()
+    plant_run.run(continuous, population=DECLINING, triggers=4)
+    path = tmp_path / "declined.sqlite"
+
+    def reopen(store):
+        store.close()
+        return SQLiteIncrementalPersistence(path)
+
+    durable = plant_run.run(SQLiteIncrementalPersistence(path), restart_with=reopen, population=DECLINING,
+                            triggers=4).persistence
+    try:
+        assert [o.state for o in of_type(durable, "production_order")] == ["cancelled"]
         assert data(durable) == data(continuous)
         assert durable.boundary_protocol_snapshot() == continuous.boundary_protocol_snapshot()
     finally:

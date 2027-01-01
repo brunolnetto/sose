@@ -138,3 +138,46 @@ def test_a_maintenance_request_of_an_unknown_kind_is_refused():
                  "reason": "x", "requested_at": start.isoformat()}))
     with pytest.raises(ValueError, match="not one of"):
         job.run_trigger(trigger_id="t0")
+
+
+def test_purchasing_needs_the_plant_not_to_stock_its_own_material_and_runs_without_a_workload():
+    from sose.examples.manufacturing.config import ManufacturingConfig
+    from sose.examples.manufacturing.definition import definition
+    from sose.jobs.runner import SimulationJob
+    from sose.persistence.memory import MemoryPersistence
+
+    assert "purchasing" not in ManufacturingConfig().model_dump()
+    with pytest.raises(ValidationError, match="purchasing needs auto_seed_material false"):
+        ManufacturingConfig.model_validate({"purchasing": "p2p"})
+    job = SimulationJob(job_id="plant", definition=definition, persistence=MemoryPersistence(),
+                        backend_factory=_backend)
+    with pytest.raises(ValueError, match="runs without a workload"):
+        job.initialize({"purchasing": "p2p", "auto_seed_material": False},
+                       workload={"arrival": {"kind": "poisson", "rate": 1.0},
+                                 "horizon": {"until": "PT2H", "max_cases": 1}})
+
+
+@pytest.mark.parametrize("change, match", [({"demand_id": "nope"}, "not a production order waiting"),
+                                           ({"quantity": 3}, "reports 3 units")])
+def test_a_material_outcome_that_does_not_answer_the_waiting_order_is_refused(change, match):
+    from sose.composition.boundary import BoundaryService
+    from sose.composition.model import BoundaryMessage
+    from sose.examples.manufacturing.definition import definition
+    from sose.jobs.runner import SimulationJob
+    from sose.persistence.memory import MemoryPersistence
+
+    store = MemoryPersistence()
+    job = SimulationJob(job_id="plant", definition=definition, persistence=store, backend_factory=_backend)
+    job.initialize({"purchasing": "p2p", "auto_seed_material": False})
+    for index in range(2):
+        job.run_trigger(trigger_id=f"t{index}")
+    (order,) = [e for e in store.entities() if e.entity_type == "production_order"]
+    assert order.state == "waiting_material"
+    payload = {"requisition_id": "r", "demand_id": order.id, "site": None, "material": "steel-lot-a",
+               "sku": "steel", "quantity": 10, "supplier": "s", "received_at": "x", **change}
+    BoundaryService(store).publish(BoundaryMessage.create(
+        contract_name="p2p.material_received", contract_version=1, source_domain="p2p", source_identity="forged",
+        destination_domain="manufacturing", occurrence_key="receive", correlation_id="forged", causation_id=None,
+        produced_at=job.state().logical_time, payload=payload))
+    with pytest.raises(ValueError, match=match):
+        job.run_trigger(trigger_id="t2")

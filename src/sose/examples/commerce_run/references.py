@@ -9,7 +9,8 @@ checks four kinds of rule:
   a route reading -> its cause, which is an earlier reading or the hand-over;
   and, for the producer-independent contracts of #1077, a P2P requisition ->
   the requester's demand and an MRO work order -> the owner's request and asset,
-  whose target type is a column of the row);
+  whose target type is a column of the row, and a production order -> the
+  requisition whose receipt or decline it consumed);
 - **items**: an order item a shipment, a delivery, a pick or a return line
   names is an item (``line`` and SKU) of its storefront order;
 - **agreement**: two paths to the same storefront order, or the same reorder,
@@ -142,7 +143,13 @@ REFERENCES = (
     # Any requester -> P2P material requisition (#1077).
     Reference("p2p_requisition", "contract_id", "p2p_supply_contract", nullable=True),
     Reference("p2p_requisition", "supplier_id", "p2p_supplier", nullable=True),
+    # P2P -> Manufacturing: the requisition whose receipt or decline the order consumed (#1077).
+    Reference("production_order", "material_requisition_id", "p2p_requisition", nullable=True),
 )
+# Order states a production order reaches before it requests material, or without it.
+_BEFORE_MATERIAL = frozenset({"planned", "waiting_material", "cancelled"})
+# A requisition's state for each outcome the production order consumed.
+_SETTLED = {"received": "received", "declined": "unsourced"}
 # References whose target type is a column of the row (#1077): the demand a
 # requisition buys, and the request and asset an MRO work order answers.
 TYPED_REFERENCES = (
@@ -165,6 +172,13 @@ def load_entities(partitions: Iterable[Path | str]) -> dict[str, list[dict]]:
                 lines = (directory / entry.path).read_text(encoding="utf-8").splitlines()
                 rows.setdefault(entry.schema.entity_type, []).extend(json.loads(line) for line in lines)
     return rows
+
+
+def _settles(order: dict, requisition: dict) -> bool:
+    """The order consumed its own requisition's outcome; a decline cancelled it."""
+    outcome = order["material_outcome"]
+    return (requisition["demand_id"] == order["entity_id"] and requisition["state"] == _SETTLED.get(outcome)
+            and (outcome != "declined" or order["state"] == "cancelled"))
 
 
 class _Check:
@@ -208,6 +222,22 @@ class _Check:
                 self.expect(typed.name, row["entity_id"], row[typed.column] in self.ids(row[typed.type_column]))
         self._movement_causes()
         self._reading_causes()
+        self._material_settlements()
+
+    def _material_settlements(self) -> None:
+        """A production order consumed the outcome of its own requisition, and left waiting only with a receipt (#1077)."""
+        requisitions, orders = self.ids("p2p_requisition"), self.ids("production_order")
+        for row in orders.values():
+            requisition = requisitions.get(row.get("material_requisition_id"))
+            if requisition is not None:
+                self.expect("production_order material outcome is its requisition's", row["entity_id"],
+                            _settles(row, requisition))
+        for requisition in requisitions.values():
+            order = orders.get(requisition["demand_id"]) if requisition["demand_type"] == "production_order" else None
+            if order is not None and order["state"] not in _BEFORE_MATERIAL:
+                self.expect("production_order left waiting with its receipt", order["entity_id"],
+                            order.get("material_requisition_id") == requisition["entity_id"]
+                            and order.get("material_outcome") == "received")
 
     def _reading_causes(self) -> None:
         """A reading's cause is an earlier reading, or the hand-over message of its own delivery."""

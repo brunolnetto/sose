@@ -16,7 +16,7 @@ POPULATION = {
     ],
 }
 INTAKE = {"materials": {MATERIAL: "steel"}}
-TRIGGERS = 8  # past the requisition's receipt
+TRIGGERS = 12  # past the receipt and the order's completion
 
 
 def initialize(store, *, population=POPULATION) -> ProcuredManufacturing:

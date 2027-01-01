@@ -887,8 +887,8 @@ resolves `demand_id` against the dataset named by `demand_type`, and
 `contract_id` and `supplier_id` against the population.
 
 Composition: `sose.examples.procured_manufacturing.ProcuredManufacturing`.
-Manufacturing does not consume the receipt yet: its order keeps waiting, and the
-receipt stays in the boundary record, joined by `demand_id`.
+Manufacturing with `purchasing` consumes the outcome: a receipt releases the waiting
+order, a decline cancels it (Manufacturing specification, section 17).
 
 Evidence: `tests/integration/sose/examples/p2p/test_procured_manufacturing.py`
 (composition, idempotent republication, decline, causal order across sources,
