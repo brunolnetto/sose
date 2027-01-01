@@ -1,6 +1,6 @@
 # ADR-0025 — Canonicals as building blocks of domains and organizations
 
-- **Status:** Proposed
+- **Status:** Accepted (maintainer, 2027-01-01)
 - **Date:** 2027-01-01
 - **Decision owners:** SOSE maintainers (direction decided by the maintainer on 2027-01-01; this record awaits acceptance)
 - **Related PRD(s):** none
@@ -100,6 +100,16 @@ wrapper keeps three things from today:
 rebuild three ways: the #702 test passes with the fixture untouched, the five canonical exports
 compare equal to `origin/main` (except `sose.commit`), and the seed map shows no new stream.
 
+**Keyed mechanisms.** The readers/writers block guards one shared object per **key**, so a host
+can lock, for example, one stock position per `(warehouse, sku)`. Its port is
+`read(key, holder, hold)` / `write(key, holder, hold)` / `granted(request)` / `release(request)`,
+and it takes a policy: `reader_preference`, `writer_preference` or `fifo`. Its lock and request
+state are namespaced entities, not the two global resources of the standalone demonstration.
+When a block's mechanism cannot reproduce its standalone canonical byte for byte, as with this
+keyed lock, the standalone module stays unchanged and the block ships beside it. The standalone
+bytes are then kept trivially, and the module records which block supersedes it for embedding.
+The other four canonicals are rebuilt as above (#1093).
+
 ### 4. A canonical as an organization member
 
 A member is a separate catalog domain in `canonical_members`, for example `bounded_buffer`
@@ -157,7 +167,7 @@ exported facts. A job of it appears in a #1078 declaration like any job.
 |---|---|---|
 | embedded canonical | inventory `domains[].embedded_canonicals` | `[{canonical, prefix}]`, read from the host `config_model` fields typed with a `CanonicalBlockConfig` subclass |
 | canonical member | inventory `organizations[].canonical_members`, `counts.canonical_members`; `domains[].kind = "canonical_member"` | `[{job, domain, canonical, ingress, egress, credit_gate}]` from the declarations |
-| binding status | matrix `canonical_binding_status`, per hypothesis | `hypothesis_not_executable_registry`, then `verified`, `refuted` or `undetectable` (#1092), and `embedded` once a host has an opt-in block |
+| binding status | matrix `canonical_binding_status`, per hypothesis | `hypothesis_not_executable_registry`, then `verified`, `no_primitive` or `undetectable` (#1092), and `embedded` once a host has an opt-in block |
 | member component | matrix `process_components[].kind` | `canonical_member` (omitted means `domain`) |
 
 ### 5. Byte and export policy

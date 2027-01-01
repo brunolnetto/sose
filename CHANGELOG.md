@@ -4,7 +4,7 @@
 
 ### Added
 
-- ADR-0025 (Proposed, #1091, part of #1075): canonicals become building blocks of
+- ADR-0025 (Accepted, #1091, part of #1075): canonicals become building blocks of
   domains (an opt-in, namespaced block factory) and members of organizations (a member
   domain with its own egress contract and credit-based backpressure, in the #1078 format). No code or byte change yet.
 - Typed boundaries to two shared domains: postings to Record to Report and card
