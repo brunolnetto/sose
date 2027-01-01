@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.canonical.readers_writers_lock import (
-    HoldBounds,
     ReadersWritersBlockConfig,
     admitted,
     readers_writers_block,
@@ -35,12 +34,29 @@ def _run(policy: str, scenario: str, *, ticks: int = TICKS, **blocks) -> MemoryP
     return persistence
 
 
+def _all_requests(persistence) -> list[dict]:
+    return sorted(
+        (
+            {**entity.attributes, "state": entity.state, "id": entity.id}
+            for entity in persistence.entities()
+            if entity.entity_type == "count_locks__rw_request"
+        ),
+        key=lambda entry: (entry["requested_at"], entry["sequence"]),
+    )
+
+
 def _requests(persistence) -> dict[str, dict]:
-    return {
-        entity.attributes["holder"]: {**entity.attributes, "state": entity.state}
-        for entity in persistence.entities()
-        if entity.entity_type == "count_locks__rw_request"
-    }
+    """The latest request of each holder."""
+    return {entry["holder"]: entry for entry in _all_requests(persistence)}
+
+
+def _host(persistence, scenario: str, tick: int):
+    from tests.support.canonical_block_host import build_runtime, host_blocks
+
+    config = definition_for().config_model(scenario=scenario, count_locks={"policy": "fifo"})
+    _, engine = build_runtime(persistence, config, config.start_at, tick, owner_id="rw-host")
+    block = host_blocks(config)["count_locks"]
+    return block, block.port(persistence, engine, object(), config.count_locks), config
 
 
 def _at(value: str) -> datetime:
@@ -83,20 +99,29 @@ def test_fifo_grants_in_request_order():
     ]
 
 
-def test_drawn_holds_are_seeded_bounded_and_released_at_exact_instants():
-    requests = _requests(_run("fifo", "drawn"))
-    again = _requests(_run("fifo", "drawn"))
-    assert requests == again
-    for holder in ("count", "pick"):
-        entry = requests[holder]
-        assert 60 <= entry["hold_seconds"] <= 180
-        assert _at(entry["released_at"]) == _at(entry["granted_at"]) + timedelta(
-            seconds=entry["hold_seconds"]
-        )
-    # Released by the host, at the tick it asked.
-    assert requests["pick-open"]["hold_seconds"] is None
-    assert requests["pick-open"]["state"] == "released"
-    assert requests["count-2"]["granted_at"] == requests["pick-open"]["released_at"]
+def test_a_holder_reacquires_after_a_release_with_a_new_request():
+    persistence = _run("fifo", "reacquire")
+    counts = [entry for entry in _all_requests(persistence) if entry["holder"] == "count"]
+    assert [entry["acquisition"] for entry in counts] == [0, 1]
+    assert counts[0]["id"] != counts[1]["id"]
+    assert all(entry["state"] == "released" for entry in counts)
+    assert counts[1]["granted_at"] == counts[1]["requested_at"]
+    assert _at(counts[1]["granted_at"]) > _at(counts[0]["released_at"])
+    # A read held until the host released it kept the writer of its key waiting.
+    requests = _requests(persistence)
+    assert requests["count-2"]["granted_at"] == requests["pick"]["released_at"]
+    assert _at(requests["pick"]["released_at"]) > _at(requests["pick"]["granted_at"])
+
+
+def test_asking_again_while_active_returns_the_same_request():
+    persistence = _run("fifo", "reacquire", ticks=1)
+    _block, port, _config = _host(persistence, "reacquire", 1)
+    request = port.active("sku2", "pick", "read")
+    assert port.read("sku2", "pick") == request
+    assert port.active("sku2", "pick", "write") is None
+    assert port.active("missing", "pick", "read") is None
+    with pytest.raises(ValueError, match="mode must be one of"):
+        port._request("append", "sku2", "pick")
 
 
 def test_restart_equals_a_continuous_run(tmp_path):
@@ -124,11 +149,7 @@ def test_a_crash_between_lock_and_request_is_repaired():
         if entity.entity_type == "count_locks__rw_request"
         and entity.id == lock.attributes["writer"]
     )
-    request.state, request.attributes["granted_at"], request.attributes["due_at"] = (
-        "waiting",
-        None,
-        None,
-    )
+    request.state, request.attributes["granted_at"] = "waiting", None
     with persistence.transaction() as uow:
         uow.save_entity(request)
     from tests.support.canonical_block_host import build_runtime, host_blocks
@@ -155,7 +176,17 @@ def test_a_crash_between_request_and_lock_release_is_repaired():
         and entity.attributes["holder"] == "count-b"
     )
     # Put the lock back as a crash after the request's release would leave it.
+    facts = released["count-b"]
     lock.state, lock.attributes["writer"] = "exclusive", writer
+    lock.attributes["requests"] = {
+        writer: {
+            "holder": "count-b",
+            "mode": "write",
+            "acquisition": 0,
+            "sequence": facts["sequence"],
+            "requested_at": facts["requested_at"],
+        }
+    }
     with persistence.transaction() as uow:
         uow.save_entity(lock)
     from tests.support.canonical_block_host import build_runtime, host_blocks
@@ -167,30 +198,46 @@ def test_a_crash_between_request_and_lock_release_is_repaired():
     assert repaired.state == "free" and repaired.attributes["writer"] is None
 
 
-def test_the_policy_is_checked_and_hold_bounds_are_ordered():
+def test_a_crash_between_index_and_request_entity_is_repaired():
+    persistence = _run("fifo", "reacquire", ticks=1)
+    block, port, _config = _host(persistence, "reacquire", 2)
+    lock = port._tracked_lock(("sku3",))
+    request = port._request_id(("sku3",), "late", "read", 0)
+    port._send(
+        lock, "enqueue", request=request, holder="late", mode="read", at="2027-01-01T09:02:00+00:00"
+    )
+    assert persistence.entity("count_locks__rw_request", request) is None
+    block.reconcile(persistence, port.engine, object(), port.config)
+    assert persistence.entity("count_locks__rw_request", request).state == "granted"
+
+
+def test_the_policy_is_checked():
     with pytest.raises(ValueError, match="policy must be one of"):
         readers_writers_block("locks", "random")
-    with pytest.raises(ValueError, match="low <= high"):
-        HoldBounds(timedelta(minutes=2), timedelta(minutes=1))
 
 
 def test_release_is_idempotent_and_unknown_requests_fail():
-    persistence = _run("fifo", "drawn", ticks=5)
-    from tests.support.canonical_block_host import build_runtime, host_blocks
-
-    config = definition_for().config_model(scenario="drawn", count_locks={"policy": "fifo"})
-    _, engine = build_runtime(persistence, config, config.start_at, 5, owner_id="rw-host")
-    port = host_blocks(config)["count_locks"].port(
-        persistence, engine, object(), config.count_locks
-    )
-    request = port.read("sku2", "pick-open")
+    persistence = _run("fifo", "reacquire", ticks=5)
+    _block, port, _config = _host(persistence, "reacquire", 5)
+    request = _requests(persistence)["pick"]["id"]
     before = persistence.entity("count_locks__rw_request", request)
     assert before.state == "released"
     port.release(request)
     assert persistence.entity("count_locks__rw_request", request) == before
     assert not port.granted(request)
+    assert port.facts(request)["state"] == "released"
     with pytest.raises(KeyError, match="unknown count_locks__rw_request"):
         port.granted("missing")
+
+
+def test_a_waiting_request_is_withdrawn_by_release():
+    persistence = _run("fifo", "mixed_queue", ticks=1)
+    _block, port, _config = _host(persistence, "mixed_queue", 1)
+    waiting = port.active("sku1", "pick", "read")
+    assert not port.granted(waiting)
+    port.release(waiting)
+    assert port.facts(waiting)["state"] == "released"
+    assert port.active("sku1", "pick", "read") is None
 
 
 class _Lock:

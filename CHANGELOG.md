@@ -15,9 +15,11 @@
   seed map shows no new stream. New keyed lock
   `readers_writers_lock.readers_writers_block(prefix, policy)` (`reader_preference`,
   `writer_preference`, `fifo`): one `rw_lock` entity per key and one `rw_request`
-  per request, port `read` / `write` / `granted` / `release`, grants in the block's
-  `reconcile`, releases at the exact `granted_at + hold`, holds optionally drawn from
-  a seeded stream under the block's `stream_scope`. The standalone `readers_writers`
+  per request, port `read(key, holder)` / `write(key, holder)` / `granted` /
+  `release` (plus `active` and `facts`), grants in the block's `reconcile`. A hold
+  ends only by the host's `release`: the block keeps no timers and makes no draws. A
+  holder that asks again after a release gets a new request, and a tick reads only
+  the active requests. The standalone `readers_writers`
   canonical is unchanged. Two guard tests keep `sose.examples.canonical` a pure
   mechanism (ADR-0025 §2); `import-rules.v1.json` gains no pair.
 

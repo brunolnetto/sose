@@ -2,15 +2,24 @@
 
 ``readers_writers_block(prefix, policy)`` guards one shared object per **key**, so a
 host can lock, for example, one stock position per ``(warehouse, sku)``. Its state
-is namespaced entities: one ``rw_lock`` per key (``free``, ``shared`` or
-``exclusive``, with its holders) and one ``rw_request`` per request (``waiting`` →
-``granted`` → ``released``, with ``requested_at``, ``granted_at`` and
-``released_at``). The port is ``read(key, holder, hold)``, ``write(key, holder,
-hold)``, ``granted(request)`` and ``release(request)``.
+is namespaced entities:
+
+- one ``rw_lock`` per key: ``free``, ``shared`` or ``exclusive``, with its holders
+  and the index of its active requests;
+- one ``rw_request`` per request: ``waiting`` → ``granted`` → ``released``, with
+  ``requested_at``, ``granted_at`` and ``released_at``;
+- the block's case, which indexes the locks.
+
+The port is ``read(key, holder)``, ``write(key, holder)``, ``granted(request)`` and
+``release(request)``, plus ``active(key, holder, mode)`` to find a holder's active
+request. A request stays active until the host releases it. A hold ends only by
+an explicit ``release``: the block keeps no timers and makes no draws, and a host
+that wants a random hold draws it from its own stream. Asking again while a
+request is active returns that request. Asking after a release makes a new
+request, because each lock counts each holder's acquisitions.
 
 The block grants in its ``reconcile``, once per tick, at the position the host
-documents: first it releases every grant whose hold has elapsed (``released_at`` is
-``granted_at + hold``, exactly), then it grants what the policy admits:
+documents, and grants what the policy admits:
 
 - ``reader_preference``: every waiting read while no writer holds; a write only when
   no reader holds or waits, so a steady stream of readers starves writers;
@@ -18,11 +27,14 @@ documents: first it releases every grant whose hold has elapsed (``released_at``
   writer holds or waits, so a waiting writer holds new readers back;
 - ``fifo``: in request order, a run of reads together, a write alone.
 
-A grant moves the lock first and the request second, and a release the request
-first and the lock second; ``reconcile`` repairs a half-applied step left by a
-crash, so a restart equals a continuous run. ``hold`` is a ``timedelta``, ``None``
-(held until ``release``), or :class:`HoldBounds`, drawn once per request from a
-seeded counter stream scoped under ``block.stream_scope``. This block supersedes
+Each step is ordered so that a crash leaves a state that ``reconcile`` (or the next
+``read`` / ``write``) can complete, so a restart equals a continuous run:
+
+- a request is indexed on its lock first, and its entity is created second;
+- a grant moves the lock first and the request second;
+- a release moves the request first and the lock second.
+
+A tick reads the indexed locks and their active requests only. This block supersedes
 the standalone ``readers_writers`` canonical for embedding; that module stays
 unchanged, because a keyed lock cannot reproduce its bytes.
 """
@@ -30,38 +42,27 @@ unchanged, because a keyed lock cannot reproduce its bytes.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from typing import Literal
 
 from sose.api import EntityType
 from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
-from sose.core.randomness import draw_uniform
 
 from .blocks import CanonicalBlock, CanonicalBlockConfig, Namespace
 from .readers_writers_entities import (
+    CASE_COLUMNS,
     LOCK_COLUMNS,
     REQUEST_COLUMNS,
+    LockCaseChart,
     LockChart,
     RequestChart,
     columns,
 )
 
 KIND = "readers_writers"
+MODES = ("read", "write")
 Policy = Literal["reader_preference", "writer_preference", "fifo"]
 LockKey = str | tuple[str | int, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class HoldBounds:
-    """A hold drawn uniformly in ``[low, high]`` from the block's seeded stream."""
-
-    low: timedelta
-    high: timedelta
-
-    def __post_init__(self) -> None:
-        if not timedelta(0) <= self.low <= self.high:
-            raise ValueError("hold bounds need 0 <= low <= high")
 
 
 class ReadersWritersBlockConfig(CanonicalBlockConfig):
@@ -94,14 +95,24 @@ class LockPort:
     def request_type(self) -> str:
         return self.block.namespace.name("rw_request")
 
-    def read(self, key: LockKey, holder: str, hold: timedelta | HoldBounds | None = None) -> str:
-        return self._request("read", key, holder, hold)
+    def read(self, key: LockKey, holder: str) -> str:
+        return self._request("read", key, holder)
 
-    def write(self, key: LockKey, holder: str, hold: timedelta | HoldBounds | None = None) -> str:
-        return self._request("write", key, holder, hold)
+    def write(self, key: LockKey, holder: str) -> str:
+        return self._request("write", key, holder)
 
     def granted(self, request: str) -> bool:
         return self._entity(self.request_type, request).state == "granted"
+
+    def active(self, key: LockKey, holder: str, mode: str) -> str | None:
+        """The holder's waiting or granted ``mode`` request on ``key``, or None."""
+        lock = self.persistence.entity(self.lock_type, self._lock_id(_parts(key)))
+        return None if lock is None else _active_entry(lock, holder, mode)
+
+    def facts(self, request: str) -> dict[str, object]:
+        """The request's state and recorded facts."""
+        entity = self._entity(self.request_type, request)
+        return {**entity.attributes, "state": entity.state}
 
     def release(self, request: str) -> None:
         """Release a grant now, or withdraw a request still waiting."""
@@ -109,7 +120,7 @@ class LockPort:
         if entity.state != "released":
             at = self.engine.context.clock.now.isoformat()
             self._send(entity, "release" if entity.state == "granted" else "withdraw", at=at)
-            self._unlock(entity)
+        self._unlock(entity)
 
     def _entity(self, entity_type: str, entity_id: str):
         entity = self.persistence.entity(entity_type, entity_id)
@@ -117,56 +128,81 @@ class LockPort:
             raise KeyError(f"unknown {entity_type} {entity_id!r}")
         return entity
 
-    def _hold_seconds(self, request_id: str, hold) -> float | None:
-        if not isinstance(hold, HoldBounds):
-            return None if hold is None else hold.total_seconds()
-        scope = self.block.stream_scope
-        draw = draw_uniform(
-            self.engine.context.random,
-            stream=":".join(scope),
-            entity_id=request_id,
-            mechanism="hold",
-            legacy_scope=(*scope, request_id),
-        )
-        return (hold.low + (hold.high - hold.low) * draw).total_seconds()
+    def _root(self) -> tuple[str, str]:
+        return self.block.namespace.key(KIND)
 
-    def _request(self, mode: str, key: LockKey, holder: str, hold) -> str:
-        parts, root = _parts(key), self.block.namespace.key(KIND)
-        request_key = (*root, "request", mode, holder, *parts)
-        request_id = deterministic_id("entity", self.request_type, *request_key)
-        with self.persistence.transaction(owner_id=self.engine.owner_id) as uow:
-            if uow.get_entity(self.request_type, request_id) is not None:
-                return request_id
-            sequence = sum(
-                1 for entity in uow.entities() if entity.entity_type == self.request_type
-            )
+    def _lock_id(self, parts) -> str:
+        return deterministic_id("entity", self.lock_type, *self._root(), "lock", *parts)
+
+    def _request_id(self, parts, holder: str, mode: str, acquisition: int) -> str:
+        key = (*self._root(), "request", *parts, holder, mode, acquisition)
+        return deterministic_id("entity", self.request_type, *key)
+
+    def _request(self, mode: str, key: LockKey, holder: str) -> str:
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}, not {mode!r}")
+        parts = _parts(key)
+        lock = self._tracked_lock(parts)
+        request_id = _active_entry(lock, holder, mode)
+        if request_id is None:
+            acquisition = lock.attributes["acquisitions"].get(holder, 0)
+            request_id = self._request_id(parts, holder, mode, acquisition)
+            now = self.engine.context.clock.now.isoformat()
+            self._send(lock, "enqueue", request=request_id, holder=holder, mode=mode, at=now)
+            lock = self._entity(self.lock_type, lock.id)
+        self._ensure_request(lock, request_id)
+        return request_id
+
+    def _tracked_lock(self, parts):
+        lock_id = self._lock_id(parts)
+        lock = self.persistence.entity(self.lock_type, lock_id)
+        if lock is None:
             lock = self.engine.context.entities.create(
-                key=(*root, "lock", *parts),
+                key=(*self._root(), "lock", *parts),
                 entity_type=self.lock_type,
                 state="free",
-                attributes={"key": list(parts), "readers": [], "writer": None},
-            )
-            if uow.get_entity(self.lock_type, lock.id) is None:
-                uow.save_entity(lock)
-            request = self.engine.context.entities.create(
-                key=request_key,
-                entity_type=self.request_type,
-                state="waiting",
                 attributes={
                     "key": list(parts),
-                    "lock_id": lock.id,
-                    "holder": holder,
-                    "mode": mode,
-                    "sequence": sequence,
-                    "hold_seconds": self._hold_seconds(request_id, hold),
-                    "requested_at": self.engine.context.clock.now.isoformat(),
-                    "granted_at": None,
-                    "due_at": None,
-                    "released_at": None,
+                    "readers": [],
+                    "writer": None,
+                    "requests": {},
+                    "sequence": 0,
+                    "acquisitions": {},
                 },
             )
-            uow.save_entity(request)
-        return request_id
+            with self.persistence.transaction(owner_id=self.engine.owner_id) as uow:
+                uow.save_entity(lock)
+        case = self._entity(self.block.case_type, self.block.case_id)
+        if lock_id not in case.attributes["locks"]:
+            self._send(case, "track", request=lock_id, lock=lock_id)
+        return lock
+
+    def _ensure_request(self, lock, request_id: str) -> None:
+        """Create the request's entity from its lock's index, once."""
+        if self.persistence.entity(self.request_type, request_id) is not None:
+            return
+        entry = lock.attributes["requests"][request_id]
+        holder, mode, acquisitions = entry["holder"], entry["mode"], entry["acquisition"]
+        parts = tuple(lock.attributes["key"])
+        request = self.engine.context.entities.create(
+            key=(*self._root(), "request", *parts, holder, mode, acquisitions),
+            entity_type=self.request_type,
+            state="waiting",
+            attributes={
+                "key": list(parts),
+                "lock_id": lock.id,
+                "holder": holder,
+                "mode": mode,
+                "acquisition": acquisitions,
+                "sequence": entry["sequence"],
+                "requested_at": entry["requested_at"],
+                "granted_at": None,
+                "released_at": None,
+            },
+        )
+        with self.persistence.transaction(owner_id=self.engine.owner_id) as uow:
+            if uow.get_entity(self.request_type, request_id) is None:
+                uow.save_entity(request)
 
     def _send(self, entity, event: str, **payload: object) -> None:
         request = payload.get("request", "")
@@ -181,9 +217,8 @@ class LockPort:
 
     def _lock(self, request) -> None:
         lock = self._entity(self.lock_type, request.attributes["lock_id"])
-        self._send(
-            lock, "share" if request.attributes["mode"] == "read" else "exclude", request=request.id
-        )
+        event = "share" if request.attributes["mode"] == "read" else "exclude"
+        self._send(lock, event, request=request.id)
 
     def _unlock(self, request) -> None:
         lock = self._entity(self.lock_type, request.attributes["lock_id"])
@@ -191,50 +226,49 @@ class LockPort:
             self._send(lock, "unshare", request=request.id)
         elif lock.attributes["writer"] == request.id:
             self._send(lock, "unexclude", request=request.id)
+        elif request.id in lock.attributes["requests"]:
+            self._send(lock, "dequeue", request=request.id)
 
     def reconcile(self) -> None:
-        """Repair, release what is due, then grant what the policy admits."""
-        requests = _requests(self.persistence, self.request_type)
-        locks = {
-            entity.id: entity
-            for entity in self.persistence.entities()
-            if entity.entity_type == self.lock_type
-        }
-        now = self.engine.context.clock.now
-        for request in requests:
-            self._settle(request, locks[request.attributes["lock_id"]], now)
-        requests = _requests(self.persistence, self.request_type)
-        for lock_id in sorted(locks):
+        """Complete half-applied steps, then grant what the policy admits, lock by lock."""
+        now = self.engine.context.clock.now.isoformat()
+        for lock_id in self._entity(self.block.case_type, self.block.case_id).attributes["locks"]:
             lock = self._entity(self.lock_type, lock_id)
-            waiting = [
-                request
-                for request in requests
-                if request.state == "waiting" and request.attributes["lock_id"] == lock_id
-            ]
+            if not lock.attributes["requests"]:
+                continue
+            waiting = self._settle(lock, now)
+            lock = self._entity(self.lock_type, lock_id)
             for request in admitted(self.policy, lock, waiting):
                 self._lock(request)
-                self._send(request, "grant", at=now.isoformat())
+                self._send(request, "grant", at=now)
 
-    def _settle(self, request, lock, now: datetime) -> None:
-        holds = request.id in lock.attributes["readers"] or lock.attributes["writer"] == request.id
-        if request.state == "waiting" and holds:  # a grant cut between lock and request
-            self._send(request, "grant", at=now.isoformat())
-        elif request.state == "released" and holds:  # a release cut between request and lock
-            self._unlock(request)
-        elif request.state == "granted" and _due(request, now):
-            self._send(request, "release", at=request.attributes["due_at"])
-            self._unlock(request)
+    def _settle(self, lock, now: str) -> list:
+        """Repair the lock's active requests; return those still waiting, in order."""
+        waiting = []
+        entries = sorted(lock.attributes["requests"].items(), key=lambda item: item[1]["sequence"])
+        for request_id, _entry in entries:
+            self._ensure_request(lock, request_id)
+            request = self._entity(self.request_type, request_id)
+            holds = (
+                request_id in lock.attributes["readers"] or lock.attributes["writer"] == request_id
+            )
+            if request.state == "released":  # a release cut between request and lock
+                self._unlock(request)
+            elif request.state == "waiting" and holds:  # a grant cut between lock and request
+                self._send(request, "grant", at=now)
+            elif request.state == "waiting":
+                waiting.append(request)
+        return waiting
 
 
-def _due(request, now: datetime) -> bool:
-    due_at = request.attributes["due_at"]
-    return due_at is not None and datetime.fromisoformat(due_at) <= now
-
-
-def _requests(persistence, request_type: str) -> list:
-    return sorted(
-        (entity for entity in persistence.entities() if entity.entity_type == request_type),
-        key=lambda entity: entity.attributes["sequence"],
+def _active_entry(lock, holder: str, mode: str) -> str | None:
+    return next(
+        (
+            request_id
+            for request_id, entry in lock.attributes["requests"].items()
+            if entry["holder"] == holder and entry["mode"] == mode
+        ),
+        None,
     )
 
 
@@ -277,7 +311,7 @@ def _leading_reads(waiting: list):
 
 
 def _tick(block, persistence, engine, backend, config, current) -> None:
-    del current  # the lock keeps no case state beyond its seed
+    del current  # the port reads the case's lock index itself
     block.port(persistence, engine, backend, config).reconcile()
 
 
@@ -296,12 +330,14 @@ def readers_writers_block(prefix: str | None, policy: Policy = "fifo") -> Canoni
         config_model=ReadersWritersBlockConfig,
         port_factory=port,
         tick=_tick,
-        case_attributes=lambda config: {"policy": config.policy},
+        case_attributes=lambda config: {"policy": config.policy, "locks": []},
+        case_chart=LockCaseChart,
         extra_entity_types=(
             EntityType(namespace.name("rw_lock"), LockChart),
             EntityType(namespace.name("rw_request"), RequestChart),
         ),
         export_attributes=(
+            *columns(namespace.name("case"), CASE_COLUMNS),
             *columns(namespace.name("rw_lock"), LOCK_COLUMNS),
             *columns(namespace.name("rw_request"), REQUEST_COLUMNS),
         ),
@@ -310,7 +346,7 @@ def readers_writers_block(prefix: str | None, policy: Policy = "fifo") -> Canoni
 
 __all__ = [
     "POLICIES",
-    "HoldBounds",
+    "LockCaseChart",
     "LockChart",
     "LockPort",
     "ReadersWritersBlockConfig",

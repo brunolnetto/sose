@@ -28,7 +28,6 @@ from sose.examples.canonical.blocks import check_collisions, host_blocks
 from sose.examples.canonical.common import ORIGIN
 from sose.examples.canonical.producer_consumer import ProducerConsumerBlockConfig
 from sose.examples.canonical.readers_writers_lock import (
-    HoldBounds,
     ReadersWritersBlockConfig,
     readers_writers_block,
 )
@@ -36,7 +35,9 @@ from sose.examples.canonical.readers_writers_lock import (
 HOST_TYPE = "host_site"
 MINUTE = timedelta(minutes=1)
 
-# tick -> (mode, key, holder, hold)
+# tick -> (mode, key, holder, hold): the host holds a grant for ``hold`` (None: until a
+# ``("release", key, holder, mode)`` step) and then releases it itself; the block
+# keeps no timers.
 SCENARIOS: dict[str, dict[int, tuple[tuple[str, object, str, object], ...]]] = {
     # A read every tick, each held two ticks, and one write at tick 2.
     "reader_stream": {
@@ -54,15 +55,12 @@ SCENARIOS: dict[str, dict[int, tuple[tuple[str, object, str, object], ...]]] = {
             ("write", "sku1", "count-b", MINUTE),
         ),
     },
-    # Two keys, drawn holds, and a request released by the host before its hold ends.
-    "drawn": {
-        1: (
-            ("write", "sku1", "count", HoldBounds(MINUTE, 3 * MINUTE)),
-            ("read", "sku2", "pick", HoldBounds(MINUTE, 3 * MINUTE)),
-            ("read", "sku2", "pick-open", None),
-        ),
+    # A holder asks again after the host released its first write; a read held
+    # until the host releases it keeps a writer waiting on another key.
+    "reacquire": {
+        1: (("write", "sku1", "count", MINUTE), ("read", "sku2", "pick", None)),
         2: (("write", "sku2", "count-2", MINUTE),),
-        4: (("release", "sku2", "pick-open", None),),
+        3: (("write", "sku1", "count", MINUTE), ("release", "sku2", "pick", "read")),
     },
 }
 
@@ -113,12 +111,24 @@ def seed(persistence, config: HostConfig, *, owner_id: str):
     return site
 
 
-def _drive_locks(port, steps) -> None:
-    for mode, key, holder, hold in steps:
-        if mode == "release":  # ``read`` is idempotent: it returns the earlier request's id
-            port.release(port.read(key, holder, hold))
+def _release_held(port, script, tick: int, now) -> None:
+    """Release every grant the host has held for its scripted hold."""
+    for at in sorted(step for step in script if step < tick):
+        for mode, key, holder, hold in script[at]:
+            request = None if mode == "release" or hold is None else port.active(key, holder, mode)
+            if request is not None and port.granted(request):
+                granted_at = datetime.fromisoformat(port.facts(request)["granted_at"])
+                if now - granted_at >= hold:
+                    port.release(request)
+
+
+def _drive_locks(port, script, tick: int, now) -> None:
+    _release_held(port, script, tick, now)
+    for mode, key, holder, hold in script.get(tick, ()):
+        if mode == "release":
+            port.release(port.active(key, holder, hold))
         else:
-            getattr(port, mode)(key, holder, hold)
+            getattr(port, mode)(key, holder)
 
 
 def reconcile(persistence, engine, backend, config: HostConfig, site) -> None:
@@ -126,7 +136,7 @@ def reconcile(persistence, engine, backend, config: HostConfig, site) -> None:
     blocks = host_blocks(config)
     if "count_locks" in blocks:
         port = blocks["count_locks"].port(persistence, engine, backend, config.count_locks)
-        _drive_locks(port, SCENARIOS[config.scenario].get(tick, ()))
+        _drive_locks(port, SCENARIOS[config.scenario], tick, engine.context.clock.now)
     for field in ("inbound", "outbound"):
         if field in blocks:
             port = blocks[field].port(persistence, engine, backend, getattr(config, field))
