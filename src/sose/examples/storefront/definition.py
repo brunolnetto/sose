@@ -51,7 +51,7 @@ def _minor(entity_type: str, name: str, meaning: str) -> AttributeColumn:
 
 
 def _observed(entity_type: str, name: str, column_type: str, value_kind: str, meaning: str) -> AttributeColumn:
-    """An opt-in feature's column: emitted only by runs that write the attribute (#1041)."""
+    """An opt-in feature's column: emitted by runs that configure the feature (#1041, #1067)."""
     return AttributeColumn(entity_type, name, column_type, nullable=True, value_kind=value_kind,
                            meaning=meaning, emit="when_observed")
 
@@ -65,6 +65,17 @@ def _campaign(entity_type: str) -> tuple[AttributeColumn, ...]:
                             meaning="Instant of the contact (ISO 8601 text), never after its order"))
 
 
+
+def _configured_columns(config: StorefrontConfig) -> tuple[tuple[str, str], ...]:
+    """The opt-in columns a run of ``config`` exports at every cut, all null before the
+    feature writes them (#1067)."""
+    columns = [(ORDER, "promised_delivery_at")] if config.delivery_promise is not None else []
+    if config.accounts is not None:
+        columns += [(ORDER, "account_id"), (SESSION, "account_id")]
+        if config.accounts.closed_account_visits == "leave":
+            columns.append((SESSION, "closed_account_id"))
+    return tuple(columns)
+
 definition = DomainDefinition(
     name=DOMAIN,
     description="Storefront reference domain: sessions, product views, carts, checkout with "
@@ -76,6 +87,7 @@ definition = DomainDefinition(
     registered_entity_types=REGISTERED_ENTITY_TYPES,
     runtime_mutable_fields=frozenset({"tick_step", "random_seed"}),
     workload=workload_support,
+    configured_columns=_configured_columns,
     export_attributes=(
         *case_export_columns(CASE_TYPE),
         _id(CART, "session_id", "Session whose shopper filled the cart"),
@@ -108,8 +120,9 @@ definition = DomainDefinition(
         AttributeColumn(ORDER, "placed_at", "string", value_kind="text",
                         meaning="Placement time (ISO 8601 text), the checkout's complete transition"),
         # Opt-in promised delivery date (#1023) and customer accounts (#1021) on orders and
-        # sessions: columns only of runs that write them, so a run without the feature
-        # exports what it exported before the feature (#1041).
+        # sessions: columns only of runs that configure the feature (``_configured_columns``,
+        # #1067), at every cut; a run without the feature exports what it exported before
+        # the feature (#1041).
         _observed(ORDER, "promised_delivery_at", "string", "text",
                   "Promised delivery instant (ISO 8601 text), never before placed_at; null when the "
                   "order was placed without a promise"),

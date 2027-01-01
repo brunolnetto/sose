@@ -93,6 +93,10 @@
           "kind": "method",
           "signature": "(self) -> dict[str, object]"
         },
+        "export_attributes_for": {
+          "kind": "method",
+          "signature": "(self, config: ConfigT) -> tuple[AttributeColumn, ...]"
+        },
         "parse_config": {
           "kind": "method",
           "signature": "(self, value: ConfigT | dict[str, object] | None = None) -> ConfigT"
@@ -102,7 +106,7 @@
           "signature": "(self, before: ConfigT, after: ConfigT) -> frozenset[str]"
         }
       },
-      "signature": "(name: str, description: str, config_model: type[ConfigT], build_runtime: Callable[[Persistence, ConfigT, datetime, int, str], tuple[SimulationContext, Engine]], seed: Callable[[Persistence, ConfigT, str], SeedT], kind: Literal['domain', 'canonical'] = 'domain', process_version: int = 1, registered_entity_types: tuple[EntityType, ...] = (), reconcile_tick: Callable[[Persistence, Engine, object, ConfigT, SeedT], None] | None = None, runtime_mutable_fields: frozenset[str] = frozenset({'random_seed', 'tick_step'}), workload: WorkloadSupport | None = None, export_attributes: tuple[AttributeColumn, ...] = ()) -> None"
+      "signature": "(name: str, description: str, config_model: type[ConfigT], build_runtime: Callable[[Persistence, ConfigT, datetime, int, str], tuple[SimulationContext, Engine]], seed: Callable[[Persistence, ConfigT, str], SeedT], kind: Literal['domain', 'canonical'] = 'domain', process_version: int = 1, registered_entity_types: tuple[EntityType, ...] = (), reconcile_tick: Callable[[Persistence, Engine, object, ConfigT, SeedT], None] | None = None, runtime_mutable_fields: frozenset[str] = frozenset({'random_seed', 'tick_step'}), workload: WorkloadSupport | None = None, export_attributes: tuple[AttributeColumn, ...] = (), configured_columns: Callable[[ConfigT], Iterable[tuple[str, str]]] | None = None) -> None"
     },
     "DomainRegistry": {
       "kind": "class",

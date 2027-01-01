@@ -122,7 +122,8 @@ units, `placed_at`; its storefront lifecycle and the cancellation or return
 reason. With the opt-in delivery promise (#1023), an order placed with a promise
 carries `promised_delivery_at`, never before `placed_at`; an order without one has
 no such attribute (`null` in the export, never a default). The column is declared
-`emit="when_observed"` (#1041): a run without promises has no
+`emit="when_observed"` (#1041) and turned on by `delivery_promise` (#1067): a run
+with promises has the column at every cut, a run without promises has no
 `promised_delivery_at` column. **Does not own:**
 shipment, invoice, payment capture or refund.
 
@@ -138,7 +139,9 @@ closed account keeps its identity and every reference to it.
 
 `account_id` on `storefront_session` and `storefront_order` is declared
 `emit="when_observed"` (#1041): an identifier with its meaning in the bindings when
-accounts are on, `null` for a guest, and no column at all in a run without accounts.
+accounts are on, at every cut (#1067), `null` for a guest, and no column at all in a
+run without accounts. `storefront_session.closed_account_id` is emitted the same
+way when `accounts.closed_account_visits` is `"leave"`.
 
 ### StorefrontAccountRevision (`storefront_account_revision`, opt-in)
 

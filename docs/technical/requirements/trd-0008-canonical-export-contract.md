@@ -53,7 +53,9 @@ writes no file:
 - `attributes.py`: `AttributeColumn`, a domain's declared column type of one entity
   attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`. Its `emit` is `"always"`
   (default) or `"when_observed"` (#1041): such a column must be nullable and is
-  emitted only when an exported entity of its type carries the attribute. The
+  emitted only when an exported entity of its type carries the attribute, or at
+  every cut when the domain's `configured_columns(config)` names it (#1067;
+  `emitted_when_configured`, `DomainDefinition.export_attributes_for`). The
   attribute column set is run-dependent under one `schema_version`; the bindings'
   `schema_sha256` identifies the exact set (contract sections 5 and 9).
 
@@ -99,7 +101,7 @@ Producers add no `event` dataset (decision 7).
   `version`, `created_at`, `updated_at`, the attribute columns and `batch_id`.
   Attribute columns come first from `DomainDefinition.export_attributes` in
   declaration order (a `when_observed` declaration only when an entity of the type
-  carries the attribute, even as `null`), then inferred ones sorted by name; an inferred column is
+  carries the attribute, even as `null`, or when the run's configuration turns it on), then inferred ones sorted by name; an inferred column is
   nullable when an entity lacks the attribute or holds `null`. Values are copied,
   never coerced: a mismatch, mixed types, an all-null undeclared attribute or a
   collision with a reserved name fails the export. `state_entry.<type>` has one row

@@ -8,7 +8,8 @@ an entity, so canonical bytes are unaffected.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 
 from .schema import RESERVED_ENTITY_TYPE_PREFIX, TYPES, ExportContractError
 from .semantics import VALUE_KINDS
@@ -39,7 +40,9 @@ class AttributeColumn:
     column is emitted only when an exported entity of the type carries the
     attribute, and must be nullable. The attribute column set is therefore
     run-dependent under one ``schema_version``; the bindings' ``schema_sha256``
-    identifies the exact set (contract sections 5 and 9).
+    identifies the exact set (contract sections 5 and 9). A domain's
+    ``configured_columns`` hook names the ``when_observed`` columns a run's
+    configuration turns on; the export then emits them at every cut (#1067).
     """
 
     entity_type: str
@@ -89,3 +92,19 @@ def check_attribute_columns(columns: tuple[AttributeColumn, ...]) -> None:
     keys = [(column.entity_type, column.name) for column in columns]
     if len(set(keys)) != len(keys):
         raise ExportContractError("export attribute columns declare an attribute twice")
+
+
+def emitted_when_configured(columns: tuple[AttributeColumn, ...],
+                            configured: Iterable[tuple[str, str]]) -> tuple[AttributeColumn, ...]:
+    """``columns`` with each configured ``when_observed`` column emitted ``"always"`` (#1067).
+
+    ``configured`` holds ``(entity_type, name)`` keys. A key that names no declared
+    ``when_observed`` column is refused, so a hook cannot silently turn on nothing.
+    """
+    keys = set(configured)
+    observed = {(column.entity_type, column.name) for column in columns if column.emit == WHEN_OBSERVED}
+    unknown = sorted(keys - observed)
+    if unknown:
+        raise ExportContractError(f"configured columns {unknown} are not declared emit={WHEN_OBSERVED!r}")
+    return tuple(replace(column, emit=ALWAYS) if (column.entity_type, column.name) in keys else column
+                 for column in columns)

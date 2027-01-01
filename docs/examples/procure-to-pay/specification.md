@@ -815,8 +815,9 @@ happy path. Every value is an assumed model parameter.
   replenishment (`cancelled`, `cancelled_at`, `retry_at`), releases its units on
   order and holds the position until `retry_at` (for good when null), so it
   reorders once at the next contract start instead of every tick. Both columns
-  are declared `emit="when_observed"` (#1041): a network P2P never declined
-  exports no `cancelled_at` or `retry_at` column.
+  are declared `emit="when_observed"` (#1041) and turned on by `purchasing`
+  (#1067): a network with P2P purchasing exports both columns at every cut, `null`
+  until a decline, and a network without purchasing exports neither.
 - **Durability.** The order's announcement (`place` or `decline`) and its receipt
   are durable work scheduled in the consumption transaction, and so are the
   network's `receive` and `cancel`; each runs right after its commit. After a crash in between, the recovered tick runs it at

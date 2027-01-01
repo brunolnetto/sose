@@ -6,7 +6,7 @@ from sose.persistence.base import Persistence
 
 from .config import LogisticsConfig
 from .fulfillment_intake import reconcile_intake
-from .intake_chart import INTAKE_EXPORT_ATTRIBUTES, register_intake_types
+from .intake_chart import INTAKE_EXPORT_ATTRIBUTES, configured_columns, register_intake_types
 from .simulation import (
     build_runtime,
     reconcile_delivery_dispatch,
@@ -166,4 +166,5 @@ definition = DomainDefinition(
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_progress_shipment"]),
     # Types of the population mode's records only (#1026): canonical runs have none.
     export_attributes=INTAKE_EXPORT_ATTRIBUTES,
+    configured_columns=configured_columns,
 )

@@ -132,8 +132,9 @@ NETWORK_COLUMNS = (
             nullable=True),
     _column(REPLENISHMENT_TYPE, "received_at", "timestamp", "when the receipt was booked", "timestamp",
             nullable=True),
-    # Written only by a P2P decline (``purchasing``, #1028): columns only of runs that
-    # cancelled an order, so a network without declines exports as before (#1041).
+    # Written only by a P2P decline (``purchasing``, #1028): columns of every cut of a run
+    # with P2P purchasing (``_configured_columns``, #1067), null until a decline; a network
+    # without purchasing exports as before (#1041).
     _column(REPLENISHMENT_TYPE, "cancelled_at", "timestamp", "when P2P's decline cancelled the order (#1028)",
             "timestamp", nullable=True, emit="when_observed"),
     _column(REPLENISHMENT_TYPE, "retry_at", "timestamp", "when a cancelled order's position may reorder: the "
@@ -155,6 +156,13 @@ NETWORK_COLUMNS = (
             "ordinal"),
 )
 
+
+
+def _configured_columns(config: WarehouseManagementConfig) -> tuple[tuple[str, str], ...]:
+    """With P2P purchasing a run exports the decline columns at every cut (#1067)."""
+    if config.network is None or config.network.purchasing is None:
+        return ()
+    return ((REPLENISHMENT_TYPE, "cancelled_at"), (REPLENISHMENT_TYPE, "retry_at"))
 
 definition = DomainDefinition(
     name="warehouse_management",
@@ -178,4 +186,5 @@ definition = DomainDefinition(
         AttributeColumn("warehouse_management_shipment", "completed_at", "timestamp", nullable=True),
         *NETWORK_COLUMNS,
     ),
+    configured_columns=_configured_columns,
 )
