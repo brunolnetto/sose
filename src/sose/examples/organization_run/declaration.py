@@ -134,6 +134,9 @@ class ContractDeclaration(_Checked):
     source: dict[Identity, Target] = Field(default_factory=dict)
     # Consumer domain -> the block of its configuration that turns the intake on.
     intake: dict[Identity, Identity] = Field(default_factory=dict)
+    # Consumer domain -> ``module:name`` of the ``(name, version)`` key its intake reads deliveries
+    # with; every consumer with an intake names one, and admission compares it with the contract.
+    consume: dict[Identity, Target] = Field(default_factory=dict)
     # Consumer domain -> ``wire(producer, consumer, *, producer_id, consumer_id)``, which
     # completes the two configurations in place.
     wire: dict[Identity, Target] = Field(default_factory=dict)
@@ -146,15 +149,23 @@ class ContractDeclaration(_Checked):
             # A producer-independent publisher is called with a producer's source: without one, nothing publishes.
             raise ValueError(f"contract {self.name}: a contract of producers declares each one's [source]")
         for field, side, domains in (("intake", "consumer", self.consumers), ("wire", "consumer", self.consumers),
+                                     ("consume", "consumer", self.consumers),
                                      ("source", "producer", self.producer_domains)):
             self._require_known(field, side, set(getattr(self, field)), domains)
         for field in ("reference", "rule"):
             entries = getattr(self, field)
             self._require_known(field, "consumer", {e.consumer for e in entries} - {None}, self.consumers)
             self._require_known(field, "producer", {e.producer for e in entries} - {None}, self.producer_domains)
+        self._require_consume()
         if not self.destination_argument and len(self.consumers) != 1:
             raise ValueError(f"contract {self.name}: a publisher without a destination argument has one consumer")
         return self
+
+    def _require_consume(self) -> None:
+        unread = sorted(set(self.intake) - set(self.consume))
+        if unread:
+            raise ValueError(f"contract {self.name}: a consumer with an intake names the key it reads in "
+                             f"[consume]: {', '.join(unread)}")
 
     def _require_known(self, field: str, side: str, named: set[str], domains: tuple[str, ...]) -> None:
         unknown = sorted(name for name in named if not _allows(domains, name))

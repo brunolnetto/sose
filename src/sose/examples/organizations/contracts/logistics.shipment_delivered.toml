@@ -5,3 +5,5 @@ producer = "logistics"
 consumers = ["storefront"]
 publish = "sose.examples.logistics.delivery_notice:publish_delivery_notices"
 destination_argument = false
+
+# No storefront intake reads the notice yet (#1026): it is published only, so it declares no [consume].

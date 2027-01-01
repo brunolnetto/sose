@@ -17,6 +17,13 @@ domains' audited process evidence. It turns an
   produce (one producer, several, or any) and the consumer job's domain may
   consume, with a source for the producer when the contract is
   producer-independent, and every publisher, source, wiring and rule resolves;
+- every boundary's contract name and version are the ones its publisher's module
+  declares (a ``*CONTRACT_NAME`` with its ``CONTRACT_VERSION``, as the #1080
+  inventory reads them) and the ``(name, version)`` key the consumer's intake
+  reads deliveries with (``[consume]``). A module that declares two contracts
+  (P2P's receipts and declines) is told apart only by running its publishers:
+  ``tests/integration/sose/examples/organization_run/test_declared_publishers.py``
+  runs each declared publisher once and checks the contract it emits;
 - a trigger ticks every job once and publishes every boundary once
   (:class:`~.declaration.OrganizationDeclaration` checks it), so a feedback loop
   between two jobs (Warehouse Management and P2P) advances one tick per trigger
@@ -35,6 +42,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib import import_module
 
 from sose.composition.organization import (
     BoundaryBinding,
@@ -129,6 +137,32 @@ def _definition(declaration: OrganizationDeclaration) -> OrganizationDefinition:
                    for job in declaration.job))
 
 
+def _published(module) -> set[tuple[str, int]]:
+    """The ``(name, version)`` of every contract a module declares: each ``*CONTRACT_NAME`` with ``CONTRACT_VERSION``."""
+    version = getattr(module, "CONTRACT_VERSION", None)
+    if type(version) is not int:
+        return set()
+    return {(value, version) for key, value in vars(module).items()
+            if key.endswith("CONTRACT_NAME") and isinstance(value, str)}
+
+
+def _named(keys) -> str:
+    return ", ".join(f"{name} v{version}" for name, version in sorted(keys)) or "no contract"
+
+
+def _check_keys(boundary, contract: ContractDeclaration, consumer: str) -> None:
+    """The contract's name and version are its publisher's module's and its consumer's intake's."""
+    key = (contract.name, contract.version)
+    published = _published(import_module(resolve(contract.publish).__module__))
+    if key not in published:
+        raise ValueError(f"boundary {boundary.id}: {contract.publish} publishes {_named(published)}, "
+                         f"not {_named([key])}")
+    target = contract.consume.get(consumer)
+    read = None if target is None else resolve(target, function=False)
+    if target is not None and read != key:
+        raise ValueError(f"boundary {boundary.id}: {target} reads {read!r}, not {_named([key])}")
+
+
 def _contract(declaration: OrganizationDeclaration, boundary) -> ContractDeclaration:
     contract, jobs = load_contract(boundary.contract), declaration.jobs
     producer, consumer = jobs[boundary.producer].domain, jobs[boundary.consumer].domain
@@ -139,6 +173,7 @@ def _contract(declaration: OrganizationDeclaration, boundary) -> ContractDeclara
         raise ValueError(f"boundary {boundary.id}: {contract.name} is not consumed by {consumer}")
     if contract.source and producer not in contract.source:
         raise ValueError(f"boundary {boundary.id}: {contract.name} declares no source for producer {producer}")
+    _check_keys(boundary, contract, consumer)
     return contract
 
 

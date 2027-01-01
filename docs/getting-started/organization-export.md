@@ -69,6 +69,7 @@ an MRO job is named `maintenance`, say.
 | `destination_argument` | `false` for a publisher with one fixed (or message-derived) destination and no `destination` argument. |
 | `[source]` | Producer domain -> `module:name` of its source, for a producer-independent publisher `publish(persistence, source, *, owner_id, until[, destination])`. A function is called with the producer job and returns one source or a tuple (the publisher runs once per source); any other object is the source itself. Required with `producers`; every producer of the organization needs one. |
 | `[intake]` | Consumer domain -> the block of its configuration that turns the intake on (`{}` when the run configuration leaves it unset). |
+| `[consume]` | Consumer domain -> `module:name` of the `(name, version)` key its intake reads deliveries with. Every consumer with an `[intake]` names one; admission compares it with the contract's `name` and `version`. |
 | `[wire]` | Consumer domain -> `wire(producer, consumer, *, producer_id, consumer_id)`, which completes the two job configurations in place (the network's `purchasing` job, the intake's `origin_warehouses`). |
 | `[[reference]]`, `[[rule]]` | What the contract adds to the referential check; `consumer` and `producer` limit an entry to one destination or source domain. |
 
@@ -136,8 +137,17 @@ audited process evidence. It refuses, before anything runs:
 - a boundary whose contract is not declared, is not produced by the producer's
   domain, or is not consumed by the consumer's domain, and a producer-independent
   contract without a source for the producer;
+- a contract whose `name` and `version` are not the ones its publisher's module
+  declares (a `*CONTRACT_NAME` with its `CONTRACT_VERSION`, as the organization
+  inventory reads them), or not the `[consume]` key the consumer's intake reads, so a
+  wrong version never reaches a `BoundaryBinding` or the static fingerprint;
 - a job of an unknown domain, a publisher, source, wiring or rule that does not
   resolve, and a domain without StateChart types.
+
+A module that declares two contracts (P2P's `receipt_handoff` and
+`requisition_handoff`) is not told apart statically: a test runs each of their
+declared publishers once on a small run and checks the contract every message it
+emits carries (`tests/integration/sose/examples/organization_run/test_declared_publishers.py`).
 
 The admitted organization is a static `OrganizationDefinition` (#495): one
 component per job, one `BoundaryBinding` per boundary, one `ScheduledJob` per

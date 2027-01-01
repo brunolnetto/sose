@@ -27,3 +27,7 @@ column = "posting_entry_id"
 parent = "posting_entry"
 parent_column = "entry_id"
 nullable = true
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+record_to_report = "sose.examples.record_to_report.posting_intake:CONTRACT"

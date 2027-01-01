@@ -19,3 +19,7 @@ manufacturing = "sose.examples.manufacturing.material_request_handoff:SOURCE"
 child = "p2p_requisition"
 column = "demand_id"
 type_column = "demand_type"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+p2p = "sose.examples.p2p.requisition:CONTRACT"

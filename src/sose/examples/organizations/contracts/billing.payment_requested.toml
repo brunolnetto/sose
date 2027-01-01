@@ -19,3 +19,7 @@ cards_payments = "payment_intake"
 child = "card_payment"
 column = "request_id"
 type_column = "requester_entity_type"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+cards_payments = "sose.examples.cards_payments.payment_intake:CONTRACT"

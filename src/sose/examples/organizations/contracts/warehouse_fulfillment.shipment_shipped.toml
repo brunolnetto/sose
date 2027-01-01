@@ -44,3 +44,8 @@ check = "sose.examples.organizations.checks.shipment_shipped:check_carrier"
 [[rule]]
 consumer = "warehouse_management"
 check = "sose.examples.organizations.checks.shipment_shipped:check_network"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+logistics = "sose.examples.logistics.fulfillment_intake:CONTRACT"
+warehouse_management = "sose.examples.warehouse_management.network_intake:CONTRACT"

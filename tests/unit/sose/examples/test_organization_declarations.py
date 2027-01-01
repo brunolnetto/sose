@@ -118,6 +118,40 @@ def test_a_contract_whose_checks_name_another_domain_is_refused():
                                             "consumers": ["warehouse_management", "logistics"]})
     with pytest.raises(ValidationError, match="String should match pattern"):
         ContractDeclaration.model_validate({**declared, "publish": "os:system"})
+    with pytest.raises(ValidationError, match=r"names the key it reads in \[consume\]: warehouse_management"):
+        ContractDeclaration.model_validate({**declared, "consume": {}})
+    with pytest.raises(ValidationError, match="consume names a domain that is not a consumer: logistics"):
+        ContractDeclaration.model_validate({**declared, "consume": {**declared["consume"],
+                                                                    "logistics": declared["consume"]["warehouse_management"]}})
+
+
+POSTABLE = "ledger.postable_fact"
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"version": 2}, "publish_postable_facts publishes ledger.postable_fact v1, not ledger.postable_fact v2"),
+    ({"publish": "sose.examples.cards_payments.payment_contract:publish_payment_requests"},
+     "publish_payment_requests publishes billing.payment_requested v1, not ledger.postable_fact v1"),
+    ({"name": "ledger.posted_fact"}, "publishes ledger.postable_fact v1, not ledger.posted_fact v1"),
+    ({"publish": "sose.examples.organizations.checks.finance:postable_facts"}, "publishes no contract"),
+    ({"consume": {"record_to_report": "sose.examples.cards_payments.payment_intake:CONTRACT"}},
+     r"payment_intake:CONTRACT reads \('billing.payment_requested', 1\), not ledger.postable_fact v1"),
+], ids=["version", "publish", "name", "no-contract", "consume"])
+def test_a_contract_its_publisher_or_consumer_does_not_declare_is_refused(monkeypatch, change, message):
+    # Neither reaches the BoundaryBinding nor the static fingerprint: admission refuses first.
+    from sose.examples.organization_run import ContractDeclaration, admission
+
+    declared = tomllib.loads((PACKAGE / "contracts" / f"{POSTABLE}.toml").read_text(encoding="utf-8"))
+    wrong = ContractDeclaration.model_validate({**declared, **change})
+    monkeypatch.setattr(admission, "load_contract", lambda name: wrong if name == POSTABLE else load_contract(name))
+    with pytest.raises(ValueError, match=message):
+        admit(str(PACKAGE / "static" / "trading_company.toml"))
+
+
+def test_every_declared_consumer_key_is_its_contract():
+    for path in sorted(PACKAGE.glob("contracts/*.toml")):
+        contract = load_contract(path.stem)
+        assert {resolve(t, function=False) for t in contract.consume.values()} <= {(contract.name, contract.version)}
 
 
 def test_an_unknown_organization_or_profile_is_refused():
@@ -185,7 +219,7 @@ def test_statechart_types_come_from_the_definition_or_else_the_domain_declaratio
         admission._statecharts("storefront")
 
 
-ANY_PRODUCER = {"name": "test.anything_requested", "version": 1, "producers": ["*"], "consumers": ["logistics"],
+ANY_PRODUCER = {"name": "warehouse_fulfillment.shipment_shipped", "version": 1, "producers": ["*"], "consumers": ["logistics"],
                 "publish": "sose.examples.warehouse_fulfillment.shipment_handoff:publish_shipments",
                 "source": {"storefront": "sose.examples.storefront.foundation:DOMAIN"},
                 "reference": [{"child": "a", "column": "b_id", "type_column": "b_type", "producer": "storefront"}]}

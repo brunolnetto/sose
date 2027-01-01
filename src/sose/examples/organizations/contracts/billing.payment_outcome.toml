@@ -26,3 +26,7 @@ child = "o2c_payment_attempt"
 column = "payment_id"
 parent = "card_payment"
 nullable = true
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+order_to_cash = "sose.examples.order_to_cash.card_billing:CONTRACT"

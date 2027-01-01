@@ -14,3 +14,7 @@ warehouse_management = "sose.examples.organizations.checks.goods_received:purcha
 
 [[rule]]
 check = "sose.examples.organizations.checks.goods_received:check"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+warehouse_management = "sose.examples.warehouse_management.network_purchases:RECEIVED"

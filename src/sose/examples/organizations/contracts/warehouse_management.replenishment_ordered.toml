@@ -15,3 +15,7 @@ parent = "warehouse_replenishment"
 
 [[rule]]
 check = "sose.examples.organizations.checks.replenishment_ordered:check"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+p2p = "sose.examples.p2p.population:CONTRACT"

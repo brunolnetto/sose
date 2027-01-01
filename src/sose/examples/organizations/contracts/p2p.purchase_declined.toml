@@ -7,3 +7,7 @@ publish = "sose.examples.p2p.receipt_handoff:publish_declines"
 
 [intake]
 warehouse_management = "network"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+warehouse_management = "sose.examples.warehouse_management.network_purchases:DECLINED"

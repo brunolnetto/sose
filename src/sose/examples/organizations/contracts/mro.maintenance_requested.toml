@@ -22,3 +22,7 @@ type_column = "request_type"
 child = "mro_maintenance_order"
 column = "asset_id"
 type_column = "asset_type"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+mro = "sose.examples.mro.maintenance_intake:CONTRACT"

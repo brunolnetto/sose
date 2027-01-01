@@ -30,7 +30,11 @@
   organization inventory are declared under `organizations/static/` and admit
   statically (they do not run); the procured plant, maintained fleet and finance tests
   check their exports through them. A contract with `producers` and no `[source]`, and
-  a job id that shadows a model attribute (`mro`), are refused.
+  a job id that shadows a model attribute (`mro`), are refused. Admission compares every boundary
+  contract's name and version with its publisher's module constants and with the
+  `(name, version)` key its consumer's intake reads (a contract's new `[consume]`), and a
+  test runs P2P's receipt and decline publishers, which share a module, to check the
+  contract each emits. Record to Report's declared StateChart types include `IntakePeriodChart`.
 - Typed boundaries to two shared domains: postings to Record to Report and card
   billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
   consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`

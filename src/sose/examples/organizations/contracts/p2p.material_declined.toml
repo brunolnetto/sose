@@ -16,3 +16,7 @@ nullable = true
 
 [[rule]]
 check = "sose.examples.organizations.checks.material_outcome:check"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+manufacturing = "sose.examples.manufacturing.material_intake:DECLINED_CONTRACT"
