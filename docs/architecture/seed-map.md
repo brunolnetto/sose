@@ -191,6 +191,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `order_to_cash` | builtin | 336 | canonical | — | — | — | 0 | 0 |
 | `order_to_cash` | builtin | 336 | card_billing | 336 (domain_default) | counter | `order_to_cash/card_billing` | 1 | 1 |
 | `p2p` | builtin | 42 | canonical | — | — | — | 0 | 0 |
+| `p2p` | builtin | 42 | material_intake | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `p2p` | builtin | 42 | population | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `product_usage` | metric | 7311 | canonical | — | — | — | 0 | 0 |
@@ -443,6 +444,12 @@ Default `random_seed` 336, declared in `sose.examples.order_to_cash.config.Order
 ### `p2p`
 
 Default `random_seed` 42, declared in `sose.examples.p2p.config.P2PConfig`.
+
+**material_intake** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `p2p/population` | `supplier` | `p2p_requisition` |
 
 **population** — root seed 42 (domain_default); RNG counter.
 

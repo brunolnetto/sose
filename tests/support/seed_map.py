@@ -130,6 +130,11 @@ COMPOSED = {
                         "warehouse_management network with purchasing=p2p, p2p population); "
                         "draws of p2p/* streams"),
                        "tests.support.procured_network:seed_map_run"),
+        # #1077: the same population buys a manufacturing plant's material requests.
+        "material_intake": (("the tests.support.procured_manufacturing chain (manufacturing without "
+                             "auto_seed_material, p2p population with material_intake sources=manufacturing); "
+                             "draws of p2p/* streams"),
+                            "tests.support.procured_manufacturing:seed_map_run"),
     },
     "warehouse_management": {
         # #1027: the network picks the fulfillment's shipments, replenishes and counts.

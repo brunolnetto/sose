@@ -1152,6 +1152,30 @@
           "root_seeds": [],
           "streams": []
         },
+        "material_intake": {
+          "draws": [
+            [
+              "p2p/population",
+              "supplier",
+              "p2p_requisition"
+            ]
+          ],
+          "mechanisms": [
+            "supplier"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 42,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "p2p/population"
+          ]
+        },
         "population": {
           "draws": [
             [
@@ -2263,6 +2287,7 @@
         "card_billing": "the tests.support.order_to_cash_finance chain with every payment declined (order_to_cash card_billing, cards_payments payment_intake, record_to_report posting_intake); draws of order_to_cash/* streams"
       },
       "p2p": {
+        "material_intake": "the tests.support.procured_manufacturing chain (manufacturing without auto_seed_material, p2p population with material_intake sources=manufacturing); draws of p2p/* streams",
         "population": "the tests.support.procured_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network with purchasing=p2p, p2p population); draws of p2p/* streams"
       },
       "warehouse_fulfillment": {

@@ -47,7 +47,14 @@ def reconcile_inspection(
     entities,
     flight_id,
     fail=False,
+    maintain=True,
 ):
+    """Inspect the landed flight; a failure grounds the aircraft (AOG).
+
+    With ``maintain`` (the default) the AOG aircraft is maintained in house; without
+    it (``maintenance_provider``, #1077) the aircraft stays AOG until the provider's
+    completion is consumed.
+    """
     flight = _flight(persistence, flight_id)
     aircraft = _aircraft(persistence, entities)
     inspection = ensure_inspection(
@@ -93,6 +100,8 @@ def reconcile_inspection(
             key=("aviation-aircraft", aircraft.id, flight.id, "aog"),
             correlation_id=correlation_id,
         )
+    if not maintain:
+        return False
     ensure_maintenance(
         persistence,
         engine,

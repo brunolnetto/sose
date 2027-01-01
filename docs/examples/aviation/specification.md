@@ -195,6 +195,41 @@ Both are finite; recovery occurs through the ordinary reconciliation path.
 | maintenance completion recovery | restart test | implemented |
 | finite scenarios | weather/crew tests | implemented |
 
+## 12. Maintenance by an MRO provider (opt-in, #1077)
+
+`AviationConfig.maintenance_provider` (with `inspection_fail`) names the MRO domain
+that maintains an aircraft grounded by a failed inspection. The provider replaces
+the in-house AOG work order (ADR-0006: the composition replaces the local owner, it
+does not mirror it): no `aviation_maintenance_work_order` or part demand is created.
+
+- `aviation.maintenance_handoff.publish_maintenance_requests` publishes each
+  inspection's `fail_inspection` as an `mro.maintenance_requested` v1 request: the
+  inspection is the request, the flight's aircraft the asset, kind `failure`,
+  reason `failed_inspection`.
+- In its tick, before the rotation, the job consumes every
+  `mro.maintenance_completed` v1 from the provider once, in production order. The
+  consumption checks that the completion answers a failed inspection of the
+  grounded aircraft and schedules, in the same transaction, the aircraft's
+  `start_maintenance` and `finish_maintenance` and the flight's `release` at the
+  tick's instant; they run at once after the commit, and a recovered tick runs them
+  at the same instant. The rotation then continues to the next leg.
+
+**No timeout.** The job waits for the provider without a deadline: until the
+completion is consumed, the inspected flight stays in `inspection`, the aircraft
+stays `aog`, and the next leg never departs (it needs the aircraft). A provider that
+never completes, or an MRO job that is not run, therefore stops the rotation at the
+first failed inspection; nothing is cancelled or drawn in its place. This is
+deliberate: the rotation has one aircraft and no spare, so a timeout would have no
+outcome other than cancelling every later leg, which the export already shows as
+legs never departed. The wait is visible in the export as an aircraft whose last
+transition is `mark_aog` and a request without a completion.
+
+Unset, the field is omitted and aviation runs keep their bytes. Composition:
+`sose.examples.maintained_fleet.MaintainedFleet`; evidence:
+`tests/integration/sose/examples/mro/test_maintained_fleet.py` (both legs fail,
+two work orders, crash after each consumption, SQLite restart equals continuous,
+export references).
+
 ## Promotion decision
 
 Current status: **Reference implementation**.

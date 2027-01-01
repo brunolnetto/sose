@@ -45,8 +45,9 @@ MATRIX_MD = ROOT / "docs/architecture/canonical-domain-organization-matrix.md"
 
 CANONICAL_FIELDS = frozenset({"id", "short", "mechanism", "definition_path"})
 MATRIX_KEYS = frozenset({
-    "schema_version", "matrix_version", "purpose", "governance", "canonicals", "domains",
-    "organizations", "composed_flows", "reconciliation", "history",
+    "schema_version", "matrix_version", "purpose", "governance", "inventory", "canonicals", "domains",
+    "workload_domains", "organizations", "integrated_organizations", "composed_flows", "reconciliation",
+    "history",
 })
 TEMPLATE = "domain_composition_template"
 COMPOSITION_STATUSES = frozenset({TEMPLATE, "bounded_executable_flows"})

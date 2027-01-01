@@ -23,13 +23,12 @@ goes back to the requester as ``billing.payment_outcome``
 
 from __future__ import annotations
 
-from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.core.durable import DurableScheduledItem
 from sose.core.identity import deterministic_id
 from sose.core.randomness import CounterRandomSource
 from sose.domain.entity import Entity
 
-from ..boundary_handoff import due_deliveries, lease_delivery
+from ..boundary_handoff import consume_delivery, due_deliveries
 from .payment_contract import CONTRACT_VERSION, PAYMENT_TYPE, PAYMENTS_DOMAIN, REQUEST_CONTRACT_NAME
 
 CONTRACT = (REQUEST_CONTRACT_NAME, CONTRACT_VERSION)
@@ -55,7 +54,7 @@ class _Request:
 
     def __init__(self, engine, config) -> None:
         self.engine, self.config = engine, config
-        self.decision: DurableScheduledItem | None = None
+        self.announcements: tuple[DurableScheduledItem, ...] = ()
 
     def __call__(self, message, uow) -> str:
         payload = message.payload()
@@ -78,26 +77,15 @@ class _Request:
                                                       correlation_id=message.correlation_id,
                                                       key=(KEY_PREFIX, payment.id, event))
         (work,) = self.engine.scheduler.schedule_in(uow, (command,))
-        self.decision = DurableScheduledItem(work=work, command=command)
+        self.announcements = (DurableScheduledItem(work=work, command=command),)
         return payment.id
 
 
 def request_payment(persistence, engine, config, delivery) -> None:
     """Consume one payment request, create its payment, then authorize or decline it."""
-    now = engine.context.clock.now
-    handler = _Request(engine, config)
-    registry = BoundaryConsumerRegistry()
-    # Destination-only: the payment does not depend on which domain asked for it.
-    registry.register(destination_domain=DOMAIN, contract_name=CONTRACT[0], contract_version=CONTRACT[1],
-                      handler=handler)
-    service = BoundaryService(persistence)
-    lease = lease_delivery(service, delivery, domain=DOMAIN, contract=CONTRACT, owner_id=engine.owner_id,
-                           now=now, duration=config.tick_step)
-    if lease is None:
-        return
-    service.consume(lease=lease, registry=registry, now=now)
-    if handler.decision is not None:
-        engine.dispatch_scheduled(handler.decision)
+    # Any producer: the payment does not depend on which domain asked for it.
+    consume_delivery(persistence, engine, delivery, domain=DOMAIN, contract=CONTRACT, source_domain=None,
+                     handler=_Request(engine, config), duration=config.tick_step)
 
 
 def reconcile_intake(persistence, engine, config) -> None:

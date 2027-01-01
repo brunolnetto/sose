@@ -39,7 +39,6 @@ from datetime import timedelta
 
 from statemachine import State, StateChart
 
-from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.core.durable import DurableScheduledItem
 from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
@@ -48,7 +47,7 @@ from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
 from sose.probability import probabilistic_transitions
 
-from ..boundary_handoff import due_deliveries, lease_delivery
+from ..boundary_handoff import consume_delivery, due_deliveries
 from .records import flow_correlation_id
 
 # The shared contract of Cards & Payments (``cards_payments.payment_contract``).
@@ -132,7 +131,7 @@ class _Outcome:
 
     def __init__(self, engine, config) -> None:
         self.engine, self.config = engine, config
-        self.effects: tuple[DurableScheduledItem, ...] = ()
+        self.announcements: tuple[DurableScheduledItem, ...] = ()
 
     @staticmethod
     def _attempt(message, uow) -> Entity:
@@ -170,7 +169,7 @@ class _Outcome:
             effects.add(new_attempt(self.engine, uow, receivable, number + 1, retry_at), "request", retry_at)
         else:
             effects.add(receivable, "mark_overdue", now)
-        self.effects = effects.schedule()
+        self.announcements = effects.schedule()
         return attempt.id
 
 
@@ -189,19 +188,9 @@ def request_first_attempt(persistence, engine, receivable: Entity) -> None:
 
 def settle_payment(persistence, engine, config, delivery) -> None:
     """Consume one payment outcome, then run its effects due now."""
-    now = engine.context.clock.now
-    handler = _Outcome(engine, config)
-    registry = BoundaryConsumerRegistry()
-    registry.register(destination_domain=DOMAIN, contract_name=CONTRACT[0], contract_version=CONTRACT[1],
-                      handler=handler)
-    service = BoundaryService(persistence)
-    lease = lease_delivery(service, delivery, domain=DOMAIN, contract=CONTRACT, owner_id=engine.owner_id,
-                           now=now, duration=config.tick_step)
-    if lease is None:
-        return
-    service.consume(lease=lease, registry=registry, now=now)
-    for item in handler.effects:
-        engine.dispatch_scheduled(item)
+    # Any producer: the receivable does not depend on which payments domain decided.
+    consume_delivery(persistence, engine, delivery, domain=DOMAIN, contract=CONTRACT, source_domain=None,
+                     handler=_Outcome(engine, config), duration=config.tick_step)
 
 
 def reconcile_payments(persistence, engine, config, receivable: Entity) -> None:

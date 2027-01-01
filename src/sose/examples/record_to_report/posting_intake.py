@@ -39,14 +39,13 @@ from sose.accounting.ledger import PostingConflict
 from sose.accounting.posting import SourceUnavailable, UnmappedEffect, post
 from sose.accounting.r2r import PeriodNotPostable, R2RPeriodGate
 from sose.accounting.reference import REFERENCE_CHART
-from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.core.durable import DurableScheduledItem
 from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity
 from sose.exogenous.periods import Granularity, period_of
 
-from ..boundary_handoff import due_deliveries, lease_delivery
+from ..boundary_handoff import consume_delivery, due_deliveries
 from .intake_chart import JOURNAL_TYPE, PERIOD_TYPE
 from .postable_fact import CONTRACT_NAME, CONTRACT_VERSION
 
@@ -133,7 +132,7 @@ class _Journal:
 
     def __init__(self, persistence, engine) -> None:
         self.persistence, self.engine = persistence, engine
-        self.scheduled: tuple[DurableScheduledItem, ...] = ()
+        self.announcements: tuple[DurableScheduledItem, ...] = ()
 
     def __call__(self, message, uow) -> str:
         payload = message.payload()
@@ -155,27 +154,16 @@ class _Journal:
         commands = tuple(_command(self.engine, journal, event, message.correlation_id)
                          for event in ("submit", "post" if entry is not None else "reject"))
         works = self.engine.scheduler.schedule_in(uow, commands)
-        self.scheduled = tuple(DurableScheduledItem(work=work, command=command)
+        self.announcements = tuple(DurableScheduledItem(work=work, command=command)
                                for work, command in zip(works, commands, strict=True))
         return journal.id
 
 
 def journal_fact(persistence, engine, config, delivery) -> None:
     """Consume one postable fact, journal it, then submit and post (or reject) it."""
-    now = engine.context.clock.now
-    handler = _Journal(persistence, engine)
-    registry = BoundaryConsumerRegistry()
-    # Destination-only: the journal does not depend on which domain sent the fact.
-    registry.register(destination_domain=DOMAIN, contract_name=CONTRACT[0], contract_version=CONTRACT[1],
-                      handler=handler)
-    service = BoundaryService(persistence)
-    lease = lease_delivery(service, delivery, domain=DOMAIN, contract=CONTRACT, owner_id=engine.owner_id,
-                           now=now, duration=config.tick_step)
-    if lease is None:
-        return
-    service.consume(lease=lease, registry=registry, now=now)
-    for item in handler.scheduled:
-        engine.dispatch_scheduled(item)
+    # Any producer: the journal does not depend on which domain sent the fact.
+    consume_delivery(persistence, engine, delivery, domain=DOMAIN, contract=CONTRACT, source_domain=None,
+                     handler=_Journal(persistence, engine), duration=config.tick_step)
 
 
 def reconcile_intake(persistence, engine, config) -> None:
