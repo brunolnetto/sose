@@ -75,6 +75,8 @@ cannot.
    job and the workforce job share one admitted organization. The issue for that
    join decides whether the manifest field is enough, or whether a dataset of
    attested components is needed.
+   #1035 decided the manifest field is enough: contract section 3.1 states the
+   join.
 6. **`sose.unit_economics` becomes a test oracle.** The module is internal: it is not
    in `sose.api.__all__` and not an advanced surface (`public-api.md`), so moving it
    breaks no compatibility promise.
@@ -100,7 +102,7 @@ cannot.
 - **Some metrics wait for export work.** Unit-economics metrics stay *not derivable*
   downstream until posting and subscription datasets are exported, and until the
   cross-export owner join of #964 is specified
-  (decision 5).
+  (decision 5; specified in contract section 3.1 by #1035).
 - **Exactness is checked across repositories,** through published oracle values
   instead of a shared runtime. The OLAP repository pins the SOSE export contract
   version it reads.

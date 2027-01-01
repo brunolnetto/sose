@@ -125,6 +125,29 @@ The manifest has no wall-clock field (no `exported_at`). Two exports of equal ru
 at the same cut have equal dataset files and equal hashes. Only `producer.version`
 may differ, and it is operational.
 
+### 3.1 Owner join across exports (#1035)
+
+Exports of two or more runs belong to one admitted organization (#496) when, and
+only when, their manifests satisfy all of:
+
+1. every `run.organization` is non-null;
+2. every `run.store_namespace` is equal;
+3. every `(organization_id, definition_fingerprint, config_epoch)` is equal;
+4. the `run.job_id` values are distinct, and so are the `component_id` values.
+
+This is the check #964 makes in process (`sose.unit_economics.ownership`), which reads
+both attestations from one store; the manifest fields are enough, so no dataset of
+attested components exists. Rule 2 stands for "one store": the definition fingerprint
+names a definition, not an execution, so two stores running one definition attest
+equally. It relies on decision 3: a caller exporting two SQLite or memory stores gives
+them distinct namespaces. Rule 3 needs the fingerprint, not the name: it hashes the
+whole admitted definition (organization id, version, epoch, every component with its
+domain and owner), so two organizations that share an `organization_id`, a job left
+on a stale epoch and a partly re-attested organization all fail it. A manifest is not
+signed, so the join trusts the producer, as the in-process check trusts the store.
+`sose.export.shared_organization` implements these rules over parsed manifests; a
+downstream model can apply them as an equality join on those columns.
+
 ## 4. Identity
 
 All identities use `deterministic_id` (`src/sose/core/identity.py`): a UUIDv5 over

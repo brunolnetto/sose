@@ -4,6 +4,17 @@
 
 ### Added
 
+- Cross-export owner join (#1035, follow-up of ADR-0023 and #964): a downstream model
+  can prove from exported data only that a revenue export (`order_to_cash`) and a
+  workforce export (`workforce_recruiting`) belong to one admitted organization. The
+  manifest's `run.organization` is enough, so no dataset kind or column is added and
+  the contract version stays 1.3: the exports join when every run is attested, lives in
+  one `run.store_namespace`, and shares organization, definition fingerprint and config
+  epoch, with distinct jobs and components (contract section 3.1). The fingerprint, not
+  the name, decides: two organizations with one name, a stale epoch or a partly
+  re-attested organization do not join. `sose.export.shared_organization` (with
+  `SharedOrganization` and `NotOneOrganization`) checks parsed manifests. Export bytes
+  are unchanged.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is
