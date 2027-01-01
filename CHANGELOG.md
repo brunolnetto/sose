@@ -19,6 +19,18 @@
   run and writes the same bytes (tiny and small profiles compared byte for byte, the producer
   commit aside). Opt-in; canonical mode is unchanged. Documented in
   `docs/getting-started/organization-export.md`.
+  The shared contracts of #1077 are declared too: `p2p.material_requested` (producers
+  `manufacturing` and `construction`, whose source is not declared yet), its
+  `p2p.material_received` and `p2p.material_declined` outcomes, `mro.maintenance_*`,
+  `ledger.postable_fact` and `billing.payment_requested` (any producer, Order to Cash's
+  sources in `organizations/checks/finance.py`) and `billing.payment_outcome`. Their
+  references and rules (typed requisition, work order, journal and payment references,
+  the material settlement rule) move from the commerce check into those declarations.
+  `industrial_manufacturer`, `airport_ecosystem` and `trading_company` of the
+  organization inventory are declared under `organizations/static/` and admit
+  statically (they do not run); the procured plant, maintained fleet and finance tests
+  check their exports through them. A contract with `producers` and no `[source]`, and
+  a job id that shadows a model attribute (`mro`), are refused.
 - Typed boundaries to two shared domains: postings to Record to Report and card
   billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
   consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`

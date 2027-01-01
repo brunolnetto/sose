@@ -1,0 +1,28 @@
+# billing.payment_outcome v1 (#1077): an authorization or a decline, back to the requesting domain.
+#
+# The publisher reads each destination from the payment (``requester_domain``), so it
+# takes no ``destination`` argument and any requester may consume it.
+name = "billing.payment_outcome"
+version = 1
+producer = "cards_payments"
+consumers = ["*"]
+publish = "sose.examples.cards_payments.payment_outcome:publish_payment_outcomes"
+destination_argument = false
+
+[intake]
+order_to_cash = "card_billing"
+
+# Order to Cash's receivable and payment attempts name the card payment (none before it).
+[[reference]]
+consumer = "order_to_cash"
+child = "receivable"
+column = "payment_id"
+parent = "card_payment"
+nullable = true
+
+[[reference]]
+consumer = "order_to_cash"
+child = "o2c_payment_attempt"
+column = "payment_id"
+parent = "card_payment"
+nullable = true

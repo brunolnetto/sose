@@ -142,6 +142,9 @@ class ContractDeclaration(_Checked):
     def _known_domains(self) -> ContractDeclaration:
         if (self.producer is None) == (not self.producers):
             raise ValueError(f"contract {self.name}: declare either producer or producers")
+        if self.producers and not self.source:
+            # A producer-independent publisher is called with a producer's source: without one, nothing publishes.
+            raise ValueError(f"contract {self.name}: a contract of producers declares each one's [source]")
         for field, side, domains in (("intake", "consumer", self.consumers), ("wire", "consumer", self.consumers),
                                      ("source", "producer", self.producer_domains)):
             self._require_known(field, side, set(getattr(self, field)), domains)

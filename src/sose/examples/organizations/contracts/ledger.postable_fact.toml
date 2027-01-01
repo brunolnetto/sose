@@ -1,0 +1,29 @@
+# ledger.postable_fact v1 (#1077): a transition with a money effect, journaled by Record to Report.
+#
+# Any operational domain may produce it; each producer hands the publisher its own
+# ``PostableSource``s. Order to Cash's read the job's currency (``checks/finance.py``).
+name = "ledger.postable_fact"
+version = 1
+producers = ["*"]
+consumers = ["record_to_report"]
+publish = "sose.examples.record_to_report.postable_fact:publish_postable_facts"
+
+[source]
+order_to_cash = "sose.examples.organizations.checks.finance:postable_facts"
+
+[intake]
+record_to_report = "posting_intake"
+
+# A journal entry names the producer's entity, of the type the fact carries, and the
+# posting entry it was posted as (none when rejected).
+[[reference]]
+child = "journal_entry"
+column = "source_entity_id"
+type_column = "source_entity_type"
+
+[[reference]]
+child = "journal_entry"
+column = "posting_entry_id"
+parent = "posting_entry"
+parent_column = "entry_id"
+nullable = true

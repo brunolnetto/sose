@@ -201,6 +201,8 @@ def test_a_producer_independent_contract_takes_each_producer_source(monkeypatch)
     assert contract.checks_for("logistics", "mro") == ((), ())
     with pytest.raises(ValidationError, match="either producer or producers"):
         ContractDeclaration.model_validate({**ANY_PRODUCER, "producer": "storefront"})
+    with pytest.raises(ValidationError, match=r"a contract of producers declares each one's \[source\]"):
+        ContractDeclaration.model_validate({**ANY_PRODUCER, "source": {}, "reference": []})
     with pytest.raises(ValidationError, match="source names a domain that is not a producer: mro"):
         ContractDeclaration.model_validate({**ANY_PRODUCER, "producers": ["storefront"],
                                             "source": {"mro": ANY_PRODUCER["source"]["storefront"]}})
@@ -270,8 +272,7 @@ def test_an_unknown_domain_and_a_target_outside_the_examples_are_refused():
         resolve("sose.examplesx:run")
 
 
-
-STATIC = {"industrial_manufacturer": 6, "airport_ecosystem": 2}
+STATIC = {"industrial_manufacturer": 6, "airport_ecosystem": 2, "trading_company": 8}
 
 
 @pytest.mark.parametrize("organization_id", sorted(STATIC))
@@ -280,3 +281,20 @@ def test_the_inventory_organizations_with_declared_contracts_admit_statically(or
     organization = admit(str(PACKAGE / "static" / f"{organization_id}.toml"))
     assert len(organization.definition.boundaries) == STATIC[organization_id]
     assert organization_id not in bundled_organizations() and not organization.declaration.profiles
+
+
+def test_the_shared_contracts_take_each_producer_source():
+    contracts = {name: load_contract(name) for name in ("p2p.material_requested", "mro.maintenance_requested",
+                                                         "ledger.postable_fact", "billing.payment_requested")}
+    assert contracts["p2p.material_requested"].producer_domains == ("manufacturing", "construction")
+    assert all(contract.produced_by("transit") for name, contract in contracts.items()
+               if name != "p2p.material_requested")
+    organization = admit(str(PACKAGE / "static" / "trading_company.toml"))
+    assert {b: callable(p.source) for b, p in organization.publications.items() if p.source is not None} == {
+        "payment_requests": True, "postable_facts": True}
+    # A declared producer without its source is refused at admission.
+    declared = tomllib.loads((PACKAGE / "static" / "industrial_manufacturer.toml").read_text(encoding="utf-8"))
+    declared["job"] = [{**job, "domain": "construction"} if job["id"] == "manufacturing" else job
+                       for job in declared["job"]]
+    with pytest.raises(ValueError, match="declares no source for producer construction"):
+        admit(OrganizationDeclaration.model_validate(declared))

@@ -1,0 +1,3 @@
+# Cards & Payments (#1077): its definition registers no StateChart types yet.
+domain = "cards_payments"
+statecharts = ["PaymentChart", "DisputeChart"]
