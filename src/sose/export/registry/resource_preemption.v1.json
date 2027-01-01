@@ -1,0 +1,146 @@
+{
+  "kind": "resource_preemption",
+  "schema_major": 1,
+  "describes": "preemptive_resource_grant",
+  "grain": "one row per granted request of the run on a preemptive resource, occupying at the cut, released, or preempted; waiting requests have no row",
+  "absent_when": "the run has no owner-stamped grant on any preemptive resource",
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "occupancy_id": {
+      "semantic_id": "sose.resource.preemptive_occupancy_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the grant: its reservation and grant ordinal."
+    },
+    "reservation_id": {
+      "semantic_id": "sose.resource.reservation_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the reservation; a request requested again after a preemption or release reuses it."
+    },
+    "grant_ordinal": {
+      "semantic_id": "sose.resource.grant_ordinal",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "1 for the first grant of the reservation identity, then 2, 3..."
+    },
+    "request_id": {
+      "semantic_id": "sose.resource.request_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the request."
+    },
+    "owner_id": {
+      "semantic_id": "sose.run.owner_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Owner of the request: the run's job."
+    },
+    "sequence": {
+      "semantic_id": "sose.resource.request_sequence",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Order number given when the request was made; not a time."
+    },
+    "capacity": {
+      "semantic_id": "sose.resource.capacity",
+      "value_kind": "quantity",
+      "fidelity": "exact",
+      "meaning": "Capacity of the preemptive resource definition.",
+      "note": "store-wide capacity shared with every owner, not this run's share"
+    },
+    "priority": {
+      "semantic_id": "sose.resource.request_priority",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Queue priority of the preemptive grant; lower values win."
+    },
+    "preempt": {
+      "semantic_id": "sose.resource.request_may_preempt",
+      "value_kind": "flag",
+      "fidelity": "exact",
+      "meaning": "Whether the request was allowed to preempt a lower-priority holder."
+    },
+    "requested_at": {
+      "semantic_id": "sose.resource.requested_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the request was made; the wait is [requested_at, acquired_at)."
+    },
+    "acquired_at": {
+      "semantic_id": "sose.resource.granted_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the request was granted; for a resumed request, the resume time."
+    },
+    "ended_at": {
+      "semantic_id": "sose.resource.grant_ended_at",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Logical time the grant ended, by release or preemption; null while held.",
+      "note": "a release is recorded at its release intent's logical time; a preemption at the preemption result's preempted_at"
+    },
+    "end_reason": {
+      "semantic_id": "sose.resource.grant_end_reason",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'released' or 'preempted'; null while held."
+    },
+    "preemption_result_id": {
+      "semantic_id": "sose.resource.preemption_result_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "The preemption that ended the grant; null otherwise."
+    },
+    "preempted_by_request_id": {
+      "semantic_id": "sose.resource.preempting_request_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "The request that preempted the grant, when it belongs to the run's owner.",
+      "note": "null when another owner preempted the grant: other owners are never named"
+    },
+    "preempted_by_other_owner": {
+      "semantic_id": "sose.resource.preempted_by_other_owner",
+      "value_kind": "flag",
+      "fidelity": "exact",
+      "meaning": "Whether another owner's request preempted the grant."
+    },
+    "resumes_occupancy_id": {
+      "semantic_id": "sose.resource.resumed_occupancy_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "The preempted grant this grant resumes, if any."
+    },
+    "phase": {
+      "semantic_id": "sose.resource.grant_phase",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'occupying' (held at the cut), 'released' or 'preempted'."
+    },
+    "interval_start": {
+      "semantic_id": "sose.resource.occupancy_start",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Start of occupancy of the resource.",
+      "note": "the value is acquired_at"
+    },
+    "interval_end": {
+      "semantic_id": "sose.resource.occupancy_end",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "End of occupancy: the effective release or the preemption.",
+      "note": "the value is ended_at, with its assumption"
+    }
+  }
+}
