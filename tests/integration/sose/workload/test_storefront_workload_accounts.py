@@ -304,7 +304,8 @@ def test_without_accounts_the_export_is_the_one_before_the_declaration(tmp_path)
     store = MemoryPersistence()
     current = run(store, config=COMPRESSED, ticks=12, workload=BUYING)
     declared = current.definition.export_attributes
-    before = tuple(c for c in declared if c.emit != "when_observed")
+    # The opt-in columns of orders and sessions; a cart's last_removal (#1068) is data, not a feature.
+    before = tuple(c for c in declared if c.emit != "when_observed" or c.entity_type not in {ORDER, SESSION})
     assert len(before) < len(declared)
     for root, columns in ((tmp_path / "declared", declared), (tmp_path / "before", before)):
         result = export_run(current.persistence, current.domain_persistence, job_id=current.job_id, root=root,

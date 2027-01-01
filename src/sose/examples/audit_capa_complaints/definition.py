@@ -19,6 +19,7 @@ from sose.core.engine import Engine
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import AuditCapaComplaintsConfig
@@ -26,6 +27,22 @@ from .entities import ENTITY_TYPES, build_registry
 from .reconcile import reconcile, seed
 from .vocabulary import DOMAIN_NAME
 from .workload import workload_support
+from .workload_chart import CASE_TYPE
+
+# Workload complaint columns, declared in the order inference gave them, so a cut that
+# exported before keeps its columns: ``capa_id`` is null on every complaint of an early
+# cut, which inference cannot type (#1068). ``action`` and ``capa_id`` are carried only by
+# complaints that reached the decision or their root cause.
+EXPORT_ATTRIBUTES = (
+    AttributeColumn(CASE_TYPE, "action", "string", nullable=True, value_kind="category",
+                    meaning="raise_capa or correct, the action chosen for a substantiated complaint",
+                    emit="when_observed"),
+    AttributeColumn(CASE_TYPE, "arrived_at", "string", value_kind="text",
+                    meaning="Logical arrival time of the case (ISO 8601 text)"),
+    AttributeColumn(CASE_TYPE, "capa_id", "string", nullable=True, value_kind="identifier",
+                    meaning="CAPA raised for the complaint's root cause; null when none was",
+                    emit="when_observed"),
+)
 
 
 def build_runtime(persistence: Persistence, config: AuditCapaComplaintsConfig, now: datetime,
@@ -51,4 +68,5 @@ definition = DomainDefinition(
     reconcile_tick=reconcile,
     registered_entity_types=ENTITY_TYPES,
     workload=workload_support,
+    export_attributes=EXPORT_ATTRIBUTES,
 )

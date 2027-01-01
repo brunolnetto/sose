@@ -51,6 +51,20 @@ definition = DomainDefinition(
                         meaning="Key of the product feature used"),
         _id("product_trial", "user_id", "User whose trial this is"),
         _id("product_onboarding", "user_id", "User whose onboarding this is"),
+        # Declared in the order inference gave them, so a cut that exported before keeps its
+        # columns; the nullable ones are null on every entity of an early cut, which
+        # inference cannot type (#1068).
+        AttributeColumn("product_onboarding", "completed_at", "string", nullable=True, value_kind="text",
+                        meaning="When the user completed the required steps (ISO 8601 text); null before"),
         _id("product_activation", "user_id", "User whose activation this is"),
+        AttributeColumn("product_activation", "first_day", "integer", value_kind="ordinal",
+                        meaning="Day of the user's first session after the run's start"),
+        AttributeColumn("product_activation", "key_uses", "integer", value_kind="count",
+                        meaning="Key feature uses counted toward activation"),
+        AttributeColumn("product_activation", "milestone_at", "string", nullable=True, value_kind="text",
+                        meaning="When the user reached the activation milestone (ISO 8601 text); null before"),
+        AttributeColumn("product_activation", "milestone_use_id", "string", nullable=True,
+                        value_kind="identifier",
+                        meaning="Feature use that reached the milestone; null before"),
     ),
 )
