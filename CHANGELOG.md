@@ -406,6 +406,30 @@
 
 ### Changed
 
+- A configured feature's opt-in columns are exported at every cut (#1067, follow-up of
+  #1041; consumer brunolnetto/sqldim#204). A `when_observed` column was emitted only
+  once an entity carried it, so the column set (and the bindings' `schema_sha256`) of
+  one run changed between cuts: `warehouse_replenishment.cancelled_at` was absent from
+  a P2P run with no decline. New optional `DomainDefinition.configured_columns(config, workload)`
+  names the `when_observed` columns a configuration turns on (``workload`` says whether
+  the run is in workload mode), and
+  `DomainDefinition.export_attributes_for(config, workload=False)` returns the declarations with those
+  emitted always (`sose.export.attributes.emitted_when_configured`, which refuses a key
+  that names no declared `when_observed` column). `export_job` reads the job's
+  configuration and exports with them, so a configured run has the columns at every
+  cut, all `null` before the feature writes them. Storefront turns on, in workload mode
+  only (a canonical run with these blocks set keeps its bytes),
+  `promised_delivery_at` (`delivery_promise`), `account_id` of orders and sessions
+  (`accounts`) and `closed_account_id` (`closed_account_visits = "leave"`); Warehouse
+  management `cancelled_at` and `retry_at` (`network.purchasing`); Logistics declares
+  `logistics_route_reading.reason` `when_observed`, with the reading columns before it in
+  the order inference gave them, and turns it on with `route_exceptions`. A logistics
+  intake run without route exceptions keeps its data files, but its bindings and ODCS
+  contracts change: the reading's `carrier`, `causation_id`, `delivery_id`, `kind` and
+  `location` are now declared, so their `value_kind` goes from `text` to `category` or
+  `identifier` and their fidelity from `assumed` to `exact`, with the declared meanings.
+  Any other run without the features exports the same bytes; the manifest, bindings and ODCS contracts stay
+  derived from the columns the export has. Public API additions only.
 - Boundary egress and intake of the composed examples read incrementally (#1042). The
   publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,
   `publish_replenishments`, `publish_receipts`, `publish_declines`) rescanned the whole

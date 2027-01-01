@@ -186,7 +186,18 @@ Rules:
   carries the attribute (a `null` value counts); the other entities export `null`.
   Such a declaration must be nullable. An opt-in feature declares its columns this
   way, so a run without the feature exports exactly the bytes it exported before
-  the feature existed. The manifest, the bindings and the ODCS contracts describe
+  the feature existed. A domain's `configured_columns(config, workload)` hook names the
+  `when_observed` columns a run's configuration turns on (#1067); `export_job`
+  then emits them at every cut of that run, all `null` before the feature writes
+  them, so the column set of a configured run does not change between cuts. The
+  reference domains' hooks (`workload` says whether the run is in workload mode):
+  Storefront, in workload mode only, since a canonical run does not read these blocks: `storefront_order.promised_delivery_at`
+  (`delivery_promise`), `account_id` of orders and sessions (`accounts`) and
+  `storefront_session.closed_account_id` (`accounts.closed_account_visits =
+  "leave"`); Warehouse management `warehouse_replenishment.cancelled_at` and
+  `retry_at` (`network.purchasing`); Logistics `logistics_route_reading.reason`
+  (`fulfillment_intake.route_exceptions`). A column that depends on the data, not
+  on the configuration (a cart's `last_removal`), stays `when_observed`. The manifest, the bindings and the ODCS contracts describe
   the columns the export has, so they stay derived from it.
 - An undeclared attribute is typed from its values, so an attribute that can be
   `null` on every entity of a cut (a cart before its first checkout) must be

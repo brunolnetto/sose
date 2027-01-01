@@ -136,7 +136,15 @@ def export_run(
 
 def export_job(job, root: Path | str, *, namespace: str | None = None,
                charts: tuple = ()) -> PublishResult:
-    """Export a ``SimulationJob`` at its current cut, with its domain's attribute types."""
+    """Export a ``SimulationJob`` at its current cut, with its domain's attribute types.
+
+    The columns are those of the job's configuration (``export_attributes_for``,
+    #1067): an opt-in feature's columns are emitted at every cut of a run that
+    configures it.
+    """
+    definition = job.definition
+    state = require_committed_cut(job.persistence.job_state(job.job_id))
+    columns = definition.export_attributes_for(definition.config_model.model_validate_json(state.config_json),
+                                               workload=state.workload_json is not None)
     return export_run(job.persistence, job.domain_persistence, job_id=job.job_id, root=root,
-                      attribute_columns=job.definition.export_attributes, namespace=namespace,
-                      charts=charts)
+                      attribute_columns=columns, namespace=namespace, charts=charts)

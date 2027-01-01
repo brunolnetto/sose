@@ -93,7 +93,24 @@ INTAKE_EXPORT_ATTRIBUTES = (
     _column(READING, "observed_at", "timestamp",
             "the logical instant the route reading was observed; the export's state entry "
             "gives the tick it was recorded", "timestamp"),
+    # Declared in the order inference gave them, so an export keeps its columns: ``reason``
+    # is written only on an ``exception`` reading (#1058), and a run with route exceptions
+    # exports it at every cut, all null before its first problem (#1067).
+    _column(READING, "carrier", "string", "carrier that holds the shipment at the reading", "category"),
+    _column(READING, "causation_id", "string", "id of the reading or message that caused this one",
+            "identifier"),
+    _column(READING, "delivery_id", "string", "delivery the reading belongs to", "identifier"),
+    _column(READING, "kind", "string", "kind of route reading: a stop of the route or exception", "category"),
+    _column(READING, "location", "string", "hub or stop where the reading was observed", "category"),
+    AttributeColumn(READING, "reason", "string", nullable=True, value_kind="category", emit="when_observed",
+                    meaning="why an exception reading's shipment was held up; null for any other reading"),
     _column(FREIGHT, "billed_at", "timestamp", "when the carrier's freight bill arrived", "timestamp"),
     _column(FREIGHT, "amount_minor", "integer",
             "the freight amount in integer minor units of currency", "quantity"),
 )
+
+
+def configured_columns(config, _workload: bool) -> tuple[tuple[str, str], ...]:
+    """The opt-in columns a run of ``config`` exports at every cut (#1067)."""
+    intake = config.fulfillment_intake
+    return ((READING, "reason"),) if intake is not None and intake.route_exceptions is not None else ()

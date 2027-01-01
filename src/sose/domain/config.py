@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Generic, Literal, TypeVar
@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sose.core.context import SimulationContext
 from sose.core.engine import Engine
 from sose.domain.registry import EntityType
-from sose.export.attributes import AttributeColumn, check_attribute_columns
+from sose.export.attributes import AttributeColumn, check_attribute_columns, emitted_when_configured
 from sose.persistence.base import Persistence
 
 if TYPE_CHECKING:
@@ -72,6 +72,12 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
     # Optional export column types of entity attributes (#751, contract decision 6).
     # Export-only metadata: it never changes what the domain stores.
     export_attributes: tuple[AttributeColumn, ...] = ()
+    # Optional (#1067): the ``(entity_type, name)`` of each ``when_observed`` column a run
+    # of ``config`` turns on; the flag says whether the run is in workload mode, since
+    # some features are read by workload mode only. Such a column is exported at every
+    # cut of the run, all ``null`` before the feature writes it; a run without the
+    # feature keeps its bytes.
+    configured_columns: Callable[[ConfigT, bool], Iterable[tuple[str, str]]] | None = None
 
     def __post_init__(self) -> None:
         check_attribute_columns(self.export_attributes)
@@ -88,6 +94,14 @@ class DomainDefinition(Generic[ConfigT, SeedT]):
             )
         if "start_at" in self.runtime_mutable_fields:
             raise ValueError("start_at cannot be runtime mutable")
+
+    def export_attributes_for(self, config: ConfigT, *, workload: bool = False) -> tuple[AttributeColumn, ...]:
+        """The export columns of a run of ``config`` (in workload mode when ``workload``):
+        ``export_attributes``, with the ``when_observed`` columns ``configured_columns``
+        names emitted at every cut."""
+        if self.configured_columns is None:
+            return self.export_attributes
+        return emitted_when_configured(self.export_attributes, self.configured_columns(config, workload))
 
     def default_config(self) -> ConfigT:
         return self.config_model()
