@@ -406,6 +406,8 @@
 
 ### Changed
 
+- CI: the `coverage` job timeout goes from 60 to 90 minutes as a stopgap. The suite now finishes at about 98% of 60 minutes and was cancelled twice on #1072. Sharding the job stays open in #1086.
+
 - Boundary egress and intake of the composed examples read incrementally (#1042). The
   publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,
   `publish_replenishments`, `publish_receipts`, `publish_declines`) rescanned the whole
