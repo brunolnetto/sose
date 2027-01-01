@@ -8,6 +8,7 @@ import pytest
 from sose.core.runtime_containers import _require_nonnegative_finite
 from sose.examples.canonical import common as canonical_common
 from sose.examples.canonical import job_shop
+from sose.examples.canonical.blocks import CanonicalBlock
 from sose.examples.cards_payments import definition as cards_definition
 from sose.examples.construction import runtime as construction_runtime
 from sose.examples.hospitals import runtime as hospitals_runtime
@@ -100,12 +101,12 @@ def test_job_shop_reconcile_ignores_active_action_when_case_is_not_active(monkey
     )
     monkeypatch.setattr(job_shop, "_candidate_state", lambda **_kwargs: "ready")
     monkeypatch.setattr(
-        job_shop,
-        "resolve_tick_action",
+        CanonicalBlock,
+        "resolve_action",
         lambda *_args, **_kwargs: "active:job-0-op-1",
     )
     monkeypatch.setattr(
-        job_shop,
+        CanonicalBlock,
         "transition",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             AssertionError("transition should not run for a non-active case")

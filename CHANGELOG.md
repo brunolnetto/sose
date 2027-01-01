@@ -4,6 +4,23 @@
 
 ### Added
 
+- Canonicals as building blocks of domains (ADR-0025, #1093, part of #1075).
+  `sose.examples.canonical.blocks` adds `CanonicalBlock`, `CanonicalBlockConfig`
+  and `Namespace`: a host embeds a block by delegation under the config field that
+  holds its config, which is also the block's name prefix (`<prefix>__<local>`);
+  `check_collisions` raises `ValueError` naming the field when a block reuses a host
+  or block name. `producer_consumer`, `sleeping_barber`, `dining_philosophers` and
+  `job_shop` are rebuilt on `<canonical>_block(None)` plus `standalone_definition`,
+  byte for byte: the #702 baseline is untouched, their exports are unchanged and the
+  seed map shows no new stream. New keyed lock
+  `readers_writers_lock.readers_writers_block(prefix, policy)` (`reader_preference`,
+  `writer_preference`, `fifo`): one `rw_lock` entity per key and one `rw_request`
+  per request, port `read` / `write` / `granted` / `release`, grants in the block's
+  `reconcile`, releases at the exact `granted_at + hold`, holds optionally drawn from
+  a seeded stream under the block's `stream_scope`. The standalone `readers_writers`
+  canonical is unchanged. Two guard tests keep `sose.examples.canonical` a pure
+  mechanism (ADR-0025 §2); `import-rules.v1.json` gains no pair.
+
 - Typed boundaries to two shared domains: postings to Record to Report and card
   billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
   consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`

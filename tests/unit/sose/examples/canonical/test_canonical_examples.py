@@ -4,6 +4,7 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.canonical import producer_consumer
+from sose.examples.canonical.blocks import CanonicalBlock
 from sose.examples.canonical.readers_writers import ReadersWritersConfig
 from sose.examples.catalog import builtin_catalog
 from sose.jobs.runner import SimulationJob
@@ -46,7 +47,7 @@ def test_producer_consumer_reconcile_ready_action_is_guarded_by_case_state(monke
     backend = SimPyBackend(origin=config.start_at)
     engine.rebuild_backend(backend)
 
-    monkeypatch.setattr(producer_consumer, "resolve_tick_action", lambda *args, **kwargs: "ready")
+    monkeypatch.setattr(CanonicalBlock, "resolve_action", lambda *args: "ready")
     producer_consumer.reconcile(persistence, engine, backend, config, case)
 
     assert persistence.store_put_intents() == ()
@@ -61,7 +62,7 @@ def test_producer_consumer_reconcile_active_action_is_guarded_by_case_state(monk
     backend = SimPyBackend(origin=config.start_at)
     engine.rebuild_backend(backend)
 
-    monkeypatch.setattr(producer_consumer, "resolve_tick_action", lambda *args, **kwargs: "active")
+    monkeypatch.setattr(CanonicalBlock, "resolve_action", lambda *args: "active")
     producer_consumer.reconcile(persistence, engine, backend, config, case)
 
     assert persistence.store_get_requests() == ()

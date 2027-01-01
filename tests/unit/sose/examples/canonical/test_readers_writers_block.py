@@ -1,0 +1,221 @@
+"""The keyed readers/writers block: policies, restart and embedding (ADR-0025 §3, #1093)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from sose.backends.simpy import SimPyBackend
+from sose.examples.canonical.readers_writers_lock import (
+    HoldBounds,
+    ReadersWritersBlockConfig,
+    admitted,
+    readers_writers_block,
+)
+from sose.jobs.runner import SimulationJob
+from sose.persistence.memory import MemoryPersistence
+from tests.support.behavioral_conformance import assert_restart_equivalent
+from tests.support.canonical_block_host import definition_for
+
+TICKS = 10
+
+
+def _run(policy: str, scenario: str, *, ticks: int = TICKS, **blocks) -> MemoryPersistence:
+    persistence = MemoryPersistence()
+    job = SimulationJob(
+        job_id="rw-host",
+        definition=definition_for(),
+        persistence=persistence,
+        backend_factory=lambda at: SimPyBackend(origin=at),
+    )
+    job.initialize({"scenario": scenario, "count_locks": {"policy": policy}, **blocks})
+    for index in range(ticks):
+        job.run_tick(trigger_id=f"rw-{index}")
+    return persistence
+
+
+def _requests(persistence) -> dict[str, dict]:
+    return {
+        entity.attributes["holder"]: {**entity.attributes, "state": entity.state}
+        for entity in persistence.entities()
+        if entity.entity_type == "count_locks__rw_request"
+    }
+
+
+def _at(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def test_reader_preference_starves_a_writer_while_readers_overlap():
+    requests = _requests(_run("reader_preference", "reader_stream"))
+    last_read = max(
+        _at(entry["released_at"]) for holder, entry in requests.items() if holder != "count"
+    )
+    # Every reader was let in at once; the writer waited until the stream of reads ended.
+    assert all(
+        entry["granted_at"] == entry["requested_at"]
+        for holder, entry in requests.items()
+        if holder != "count"
+    )
+    assert _at(requests["count"]["granted_at"]) >= last_read
+
+
+def test_writer_preference_holds_new_readers_back_behind_a_waiting_writer():
+    requests = _requests(_run("writer_preference", "reader_stream"))
+    count = requests["count"]
+    assert _at(count["granted_at"]) == _at(requests["pick-1"]["released_at"])
+    for holder in ("pick-2", "pick-3"):  # asked while the writer waited or wrote
+        assert _at(requests[holder]["requested_at"]) < _at(count["released_at"])
+        assert _at(requests[holder]["granted_at"]) >= _at(count["released_at"])
+
+
+def test_fifo_grants_in_request_order():
+    fifo = _requests(_run("fifo", "mixed_queue"))
+    order = sorted(fifo, key=lambda holder: fifo[holder]["granted_at"])
+    assert order == ["count-a", "pick", "count-b"]
+    assert [fifo[holder]["sequence"] for holder in order] == [0, 1, 2]
+    writer_first = _requests(_run("writer_preference", "mixed_queue"))
+    assert sorted(writer_first, key=lambda holder: writer_first[holder]["granted_at"]) == [
+        "count-a",
+        "count-b",
+        "pick",
+    ]
+
+
+def test_drawn_holds_are_seeded_bounded_and_released_at_exact_instants():
+    requests = _requests(_run("fifo", "drawn"))
+    again = _requests(_run("fifo", "drawn"))
+    assert requests == again
+    for holder in ("count", "pick"):
+        entry = requests[holder]
+        assert 60 <= entry["hold_seconds"] <= 180
+        assert _at(entry["released_at"]) == _at(entry["granted_at"]) + timedelta(
+            seconds=entry["hold_seconds"]
+        )
+    # Released by the host, at the tick it asked.
+    assert requests["pick-open"]["hold_seconds"] is None
+    assert requests["pick-open"]["state"] == "released"
+    assert requests["count-2"]["granted_at"] == requests["pick-open"]["released_at"]
+
+
+def test_restart_equals_a_continuous_run(tmp_path):
+    assert_restart_equivalent(
+        definition=definition_for(
+            count_locks=ReadersWritersBlockConfig(policy="writer_preference"),
+            scenario="reader_stream",
+        ),
+        directory=tmp_path,
+        ticks=6,
+        restart_at=(2, 4),
+    )
+
+
+def test_a_crash_between_lock_and_request_is_repaired():
+    persistence = _run("fifo", "mixed_queue", ticks=1)
+    lock = next(
+        entity for entity in persistence.entities() if entity.entity_type == "count_locks__rw_lock"
+    )
+    assert lock.attributes["writer"] is not None
+    # Undo the request half of the grant, as a crash after the lock step would leave it.
+    request = next(
+        entity
+        for entity in persistence.entities()
+        if entity.entity_type == "count_locks__rw_request"
+        and entity.id == lock.attributes["writer"]
+    )
+    request.state, request.attributes["granted_at"], request.attributes["due_at"] = (
+        "waiting",
+        None,
+        None,
+    )
+    with persistence.transaction() as uow:
+        uow.save_entity(request)
+    from tests.support.canonical_block_host import build_runtime, host_blocks
+
+    config = definition_for().config_model(scenario="mixed_queue", count_locks={"policy": "fifo"})
+    _, engine = build_runtime(persistence, config, config.start_at, 2, owner_id="rw-host")
+    backend = SimPyBackend(origin=config.start_at)
+    block = host_blocks(config)["count_locks"]
+    block.reconcile(persistence, engine, backend, config.count_locks)
+    assert persistence.entity("count_locks__rw_request", request.id).state == "granted"
+
+
+def test_a_crash_between_request_and_lock_release_is_repaired():
+    persistence = _run("fifo", "mixed_queue", ticks=6)
+    lock = next(
+        entity for entity in persistence.entities() if entity.entity_type == "count_locks__rw_lock"
+    )
+    released = _requests(persistence)
+    assert lock.state == "free" and all(entry["state"] == "released" for entry in released.values())
+    writer = next(
+        entity.id
+        for entity in persistence.entities()
+        if entity.entity_type == "count_locks__rw_request"
+        and entity.attributes["holder"] == "count-b"
+    )
+    # Put the lock back as a crash after the request's release would leave it.
+    lock.state, lock.attributes["writer"] = "exclusive", writer
+    with persistence.transaction() as uow:
+        uow.save_entity(lock)
+    from tests.support.canonical_block_host import build_runtime, host_blocks
+
+    config = definition_for().config_model(scenario="mixed_queue", count_locks={"policy": "fifo"})
+    _, engine = build_runtime(persistence, config, config.start_at, 7, owner_id="rw-host")
+    host_blocks(config)["count_locks"].reconcile(persistence, engine, object(), config.count_locks)
+    repaired = persistence.entity("count_locks__rw_lock", lock.id)
+    assert repaired.state == "free" and repaired.attributes["writer"] is None
+
+
+def test_the_policy_is_checked_and_hold_bounds_are_ordered():
+    with pytest.raises(ValueError, match="policy must be one of"):
+        readers_writers_block("locks", "random")
+    with pytest.raises(ValueError, match="low <= high"):
+        HoldBounds(timedelta(minutes=2), timedelta(minutes=1))
+
+
+def test_release_is_idempotent_and_unknown_requests_fail():
+    persistence = _run("fifo", "drawn", ticks=5)
+    from tests.support.canonical_block_host import build_runtime, host_blocks
+
+    config = definition_for().config_model(scenario="drawn", count_locks={"policy": "fifo"})
+    _, engine = build_runtime(persistence, config, config.start_at, 5, owner_id="rw-host")
+    port = host_blocks(config)["count_locks"].port(
+        persistence, engine, object(), config.count_locks
+    )
+    request = port.read("sku2", "pick-open")
+    before = persistence.entity("count_locks__rw_request", request)
+    assert before.state == "released"
+    port.release(request)
+    assert persistence.entity("count_locks__rw_request", request) == before
+    assert not port.granted(request)
+    with pytest.raises(KeyError, match="unknown count_locks__rw_request"):
+        port.granted("missing")
+
+
+class _Lock:
+    def __init__(self, readers=(), writer=None):
+        self.attributes = {"readers": list(readers), "writer": writer}
+
+
+class _Request:
+    def __init__(self, mode):
+        self.attributes = {"mode": mode}
+
+
+@pytest.mark.parametrize(
+    ("policy", "lock", "modes", "granted"),
+    [
+        ("fifo", _Lock(writer="w"), ["read"], []),
+        ("fifo", _Lock(), [], []),
+        ("fifo", _Lock(readers=["r"]), ["write", "read"], []),
+        ("fifo", _Lock(readers=["r"]), ["read", "read", "write", "read"], [0, 1]),
+        ("reader_preference", _Lock(readers=["r"]), ["write"], []),
+        ("reader_preference", _Lock(), ["write", "write"], [0]),
+        ("writer_preference", _Lock(readers=["r"]), ["read", "write"], []),
+        ("writer_preference", _Lock(readers=["r"]), ["read"], [0]),
+    ],
+)
+def test_admission_by_policy(policy, lock, modes, granted):
+    waiting = [_Request(mode) for mode in modes]
+    assert admitted(policy, lock, waiting) == [waiting[index] for index in granted]

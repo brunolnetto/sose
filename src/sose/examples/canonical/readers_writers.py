@@ -1,3 +1,10 @@
+"""Readers/writers, the standalone canonical demonstration.
+
+This module stays unchanged: its two global resources cannot be reproduced byte for
+byte by a keyed lock. For embedding in a domain, it is superseded by
+``readers_writers_lock.readers_writers_block(prefix, policy)`` (ADR-0025 §3, #1093).
+"""
+
 from __future__ import annotations
 
 from pydantic import Field, model_validator

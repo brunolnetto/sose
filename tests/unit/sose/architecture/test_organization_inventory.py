@@ -79,11 +79,23 @@ def _entity_type_names(modules: list) -> tuple[set[str], list[str]]:
     return names, unresolved
 
 
+# Canonical block templates (ADR-0025 §1): their entity type names come from a
+# ``Namespace``, and ``prefix__`` names are reserved for blocks; a host's embedded
+# canonicals are recorded as such, not as entity types of these modules.
+BLOCK_TEMPLATES = {
+    "sose.examples.canonical.blocks",
+    "sose.examples.canonical.readers_writers_entities",
+    "sose.examples.canonical.readers_writers_lock",
+}
+
+
 def test_every_entity_type_of_the_examples_is_in_the_inventory(generated, modules):
     recorded = inventory.entity_types(generated)
     declared, unresolved = _entity_type_names(modules)
+    unresolved = [name for name in unresolved if name not in BLOCK_TEMPLATES]
     alive = {item for item in gc.get_objects() if isinstance(item, EntityType)
-             and item.chart_factory.__module__.startswith("sose.examples.")}
+             and item.chart_factory.__module__.startswith("sose.examples.")
+             and item.chart_factory.__module__ not in BLOCK_TEMPLATES and "__" not in item.name}
     # A name built in a comprehension is checked through the module-level instances it creates.
     holders = {module.__name__ for module in modules
                if any(isinstance(item, EntityType) for value in vars(module).values()
