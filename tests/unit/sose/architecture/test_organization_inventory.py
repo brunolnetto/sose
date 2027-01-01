@@ -14,8 +14,9 @@ from __future__ import annotations
 import ast
 import copy
 import gc
-import inspect
+import importlib.util
 import types
+from pathlib import Path
 
 import pytest
 
@@ -43,18 +44,37 @@ def test_markdown_block_is_the_rendering_of_the_json():
     assert inventory.generated_block(markdown) == inventory.render(inventory.load())
 
 
+def _source(module) -> str:
+    """The module's file, read directly: ``inspect.getsource`` fails on empty modules on 3.12."""
+    origin = importlib.util.find_spec(module.__name__).origin
+    return Path(origin).read_text(encoding="utf-8")
+
+
+def _resolve(node: ast.AST, namespace: dict) -> object:
+    """A constant, a module-global name or an attribute chain on one; never compiles code."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.Name):
+        if node.id not in namespace:
+            raise NameError(node.id)
+        return namespace[node.id]
+    if isinstance(node, ast.Attribute):
+        return getattr(_resolve(node.value, namespace), node.attr)
+    raise NameError(ast.dump(node))
+
+
 def _entity_type_names(modules: list) -> tuple[set[str], list[str]]:
     """Names of every ``EntityType(...)`` call whose name resolves from module globals."""
     names, unresolved = set(), []
     for module in modules:
-        for node in ast.walk(ast.parse(inspect.getsource(module))):
+        for node in ast.walk(ast.parse(_source(module))):
             if not (isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None))
                     == "EntityType"):
                 continue
             argument = node.args[0] if node.args else next(k.value for k in node.keywords if k.arg == "name")
             try:
-                names.add(eval(compile(ast.Expression(argument), module.__name__, "eval"), vars(module)))
-            except NameError:
+                names.add(_resolve(argument, vars(module)))
+            except (NameError, AttributeError):
                 unresolved.append(module.__name__)
     return names, unresolved
 
@@ -75,7 +95,7 @@ def test_every_entity_type_of_the_examples_is_in_the_inventory(generated, module
 
 def test_every_boundary_producer_declares_its_contract(modules):
     producers = {module.__name__ for module in modules
-                 if "BoundaryMessage.create" in inspect.getsource(module)}
+                 if "BoundaryMessage.create" in _source(module)}
     declared = {module.__name__ for module in modules if inventory._contract_names(module)}
     assert producers <= declared, f"boundary producers without CONTRACT_NAME: {sorted(producers - declared)}"
 
