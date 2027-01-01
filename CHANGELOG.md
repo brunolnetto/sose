@@ -4,6 +4,18 @@
 
 ### Added
 
+- Sales subscription events in the canonical export (#1034, follow-up of ADR-0023).
+  The opt-in `sales_subscription_event` records (#963) are exported as the generic
+  `entity.sales_subscription_event` dataset; no new dataset kind and no contract
+  version change. An event is now saved `pending` and then `record`ed by a one-step
+  `SubscriptionEventChart`, registered only with `subscriptions`: the run-owned
+  transition is the evidence that attributes it to the run (canonical export contract,
+  section 6). Its attributes are declared `emit="when_observed"` columns; the exact MRR
+  stays two integer columns, `mrr_minor_numerator` and `mrr_minor_denominator`. A
+  consumer of the files alone reproduces the accrued revenue of
+  `sose.unit_economics` exactly. Runs without `subscriptions` keep their bytes; runs
+  with it gain one `record` transition per event and a
+  `state_entry.sales_subscription_event` dataset.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is

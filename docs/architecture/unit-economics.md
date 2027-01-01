@@ -341,6 +341,18 @@ so a replayed or restarted tick records the same events, and a recorded event th
 the lifecycle would now give differently is refused rather than rewritten. Workload
 mode records no subscription. The probabilities are assumed model parameters.
 
+**Exported (#1034).** The events leave SOSE as the generic canonical-export dataset
+`entity.sales_subscription_event` (one row per event; the event's instant is
+`created_at`; attribute columns declared `emit="when_observed"`, so a run without
+`subscriptions` exports as before). The MRR after each event is the two integer
+columns `mrr_minor_numerator` and `mrr_minor_denominator` (lowest terms, never a
+float). A consumer reproduces `accrued_minor` exactly from the files alone: for each
+account, order the rows by `sequence`; each row's MRR holds from its `created_at`
+until the next row's (or the window end); accrued revenue in a window is the sum of
+MRR x overlap in seconds, divided by 2 629 746 s (`AVERAGE_MONTH`), in rational
+arithmetic. SOSE exports only these facts; LTV and payback stay downstream (ADR-0023).
+`tests/unit/sose/sinks/test_canonical_export_subscription_events.py` checks it.
+
 **Cost of revenue.** `sales_pipeline` records no cost of revenue and has no financial
 report, so the feed never supplies one: without a cost source the margin metrics are
 `not_calculable`, never zero-filled. `cost_of_revenue_by_month` reads cost of goods
