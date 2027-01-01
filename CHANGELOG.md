@@ -45,6 +45,31 @@
     without a timeout (documented).
     Unset, every new block is omitted and existing runs keep their bytes.
 
+- Organization inventory generated from code (#1076, part of #1075):
+  `docs/architecture/organization-inventory.v1.json` and its Markdown list, for every domain
+  definition (both catalogs and the uncatalogued `fleet_management`), the base, workload and
+  opt-in entity types (each with the option that turns it on), the boundary contracts with
+  producer, consumer and version, and, for each organization, the existing and missing
+  boundaries (producer, consumer, business fact) and two separate facts:
+  `boundary_coverage` (`none`, `partial`, `complete`: which required typed boundaries exist)
+  and `executable` (`none`, `end_to_end`: whether a runner actually composes it). `tests/support/organization_inventory.py` regenerates it; a test
+  requires the same bytes and fails when an entity type or contract of the code is not in it.
+  The canonical × domain × organization matrix (`1.2.0`) adds the 8 workload domains and
+  `fleet_management` with canonical hypotheses and a PC0* audit, the #1029 commerce
+  organization, per-organization `boundary_requirements`, and generated canonical × domain
+  and domain × organization usage tables.
+- Sales subscription events in the canonical export (#1034, follow-up of ADR-0023).
+  The opt-in `sales_subscription_event` records (#963) are exported as the generic
+  `entity.sales_subscription_event` dataset; no new dataset kind and no contract
+  version change. An event is now saved `pending` and then `record`ed by a one-step
+  `SubscriptionEventChart`, registered only with `subscriptions`: the run-owned
+  transition is the evidence that attributes it to the run (canonical export contract,
+  section 6). Its attributes are declared `emit="when_observed"` columns; the exact MRR
+  stays two integer columns, `mrr_minor_numerator` and `mrr_minor_denominator`. A
+  consumer of the files alone reproduces the accrued revenue of
+  `sose.unit_economics` exactly. Runs without `subscriptions` keep their bytes; runs
+  with it gain one `record` transition per event and a
+  `state_entry.sales_subscription_event` dataset.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is
@@ -446,6 +471,17 @@
   way is the next tag.
 
 ### Changed
+
+- The semantic registry of the export bindings is declarative data (#1032, ADR-0023
+  decision 7). `sose.export.semantics.SEMANTICS`, `GAPS` and `MONEY_COLUMNS` are loaded
+  through `importlib.resources` from `sose/export/registry/<kind>.v<major>.json`, one file
+  per dataset kind and schema major, and `gaps.json`, shipped in the wheel. JSON Schemas
+  beside them (`kind.schema.json`, `gaps.schema.json`) are checked in the tests: an
+  unknown value kind, fidelity or key fails there. The posting-entry bindings of
+  `sose.export.posting_semantics` moved to `posting_entry.v1.json` and the module is
+  removed. The ODCS generator reads the same files. Bindings and contract bytes do not
+  change.
+- CI: the `coverage` job timeout goes from 60 to 90 minutes as a stopgap. The suite now finishes at about 98% of 60 minutes and was cancelled twice on #1072. Sharding the job stays open in #1086.
 
 - Boundary egress and intake of the composed examples read incrementally (#1042). The
   publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,

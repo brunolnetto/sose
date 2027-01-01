@@ -48,6 +48,9 @@ OPPORTUNITY_KINDS = (NEW_BUSINESS, EXPANSION)
 
 # Subscription lifecycle of a customer account (#963, opt-in).
 SUBSCRIPTION_KINDS = ("start", "renewal", "expansion", "contraction", "churn")
+# Subscription event chart (#1034): saved pending, then recorded by the run.
+SUBSCRIPTION_EVENT_STATES = ("pending", "recorded")
+RECORD = "record"
 
 LOSS_REASONS = ("competitor", "price", "no_decision", "timing")
 DISQUALIFICATION_REASONS = ("not_a_fit", "no_budget", "unreachable")

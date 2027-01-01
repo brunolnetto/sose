@@ -514,3 +514,131 @@ def test_fake():
 """).body[0]
     assert isinstance(fake, ast.FunctionDef)
     assert _observed_boundary_contract_assertions(fake) == {"real.contract.v1"}
+
+
+# ------------------------------------------------------------ #1076 additions
+
+
+UNCATALOGUED_DOMAINS = {"fleet_management": "src/sose/examples/fleet_management/definition.py"}
+
+
+def _assert_workload_domains(matrix: dict) -> None:
+    from sose.examples.catalog import metric_domain_catalog
+
+    rows = matrix["workload_domains"]
+    ids = _unique_ids(rows)
+    canonical_ids = _unique_ids(matrix["canonicals"])
+    assert ids == set(metric_domain_catalog().names()) | set(UNCATALOGUED_DOMAINS)
+    assert len(ids) == 9
+    assert ids.isdisjoint(_unique_ids(matrix["domains"]))
+    assert [row["id"] for row in rows] == sorted(ids)
+    for row in rows:
+        assert (ROOT / row["definition_path"]).is_file()
+        expected = "none" if row["id"] in UNCATALOGUED_DOMAINS else "metric_domain_catalog"
+        assert row["catalog"] == expected
+        # Not audited by the ProcessManifest: a PC0* lower bound, unknown, never empty.
+        assert row["id"] not in builtin_process_manifests()
+        assert row["process_audit_path"] is None
+        assert row["audit"] == {"maturity": "PC0", "assessment_complete": False, "resources": None,
+                                "ingress_contracts": None, "egress_contracts": None}
+        assert row["canonical_binding_status"] == "hypothesis_not_executable_registry"
+        hypotheses = row["canonical_pattern_hypotheses"]
+        assert hypotheses and len(hypotheses) == len(set(hypotheses))
+        assert set(hypotheses) <= canonical_ids
+
+
+def _assert_boundary_requirements(organization: dict) -> None:
+    components = {c["domain"] for c in organization["process_components"]}
+    pairs = [(r["producer"], r["consumer"]) for r in organization["boundary_requirements"]]
+    assert pairs, organization["id"]
+    assert len(pairs) == len(set(pairs)), f"one requirement per pair: {organization['id']}"
+    for requirement in organization["boundary_requirements"]:
+        assert requirement["producer"] != requirement["consumer"]
+        assert {requirement["producer"], requirement["consumer"]} <= components, (
+            f"requirement outside the components of {organization['id']}: {requirement}")
+        assert requirement["business_fact"].strip()
+
+
+def _assert_integrated_organizations(matrix: dict) -> None:
+    catalog_domains = _unique_ids(matrix["domains"]) | _unique_ids(matrix["workload_domains"])
+    integrated = matrix["integrated_organizations"]
+    assert _unique_ids(integrated).isdisjoint(_unique_ids(matrix["organizations"]))
+    for organization in integrated:
+        assert organization["not_an_admission"] is True
+        assert (ROOT / organization["implementation_path"]).is_file()
+        assert {c["domain"] for c in organization["process_components"]} <= catalog_domains
+        _assert_boundary_requirements(organization)
+    for organization in matrix["organizations"]:
+        _assert_boundary_requirements(organization)
+
+
+def test_workload_domains_mirror_the_metric_catalog() -> None:
+    _assert_workload_domains(_matrix())
+
+
+def test_every_organization_declares_boundary_requirements_inside_its_components() -> None:
+    _assert_integrated_organizations(_matrix())
+
+
+def test_requirement_outside_the_components_is_refused() -> None:
+    matrix = deepcopy(_matrix())
+    matrix["organizations"][0]["boundary_requirements"][0]["consumer"] = "telecom"
+    with pytest.raises(AssertionError, match="outside the components"):
+        _assert_integrated_organizations(matrix)
+
+
+def test_workload_domain_cannot_be_dropped_from_the_matrix() -> None:
+    matrix = deepcopy(_matrix())
+    matrix["workload_domains"].pop()
+    with pytest.raises(AssertionError):
+        _assert_workload_domains(matrix)
+
+
+def test_inventory_pointer_names_existing_files() -> None:
+    pointer = _matrix()["inventory"]
+    for key in ("path", "generator", "check"):
+        assert (ROOT / pointer[key]).is_file()
+
+
+def _cell_mark(flag: bool) -> str:
+    return "●" if flag else "·"
+
+
+def render_canonical_usage(matrix: dict) -> str:
+    """Canonicals x domains, generated from the JSON (#1076)."""
+    canonicals = matrix["canonicals"]
+    lines = ["| Domínio | " + " | ".join(c["short"] for c in canonicals) + " |",
+             "| --- |" + " --- |" * len(canonicals)]
+    for row in sorted(matrix["domains"] + matrix["workload_domains"], key=lambda r: r["id"]):
+        marks = [_cell_mark(c["id"] in row["canonical_pattern_hypotheses"]) for c in canonicals]
+        lines.append(f"| `{row['id']}` | " + " | ".join(marks) + " |")
+    return "\n".join(lines)
+
+
+def render_organization_usage(matrix: dict) -> str:
+    """Domains x organizations, generated from the JSON (#1076)."""
+    organizations = matrix["organizations"] + matrix["integrated_organizations"]
+    lines = ["| Domínio | " + " | ".join(f"`{o['id']}`" for o in organizations) + " | Total |",
+             "| --- |" + " --- |" * (len(organizations) + 1)]
+    for row in sorted(matrix["domains"] + matrix["workload_domains"], key=lambda r: r["id"]):
+        used = [any(c["domain"] == row["id"] for c in o["process_components"]) for o in organizations]
+        lines.append(f"| `{row['id']}` | " + " | ".join(_cell_mark(u) for u in used) + f" | {sum(used)} |")
+    return "\n".join(lines)
+
+
+@pytest.mark.parametrize("renderer", (render_canonical_usage, render_organization_usage),
+                         ids=lambda r: r.__name__)
+def test_usage_tables_are_rendered_from_the_json(renderer) -> None:
+    markdown = (ROOT / "docs/architecture/canonical-domain-organization-matrix.md").read_text(encoding="utf-8")
+    assert renderer(_matrix()) in markdown
+
+
+def test_every_catalog_workload_and_uncatalogued_domain_has_a_matrix_row() -> None:
+    """A new domain cannot be left out of the usage matrix again (#1076)."""
+    from tests.support.organization_inventory import definitions, example_modules
+
+    matrix = _matrix()
+    rows = _unique_ids(matrix["domains"]) | _unique_ids(matrix["workload_domains"])
+    code = {d.name for _, d in definitions(example_modules()) if d.kind == "domain"}
+    missing = code - PROCESS_AUDIT_EXCLUDED_DOMAINS - rows
+    assert not missing, f"domains without a matrix row: {sorted(missing)}"

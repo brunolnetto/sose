@@ -1,0 +1,62 @@
+{
+  "kind": "job_trigger",
+  "schema_major": 1,
+  "describes": "job_trigger",
+  "grain": "one row per completed job trigger of the run; present, possibly empty, at every cut",
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "trigger_id": {
+      "semantic_id": "sose.job.trigger_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the trigger."
+    },
+    "requested_ticks": {
+      "semantic_id": "sose.job.requested_ticks",
+      "value_kind": "count",
+      "fidelity": "exact",
+      "meaning": "Number of ticks the trigger asked for."
+    },
+    "start_tick": {
+      "semantic_id": "sose.job.start_tick",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "First tick run by the completed job trigger."
+    },
+    "end_tick": {
+      "semantic_id": "sose.job.end_tick",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Job next_tick after the completed job trigger (exclusive end)."
+    },
+    "config_revision": {
+      "semantic_id": "sose.job.config_revision",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Configuration revision at the end of the completed job trigger."
+    },
+    "logical_time": {
+      "semantic_id": "sose.job.completed_logical_time",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Job logical clock at the end of the completed job trigger."
+    },
+    "run_count": {
+      "semantic_id": "sose.job.run_count",
+      "value_kind": "count",
+      "fidelity": "exact",
+      "meaning": "Job run counter at the end of the completed job trigger."
+    }
+  }
+}

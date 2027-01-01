@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SOSE semantic bindings of one dataset kind and schema major",
+  "description": "One file <kind>.v<major>.json per dataset kind and schema major (#1032, ADR-0023 decision 7). Types, roles and nullability are never restated: they come from the export manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schema_major", "describes", "grain", "columns"],
+  "properties": {
+    "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "schema_major": {"type": "integer", "minimum": 1},
+    "describes": {"type": "string", "minLength": 1},
+    "grain": {"type": "string", "minLength": 1},
+    "absent_when": {
+      "description": "Why a run may carry no dataset of the kind; omitted when the kind is present at every cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "attribute_columns": {
+      "description": "Whether the dataset also carries one domain attribute column per exported attribute.",
+      "type": "boolean"
+    },
+    "money_columns": {
+      "description": "For each money_minor column, the columns of the same row with its currency code and minor-unit exponent.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["currency_column", "exponent_column"],
+        "properties": {
+          "currency_column": {"type": "string", "minLength": 1},
+          "exponent_column": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "columns": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/column"}
+    }
+  },
+  "$defs": {
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic_id", "value_kind", "fidelity", "meaning"],
+      "properties": {
+        "semantic_id": {"type": "string", "pattern": "^sose(\\.[a-z][a-z0-9_]*)+$"},
+        "value_kind": {
+          "enum": ["identifier", "category", "text", "timestamp", "count", "ordinal",
+                   "quantity", "money_minor", "flag", "document"]
+        },
+        "fidelity": {"enum": ["exact", "assumed", "proxy", "missing"]},
+        "meaning": {"type": "string", "minLength": 1},
+        "note": {"type": "string", "minLength": 1}
+      },
+      "if": {"properties": {"fidelity": {"const": "exact"}}},
+      "else": {"required": ["note"]}
+    }
+  }
+}
