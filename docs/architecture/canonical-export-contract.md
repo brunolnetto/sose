@@ -135,12 +135,18 @@ only when, their manifests satisfy all of:
 3. every `(organization_id, definition_fingerprint, config_epoch)` is equal;
 4. the `run.job_id` values are distinct, and so are the `component_id` values.
 
-This is the check #964 makes in process (`sose.unit_economics.ownership`), which reads
-both attestations from one store; the manifest fields are enough, so no dataset of
-attested components exists. Rule 2 stands for "one store": the definition fingerprint
-names a definition, not an execution, so two stores running one definition attest
-equally. It relies on decision 3: a caller exporting two SQLite or memory stores gives
-them distinct namespaces. Rule 3 needs the fingerprint, not the name: it hashes the
+This is the shared-organization part of the check #964 makes in process
+(`sose.unit_economics.ownership`), which reads both attestations from one store; for
+it the manifest fields are enough, so no dataset of attested components exists. The
+export-side join is weaker than #964 in two places. It does not check each job's
+domain role (`order_to_cash` or `sales_pipeline` for revenue, `workforce_recruiting`
+for workforce): that is left to the consumer, which reads `run.domain_name`. The
+manifest does not carry the attestation's `owner_id` either, so the join cannot check
+`owner_id == job_id`. The runtime enforces that equality when a job registers
+(`require_truthful_attestation`). Rule 2 stands for "one store": the definition
+fingerprint names a definition, not an execution, so two stores running one
+definition attest equally. The manifest has no execution identity, so the join takes
+a shared namespace as one execution (decision 3). Rule 3 needs the fingerprint, not the name: it hashes the
 whole admitted definition (organization id, version, epoch, every component with its
 domain and owner), so two organizations that share an `organization_id`, a job left
 on a stale epoch and a partly re-attested organization all fail it. A manifest is not
@@ -482,9 +488,13 @@ allow.
 3. **Run scope: the store namespace joins the run identity.** `run_id` is
    `deterministic_id("sose.export.run", store_namespace, job_id, domain_name)`, and the
    manifest carries `run.store_namespace`. A PostgreSQL store contributes its
-   `namespace`; other stores contribute `"sose"` unless the caller sets one, so a caller
-   that exports two SQLite or memory stores holding the same job and domain must give
-   them distinct namespaces. A file path never takes part (section 4, rule 1).
+   `namespace`; other stores contribute `"sose"` unless the caller sets one. The
+   manifest has no execution identity: `run_id` and `export_id` derive from namespace,
+   job, domain and tick only. So any two stores that share a namespace, the default
+   `"sose"` included, are read as one execution: their runs collide when they hold the
+   same job and domain, and they join as one organization (section 3.1). A producer
+   that runs separate executions must give each a distinct namespace. A file path
+   never takes part (section 4, rule 1).
 4. **Cut cadence: on demand,** with an option to export when the job ends. Producers
    export the job's current cut when asked; they do not export at every trigger.
 5. **Snapshot cost: full snapshots only in v1.** A delta mode would be a new contract

@@ -4,7 +4,7 @@ The in-process check of #964 (``sose.unit_economics.ownership``) reads two jobs'
 ``OrganizationJobAttestation`` from ONE store and requires the same organization,
 admitted definition fingerprint and config epoch. Each manifest already carries that
 attestation (``run.organization``, contract section 3) and the store it was read from
-(``run.store_namespace``), so the same proof needs no new dataset:
+(``run.store_namespace``), so its shared-organization part needs no new dataset:
 
 - every run is attested (``run.organization`` is not null);
 - every run lives in one store (equal ``run.store_namespace``): the fingerprint names a
@@ -14,6 +14,11 @@ attestation (``run.organization``, contract section 3) and the store it was read
   every component with its domain and owner, so two organizations with one name, a
   job left on a stale epoch or a partly re-attested organization all differ here;
 - the runs are distinct components (no component or job counted twice).
+
+Weaker than #964: the domain role of each run (revenue or workforce) is left to the
+caller, which reads ``run.domain_name``, and the attestation's ``owner_id`` is not
+exported (the runtime enforces ``owner_id == job_id`` at registration). A shared
+namespace is taken as one execution (contract decision 3).
 
 The check trusts the producer exactly as the in-process check trusts the store: a
 manifest carries no signature, so a hand-edited ``run.organization`` is not detected.
