@@ -796,8 +796,8 @@ owners, through one producer-independent contract (ADR-0006).
 
 | Contract | Direction | Identity | Payload |
 |---|---|---|---|
-| `mro.maintenance_requested` v1 | owner -> `mro` | owner domain, request id, `request` | `request_id`, `request_type`, `asset_id`, `asset_type`, `kind` (`failure` or `scheduled`), `reason`, `requested_at` |
-| `mro.maintenance_completed` v1 | `mro` -> owner | work order id, `complete` | `maintenance_order_id`, `request_id`, `asset_id`, `asset_type`, `kind`, `completed_at` |
+| `mro.maintenance_requested` v1 | owner -> `mro` | owner domain, `<owner_id>/<request_id>`, `request` | `requester_owner`, `request_id`, `request_type`, `asset_id`, `asset_type`, `kind` (`failure` or `scheduled`), `reason`, `requested_at` |
+| `mro.maintenance_completed` v1 | `mro` -> owner | work order id, `complete` | `maintenance_order_id`, `requester_owner`, `request_id`, `asset_id`, `asset_type`, `kind`, `completed_at` |
 
 A producer declares a `MaintenanceRequestSource` (its domain, one entity type and
 trigger of its own job, and a function to a `MaintenanceRequest`) and calls
@@ -813,7 +813,11 @@ and the opening runs at once after the commit, so a crash after the commit
 recovers to the history of an uncrashed run. `maintenance_handoff` publishes each
 completion back to the order's `requester_domain`.
 
-Export: `mro_maintenance_order` rows carry `requester_domain`, `request_id`,
+Identities are owner-qualified (ADR-0017): the work order id is keyed by the MRO
+job, the asset owner's domain and job, and the request id, and a completion is
+consumed only by the job named in its `requester_owner`.
+
+Export: `mro_maintenance_order` rows carry `requester_domain`, `requester_owner`, `request_id`,
 `request_type`, `message_id`, `asset_id`, `asset_type`, `kind`, `reason`,
 `requested_at`, `opened_at` and `due_at`. The referential check resolves
 `request_id` and `asset_id` against the datasets their type columns name.

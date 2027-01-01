@@ -688,8 +688,20 @@ tick, once, in production order (`manufacturing.material_intake`). A receipt rec
 on the waiting order; the tick then stocks the lot and the order leaves
 `waiting_material` through `material_ready` at the same instant and runs to
 completion. A decline records outcome `declined` and `material_retry_at` and cancels
-the order (durable `cancel` scheduled in the consumption transaction). A message that
-does not answer the waiting order, or reports another quantity, is refused. The
+the order (durable `cancel` scheduled in the consumption transaction).
+
+Why cancel and not retry at `retry_at`: the warehouse of #1028 can reorder because a
+reorder is a new entity with its own identity, so a second purchase is a second
+message. The plant's demand is its production order, and the demand id is that
+order (owner-qualified, ADR-0017): a second request for the same order would have
+the same message identity and be dropped as a duplicate. Retrying would need a new
+demand identity per attempt (a requisition attempt entity on the plant's side),
+which the reference plant, with one production order, does not model. Cancelling
+is the defined outcome, and `material_retry_at` keeps the time a retry could start.
+
+A message that
+does not answer the waiting order, or reports another quantity, is refused; an
+outcome of another job's request (`requester_owner`) is left to that job. The
 columns are emitted only when observed, so canonical exports keep their columns. The
 referential check requires the order's outcome to match its requisition, and an order
 past `waiting_material` with a requisition to carry its receipt. Composition:

@@ -37,6 +37,12 @@
     order rules (its outcome matches its requisition; it leaves waiting only with its
     receipt). A handoff `build`
     may return None, so completions and receipts are routed to each requester.
+    Identities are owner-qualified (ADR-0017): request source identities are
+    `<job>/<entity id>`, requisition and work-order ids include the consuming and the
+    requesting jobs, and outcomes carry `requester_owner`, so two jobs of one domain
+    never collapse into one demand. A plant's decline cancels its order (its demand id
+    is the order, so a retry would be a duplicate); an aircraft waits for its provider
+    without a timeout (documented).
     Unset, every new block is omitted and existing runs keep their bytes.
 
 - Logistics recording lag: a route reading reaches the job some time after it was

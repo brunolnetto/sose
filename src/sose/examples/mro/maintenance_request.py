@@ -12,12 +12,14 @@ nothing runs unless a composition calls it.
 
 The message is immutable and stable:
 
-- identity: the asset owner's domain, the request id (the entity of the
-  transition) and the occurrence (``request``), so a retry or a second
-  publication of the same request is the same message;
+- identity: the asset owner's domain, its job (``owner_id``, as ADR-0017
+  qualifies identities by owner), the request id (the entity of the transition)
+  and the occurrence (``request``), so a retry or a second publication of the same
+  request is the same message; the ``source_identity`` is
+  ``<owner_id>/<request_id>``;
 - causation: the durable transition event (``causation_kind`` is ``event``),
   with its correlation; ``produced_at`` is the transition time;
-- payload: ``request_id`` and ``request_type`` (the owner's entity id and type
+- payload: ``requester_owner`` (the asset owner's job), ``request_id`` and ``request_type`` (the owner's entity id and type
   of the request, so the export can check the reference), ``asset_id`` and ``asset_type`` (the owner's entity
   id and type of the asset), ``kind`` (``failure`` or ``scheduled``),
   ``reason`` (the owner's code) and ``requested_at``.
@@ -86,22 +88,31 @@ class MaintenanceRequestSource:
     request: Request
 
 
-def maintenance_request_message_id(source_domain: str, request_id: str, *, destination: str = DESTINATION) -> str:
-    """The message identity of a request; ``BoundaryMessage.create`` derives the same."""
-    return deterministic_id("boundary-message", source_domain, request_id, CONTRACT_NAME, CONTRACT_VERSION,
-                            destination, OCCURRENCE)
+def owner_identity(owner_id: str, entity_id: str) -> str:
+    """The owner-qualified source identity of an asset owner's entity (ADR-0017)."""
+    return f"{owner_id}/{entity_id}"
+
+
+def maintenance_request_message_id(source_domain: str, owner_id: str, request_id: str, *,
+                                   destination: str = DESTINATION) -> str:
+    """The message identity of job ``owner_id``'s request; ``BoundaryMessage.create`` derives the same."""
+    return deterministic_id("boundary-message", source_domain, owner_identity(owner_id, request_id), CONTRACT_NAME,
+                            CONTRACT_VERSION, destination, OCCURRENCE)
 
 
 def maintenance_request_message(source_domain: str, request_type: str, request_id: str,
                                 request: MaintenanceRequest, event: DomainEvent, *,
                                 destination: str = DESTINATION) -> BoundaryMessage:
-    """The boundary message of one request, caused by its transition ``event``."""
+    """The boundary message of one request, caused by its transition ``event`` of the asset owner's job."""
+    owner_id = event.owner_id
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
-        source_domain=source_domain, source_identity=request_id, destination_domain=destination,
+        source_domain=source_domain, source_identity=owner_identity(owner_id, request_id),
+        destination_domain=destination,
         occurrence_key=OCCURRENCE, correlation_id=event.correlation_id,
         causation_id=event.event_id, causation_kind="event", produced_at=event.occurred_at,
-        payload={"request_id": request_id, "request_type": request_type, "asset_id": request.asset_id, "asset_type": request.asset_type,
+        payload={"requester_owner": owner_id, "request_id": request_id, "request_type": request_type,
+                 "asset_id": request.asset_id, "asset_type": request.asset_type,
                  "kind": request.kind, "reason": request.reason, "requested_at": event.occurred_at.isoformat()},
     )
 
@@ -115,7 +126,7 @@ def _build(source: MaintenanceRequestSource, destination: str, uow, event: Domai
 def _handoff(source: MaintenanceRequestSource, owner_id: str, destination: str):
     transitions = TransitionSource(entity_type=source.entity_type, trigger=source.trigger, owner_id=owner_id,
                                    reader=(CONTRACT_NAME, source.domain, destination))
-    return transitions, {"message_id": partial(maintenance_request_message_id, source.domain,
+    return transitions, {"message_id": partial(maintenance_request_message_id, source.domain, owner_id,
                                                destination=destination),
                          "build": partial(_build, source, destination)}
 

@@ -87,9 +87,14 @@ def register_maintenance_type(registry) -> None:
     registry.register(EntityType(ORDER_TYPE, MaintenanceOrderChart))
 
 
-def maintenance_order_id(source_domain: str, request_id: str) -> str:
-    """The entity id of the work order that answers ``request_id`` of ``source_domain``."""
-    return deterministic_id("entity", ORDER_TYPE, KEY_PREFIX, "order", source_domain, request_id)
+def _key(owner_id: str, source_domain: str, requester_owner: str, request_id: str) -> tuple[str, ...]:
+    # Owner-qualified (ADR-0017): the MRO job, and the asset owner's domain and job.
+    return (KEY_PREFIX, "order", owner_id, source_domain, requester_owner, request_id)
+
+
+def maintenance_order_id(owner_id: str, source_domain: str, requester_owner: str, request_id: str) -> str:
+    """The id of MRO job ``owner_id``'s work order for ``request_id`` of job ``requester_owner``."""
+    return deterministic_id("entity", ORDER_TYPE, *_key(owner_id, source_domain, requester_owner, request_id))
 
 
 class _Open:
@@ -111,10 +116,13 @@ class _Open:
                              f"not one of {KINDS}")
         now = self.engine.context.clock.now
         due_at = now + self.intake.repair_time(kind)
+        requester_owner = str(payload["requester_owner"])
         order = self.engine.context.entities.create(
-            Entity, key=(KEY_PREFIX, "order", message.source_domain, request_id), entity_type=ORDER_TYPE,
+            Entity, key=_key(self.engine.owner_id, message.source_domain, requester_owner, request_id),
+            entity_type=ORDER_TYPE,
             state=PENDING, attributes={
-                "requester_domain": message.source_domain, "request_id": request_id,
+                "requester_domain": message.source_domain, "requester_owner": requester_owner,
+                "request_id": request_id,
                 "request_type": str(payload["request_type"]),
                 "message_id": message.message_id, "asset_id": str(payload["asset_id"]),
                 "asset_type": str(payload["asset_type"]), "kind": kind, "reason": str(payload["reason"]),

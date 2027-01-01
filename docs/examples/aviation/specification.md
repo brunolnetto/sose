@@ -214,6 +214,16 @@ does not mirror it): no `aviation_maintenance_work_order` or part demand is crea
   tick's instant; they run at once after the commit, and a recovered tick runs them
   at the same instant. The rotation then continues to the next leg.
 
+**No timeout.** The job waits for the provider without a deadline: until the
+completion is consumed, the inspected flight stays in `inspection`, the aircraft
+stays `aog`, and the next leg never departs (it needs the aircraft). A provider that
+never completes, or an MRO job that is not run, therefore stops the rotation at the
+first failed inspection; nothing is cancelled or drawn in its place. This is
+deliberate: the rotation has one aircraft and no spare, so a timeout would have no
+outcome other than cancelling every later leg, which the export already shows as
+legs never departed. The wait is visible in the export as an aircraft whose last
+transition is `mark_aog` and a request without a completion.
+
 Unset, the field is omitted and aviation runs keep their bytes. Composition:
 `sose.examples.maintained_fleet.MaintainedFleet`; evidence:
 `tests/integration/sose/examples/mro/test_maintained_fleet.py` (both legs fail,

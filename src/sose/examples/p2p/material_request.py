@@ -14,12 +14,14 @@ nothing runs unless a composition calls it.
 
 The message is immutable and stable:
 
-- identity: the requesting domain, the demand id and the occurrence
-  (``request``), so a retry or a second publication of the same demand is the
-  same message;
+- identity: the requesting domain, the requesting job (its ``owner_id``, as
+  ADR-0017 qualifies identities by owner: two jobs of one domain never share a
+  demand), the demand id and the occurrence (``request``), so a retry or a second
+  publication of the same demand is the same message; the ``source_identity`` is
+  ``<owner_id>/<demand_id>``;
 - causation: the durable transition event (``causation_kind`` is ``event``),
   with its correlation; ``produced_at`` is the transition time;
-- payload: ``demand_id`` and ``demand_type`` (the requester's entity id and
+- payload: ``requester_owner`` (the requesting job), ``demand_id`` and ``demand_type`` (the requester's entity id and
   type, so the export can check the reference), ``site`` (where the
   material is needed, null when the requester has no sites), ``material`` (the
   requester's material code), ``quantity`` (whole units, positive) and
@@ -86,21 +88,28 @@ class MaterialDemandSource:
     demand: Demand
 
 
-def material_request_message_id(source_domain: str, demand_id: str, *, destination: str = DESTINATION) -> str:
-    """The message identity of a demand; ``BoundaryMessage.create`` derives the same."""
-    return deterministic_id("boundary-message", source_domain, demand_id, CONTRACT_NAME, CONTRACT_VERSION,
-                            destination, OCCURRENCE)
+def owner_identity(owner_id: str, entity_id: str) -> str:
+    """The owner-qualified source identity of a requester's entity (ADR-0017)."""
+    return f"{owner_id}/{entity_id}"
+
+
+def material_request_message_id(source_domain: str, owner_id: str, demand_id: str, *,
+                                destination: str = DESTINATION) -> str:
+    """The message identity of job ``owner_id``'s demand; ``BoundaryMessage.create`` derives the same."""
+    return deterministic_id("boundary-message", source_domain, owner_identity(owner_id, demand_id), CONTRACT_NAME,
+                            CONTRACT_VERSION, destination, OCCURRENCE)
 
 
 def material_request_message(source_domain: str, demand_type: str, demand_id: str, demand: MaterialDemand,
                              event: DomainEvent, *, destination: str = DESTINATION) -> BoundaryMessage:
-    """The boundary message of one demand, caused by its transition ``event``."""
+    """The boundary message of one demand, caused by its transition ``event`` of the requesting job."""
+    owner_id = event.owner_id
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
-        source_domain=source_domain, source_identity=demand_id, destination_domain=destination,
+        source_domain=source_domain, source_identity=owner_identity(owner_id, demand_id), destination_domain=destination,
         occurrence_key=OCCURRENCE, correlation_id=event.correlation_id,
         causation_id=event.event_id, causation_kind="event", produced_at=event.occurred_at,
-        payload={"demand_id": demand_id, "demand_type": demand_type, "site": demand.site, "material": demand.material,
+        payload={"requester_owner": owner_id, "demand_id": demand_id, "demand_type": demand_type, "site": demand.site, "material": demand.material,
                  "quantity": demand.quantity, "requested_at": event.occurred_at.isoformat()},
     )
 
@@ -114,7 +123,8 @@ def _build(source: MaterialDemandSource, destination: str, uow, event: DomainEve
 def _handoff(source: MaterialDemandSource, owner_id: str, destination: str):
     transitions = TransitionSource(entity_type=source.entity_type, trigger=source.trigger, owner_id=owner_id,
                                    reader=(CONTRACT_NAME, source.domain, destination))
-    return transitions, {"message_id": partial(material_request_message_id, source.domain, destination=destination),
+    return transitions, {"message_id": partial(material_request_message_id, source.domain, owner_id,
+                                               destination=destination),
                          "build": partial(_build, source, destination)}
 
 

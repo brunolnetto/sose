@@ -50,9 +50,14 @@ def register_requisition_type(registry) -> None:
     registry.register(EntityType(REQUISITION_TYPE, PurchaseChart))
 
 
-def requisition_id(source_domain: str, demand_id: str) -> str:
-    """The entity id of the requisition that buys ``demand_id`` of ``source_domain``."""
-    return population_id(REQUISITION_TYPE, "requisition", source_domain, demand_id)
+def _key(owner_id: str, source_domain: str, requester_owner: str, demand_id: str) -> tuple[str, ...]:
+    # Owner-qualified (ADR-0017): the buying job, and the requesting domain and job.
+    return ("requisition", owner_id, source_domain, requester_owner, demand_id)
+
+
+def requisition_id(owner_id: str, source_domain: str, requester_owner: str, demand_id: str) -> str:
+    """The id of P2P job ``owner_id``'s requisition for ``demand_id`` of job ``requester_owner`` of ``source_domain``."""
+    return population_id(REQUISITION_TYPE, *_key(owner_id, source_domain, requester_owner, demand_id))
 
 
 class _Requisition:
@@ -74,12 +79,15 @@ class _Requisition:
                              "a positive whole quantity")
         sku = self.config.material_intake.sku(material)
         population = self.config.population
-        key = requisition_id(message.source_domain, demand_id)
-        contract = choose_contract(population, self.config.random_seed, key, sku, now, entity_type=REQUISITION_TYPE)
+        requester_owner = str(payload["requester_owner"])
+        key = _key(self.engine.owner_id, message.source_domain, requester_owner, demand_id)
+        contract = choose_contract(population, self.config.random_seed, population_id(REQUISITION_TYPE, *key), sku,
+                                   now, entity_type=REQUISITION_TYPE)
         order = self.engine.context.entities.create(
-            Entity, key=(KEY_PREFIX, "requisition", message.source_domain, demand_id), entity_type=REQUISITION_TYPE,
+            Entity, key=(KEY_PREFIX, *key), entity_type=REQUISITION_TYPE,
             state=PENDING, attributes={
-                "requester_domain": message.source_domain, "demand_id": demand_id,
+                "requester_domain": message.source_domain, "requester_owner": requester_owner,
+                "demand_id": demand_id,
                 "demand_type": str(payload["demand_type"]), "message_id": message.message_id,
                 "site": payload["site"], "material": material, "sku": sku, "quantity": quantity,
                 "requested_at": str(payload["requested_at"]), "ordered_at": now.isoformat(),

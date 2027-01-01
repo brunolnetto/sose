@@ -153,6 +153,7 @@ POPULATION_COLUMNS = (
 # ``material_intake``. Missing values are null, never 0.
 REQUISITION_COLUMNS = (
     _column(REQUISITION_TYPE, "requester_domain", "string", "domain that requested the material", "category"),
+    _column(REQUISITION_TYPE, "requester_owner", "string", "job that requested the material", "identifier"),
     _column(REQUISITION_TYPE, "demand_id", "string", "entity id of the requester's demand", "identifier"),
     _column(REQUISITION_TYPE, "demand_type", "string", "entity type of the requester's demand", "category"),
     _column(REQUISITION_TYPE, "message_id", "string", "boundary message of the demand", "identifier"),

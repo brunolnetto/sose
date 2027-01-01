@@ -13,7 +13,8 @@ stable:
 - identity: the work order id and the occurrence (``complete``);
 - causation: the durable ``complete`` transition event (``causation_kind`` is
   ``event``), with its correlation; ``produced_at`` is the completion time;
-- payload: the work order id, the ``request_id`` it answers, the asset, the kind
+- payload: the work order id, the asset owner's job (``requester_owner``), the
+  ``request_id`` it answers, the asset, the kind
   and ``completed_at``.
 """
 
@@ -53,7 +54,8 @@ def completion_message(order, event, *, destination: str) -> BoundaryMessage | N
         source_domain=SOURCE_DOMAIN, source_identity=order.id, destination_domain=destination,
         occurrence_key=OCCURRENCE, correlation_id=event.correlation_id,
         causation_id=event.event_id, causation_kind="event", produced_at=event.occurred_at,
-        payload={"maintenance_order_id": order.id, "request_id": attributes["request_id"],
+        payload={"maintenance_order_id": order.id, "requester_owner": attributes["requester_owner"],
+                 "request_id": attributes["request_id"],
                  "asset_id": attributes["asset_id"], "asset_type": attributes["asset_type"],
                  "kind": attributes["kind"], "completed_at": event.occurred_at.isoformat()},
     )

@@ -856,8 +856,8 @@ sits next to it instead.
 
 | Contract | Direction | Identity | Payload |
 |---|---|---|---|
-| `p2p.material_requested` v1 | requester -> `p2p` | requester domain, demand id, `request` | `demand_id`, `demand_type`, `site` (null without sites), `material`, `quantity` (whole units > 0), `requested_at` |
-| `p2p.material_received` v1 | `p2p` -> requester | requisition id, `receive` | `requisition_id`, `demand_id`, `site`, `material`, `sku`, `quantity`, `supplier`, `received_at` |
+| `p2p.material_requested` v1 | requester -> `p2p` | requester domain, `<owner_id>/<demand_id>`, `request` | `requester_owner`, `demand_id`, `demand_type`, `site` (null without sites), `material`, `quantity` (whole units > 0), `requested_at` |
+| `p2p.material_received` v1 | `p2p` -> requester | requisition id, `receive` | `requisition_id`, `requester_owner`, `demand_id`, `site`, `material`, `sku`, `quantity`, `supplier`, `received_at` |
 | `p2p.material_declined` v1 | `p2p` -> requester | requisition id, `decline` | as received, with `declined_at`, a null `supplier` and `retry_at` |
 
 A producer declares a `MaterialDemandSource` (its domain, one entity type and
@@ -881,10 +881,18 @@ to the requisition's `requester_domain`; a call for one destination skips the
 requisitions of other requesters.
 
 Export: `p2p_requisition` rows carry `requester_domain`, `demand_id`,
-`demand_type`, `message_id`, `site`, `material`, `sku`, `quantity`,
+`requester_owner`, `demand_type`, `message_id`, `site`, `material`, `sku`, `quantity`,
 `requested_at`, `ordered_at` and the nullable purchase terms. The referential check
 resolves `demand_id` against the dataset named by `demand_type`, and
 `contract_id` and `supplier_id` against the population.
+
+Identities are owner-qualified (ADR-0017): the request's source identity is
+`<requesting job>/<demand id>`, and the requisition id is keyed by the buying P2P
+job, the requesting domain, the requesting job and the demand id. Two jobs of one
+domain with the same demand id are two demands, and each outcome carries
+`requester_owner` so only that job consumes it. One P2P job can buy a warehouse
+network's reorders and material requests at once; each side's purchases are those of
+a run without the other (`tests/integration/sose/examples/p2p/test_shared_p2p_job.py`).
 
 Composition: `sose.examples.procured_manufacturing.ProcuredManufacturing`.
 Manufacturing with `purchasing` consumes the outcome: a receipt releases the waiting

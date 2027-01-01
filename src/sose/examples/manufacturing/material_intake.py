@@ -4,7 +4,8 @@ Opt-in with ``purchasing`` (the P2P domain that buys the plant's material
 requests; needs ``auto_seed_material`` false). Each tick, before the production
 order is reconciled, every ``p2p.material_received`` and ``p2p.material_declined``
 v1 message (``p2p.requisition_handoff``) from ``purchasing`` produced by now is
-consumed once, in production order, through the durable boundary protocol:
+consumed once, in production order, through the durable boundary protocol; an
+outcome of another job's request (its ``requester_owner``) is left to that job:
 
 - a receipt records, on the waiting production order, the requisition
   (``material_requisition_id``), ``material_outcome`` ``received`` and
@@ -81,6 +82,12 @@ class _Settle:
         return order.id
 
 
+def _addressed_to(persistence, delivery, owner_id: str) -> bool:
+    """Whether the outcome answers a request of job ``owner_id`` (ADR-0017): another job's is left to it."""
+    with persistence.transaction() as uow:
+        return uow.get_boundary_message(delivery.message_id).payload()["requester_owner"] == owner_id
+
+
 def reconcile_material_outcomes(persistence, engine, config) -> None:
     """Consume every receipt and decline from ``purchasing`` delivered by now, in production order."""
     now, source = engine.context.clock.now, config.purchasing
@@ -90,5 +97,7 @@ def reconcile_material_outcomes(persistence, engine, config) -> None:
                                                               source_domain=source)),
                  key=lambda item: item[:2])
     for _produced_at, _id, delivery, contract in due:
+        if not _addressed_to(persistence, delivery, engine.owner_id):
+            continue
         consume_delivery(persistence, engine, delivery, domain=DOMAIN, contract=contract, source_domain=source,
                          handler=_Settle(engine, CONTRACTS[contract]), duration=config.tick_step)

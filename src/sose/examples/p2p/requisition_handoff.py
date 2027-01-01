@@ -13,7 +13,8 @@ domain that requested it (the requisition's ``requester_domain``):
 
 A call publishes to one ``destination``; the requisitions of other requesters
 are left to their own calls (and their own read positions). The payload is
-stable: the requisition id, the ``demand_id`` it settles, the site, the
+stable: the requisition id, the requesting job (``requester_owner``), the
+``demand_id`` it settles, the site, the
 material, the SKU, the units, the supplier (null when declined) and the
 transition time (``received_at`` or ``declined_at``); a decline also carries
 ``retry_at``, the next start of a contract for the SKU, or null.
@@ -57,7 +58,8 @@ def material_receipt_message(order, event, *, destination: str) -> BoundaryMessa
         source_domain=SOURCE_DOMAIN, source_identity=order.id, destination_domain=destination,
         occurrence_key=occurrence, correlation_id=event.correlation_id,
         causation_id=event.event_id, causation_kind="event", produced_at=event.occurred_at,
-        payload={"requisition_id": order.id, "demand_id": attributes["demand_id"], "site": attributes["site"],
+        payload={"requisition_id": order.id, "requester_owner": attributes["requester_owner"],
+                 "demand_id": attributes["demand_id"], "site": attributes["site"],
                  "material": attributes["material"], "sku": attributes["sku"], "quantity": attributes["quantity"],
                  "supplier": attributes["supplier"], time_key: event.occurred_at.isoformat(),
                  **({"retry_at": attributes["retry_at"]} if occurrence == DECLINED else {})},

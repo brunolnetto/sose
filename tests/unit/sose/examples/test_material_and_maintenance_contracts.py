@@ -173,7 +173,8 @@ def test_a_material_outcome_that_does_not_answer_the_waiting_order_is_refused(ch
         job.run_trigger(trigger_id=f"t{index}")
     (order,) = [e for e in store.entities() if e.entity_type == "production_order"]
     assert order.state == "waiting_material"
-    payload = {"requisition_id": "r", "demand_id": order.id, "site": None, "material": "steel-lot-a",
+    payload = {"requisition_id": "r", "requester_owner": "plant", "demand_id": order.id, "site": None,
+               "material": "steel-lot-a",
                "sku": "steel", "quantity": 10, "supplier": "s", "received_at": "x", **change}
     BoundaryService(store).publish(BoundaryMessage.create(
         contract_name="p2p.material_received", contract_version=1, source_domain="p2p", source_identity="forged",
@@ -181,3 +182,14 @@ def test_a_material_outcome_that_does_not_answer_the_waiting_order_is_refused(ch
         produced_at=job.state().logical_time, payload=payload))
     with pytest.raises(ValueError, match=match):
         job.run_trigger(trigger_id="t2")
+
+
+def test_request_and_work_order_identities_are_owner_qualified():
+    from sose.examples.mro.maintenance_intake import maintenance_order_id
+    from sose.examples.mro.maintenance_request import maintenance_request_message_id
+    from sose.examples.p2p.material_request import material_request_message_id
+
+    assert material_request_message_id("plant", "a", "po-1") != material_request_message_id("plant", "b", "po-1")
+    assert maintenance_request_message_id("fleet", "a", "i-1") != maintenance_request_message_id("fleet", "b", "i-1")
+    assert maintenance_order_id("mro", "fleet", "a", "i-1") != maintenance_order_id("mro", "fleet", "b", "i-1")
+    assert maintenance_order_id("mro-1", "fleet", "a", "i-1") != maintenance_order_id("mro-2", "fleet", "a", "i-1")

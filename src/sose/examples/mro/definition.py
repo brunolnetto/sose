@@ -89,6 +89,7 @@ def _column(name, kind, meaning, value_kind, *, nullable=False):
 # ``maintenance_intake``.
 MAINTENANCE_COLUMNS = (
     _column("requester_domain", "string", "asset owner's domain that requested the maintenance", "category"),
+    _column("requester_owner", "string", "asset owner's job that requested the maintenance", "identifier"),
     _column("request_id", "string", "asset owner's entity id of the request", "identifier"),
     _column("request_type", "string", "asset owner's entity type of the request", "category"),
     _column("message_id", "string", "boundary message of the request", "identifier"),

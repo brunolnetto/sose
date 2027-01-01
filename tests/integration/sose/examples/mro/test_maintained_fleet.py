@@ -60,13 +60,13 @@ def test_each_failed_inspection_opens_one_work_order_that_completes_after_its_re
     assert len(inspections) == 2
     requests = _messages(store, REQUESTED)
     assert sorted(m.message_id for m in requests) == sorted(
-        maintenance_request_message_id("aviation", i.id) for i in inspections)
+        maintenance_request_message_id("aviation", "aviation", i.id) for i in inspections)
     (aircraft,) = of_type(store, "aviation_aircraft")
     orders = sorted(of_type(store, ORDER_TYPE), key=lambda o: o.attributes["opened_at"])
     assert [o.state for o in orders] == ["completed", "completed"]
     for order, request in zip(orders, requests, strict=True):
         values = order.attributes
-        assert order.id == maintenance_order_id("aviation", values["request_id"])
+        assert order.id == maintenance_order_id("mro", "aviation", "aviation", values["request_id"])
         assert (values["requester_domain"], values["request_type"], values["asset_id"], values["asset_type"]) == (
             "aviation", "aviation_inspection", aircraft.id, "aviation_aircraft")
         assert (values["kind"], values["reason"], values["message_id"]) == ("failure", "failed_inspection",
@@ -130,7 +130,7 @@ def test_a_scheduled_request_uses_its_own_repair_time_and_an_unknown_kind_is_ref
     BoundaryService(store).publish(maintenance_request_message("aviation", "transit_vehicle", "plan-1", request,
                                                                event))
     jobs.mro.run_trigger(trigger_id="t1:mro")
-    order = store.entity(ORDER_TYPE, maintenance_order_id("aviation", "plan-1"))
+    order = store.entity(ORDER_TYPE, maintenance_order_id("mro", "aviation", "transit", "plan-1"))
     assert order.state == "opened" and order.attributes["kind"] == "scheduled"
     assert datetime.fromisoformat(order.attributes["due_at"]) - datetime.fromisoformat(
         order.attributes["opened_at"]) == timedelta(hours=4)
@@ -148,7 +148,7 @@ def test_a_completion_that_answers_no_failed_inspection_is_refused():
         contract_name=COMPLETED, contract_version=1, source_domain="mro", source_identity="forged",
         destination_domain="aviation", occurrence_key="complete", correlation_id="forged", causation_id=None,
         produced_at=jobs.aviation.state().logical_time,
-        payload={"maintenance_order_id": "forged", "request_id": "nope", "asset_id": "nope",
+        payload={"maintenance_order_id": "forged", "requester_owner": "aviation", "request_id": "nope", "asset_id": "nope",
                  "asset_type": "aviation_aircraft", "kind": "failure", "completed_at": "x"}))
     with pytest.raises(ValueError, match="not a failed inspection"):
         jobs.aviation.run_trigger(trigger_id="t1")

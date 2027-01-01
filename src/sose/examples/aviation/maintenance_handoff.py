@@ -12,7 +12,8 @@ replaces the local owner, it does not mirror it).
   composition calls it.
 - Intake, :func:`reconcile_completions`, in the job's tick: every
   ``mro.maintenance_completed`` v1 message from the provider produced by now is
-  consumed once, in production order, through the durable boundary protocol. The
+  consumed once, in production order, through the durable boundary protocol (a
+  completion of another job's request, by ``requester_owner``, is left to it). The
   consumption checks that it answers a failed inspection of a grounded aircraft
   and schedules, in the same transaction and at the tick's instant, the
   aircraft's ``start_maintenance`` and ``finish_maintenance`` and the flight's
@@ -96,10 +97,18 @@ class _Return:
         return inspection.id
 
 
+def _addressed_to(persistence, delivery, owner_id: str) -> bool:
+    """Whether the outcome answers a request of job ``owner_id`` (ADR-0017): another job's is left to it."""
+    with persistence.transaction() as uow:
+        return uow.get_boundary_message(delivery.message_id).payload()["requester_owner"] == owner_id
+
+
 def reconcile_completions(persistence, engine, config) -> None:
     """Return to service every aircraft whose maintenance the provider completed by now."""
     provider = config.maintenance_provider
     for _produced_at, delivery in due_deliveries(persistence, engine.context.clock.now, domain=DOMAIN,
                                                  contract=CONTRACT, source_domain=provider):
+        if not _addressed_to(persistence, delivery, engine.owner_id):
+            continue
         consume_delivery(persistence, engine, delivery, domain=DOMAIN, contract=CONTRACT, source_domain=provider,
                          handler=_Return(engine), duration=config.tick_step)

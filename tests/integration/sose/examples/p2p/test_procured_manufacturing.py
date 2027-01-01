@@ -59,13 +59,13 @@ def test_the_waiting_order_is_requested_once_and_bought_under_a_contract(plant):
     store, _jobs = plant
     (order,) = of_type(store, "production_order")
     (request,) = _messages(store, CONTRACT_NAME)
-    assert request.message_id == material_request_message_id(SOURCE_DOMAIN, order.id)
+    assert request.message_id == material_request_message_id(SOURCE_DOMAIN, "manufacturing", order.id)
     assert (request.source_domain, request.destination_domain, request.contract_version) == (
         "manufacturing", "p2p", 1)
     assert request.causation_kind == "event"
     (requisition,) = of_type(store, REQUISITION_TYPE)
     values = requisition.attributes
-    assert requisition.id == requisition_id(SOURCE_DOMAIN, order.id)
+    assert requisition.id == requisition_id("p2p", SOURCE_DOMAIN, "manufacturing", order.id)
     assert requisition.state == "received"
     assert (values["demand_id"], values["demand_type"], values["requester_domain"]) == (
         order.id, "production_order", "manufacturing")
@@ -323,3 +323,45 @@ def test_a_demand_claimed_by_another_owner_is_left_alone():
     plant.p2p.run_trigger(trigger_id="t0:p2p")
     plant.p2p.run_trigger(trigger_id="t1:p2p")
     assert of_type(store, REQUISITION_TYPE) == []
+
+
+def test_two_jobs_of_one_domain_with_the_same_demand_id_are_two_demands_two_requisitions():
+    """Regression (ADR-0017): identities are owner-qualified, so plant-b's demand is not
+    dropped as a duplicate of plant-a's, and each outcome is routed to its own job."""
+    from sose.domain.entity import Entity
+    from sose.examples.fulfillment_network import _simpy
+    from sose.examples.p2p.definition import definition as p2p_definition
+    from sose.examples.p2p.material_request import MaterialDemandSource, publish_material_requests
+    from sose.examples.p2p.requisition import requisition_id as owned_requisition_id
+    from sose.jobs.runner import SimulationJob
+
+    store = MemoryPersistence()
+    start = datetime.fromisoformat("2026-02-01T08:00:00+00:00")
+    procurement = SimulationJob(job_id="p2p", definition=p2p_definition, persistence=store, backend_factory=_simpy)
+    procurement.initialize({"start_at": start.isoformat(), "population": plant_run.POPULATION,
+                            "material_intake": {"sources": ["plant"], "materials": {plant_run.MATERIAL: "steel"}}})
+    with store.transaction() as uow:
+        uow.save_entity(Entity(id="po-1", entity_type="plant_order", state="waiting"))
+        for owner, quantity in (("plant-a", 5), ("plant-b", 9)):
+            uow.append_event(DomainEvent(
+                event_id=f"{owner}-wait", name="entity.state_transition", entity_type="plant_order", entity_id="po-1",
+                occurred_at=start, payload={"trigger": "wait", "quantity": quantity}, correlation_id=owner,
+                owner_id=owner))
+    source = MaterialDemandSource(domain="plant", entity_type="plant_order", trigger="wait",
+                                  demand=lambda uow, entity, event: MaterialDemand(
+                                      material=plant_run.MATERIAL, quantity=event.payload["quantity"]))
+    published = [message for owner in ("plant-a", "plant-b")
+                 for message in publish_material_requests(store, source, owner_id=owner, until=start)]
+    assert len({m.message_id for m in published}) == 2
+    assert [m.payload()["quantity"] for m in published] == [5, 9]
+    procurement.run_trigger(trigger_id="t0")
+    requisitions = {r.attributes["requester_owner"]: r for r in of_type(store, REQUISITION_TYPE)}
+    assert {owner: r.attributes["quantity"] for owner, r in requisitions.items()} == {"plant-a": 5, "plant-b": 9}
+    for owner, requisition in requisitions.items():
+        assert requisition.id == owned_requisition_id("p2p", "plant", owner, "po-1")
+    for _ in range(6):
+        procurement.run_trigger(trigger_id=f"t{_ + 1}")
+    receipts = publish_material_receipts(store, owner_id="p2p", until=procurement.state().logical_time,
+                                         destination="plant")
+    assert sorted((m.payload()["requester_owner"], m.payload()["quantity"]) for m in receipts) == [
+        ("plant-a", 5), ("plant-b", 9)]
