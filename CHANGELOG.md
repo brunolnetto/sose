@@ -4,6 +4,26 @@
 
 ### Added
 
+- A digital service provider that runs end to end (#1079, part of #1075):
+  `sose.examples.digital_service.DigitalServiceProvider` composes the Marketing funnel
+  (usually in workload mode), Sales Pipeline, Subscription / SaaS and Product usage jobs
+  by four ADR-0006 boundary contracts, each v1 with a deterministic identity, causation
+  by the durable transition event, idempotent publication and consumption in one
+  transaction: `marketing_funnel.lead_accepted` (an accepted lead opens a
+  `sales_inbound_opportunity`, won or lost), `sales_pipeline.contract_won` (a win opens a
+  `saas_inbound_subscription`, activated and possibly churned),
+  `subscription_saas.subscription_activated` (a `product_entitlement` and its daily
+  `product_entitled_use`) and `subscription_saas.subscription_churned` (the compensation:
+  the entitlement is revoked and the use not yet recorded is withdrawn). Opt-in blocks
+  `sales_pipeline.marketing_intake`, `subscription_saas.sales_intake` and
+  `product_usage.subscription_intake`; unset, they are omitted and existing runs keep
+  their bytes. New streams `sales_pipeline/marketing_intake`,
+  `subscription_saas/sales_intake` and `product_usage/subscription_intake` (seed map runs
+  of the digital chain). `check_digital_references` and `trace_leads` read only the
+  exported entity rows: a lead is traced to an active subscription and its product use
+  with 0 dangling references. Shared helpers `boundary_handoff.consume_due` and
+  `boundary_intake.IntakeEffects`. Billing, posting and incidents into `itsm` are later
+  links; see `docs/examples/digital-service/README.md`.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is
@@ -431,6 +451,11 @@
 
 ### Fixed
 
+- Marketing funnel export (#1079): the nullable attributes are declared
+  (`marketing_session.campaign_id` and `conversion_id`, `marketing_conversion.campaign_id`,
+  `marketing_lead.first_touch_campaign_id`, `converting_campaign_id`, `threshold_at` and
+  `unsubscribed_at`, `marketing_campaign.end_at`), so a run with direct traffic or an
+  open-ended campaign exports instead of failing on a null or all-null column.
 - Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
   round-trip, as the Markdown test does, so running the documented regeneration on a
   clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the

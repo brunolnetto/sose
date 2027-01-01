@@ -39,8 +39,12 @@ def _seed(persistence: Persistence, config: MarketingFunnelConfig, owner_id: str
                           visitor_key=config.visitor_key, campaigns=config.campaigns)
 
 
-def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
-    return AttributeColumn(entity_type, name, "string", value_kind="identifier", meaning=meaning)
+def _id(entity_type: str, name: str, meaning: str, *, nullable: bool = False) -> AttributeColumn:
+    return AttributeColumn(entity_type, name, "string", nullable=nullable, value_kind="identifier", meaning=meaning)
+
+
+def _time(entity_type: str, name: str, meaning: str) -> AttributeColumn:
+    return AttributeColumn(entity_type, name, "timestamp", nullable=True, value_kind="timestamp", meaning=meaning)
 
 
 def _category(entity_type: str, name: str, meaning: str) -> AttributeColumn:
@@ -65,12 +69,19 @@ definition = DomainDefinition(
         AttributeColumn(CAMPAIGN, "daily_budget_minor", "integer", value_kind="quantity",
                         meaning="Configured daily budget in minor currency units (assumed)"),
         _id(SESSION, "visitor_id", "Visitor that held the session"),
-        _id(SESSION, "campaign_id", "Campaign the session is attributed to; null for direct"),
+        _id(SESSION, "campaign_id", "Campaign the session is attributed to; null for direct", nullable=True),
+        # #1079: the nullable attributes are declared, so a direct-traffic run exports.
+        _id(SESSION, "conversion_id", "Conversion made in the session; null if none", nullable=True),
+        _time(CAMPAIGN, "end_at", "Start of the campaign's end day; null for an open-ended campaign"),
         _id(CONVERSION, "session_id", "Session in which the conversion happened"),
+        _id(CONVERSION, "campaign_id", "Campaign of the converting session; null for direct", nullable=True),
         _category(CONVERSION, "kind", "lead (form submission) or signup (product signup)"),
         _id(LEAD, "visitor_id", "Visitor identified by the lead"),
-        _id(LEAD, "first_touch_campaign_id", "Campaign of the visitor's first session; null for direct"),
-        _id(LEAD, "converting_campaign_id", "Campaign of the converting session; null for direct"),
+        _id(LEAD, "first_touch_campaign_id", "Campaign of the visitor's first session; null for direct",
+            nullable=True),
+        _id(LEAD, "converting_campaign_id", "Campaign of the converting session; null for direct", nullable=True),
+        _time(LEAD, "threshold_at", "When the lead's score reached the MQL threshold; null until then"),
+        _time(LEAD, "unsubscribed_at", "When the lead unsubscribed from nurture; null unless it did"),
         _id(EMAIL, "lead_id", "Lead the nurture email was sent to"),
         _id(EMAIL, "campaign_id", "Nurture campaign of the email"),
     ),

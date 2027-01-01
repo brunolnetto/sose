@@ -343,11 +343,38 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `session_minutes` | 20 | canonical session length; the workload attribute overrides it per user |
 | `visit_days`, `session_start_offset`, `session_features`, `purchase_day` | (1, 2, 4, 8), 1 h, the three journey features, 8 | the canonical journey |
 | `auto_progress` | true | when false, the canonical journey stops planning |
+| `subscription_intake` | unset | opt-in subscription intake (section 13.1, #1079): `usage_days` (14), `daily_use_probability` (0.7), `uses_min` (1), `uses_max` (8). Replaces the configured user; requires `auto_progress`. Omitted from the serialized configuration when unset |
 
 Workload attributes: `session_minutes` (uniform or constant, under one day) and
 `acquisition_channel` (categorical or constant). `acquisition_channel` is a label
 for attribution joins (#733, #741) and changes no behaviour. Decision points:
 `engagement` and `purchase` (section 5.2).
+
+### 13.1 Subscription intake (#1079)
+
+Opt-in through `subscription_intake`; the digital service provider
+(`sose.examples.digital_service`) composes it. The job then has no configured user
+or feature. At each tick it consumes every `subscription_saas.subscription_activated`
+v1 and `subscription_saas.subscription_churned` v1 boundary message (ADR-0006)
+produced by then, both contracts merged in production order, each claim, consume
+and acknowledge in one transaction with everything it writes. A job in workload mode
+never runs this reconciler, so the intake runs in simulation mode.
+
+- An activation creates one `product_entitlement` (subscription, opportunity and
+  marketing lead ids, plan, boundary message id), `granted` (`pending -> active`)
+  at the receipt instant. For each day `1..usage_days` after the grant, with
+  probability `daily_use_probability`, one `product_entitled_use` with `uses` drawn
+  in `[uses_min, uses_max]` is recorded (`pending -> recorded`) that day.
+- A churn is the compensation: the entitlement is `revoke`d (`active -> revoked`,
+  or `pending -> revoked` before its grant ran) at the receipt instant with the
+  churn's message id (`revocation_message_id`), and every use not recorded yet is
+  withdrawn in the same transaction (its durable `ScheduledWork` and command are
+  deleted), so no use follows a revocation. A churn whose entitlement was never
+  granted breaks causal order and fails the tick.
+
+Draws are counter draws of stream `product_usage/subscription_intake`, keyed by the
+subscription and the day (mechanisms `active_day`, `uses`). Code:
+`subscription_intake.py`.
 
 ## 14. Metrics: derivability, formula, timestamps and evidence
 

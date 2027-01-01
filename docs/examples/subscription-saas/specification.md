@@ -88,6 +88,33 @@ committed immutable occurrence.
 - restart after ChangeRequest applied but before entitlement reconciliation;
 - restart while cancellation-at-period-end boundaries are pending.
 
+## 8.1 Sales intake and subscription handoff (#1079)
+
+Opt-in through `sales_intake` (`plan_code` `pro`, `provisioning_time` 2 h,
+`churn_probability` 0.3, `tenure_min` 7 days, `tenure_max` 30 days; assumed model
+parameters; requires `auto_progress_plan_change`; omitted from the serialized
+configuration when unset). The digital service provider
+(`sose.examples.digital_service`) composes it. The job then has no configured
+customer. At each tick it consumes every `sales_pipeline.contract_won` v1 boundary
+message (ADR-0006) produced by then, in one transaction with what it creates: one
+`saas_inbound_subscription` (opportunity and marketing lead ids, boundary message
+id, plan, `contract_amount_minor`, currency and term), `pending -> provisioning`
+(`receive`) at the receipt instant, `provisioning -> active` (`activate`)
+`provisioning_time` later and, with probability `churn_probability`, `active ->
+churned` (`churn`) a tenure drawn in `[tenure_min, tenure_max]` after the
+activation. Draws are counter draws of stream `subscription_saas/sales_intake`, keyed
+by the opportunity (mechanisms `churn`, `tenure`).
+
+Every activation and churn becomes one boundary message to `product_usage`
+(`subscription_handoff.publish_subscription_changes`):
+`subscription_saas.subscription_activated` v1 (subscription, opportunity and
+marketing lead ids, `activated_at`, `plan_code`) and
+`subscription_saas.subscription_churned` v1 (subscription id, `churned_at`). Each
+identity is the subscription and its occurrence; causation is the durable
+transition event. A churn is the compensation path of the chain: Product usage
+revokes the entitlement it granted. Each publisher takes a `destination`, the seam
+for billing (`cards_payments`). Code: `sales_intake.py`, `subscription_handoff.py`.
+
 ## 9. Executable evidence
 
 | Requirement | Evidence |

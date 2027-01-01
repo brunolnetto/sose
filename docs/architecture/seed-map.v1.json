@@ -1156,6 +1156,36 @@
           "root_seeds": [],
           "streams": []
         },
+        "subscription_intake": {
+          "draws": [
+            [
+              "product_usage/subscription_intake",
+              "active_day",
+              "product_entitled_use"
+            ],
+            [
+              "product_usage/subscription_intake",
+              "uses",
+              "product_entitled_use"
+            ]
+          ],
+          "mechanisms": [
+            "active_day",
+            "uses"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 7311,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "product_usage/subscription_intake"
+          ]
+        },
         "workload": {
           "draws": [
             [
@@ -1233,6 +1263,48 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "marketing_intake": {
+          "draws": [
+            [
+              "sales_pipeline/marketing_intake",
+              "amount",
+              "sales_inbound_opportunity"
+            ],
+            [
+              "sales_pipeline/marketing_intake",
+              "decision_delay",
+              "sales_inbound_opportunity"
+            ],
+            [
+              "sales_pipeline/marketing_intake",
+              "loss_reason",
+              "sales_inbound_opportunity"
+            ],
+            [
+              "sales_pipeline/marketing_intake",
+              "outcome",
+              "sales_inbound_opportunity"
+            ]
+          ],
+          "mechanisms": [
+            "amount",
+            "decision_delay",
+            "loss_reason",
+            "outcome"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 42,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "sales_pipeline/marketing_intake"
+          ]
         },
         "workload": {
           "draws": [
@@ -1887,6 +1959,36 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "sales_intake": {
+          "draws": [
+            [
+              "subscription_saas/sales_intake",
+              "churn",
+              "saas_inbound_subscription"
+            ],
+            [
+              "subscription_saas/sales_intake",
+              "tenure",
+              "saas_inbound_subscription"
+            ]
+          ],
+          "mechanisms": [
+            "churn",
+            "tenure"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 1531,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "subscription_saas/sales_intake"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.subscription_saas.config.SubscriptionSaaSConfig"
@@ -2210,6 +2312,15 @@
       },
       "p2p": {
         "population": "the tests.support.procured_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network with purchasing=p2p, p2p population); draws of p2p/* streams"
+      },
+      "product_usage": {
+        "subscription_intake": "the tests.support.digital_service chain (marketing_funnel workload, sales_pipeline marketing_intake, subscription_saas sales_intake, product_usage subscription_intake); draws of product_usage/* streams"
+      },
+      "sales_pipeline": {
+        "marketing_intake": "the tests.support.digital_service chain (marketing_funnel workload, sales_pipeline marketing_intake, subscription_saas sales_intake, product_usage subscription_intake); draws of sales_pipeline/* streams"
+      },
+      "subscription_saas": {
+        "sales_intake": "the tests.support.digital_service chain (marketing_funnel workload, sales_pipeline marketing_intake, subscription_saas sales_intake, product_usage subscription_intake); draws of subscription_saas/* streams"
       },
       "warehouse_fulfillment": {
         "network_intake": "the tests.support.fulfillment_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network); draws of warehouse_fulfillment/* streams",

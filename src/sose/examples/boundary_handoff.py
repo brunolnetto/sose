@@ -25,16 +25,19 @@ every intake used to copy: the unconsumed deliveries of one contract for a
 domain, produced by now, in production order, and a fresh claim or the owner's
 live claim left by an interrupted tick. The claim reads the one delivery it
 leases (``BoundaryService.claim_delivery``), not every delivery.
+:func:`consume_due` is the whole intake loop for a domain that reads one or more
+contracts of one source (#1079): their due deliveries merged in production order,
+each claimed and consumed in its own transaction.
 """
 
 from __future__ import annotations
 
 import weakref
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from sose.composition.boundary import BoundaryService
+from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.composition.model import BoundaryDelivery, BoundaryLease, BoundaryMessage, DeliveryStatus
 from sose.core.capability import supports
 from sose.core.events import DomainEvent
@@ -45,6 +48,7 @@ TRANSITION = "entity.state_transition"
 __all__ = [
     "TRANSITION",
     "TransitionSource",
+    "consume_due",
     "due_deliveries",
     "entity_message",
     "lease_delivery",
@@ -190,3 +194,34 @@ def lease_delivery(service: BoundaryService, delivery, *, domain: str, contract:
     return BoundaryLease(delivery_id=delivery.delivery_id, message_id=delivery.message_id,
                          owner_id=owner_id, epoch=delivery.claim_epoch,
                          lease_expires_at=delivery.lease_expires_at)
+
+
+def consume_due(persistence, engine, *, domain: str, source_domain: str,
+                handlers: Mapping[tuple[str, int], Callable], duration) -> int:
+    """Consume every due delivery of ``handlers``' contracts from ``source_domain``; return how many.
+
+    The deliveries of every contract are merged in production order (ties by the
+    contract's position in ``handlers``, then by delivery id), so a fact never
+    overtakes an earlier one of another contract of the same source. Each delivery
+    is claimed and consumed, with everything its handler writes, in one
+    transaction: a retried or restarted tick never consumes a message twice.
+    """
+    now = engine.context.clock.now
+    registry = BoundaryConsumerRegistry()
+    due = []
+    for rank, (contract, handler) in enumerate(handlers.items()):
+        registry.register(destination_domain=domain, contract_name=contract[0], contract_version=contract[1],
+                          source_domain=source_domain, handler=handler)
+        due.extend((produced_at, rank, delivery.delivery_id, contract, delivery)
+                   for produced_at, delivery in due_deliveries(persistence, now, domain=domain, contract=contract,
+                                                               source_domain=source_domain))
+    service = BoundaryService(persistence)
+    consumed = 0
+    for *_order, contract, delivery in sorted(due, key=lambda item: item[:3]):
+        lease = lease_delivery(service, delivery, domain=domain, contract=contract, owner_id=engine.owner_id,
+                               now=now, duration=duration)
+        if lease is None:
+            continue
+        service.consume(lease=lease, registry=registry, now=now)
+        consumed += 1
+    return consumed

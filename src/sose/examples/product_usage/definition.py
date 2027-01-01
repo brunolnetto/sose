@@ -10,17 +10,31 @@ from sose.workload.support import case_export_columns
 from .config import ProductUsageConfig
 from .foundation import DOMAIN, REGISTERED_ENTITY_TYPES, build_runtime, seed_reference
 from .simulation import reconcile_reference
+from .subscription_intake import ENTITLED_USE, ENTITLEMENT, reconcile_intake, register_intake_types
 from .workload import CASE_TYPE, workload_support
 
 
 def _build(persistence: Persistence, config: ProductUsageConfig, now: datetime, tick: int, owner_id: str):
-    return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
-                         random_seed=config.random_seed)
+    context, engine = build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
+                                    random_seed=config.random_seed)
+    if config.subscription_intake is not None:
+        register_intake_types(engine.registry)
+    return context, engine
 
 
 def _seed(persistence: Persistence, config: ProductUsageConfig, owner_id: str):
+    if config.subscription_intake is not None:
+        # Users come from Subscription / SaaS (#1079): no configured user or feature.
+        return None
     return seed_reference(persistence, owner_id=owner_id, now=config.start_at,
                           user_key=config.user_key, features=config.features)
+
+
+def _reconcile(persistence, engine, backend, config: ProductUsageConfig, entities) -> None:
+    if config.subscription_intake is not None:
+        reconcile_intake(persistence, engine, config)
+        return
+    reconcile_reference(persistence, engine, backend, config, entities)
 
 
 def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
@@ -34,7 +48,7 @@ definition = DomainDefinition(
     config_model=ProductUsageConfig,
     build_runtime=_build,
     seed=_seed,
-    reconcile_tick=reconcile_reference,
+    reconcile_tick=_reconcile,
     registered_entity_types=REGISTERED_ENTITY_TYPES,
     runtime_mutable_fields=frozenset({"tick_step", "random_seed", "auto_progress"}),
     workload=workload_support,
@@ -52,5 +66,14 @@ definition = DomainDefinition(
         _id("product_trial", "user_id", "User whose trial this is"),
         _id("product_onboarding", "user_id", "User whose onboarding this is"),
         _id("product_activation", "user_id", "User whose activation this is"),
+        # Only the opt-in subscription intake (#1079) writes these types.
+        _id(ENTITLEMENT, "subscription_id", "Subscription / SaaS subscription the entitlement was granted for"),
+        _id(ENTITLEMENT, "opportunity_id", "Sales Pipeline opportunity the subscription came from"),
+        _id(ENTITLEMENT, "marketing_lead_id", "Marketing funnel lead the opportunity came from"),
+        AttributeColumn(ENTITLEMENT, "revocation_message_id", "string", nullable=True, value_kind="identifier",
+                        meaning="subscription_churned boundary message that revoked it; null unless revoked"),
+        _id(ENTITLED_USE, "entitlement_id", "Entitlement the use happened under"),
+        AttributeColumn(ENTITLED_USE, "uses", "integer", value_kind="count",
+                        meaning="Uses of the product that day"),
     ),
 )
