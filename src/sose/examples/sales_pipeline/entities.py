@@ -7,8 +7,9 @@ discount of a contract, stage durations) are never stored. Adapters other than
 memory return plain ``Entity`` objects, so ``validate_entity`` checks by
 ``entity_type``.
 
-Accounts, reps, quotas and subscription events (#963, opt-in) have no lifecycle
-and keep an empty ``state``; a subscription event is immutable once recorded. A quota is
+Accounts, reps and quotas have no lifecycle and keep an empty ``state``. A
+subscription event (#963, opt-in) is saved ``pending`` and then recorded (``record``) by its
+one-step chart (#1034); its attributes are immutable once saved. A quota is
 an exogenous input (``source = "exogenous"``): the simulation never writes it.
 """
 
@@ -22,7 +23,7 @@ from sose.domain.entity import Entity
 from sose.domain.registry import DomainRegistry, EntityType
 
 from . import vocabulary as v
-from .statecharts import ContractChart, LeadChart, OpportunityChart
+from .statecharts import ContractChart, LeadChart, OpportunityChart, SubscriptionEventChart
 
 Check = Callable[[object], bool]
 
@@ -114,11 +115,12 @@ RECORDED: Mapping[str, Mapping[str, tuple[Check, frozenset[str]]]] = {
     },
 }
 STATES: Mapping[str, tuple[str, ...]] = {
-    v.ACCOUNT: ("",), v.REP: ("",), v.QUOTA: ("",), v.SUBSCRIPTION_EVENT: ("",),
+    v.ACCOUNT: ("",), v.REP: ("",), v.QUOTA: ("",),
+    v.SUBSCRIPTION_EVENT: v.SUBSCRIPTION_EVENT_STATES,
     v.LEAD: v.LEAD_STATES, v.OPPORTUNITY: v.OPPORTUNITY_STATES, v.CONTRACT: v.CONTRACT_STATES,
 }
 INITIAL_STATES: Mapping[str, str] = {
-    v.ACCOUNT: "", v.REP: "", v.QUOTA: "", v.SUBSCRIPTION_EVENT: "",
+    v.ACCOUNT: "", v.REP: "", v.QUOTA: "", v.SUBSCRIPTION_EVENT: v.SUBSCRIPTION_EVENT_STATES[0],
     v.LEAD: "new", v.OPPORTUNITY: "qualification", v.CONTRACT: "drafted",
 }
 
@@ -165,12 +167,14 @@ ENTITY_CLASSES: Mapping[str, type[Entity]] = {
 }
 CHARTS = {v.LEAD: LeadChart, v.OPPORTUNITY: OpportunityChart, v.CONTRACT: ContractChart}
 ENTITY_TYPES = tuple(EntityType(name, CHARTS[name]) for name in v.LIFECYCLE_TYPES)
+# Registered only when the opt-in subscription lifecycle is configured (#1034).
+SUBSCRIPTION_ENTITY_TYPE = EntityType(v.SUBSCRIPTION_EVENT, SubscriptionEventChart)
 
 
-def build_registry() -> DomainRegistry:
-    """The chart registry of the three lifecycle entity types."""
+def build_registry(*, subscriptions: bool = False) -> DomainRegistry:
+    """The chart registry of the three lifecycle entity types, and of subscription events."""
     registry = DomainRegistry()
-    for entity_type in ENTITY_TYPES:
+    for entity_type in (*ENTITY_TYPES, *((SUBSCRIPTION_ENTITY_TYPE,) if subscriptions else ())):
         registry.register(entity_type)
     return registry
 

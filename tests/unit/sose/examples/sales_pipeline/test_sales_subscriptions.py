@@ -137,7 +137,7 @@ def test_a_term_decision_waits_for_the_next_tick_without_drifting() -> None:
 
 def test_a_recorded_event_is_never_rewritten() -> None:
     def event(mrr: int) -> Entity:
-        return Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="", created_at=T,
+        return Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="pending", created_at=T,
                       updated_at=T, attributes={"account_id": "a", "sequence": 0,
                                                 "kind": "start", "mrr_minor_numerator": mrr,
                                                 "mrr_minor_denominator": 1,
@@ -153,7 +153,7 @@ def test_a_subscription_event_is_validated() -> None:
     attributes = {"pipeline_id": "p", "account_id": "a", "sequence": 0, "kind": "start",
                   "mrr_minor_numerator": 5, "mrr_minor_denominator": 1, "currency": "USD", "contract_ids": ["c"], "owner": "o",
                   "provenance": "x"}
-    entity = Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="", created_at=T,
+    entity = Entity(id="e", entity_type=v.SUBSCRIPTION_EVENT, state="pending", created_at=T,
                     updated_at=T, attributes=attributes)
     assert validate_entity(entity) is entity
     entity.attributes = {**attributes, "contract_ids": [""], "kind": "pause",

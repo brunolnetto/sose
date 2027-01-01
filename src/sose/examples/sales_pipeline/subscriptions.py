@@ -29,7 +29,9 @@ provenance and the contracts it comes from (none for a decision). Its MRR is
 persisted as two integers, ``mrr_minor_numerator`` / ``mrr_minor_denominator`` in
 lowest terms, so no fractional minor unit is ever rounded or stored; the time it
 takes effect is its ``created_at`` (entity timestamps are never copied into
-attributes).
+attributes). An event is saved ``pending`` and then recorded (``record``, #1034): the
+transition, written by the run's owner, lets the canonical export attribute it to
+the run, as the generic ``entity.sales_subscription_event`` dataset.
 """
 
 from __future__ import annotations
@@ -50,6 +52,7 @@ from . import identity
 from . import vocabulary as v
 from .config import SalesPipelineConfig, SubscriptionLifecycle
 from .entities import new_entity
+from .lifecycle import dispatch
 
 MONTH = timedelta(seconds=2_629_746)
 """One twelfth of a mean Gregorian year: the month of a contract term and of an MRR."""
@@ -247,3 +250,18 @@ def reconcile_subscriptions(engine: Any, config: SalesPipelineConfig, pipeline: 
         with persistence.transaction() as uow:
             for entity in missing:
                 uow.save_entity(entity)
+    record_pending(engine, expected)
+
+
+def record_pending(engine: Any, expected: list[Entity]) -> None:
+    """``record`` each saved event still ``pending``, in timeline order (#1034).
+
+    The transition is the run-owned evidence that attributes the event to the run in
+    the canonical export. A crash between the save and the transition leaves the
+    event ``pending``, and the next reconciliation records it; nothing else changes.
+    """
+    reads = entity_reads_of(engine.persistence)
+    for entity in expected:
+        saved = reads.entity(v.SUBSCRIPTION_EVENT, entity.id)
+        if saved.state == v.SUBSCRIPTION_EVENT_STATES[0]:
+            dispatch(engine, saved, v.RECORD)

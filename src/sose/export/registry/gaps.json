@@ -1,0 +1,29 @@
+{
+  "tracking": "#838",
+  "gaps": [
+    {
+      "semantic_id": "sose.state_entry.initial_entered_at",
+      "kind": "state_entry",
+      "reason": "the initial state has no transition event, so it has no state_entry row",
+      "proxy_column": "entity.created_at",
+      "proxy_note": "the entity is created in its initial state; created_at is the creation time, not an observed state entry"
+    },
+    {
+      "semantic_id": "sose.state_entry.exited_at",
+      "kind": "state_entry",
+      "reason": "the exit time of a state is not exported; it is not a column of any dataset"
+    },
+    {
+      "semantic_id": "sose.job.trigger_scheduled_at",
+      "kind": "job_trigger",
+      "reason": "the scheduled or wall-clock time of a trigger is not persisted",
+      "proxy_column": "job_trigger.logical_time",
+      "proxy_note": "logical clock at the end of the trigger, never a wall-clock or scheduled time"
+    },
+    {
+      "semantic_id": "sose.job.failed_trigger",
+      "kind": "job_trigger",
+      "reason": "failed or still active triggers, and ticks run outside a trigger, have no record"
+    }
+  ]
+}
