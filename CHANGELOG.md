@@ -4,6 +4,17 @@
 
 ### Added
 
+- Code verification of the matrix's canonical hypotheses (#1092, part of #1075; ADR
+  issue #1091). `tests/support/canonical_hypotheses.py` reads each domain package's
+  resources, stores and their use (`ResourceDefinition`, `StoreDefinition`, request,
+  put/get, release and `cancel_pending` sites, hold-and-wait) with `ast`, and classifies
+  every `canonical_pattern_hypotheses` entry of the 31 domains as `verified`,
+  `undetectable` or `refuted`, with its evidence. It also lists the unhypothesised
+  mechanisms, and per canonical the domains that reimplement it (the adoption
+  candidates). The five canonicals go through the same rules as a calibration. The
+  result is generated data, `docs/architecture/canonical-hypotheses.v1.json`, rendered in
+  `docs/architecture/canonical-hypotheses.md`, guarded by a byte-for-byte regeneration
+  test. The matrix hypotheses are unchanged; no runtime or export bytes change.
 - Typed boundaries to two shared domains: postings to Record to Report and card
   billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
   consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`
