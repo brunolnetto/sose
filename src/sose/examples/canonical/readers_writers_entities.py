@@ -1,9 +1,10 @@
 """The entities of the keyed readers/writers block (ADR-0025 §3, #1093).
 
-- ``LockCaseChart`` is the block's case. Its ``locks`` attribute indexes the keys
-  the block has seen, so a tick reads only those locks.
+- The block's case indexes the locks in its ``locks`` attribute, so a tick reads
+  only those locks.
 - ``LockChart`` is one guarded object per key. Its ``requests`` attribute indexes the
-  key's active (waiting or granted) requests. ``acquisitions`` counts each holder's
+  key's active (waiting or granted) requests (:func:`indexed` adds one, in the
+  transaction that creates the request). ``acquisitions`` counts each holder's
   requests on the key, so a holder that asks again after a release gets a new
   request.
 - ``RequestChart`` is one read or write request.
@@ -20,21 +21,26 @@ from sose.api import probabilistic_transitions
 from sose.domain.config import AttributeColumn
 
 
-@probabilistic_transitions({}, excluded_events={"track"})
-class LockCaseChart(StateChart):
-    """The block's case: the index of its locks."""
-
-    allow_event_without_transition = False
-
-    ready = State(initial=True)
-    track = ready.to.itself(on="add_lock")
-
-    def add_lock(self, lock: str, **_kwargs: object) -> None:
-        self.model.attributes["locks"] = [*self.model.attributes["locks"], lock]
+def indexed(attributes: dict, request: str, holder: str, mode: str, at: str) -> dict:
+    """The lock's attributes with ``request`` added to its index of active requests."""
+    acquisition = attributes["acquisitions"].get(holder, 0)
+    entry = {
+        "holder": holder,
+        "mode": mode,
+        "acquisition": acquisition,
+        "sequence": attributes["sequence"],
+        "requested_at": at,
+    }
+    return {
+        **attributes,
+        "requests": {**attributes["requests"], request: entry},
+        "sequence": attributes["sequence"] + 1,
+        "acquisitions": {**attributes["acquisitions"], holder: acquisition + 1},
+    }
 
 
 @probabilistic_transitions(
-    {}, excluded_events={"enqueue", "share", "exclude", "unshare", "unexclude", "dequeue"}
+    {}, excluded_events={"share", "exclude", "unshare", "unexclude", "dequeue"}
 )
 class LockChart(StateChart):
     """One shared object: free, shared by readers, or held by one writer."""
@@ -44,11 +50,6 @@ class LockChart(StateChart):
     free = State(initial=True)
     shared = State()
     exclusive = State()
-    enqueue = (
-        free.to.itself(on="add_request")
-        | shared.to.itself(on="add_request")
-        | exclusive.to.itself(on="add_request")
-    )
     dequeue = (
         free.to.itself(on="drop_request")
         | shared.to.itself(on="drop_request")
@@ -60,22 +61,6 @@ class LockChart(StateChart):
         unless="last_reader", on="remove_reader"
     )
     unexclude = exclusive.to(free, on="clear_writer")
-
-    def add_request(self, request: str, holder: str, mode: str, at: str, **_kwargs: object):
-        attributes = self.model.attributes
-        acquisition = attributes["acquisitions"].get(holder, 0)
-        attributes["requests"] = {
-            **attributes["requests"],
-            request: {
-                "holder": holder,
-                "mode": mode,
-                "acquisition": acquisition,
-                "sequence": attributes["sequence"],
-                "requested_at": at,
-            },
-        }
-        attributes["sequence"] += 1
-        attributes["acquisitions"] = {**attributes["acquisitions"], holder: acquisition + 1}
 
     def drop_request(self, request: str, **_kwargs: object) -> None:
         self.model.attributes["requests"] = {

@@ -18,8 +18,9 @@
   per request, port `read(key, holder)` / `write(key, holder)` / `granted` /
   `release` (plus `active` and `facts`), grants in the block's `reconcile`. A hold
   ends only by the host's `release`: the block keeps no timers and makes no draws. A
-  holder that asks again after a release gets a new request, and a tick reads only
-  the active requests. The standalone `readers_writers`
+  holder that asks again after a release gets a new request; a request is indexed
+  and created in one transaction; `release` is retry-safe (a released request, or
+  `None`, is a no-op); and a tick reads only the active requests. The standalone `readers_writers`
   canonical is unchanged. Two guard tests keep `sose.examples.canonical` a pure
   mechanism (ADR-0025 §2); `import-rules.v1.json` gains no pair.
 

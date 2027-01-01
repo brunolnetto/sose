@@ -120,7 +120,6 @@ class CanonicalBlock:
     tick: Driver | None = None
     stores: Definitions = _no_definitions
     resources: Definitions = _no_definitions
-    case_chart: type = CanonicalCaseChart
     extra_entity_types: tuple[EntityType, ...] = ()
     # Declared export columns of the block's entity types, for the host's definition (§5).
     export_attributes: tuple[AttributeColumn, ...] = ()
@@ -144,7 +143,7 @@ class CanonicalBlock:
 
     @property
     def entity_types(self) -> tuple[EntityType, ...]:
-        return (EntityType(self.case_type, self.case_chart), *self.extra_entity_types)
+        return (EntityType(self.case_type, CanonicalCaseChart), *self.extra_entity_types)
 
     def store_definitions(self, config) -> tuple[StoreDefinition, ...]:
         return tuple(self.stores(config))

@@ -8,6 +8,7 @@ import pytest
 
 from sose.backends.simpy import SimPyBackend
 from sose.examples.canonical.readers_writers_lock import (
+    LockPort,
     ReadersWritersBlockConfig,
     admitted,
     readers_writers_block,
@@ -198,17 +199,114 @@ def test_a_crash_between_request_and_lock_release_is_repaired():
     assert repaired.state == "free" and repaired.attributes["writer"] is None
 
 
-def test_a_crash_between_index_and_request_entity_is_repaired():
-    persistence = _run("fifo", "reacquire", ticks=1)
-    block, port, _config = _host(persistence, "reacquire", 2)
-    lock = port._tracked_lock(("sku3",))
-    request = port._request_id(("sku3",), "late", "read", 0)
-    port._send(
-        lock, "enqueue", request=request, holder="late", mode="read", at="2027-01-01T09:02:00+00:00"
+class Interrupted(RuntimeError):
+    pass
+
+
+def _snapshot(persistence):
+    entities = sorted(
+        (
+            entity.entity_type,
+            entity.id,
+            entity.state,
+            entity.version,
+            repr(sorted(entity.attributes.items())),
+        )
+        for entity in persistence.entities()
     )
-    assert persistence.entity("count_locks__rw_request", request) is None
-    block.reconcile(persistence, port.engine, object(), port.config)
-    assert persistence.entity("count_locks__rw_request", request).state == "granted"
+    transitions = [
+        (event.entity_id, event.payload["trigger"], event.occurred_at)
+        for event in persistence.events()
+        if event.name == "entity.state_transition"
+    ]
+    return entities, transitions
+
+
+def _crashing_run(scenario: str):
+    """Run ``scenario``; a tick that raises ``Interrupted`` is recovered once."""
+    persistence = MemoryPersistence()
+    job = SimulationJob(
+        job_id="rw-host",
+        definition=definition_for(),
+        persistence=persistence,
+        backend_factory=lambda at: SimPyBackend(origin=at),
+    )
+    job.initialize({"scenario": scenario, "count_locks": {"policy": "fifo"}})
+    interrupted = 0
+    for index in range(TICKS):
+        try:
+            job.run_trigger(trigger_id=f"rw-{index}")
+        except Interrupted:
+            interrupted += 1
+            job.run_trigger(trigger_id=f"rw-{index}", recover=True)
+    return _snapshot(persistence), interrupted
+
+
+def _crash_after(monkeypatch, step: str, nth: int) -> dict:
+    """Raise ``Interrupted`` right after the ``nth`` committed ``step`` of the port."""
+    seen = {"count": 0}
+    send, request = LockPort._send, LockPort._request
+
+    def hit() -> None:
+        seen["count"] += 1
+        if seen["count"] == nth:
+            raise Interrupted(step)
+
+    def crashing_send(self, entity, event, **payload):
+        send(self, entity, event, **payload)
+        if event == step:
+            hit()
+
+    def crashing_request(self, *args):
+        result = request(self, *args)
+        if step == "request":
+            hit()
+        return result
+
+    monkeypatch.setattr(LockPort, "_send", crashing_send)
+    monkeypatch.setattr(LockPort, "_request", crashing_request)
+    return seen
+
+
+STEPS = [
+    "request",
+    "share",
+    "exclude",
+    "grant",
+    "release",
+    "withdraw",
+    "unshare",
+    "unexclude",
+    "dequeue",
+]
+
+
+@pytest.mark.parametrize("scenario", ["reacquire", "mixed_queue"])
+@pytest.mark.parametrize("step", STEPS)
+@pytest.mark.parametrize("nth", [1, 2])
+def test_a_crash_after_any_step_recovers_to_the_continuous_run(monkeypatch, scenario, step, nth):
+    expected, _ = _crashing_run(scenario)
+    seen = _crash_after(monkeypatch, step, nth)
+    snapshot, interrupted = _crashing_run(scenario)
+    assert interrupted == (1 if seen["count"] >= nth else 0)
+    assert snapshot == expected
+
+
+def test_a_retried_release_after_a_crash_after_unshare_is_a_no_op(monkeypatch):
+    """The review's case: tick 3 of ``reacquire`` releases ``pick``, then crashes after unshare."""
+    expected, _ = _crashing_run("reacquire")
+    seen = _crash_after(monkeypatch, "unshare", 1)
+    snapshot, interrupted = _crashing_run("reacquire")
+    assert seen["count"] >= 1 and interrupted == 1
+    assert snapshot == expected
+
+
+def test_releasing_none_is_a_no_op():
+    persistence = _run("fifo", "reacquire", ticks=1)
+    _block, port, _config = _host(persistence, "reacquire", 1)
+    before = _snapshot(persistence)
+    port.release(None)
+    assert _snapshot(persistence) == before
 
 
 def test_the_policy_is_checked():

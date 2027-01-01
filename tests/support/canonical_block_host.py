@@ -123,6 +123,12 @@ def _release_held(port, script, tick: int, now) -> None:
 
 
 def _drive_locks(port, script, tick: int, now) -> None:
+    """The retry-safe host pattern: every step reads the lock's state first.
+
+    ``read`` / ``write`` return the holder's active request when it has one, and
+    ``release(active(...))`` does nothing once the request is released, so a tick
+    recovered after a crash repeats none of them.
+    """
     _release_held(port, script, tick, now)
     for mode, key, holder, hold in script.get(tick, ()):
         if mode == "release":
