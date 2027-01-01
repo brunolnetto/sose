@@ -3,7 +3,7 @@
   "matrix_version": "1.2.0",
   "counts": {
     "definitions": 37,
-    "entity_types": 175,
+    "entity_types": 176,
     "contracts": 6,
     "organizations": 11,
     "organizations_by_boundary_coverage": {
@@ -420,7 +420,14 @@
         "sales_opportunity"
       ],
       "workload_entity_type": "sales_workload_deal",
-      "opt_in_entity_types": [],
+      "opt_in_entity_types": [
+        {
+          "option": "subscriptions",
+          "entity_types": [
+            "sales_subscription_event"
+          ]
+        }
+      ],
       "produces": [],
       "consumes": []
     },

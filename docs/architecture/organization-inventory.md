@@ -39,7 +39,7 @@ quando um item do inventário sumiu do código.
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 175 entity types, 6 boundary contracts, 11 organizations (boundary coverage: none 5, partial 6, complete 0; executable: none 10, end_to_end 1).
+Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organizations (boundary coverage: none 5, partial 6, complete 0; executable: none 10, end_to_end 1).
 
 ## Domains
 
@@ -70,7 +70,7 @@ Matrix `1.2.0`: 37 definitions, 175 entity types, 6 boundary contracts, 11 organ
 | `product_usage` | domain | metric | `product_activation`, `product_feature`, `product_feature_use`, `product_onboarding`, `product_session`, `product_trial`, `product_user` | `product_usage_workload_user` | — | — | — |
 | `readers_writers` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `record_to_report` | domain | builtin | `accounting_adjustment`, `accounting_period`, `close_task`, `journal_entry`, `reconciliation_item` | — | — | — | — |
-| `sales_pipeline` | domain | metric | `sales_contract`, `sales_lead`, `sales_opportunity` | `sales_workload_deal` | — | — | — |
+| `sales_pipeline` | domain | metric | `sales_contract`, `sales_lead`, `sales_opportunity` | `sales_workload_deal` | `subscriptions`: `sales_subscription_event` | — | — |
 | `security_operations` | domain | metric | `secops_control_test`, `secops_detection`, `secops_incident`, `secops_threat`, `secops_vulnerability` | `secops_workload_threat` | — | — | — |
 | `sleeping_barber` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `software_delivery` | domain | metric | `delivery_change`, `delivery_deployment`, `delivery_incident`, `delivery_pipeline_run`, `delivery_release` | `software_delivery_workload_change` | — | — | — |
