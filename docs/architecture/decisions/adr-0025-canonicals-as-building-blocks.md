@@ -44,7 +44,7 @@ dataclass in `sose/examples/canonical/blocks.py`:
 | `stream_scope` | `("canonical", kind)` standalone, `(prefix, kind)` embedded. Every draw the block ever makes uses a scoped counter stream under it. |
 | `seed(persistence, context, config, *, owner_id)` | Defines the block's stores and resources that are absent by name, and creates its case in `context`. |
 | `reconcile(persistence, engine, backend, config)` | One tick. It finds its case by its deterministic key and binds its tick action before side effects (`resolve_tick_action`). |
-| `port(persistence, engine, backend)` | The typed operations a host drives: P/C `offer`/`take`, SB `arrive`/`serve`, DP `acquire_all`/`release_all`, RW `read(key, holder, hold)`/`write(key, holder, hold)`/`granted`/`release` (keyed, see §3), JS `submit(job, route)`. |
+| `port(persistence, engine, backend)` | The typed operations a host drives: P/C `offer`/`take`, SB `arrive`/`serve`, DP `acquire_all`/`release_all`, RW `read(key, holder)`/`write(key, holder)`/`granted`/`release` (keyed, see §3), JS `submit(job, route)`. |
 
 **Names.** `Namespace(None)` holds an explicit table of the legacy literals listed above
 (`actions` → `__canonical_actions__`, `case` → `canonical_case`, key `("canonical", kind)`, ...).
@@ -103,7 +103,7 @@ compare equal to `origin/main` (except `sose.commit`), and the seed map shows no
 
 **Keyed mechanisms.** The readers/writers block guards one shared object per **key**, so a host
 can lock, for example, one stock position per `(warehouse, sku)`. Its port is
-`read(key, holder, hold)` / `write(key, holder, hold)` / `granted(request)` / `release(request)`,
+`read(key, holder)` / `write(key, holder)` / `granted(request)` / `release(request)`,
 and it takes a policy: `reader_preference`, `writer_preference` or `fifo`. A hold ends only by an
 explicit `release`, which the host issues; the block never schedules work of its own, and grants
 are decided by policy, in one transaction, from the durable request order, with no draws. Its lock and request
