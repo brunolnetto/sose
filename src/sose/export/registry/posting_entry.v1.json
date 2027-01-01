@@ -1,0 +1,165 @@
+{
+  "kind": "posting_entry",
+  "schema_major": 1,
+  "describes": "posting_line",
+  "grain": "one row per line of each committed posting entry (ADR-0017) whose source effect the run's owner wrote; a reversal is its own entry with its own rows, never netted",
+  "absent_when": "the run's owner has no committed posting entry, or the store lacks the posting_ledger capability",
+  "money_columns": {
+    "amount_minor": {
+      "currency_column": "currency",
+      "exponent_column": "currency_exponent"
+    }
+  },
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "entry_id": {
+      "semantic_id": "sose.posting.entry_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Idempotency key of the posting entry: contract major, chart, chart major and the source effect identity."
+    },
+    "line": {
+      "semantic_id": "sose.posting.line",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Number of the line within the posting entry, from 1."
+    },
+    "posting_id": {
+      "semantic_id": "sose.posting.posting_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Deterministic identity of the line: its entry and line number."
+    },
+    "chart_id": {
+      "semantic_id": "sose.posting.chart_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Chart of accounts the entry was posted under."
+    },
+    "chart_version": {
+      "semantic_id": "sose.posting.chart_version",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "MAJOR.MINOR version of the chart when the entry was first recorded; provenance, not identity."
+    },
+    "rule_id": {
+      "semantic_id": "sose.posting.rule_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Posting rule of the chart that mapped the source event."
+    },
+    "content_hash": {
+      "semantic_id": "sose.posting.content_hash",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "sha256 of the entry's content without chart_version; the same entry_id with another hash is a conflict, never a second entry."
+    },
+    "account": {
+      "semantic_id": "sose.posting.account",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "Key of the chart account the line posts to."
+    },
+    "side": {
+      "semantic_id": "sose.posting.side",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'debit' or 'credit'."
+    },
+    "amount_minor": {
+      "semantic_id": "sose.posting.amount_minor",
+      "value_kind": "money_minor",
+      "fidelity": "exact",
+      "meaning": "Amount of the line in integer minor units of currency, always positive; the side gives its direction. The value in currency units is amount_minor / 10 ** currency_exponent of the same row."
+    },
+    "currency": {
+      "semantic_id": "sose.posting.currency",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "ISO 4217 code of the amount, declared in the chart."
+    },
+    "currency_exponent": {
+      "semantic_id": "sose.posting.currency_exponent",
+      "value_kind": "count",
+      "fidelity": "exact",
+      "meaning": "Minor-unit exponent of currency, as the chart of accounts of the entry declares it; it is not assumed from ISO 4217."
+    },
+    "owner_id": {
+      "semantic_id": "sose.run.owner_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Owner of the source effect of the entry: the run's job."
+    },
+    "component_id": {
+      "semantic_id": "sose.posting.component_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Organization component of the source effect of the entry."
+    },
+    "domain": {
+      "semantic_id": "sose.posting.source_domain",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "Domain that recorded the source effect of the entry."
+    },
+    "entity_type": {
+      "semantic_id": "sose.posting.source_entity_type",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "Entity type of the source effect of the entry."
+    },
+    "entity_id": {
+      "semantic_id": "sose.entity.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Entity of the source effect of the entry."
+    },
+    "event": {
+      "semantic_id": "sose.posting.source_event",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "StateChart event of the source effect of the entry, as the domain names it."
+    },
+    "source_event_id": {
+      "semantic_id": "sose.posting.source_event_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Deterministic identity of the command or event that caused the effect; retries of the same fact reuse it."
+    },
+    "effect_id": {
+      "semantic_id": "sose.posting.effect_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Deterministic identity of the source effect of the entry."
+    },
+    "occurred_at": {
+      "semantic_id": "sose.posting.occurred_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time of the source effect of the entry."
+    },
+    "period": {
+      "semantic_id": "sose.posting.period",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "Accounting period YYYY-MM the source assigned (the Record to Report period label), never inferred from a clock."
+    },
+    "value_status": {
+      "semantic_id": "sose.posting.value_status",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'observed' or 'assumed'; an assumed amount is never added to observed amounts."
+    }
+  }
+}

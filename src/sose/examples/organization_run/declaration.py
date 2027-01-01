@@ -251,7 +251,9 @@ class OrganizationDeclaration(_Declared):
                               ("configuration section", sections)):
             if _duplicates(values):
                 raise ValueError(f"organization {self.id}: duplicate {label} {', '.join(_duplicates(values))}")
-        reserved = sorted(set(sections) & {"organization_id", "root_seed", "cutoff"})
+        # A section is a field of the run configuration model: it may not shadow a model attribute.
+        reserved = sorted({s for s in sections if s in {"organization_id", "root_seed", "cutoff"}
+                           or hasattr(BaseModel, s)})
         if reserved:
             raise ValueError(f"organization {self.id}: reserved configuration section {', '.join(reserved)}")
 

@@ -1,0 +1,18 @@
+# p2p.material_received v1 (#1077): a requisition received, back to the requesting manufacturing job.
+name = "p2p.material_received"
+version = 1
+producer = "p2p"
+consumers = ["manufacturing"]
+publish = "sose.examples.p2p.requisition_handoff:publish_material_receipts"
+
+# Manufacturing's ``purchasing`` names the P2P domain; a run configuration sets it.
+
+# The requisition whose receipt or decline a production order consumed.
+[[reference]]
+child = "production_order"
+column = "material_requisition_id"
+parent = "p2p_requisition"
+nullable = true
+
+[[rule]]
+check = "sose.examples.organizations.checks.material_outcome:check"

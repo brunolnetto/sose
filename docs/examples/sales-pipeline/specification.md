@@ -158,9 +158,10 @@ simulation position. Entity timestamps are never copied into attributes.
 
 ### 4.8 Subscription event (opt-in, #963)
 
-- **Type:** `sales_subscription_event`; no lifecycle; immutable once recorded.
+- **Type:** `sales_subscription_event`; chart `SubscriptionEventChart` (section 5.4):
+  saved `pending`, then `record`ed by the run; its attributes are immutable once saved.
   Recorded only when the configuration sets `subscriptions`; canonical runs record
-  none.
+  none, and register no subscription chart.
 - **Recorded:** `account_id`, `sequence` (0-based per account), `kind` (`start`,
   `renewal`, `expansion`, `contraction`, `churn`), `mrr_minor_numerator` and
   `mrr_minor_denominator` (the monthly recurring revenue after the event, in minor
@@ -182,10 +183,18 @@ simulation position. Entity timestamps are never copied into attributes.
   expansion, no draw); contracts signed at one instant are one event.
 - **Derived, not stored:** accrued recurring revenue. The lifecycle is not billing
   or cash, and no cost of revenue is recorded.
+- **Exported (#1034):** as the generic canonical-export dataset
+  `entity.sales_subscription_event`. The `record` transition, written by the run's
+  owner, is the evidence that attributes the event to the run (canonical export
+  contract, section 6); an entity without a run-owned transition is never exported.
+  Every attribute above is a declared column, `emit="when_observed"`, so a run without
+  `subscriptions` exports byte for byte as before; `contract_ids` is a `json` column and
+  the MRR stays two integer columns. `sose.unit_economics` accrued revenue is
+  reproducible from the exported rows alone (`docs/architecture/unit-economics.md`).
 
 ## 5. StateCharts
 
-All three charts refuse an event their state or guard does not allow
+All the charts refuse an event their state or guard does not allow
 (`allow_event_without_transition = False`); a refused event writes nothing. Guards read
 event keywords, never another aggregate.
 
@@ -239,6 +248,20 @@ stateDiagram-v2
     sent --> withdrawn: withdraw
     signed --> [*]
     withdrawn --> [*]
+```
+
+### 5.4 Subscription event (opt-in, #1034)
+
+Registered only when `subscriptions` is set. The event is saved `pending` with its
+attributes, then the same reconciliation runs `record`. A crash between the two leaves
+it `pending`; the rerun of the tick (`run_tick(recover=True)`) records it, so the run,
+and its export, equal an uncrashed one.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> recorded: record
+    recorded --> [*]
 ```
 
 ## 6. Process

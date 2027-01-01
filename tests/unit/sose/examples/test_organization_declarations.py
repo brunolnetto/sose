@@ -42,7 +42,8 @@ def test_commerce_is_the_first_declared_organization_and_admits():
     assert len(organization.definition.boundaries) == 7
     # The Warehouse Management <-> P2P loop advances one tick per trigger: admitted.
     assert ("warehouse_management", "p2p") in {(b.producer_id, b.consumer_id) for b in organization.definition.boundaries}
-    assert organization.references == REFERENCES and len(set(REFERENCES)) == len(REFERENCES) == 31
+    # The 31 of #1029 and P2P's two requisition references (#1077), checked only when exported.
+    assert organization.references == REFERENCES and len(set(REFERENCES)) == len(REFERENCES) == 33
 
 
 @pytest.mark.parametrize("path", sorted(PACKAGE.glob("contracts/*.toml")), ids=lambda p: p.stem)
@@ -82,6 +83,8 @@ def test_a_contract_check_applies_to_its_consumer_only():
     ({"boundary": [{**MINIMAL["boundary"][0], "consumer": "storefront"}]}, "must join two of its jobs"),
     ({"job": [*MINIMAL["job"], {"id": "root_seed", "domain": "p2p", "trigger": "x"}]}, "reserved"),
     ({"job": [*MINIMAL["job"], MINIMAL["job"][0]]}, "duplicate job storefront"),
+    # A job section is a field of the run configuration model, which has an ``mro`` attribute.
+    ({"job": [*MINIMAL["job"], {"id": "mro", "domain": "mro", "trigger": "mro"}]}, "reserved configuration section mro"),
     ({"boundary": [{**MINIMAL["boundary"][0], "publish": "x"}]}, "Extra inputs"),
 ])
 def test_an_inconsistent_organization_declaration_is_refused(change, message):
@@ -265,3 +268,15 @@ def test_an_unknown_domain_and_a_target_outside_the_examples_are_refused():
         resolve("os:system")
     with pytest.raises(ValueError, match="not under sose.examples"):
         resolve("sose.examplesx:run")
+
+
+
+STATIC = {"industrial_manufacturer": 6, "airport_ecosystem": 2}
+
+
+@pytest.mark.parametrize("organization_id", sorted(STATIC))
+def test_the_inventory_organizations_with_declared_contracts_admit_statically(organization_id):
+    # Every boundary of the inventory with an ADR-0006 contract (#1077) is declared; none runs.
+    organization = admit(str(PACKAGE / "static" / f"{organization_id}.toml"))
+    assert len(organization.definition.boundaries) == STATIC[organization_id]
+    assert organization_id not in bundled_organizations() and not organization.declaration.profiles

@@ -1,0 +1,8 @@
+# mro.maintenance_completed v1 (#1077): a completed work order, back to the asset owner.
+#
+# Aviation's ``maintenance_provider`` names the MRO domain; a run configuration sets it.
+name = "mro.maintenance_completed"
+version = 1
+producer = "mro"
+consumers = ["aviation"]
+publish = "sose.examples.mro.maintenance_handoff:publish_completions"

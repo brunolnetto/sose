@@ -6,6 +6,7 @@ from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, mod
 from sose.domain.config import DomainConfig
 
 from .population_config import SupplierPopulation
+from .requisition_config import MaterialIntake
 from .simulation import ORIGIN
 
 # The canonical happy path's fields, which the supplier population does not read.
@@ -25,10 +26,15 @@ class P2PConfig(DomainConfig):
     # from the serialized configuration when unset, so canonical configurations are
     # unchanged.
     population: SupplierPopulation | None = None
+    # Opt-in (#1077): the population also buys the ``p2p.material_requested`` v1
+    # demands of these domains. Needs ``population``; omitted when unset.
+    material_intake: MaterialIntake | None = None
 
     @model_validator(mode="after")
     def _population_reads_its_own_fields(self) -> "P2PConfig":
         if self.population is None:
+            if self.material_intake is not None:
+                raise ValueError("material_intake needs population: the supplier population buys the demands")
             return self
         for name, default in _HAPPY_PATH_ONLY.items():
             if getattr(self, name) != default:
@@ -39,6 +45,7 @@ class P2PConfig(DomainConfig):
     @model_serializer(mode="wrap")
     def _omit_unset_population(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
-        if self.population is None:
-            data.pop("population", None)
+        for name in ("population", "material_intake"):
+            if getattr(self, name) is None:
+                data.pop(name, None)
         return data

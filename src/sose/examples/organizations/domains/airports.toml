@@ -1,0 +1,4 @@
+# Airports: its definition registers no StateChart types yet.
+domain = "airports"
+statecharts = ["FlightTurnaroundChart", "GateAssignmentChart", "GroundServiceTaskChart", "BaggageFlowChart",
+               "DepartureSlotChart"]

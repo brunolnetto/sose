@@ -1,0 +1,4 @@
+# Aviation (#1077): its definition registers no StateChart types yet.
+domain = "aviation"
+statecharts = ["AircraftChart", "FlightChart", "CrewAssignmentChart", "InspectionChart", "MaintenanceWorkOrderChart",
+               "PartDemandChart"]

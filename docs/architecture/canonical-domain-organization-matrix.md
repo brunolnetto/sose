@@ -2,7 +2,7 @@
 
 > **Evidência em vez de ontologia especulativa.** Inventário versionado associado a `canonical-domain-organization-matrix.v1.json`, conferido por `tests/unit/sose/examples/test_canonical_domain_organization_matrix.py` e, para a reconciliação (#797), por `tests/unit/sose/examples/test_canonical_domain_organization_matrix_reconciliation.py`. Base inicial: `main` em `42778f0` (2026-10-16). As organizações são *templates de composição de domínios*, não arquétipos nem instâncias admitidas (§3.1). Esta matriz não altera `NOT_ADMITTED` do OD-5a.
 
-- **Revisão da matriz:** `1.1.0` (`matrix_version`; esquema `schema_version` `1`, inalterado, de modo que os pinos `1` do #786, #790, #791–#794, #795 e #796 continuam válidos). Histórico no §8.
+- **Revisão da matriz:** `1.2.0` (`matrix_version`; esquema `schema_version` `1`, inalterado, de modo que os pinos `1` do #786, #790, #791–#794, #795 e #796 continuam válidos). Histórico no §8.
 - **Reconciliação (#797 → #783 → #779):** indexa os [arquétipos âncora](organization-anchor-archetypes.md) (#790), os [modelos de referência](organization-archetype-models.md) (#791–#794), os [cenários de falsificação](organization-archetype-falsification.md) (#795) e o [catálogo de referência](organization-reference-catalog.md) (#796) nas versões fixadas abaixo. Não cria `OrganizationDefinition`, admissão nem runtime: #494–#496 ([roadmap](organizational-composition-roadmap.md), [contrato v1](organization-composition-contract-v1.md), [ADR-0008](decisions/adr-0008-organization-composition-admission.md), [P496-A](organization-component-boundary-runtime-p496.md)) continuam a autoridade sobre composição e runtime, e esta matriz não repete seus contratos. ADR-0003 e OD-5a/OD-5b não são alterados nem reclassificados.
 
 | Pino | Documento | Campo de versão | Versão |
@@ -68,6 +68,22 @@
 *PC0: limite inferior conservador. Só nove dos 22 domínios têm `assessment_complete=True` nesta revisão. Até onde o `ProcessManifest` audita, Warehouse Fulfillment atinge PC6; os outros oito atingem PC5. Fluxos compostos reais não substituem a proveniência e os gates PC6 para cada domínio.
 
 **Contratos com procedência de auditoria PC6:** `warehouse_fulfillment` declara `ingress` `o2c.fulfillment_requested.v1`, `warehouse.inventory_reserved.v1` e `egress` `warehouse.dispatch_ready.v1`, `warehouse.inventory_consumption_requested.v1`, `warehouse.inventory_reservation_requested.v1`. Para os demais PC5, *zero contratos atestados pelo manifest* não quer dizer zero contratos implementados; para PC0*, direção/versionamento permanecem desconhecidos pela auditoria.
+
+### 2.1 Domínios de workload e sem catálogo (9, #1076)
+
+Os oito domínios executáveis do `metric_domain_catalog` (#711) ficam fora do `builtin_catalog`, fixado pela linha de base de bytes do #702, e `fleet_management` (#772) não está em nenhum catálogo. Nenhum está no `ProcessManifest`: a auditoria é o limite inferior PC0*, com recursos e contratos desconhecidos (nulos, não vazios). As hipóteses de canônico seguem a regra da §2 (não são binding executável). Os tipos de entidade, opt-ins e contratos estão no [inventário gerado](organization-inventory.md).
+
+| Domínio (`workload_domains`) | Catálogo | Canônicos hipotéticos | PC auditado |
+| --- | --- | --- | --- |
+| [`audit_capa_complaints`](../../src/sose/examples/audit_capa_complaints/definition.py) | `metric_domain_catalog` | SB + JS + RW | PC0* |
+| [`fleet_management`](../../src/sose/examples/fleet_management/definition.py) | `none` | DP + JS + SB | PC0* |
+| [`marketing_funnel`](../../src/sose/examples/marketing_funnel/definition.py) | `metric_domain_catalog` | P/C + SB + RW | PC0* |
+| [`product_usage`](../../src/sose/examples/product_usage/definition.py) | `metric_domain_catalog` | P/C + RW + SB | PC0* |
+| [`sales_pipeline`](../../src/sose/examples/sales_pipeline/definition.py) | `metric_domain_catalog` | SB + P/C + RW | PC0* |
+| [`security_operations`](../../src/sose/examples/security_operations/definition.py) | `metric_domain_catalog` | SB + P/C + RW | PC0* |
+| [`software_delivery`](../../src/sose/examples/software_delivery/definition.py) | `metric_domain_catalog` | JS + P/C + DP | PC0* |
+| [`storefront`](../../src/sose/examples/storefront/definition.py) | `metric_domain_catalog` | P/C + DP + SB | PC0* |
+| [`workforce_recruiting`](../../src/sose/examples/workforce_recruiting/definition.py) | `metric_domain_catalog` | SB + JS + RW | PC0* |
 
 ## 3. Organização como composição de **componentes de processo**
 
@@ -159,6 +175,86 @@ Os quatro arquétipos de referência espelham o catálogo #796 (`proposed_archet
 | `archetype_diversification` | `order_to_cash` | `diversification_uses_order_to_cash` | `uses_domain` | `assumed` | `DC3` | `modeled` | — | `PC5` | — | 0 |
 | `archetype_diversification` | `record_to_report` | `diversification_uses_record_to_report` | `uses_domain` | `assumed` | `DC4`, `DC5` | `demonstrated`, `desired` | entre componentes de um owner SOSE; não entre subsidiárias #787 | `PC5` | — | 3 |
 
+### 3.3 Organização integrada de comércio (#1029) e fronteiras exigidas (#1076)
+
+`commerce_organization` roda os jobs de `storefront`, `warehouse_fulfillment`, `p2p`, `warehouse_management`, `logistics` numa persistência e numa grade de ticks ([runner](../../src/sose/examples/commerce_organization.py) `CommerceOrganization`, componentes lidos de `src/sose/examples/commerce_run/config.py::COMPONENTS`) e exporta por `sose commerce-export`. Fica em `integrated_organizations`, e não em `organizations`, porque não é um template do #790–#796 e não tem disposição a reconciliar; também não é admissão (`not_an_admission`).
+
+Cada organização, template ou integrada, declara em `boundary_requirements` as fronteiras de que precisa: produtor, consumidor e fato de negócio, uma por par. O [inventário gerado do código](organization-inventory.md) confronta essas exigências com os contratos que existem e dá, por organização, as fronteiras existentes, as faltantes, a cobertura de fronteiras (`boundary_coverage`: `none`, `partial` ou `complete`) e se um runner de fato a compõe (`executable`: `none` ou `end_to_end`). Quando um contrato novo passa a ligar um par exigido, regenerar o inventário marca a fronteira como existente.
+
+### 3.4 Matrizes de utilização (geradas do JSON, #1076)
+
+Canônicos × domínios (● = hipótese de canônico, não binding executável), para os 22 domínios auditados e os 9 da §2.1:
+
+| Domínio | P/C | SB | DP | RW | JS |
+| --- | --- | --- | --- | --- | --- |
+| `airports` | · | ● | ● | · | ● |
+| `audit_capa_complaints` | · | ● | · | ● | ● |
+| `aviation` | · | ● | ● | · | ● |
+| `cards_payments` | ● | ● | · | ● | · |
+| `construction` | ● | · | ● | · | ● |
+| `credit_loans` | ● | ● | · | ● | · |
+| `energy_utilities` | ● | · | ● | ● | · |
+| `field_service` | · | ● | ● | · | ● |
+| `fleet_management` | · | ● | ● | · | ● |
+| `hospitality` | ● | ● | ● | · | · |
+| `hospitals` | · | ● | ● | · | ● |
+| `insurance` | ● | ● | · | ● | · |
+| `itsm` | ● | ● | · | ● | · |
+| `logistics` | · | ● | ● | · | ● |
+| `manufacturing` | ● | · | ● | · | ● |
+| `marketing_funnel` | ● | ● | · | ● | · |
+| `mro` | · | ● | ● | · | ● |
+| `order_to_cash` | ● | ● | · | ● | · |
+| `p2p` | ● | ● | · | ● | · |
+| `product_usage` | ● | ● | · | ● | · |
+| `record_to_report` | ● | · | · | ● | ● |
+| `sales_pipeline` | ● | ● | · | ● | · |
+| `security_operations` | ● | ● | · | ● | · |
+| `software_delivery` | ● | · | ● | · | ● |
+| `storefront` | ● | ● | ● | · | · |
+| `subscription_saas` | ● | ● | · | ● | · |
+| `telecom` | ● | ● | · | ● | · |
+| `transit` | ● | ● | ● | · | · |
+| `warehouse_fulfillment` | ● | · | ● | · | ● |
+| `warehouse_management` | ● | · | ● | · | ● |
+| `workforce_recruiting` | · | ● | · | ● | ● |
+
+Domínios × organizações (● = componente da organização; templates da §3 e a organização integrada da §3.3):
+
+| Domínio | `trading_company` | `industrial_manufacturer` | `construction_company` | `airport_ecosystem` | `transport_operator` | `utility_operator` | `digital_service_provider` | `financial_services_group` | `hospital_network` | `hospitality_operator` | `commerce_organization` | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `airports` | · | · | · | ● | · | · | · | · | · | · | · | 1 |
+| `audit_capa_complaints` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `aviation` | · | · | · | ● | · | · | · | · | · | · | · | 1 |
+| `cards_payments` | ● | · | · | · | ● | · | ● | ● | ● | ● | · | 6 |
+| `construction` | · | · | ● | · | · | · | · | · | · | · | · | 1 |
+| `credit_loans` | · | · | · | · | · | · | · | ● | · | · | · | 1 |
+| `energy_utilities` | · | · | · | · | · | ● | · | · | · | · | · | 1 |
+| `field_service` | · | · | ● | · | · | ● | · | · | · | ● | · | 3 |
+| `fleet_management` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `hospitality` | · | · | · | ● | · | · | · | · | · | ● | · | 2 |
+| `hospitals` | · | · | · | · | · | · | · | · | ● | · | · | 1 |
+| `insurance` | · | · | · | · | · | · | · | ● | · | · | · | 1 |
+| `itsm` | · | · | · | · | · | · | ● | · | · | · | · | 1 |
+| `logistics` | ● | ● | ● | ● | ● | · | · | · | · | · | ● | 6 |
+| `manufacturing` | · | ● | · | · | · | · | · | · | · | · | · | 1 |
+| `marketing_funnel` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `mro` | · | ● | ● | ● | ● | ● | · | · | ● | · | · | 6 |
+| `order_to_cash` | ● | · | · | · | · | · | · | · | · | · | · | 1 |
+| `p2p` | ● | ● | ● | · | · | · | · | · | ● | ● | ● | 6 |
+| `product_usage` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `record_to_report` | ● | ● | ● | · | · | ● | ● | ● | ● | · | · | 7 |
+| `sales_pipeline` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `security_operations` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `software_delivery` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+| `storefront` | · | · | · | · | · | · | · | · | · | · | ● | 1 |
+| `subscription_saas` | · | · | · | · | · | · | ● | · | · | · | · | 1 |
+| `telecom` | · | · | · | · | · | · | ● | · | · | · | · | 1 |
+| `transit` | · | · | · | ● | ● | · | · | · | · | · | · | 2 |
+| `warehouse_fulfillment` | ● | · | · | · | · | · | · | · | · | · | ● | 2 |
+| `warehouse_management` | ● | ● | ● | · | · | ● | · | · | ● | ● | ● | 7 |
+| `workforce_recruiting` | · | · | · | · | · | · | · | · | · | · | · | 0 |
+
 ## 4. Fluxos **efetivamente implementados** e contratos causais no código
 
 Os fluxos Trading Company são **evidência de fronteira e de processos executados**, não prova de uma organização inteira (#797):
@@ -216,6 +312,7 @@ Provas: [test_trading_company_replenishment_path.py](../../tests/integration/sos
 5. Alterações em pertencimento canônico são **hipóteses** a discutir e falsificar caso a caso; não se deve alterar o kernel ou um `DomainDefinition` sem um contrato separado, TDD e ADR quando necessário.
 6. O estado científico OD-5a permanece `NOT_ADMITTED`; PC6 genérico, gates físicos #477, #496/#497 e a admissão prospectiva #461 têm escopos separados.
 7. Reconciliação (#797): os pinos concordam com os arquivos; canônicos não carregam campo de operating model; a matriz não repete contratos de #494–#496; cada organização continua template com veredito e critério re-derivados pelo #795, disposição #790 e arquétipo #796 espelhados, e só pode ser reclassificada, nunca substituída sem comparação; os mapeamentos espelham o catálogo e o modelo; uma linha só é executável com teste `caminho::símbolo` vindo de capacidade `demonstrated`, e hipótese não carrega evidência; os fluxos Trading Company nunca valem como organização inteira; a cobertura é re-derivada. Cada regra tem um contraexemplo que só ela rejeita.
+8. Inventário (#1076): os `workload_domains` são exatamente o `metric_domain_catalog` mais `fleet_management` (22 + 9 = 31 domínios com linha), e todo domínio do código, exceto `tutorial_job`, tem linha; as matrizes de utilização da §3.4 são geradas do JSON; cada exigência de fronteira liga dois componentes da própria organização, uma por par; o inventário gerado reproduz o arquivo byte a byte e falha quando um tipo de entidade ou contrato do código não está nele.
 
 ## 7. Cobertura e lacunas (#797)
 
@@ -245,5 +342,6 @@ Itens re-derivados pelo validador: domínios sem arquétipo de referência, orga
 | --- | --- | --- | --- | --- |
 | `1.0.0` | 2026-10-16 | `42778f0` | — | Inventário inicial: cinco canônicos, 22 domínios auditados pelo ProcessManifest, dez organizações como arquétipos propostos e dois fluxos Trading Company. |
 | `1.1.0` | 2026-12-06 | — | #797 | Reconciliação com #790–#796: as dez organizações passam a templates de composição de domínios com leitura `inconclusive` (#795 `single_unit`, F2), sem substituição; quatro arquétipos de referência mapeados a domínios com relação, escopo e fonte; fluxos Trading Company limitados a evidência de fronteira/processo; lacunas de cobertura. |
+| `1.2.0` | 2027-01-01 | — | #1076 | Inventário verificado (#1076): os 8 domínios de workload do `metric_domain_catalog` e `fleet_management` (sem catálogo) entram na matriz com hipóteses de canônico e auditoria PC0*, e a organização de comércio da #1029 também; cada organização declara as fronteiras de que precisa (produtor, consumidor e fato de negócio), e o inventário gerado do código (`organization-inventory.v1.json`) mostra as existentes, as faltantes, a cobertura de fronteiras (`boundary_coverage`) e se um runner compõe a organização (`executable`). |
 
 Fontes normativas: [Process Canonical Roadmap](process-canonical-roadmap.md), [Organization Composition Contract v1](organization-composition-contract-v1.md), [Organizational Composition Roadmap](organizational-composition-roadmap.md), [ADR-0006 de fronteira causal](decisions/adr-0006-cross-domain-boundary-messages.md).

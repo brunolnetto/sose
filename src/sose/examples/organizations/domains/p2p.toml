@@ -19,3 +19,16 @@ nullable = true
 child = "p2p_supply_contract"
 column = "supplier_id"
 parent = "p2p_supplier"
+
+# Material requisitions (#1077), with ``material_intake``.
+[[reference]]
+child = "p2p_requisition"
+column = "contract_id"
+parent = "p2p_supply_contract"
+nullable = true
+
+[[reference]]
+child = "p2p_requisition"
+column = "supplier_id"
+parent = "p2p_supplier"
+nullable = true

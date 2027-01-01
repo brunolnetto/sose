@@ -1,0 +1,21 @@
+# p2p.material_requested v1 (#1077): a producer-independent request for material, to P2P.
+#
+# Any domain that consumes material may request it; each producer hands the publisher
+# its own ``MaterialDemandSource``. Only manufacturing has one yet, so a boundary from
+# construction is refused at admission until it declares its source.
+name = "p2p.material_requested"
+version = 1
+producers = ["manufacturing", "construction"]
+consumers = ["p2p"]
+publish = "sose.examples.p2p.material_request:publish_material_requests"
+
+# P2P's ``material_intake.sources`` names the producer domains; a ``[wire]`` function is
+# not told the producer's domain, so a run configuration sets it.
+[source]
+manufacturing = "sose.examples.manufacturing.material_request_handoff:SOURCE"
+
+# The demand a requisition buys is a row of the requester's own entity type.
+[[reference]]
+child = "p2p_requisition"
+column = "demand_id"
+type_column = "demand_type"

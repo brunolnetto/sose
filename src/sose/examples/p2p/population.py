@@ -100,15 +100,20 @@ def announce_seeded(persistence, engine, population) -> None:
                 key=(KEY_PREFIX, record.id, BIRTH[entity_type])))
 
 
-def choose_contract(population, seed: int, replenishment_id: str, sku: str, instant: datetime):
-    """The contract a reorder is bought under at ``instant``, or None without one in force."""
+def choose_contract(population, seed: int, replenishment_id: str, sku: str, instant: datetime, *,
+                    entity_type: str = PURCHASE_TYPE):
+    """The contract a reorder is bought under at ``instant``, or None without one in force.
+
+    The draw is keyed by ``(entity_type, replenishment_id)``: a material requisition
+    (#1077) passes its own type and id.
+    """
     candidates = population.in_force(sku, instant)
     if not candidates:
         return None
     if len(candidates) == 1:
         return candidates[0][1]
     drawn = CounterRandomSource(root_seed=seed).uniform(
-        stream=STREAM, entity_id=(PURCHASE_TYPE, replenishment_id), mechanism="supplier")
+        stream=STREAM, entity_id=(entity_type, replenishment_id), mechanism="supplier")
     return candidates[min(int(drawn * len(candidates)), len(candidates) - 1)][1]
 
 
