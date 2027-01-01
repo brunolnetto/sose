@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (maintainer, 2027-01-01)
 - **Date:** 2027-01-01
-- **Decision owners:** SOSE maintainers (direction decided by the maintainer on 2027-01-01; this record awaits acceptance)
+- **Decision owners:** SOSE maintainers (direction decided and record accepted by the maintainer on 2027-01-01)
 - **Related PRD(s):** none
 - **Related TRD(s):** none
 - **Related issues:** #1091 (this ADR), #1075 (epic), #1092 (verify the matrix hypotheses), #1093 (embeddable canonicals), #1094 (canonical members), #1078/#1084 (organization declarations), #1083 (producer-independent intake)
@@ -44,7 +44,7 @@ dataclass in `sose/examples/canonical/blocks.py`:
 | `stream_scope` | `("canonical", kind)` standalone, `(prefix, kind)` embedded. Every draw the block ever makes uses a scoped counter stream under it. |
 | `seed(persistence, context, config, *, owner_id)` | Defines the block's stores and resources that are absent by name, and creates its case in `context`. |
 | `reconcile(persistence, engine, backend, config)` | One tick. It finds its case by its deterministic key and binds its tick action before side effects (`resolve_tick_action`). |
-| `port(persistence, engine, backend)` | The typed operations a host drives: P/C `offer`/`take`, SB `arrive`/`serve`, DP `acquire_all`/`release_all`, RW `read`/`write`, JS `submit(job, route)`. |
+| `port(persistence, engine, backend)` | The typed operations a host drives: P/C `offer`/`take`, SB `arrive`/`serve`, DP `acquire_all`/`release_all`, RW `read(key, holder, hold)`/`write(key, holder, hold)`/`granted`/`release` (keyed, see §3), JS `submit(job, route)`. |
 
 **Names.** `Namespace(None)` holds an explicit table of the legacy literals listed above
 (`actions` → `__canonical_actions__`, `case` → `canonical_case`, key `("canonical", kind)`, ...).
@@ -88,7 +88,8 @@ Moving the mechanism below `examples` stays possible (§6), and the guard keeps 
 
 ### 3. Standalone canonicals are rebuilt on the factory, byte for byte
 
-Each `definition` becomes `standalone_definition(<canonical>_block(None), <Config>)`. The
+Each `definition` except `readers_writers` (see "Keyed mechanisms" below) becomes
+`standalone_definition(<canonical>_block(None), <Config>)`. The
 wrapper keeps three things from today:
 
 - the empty-persistence store check;
@@ -103,7 +104,9 @@ compare equal to `origin/main` (except `sose.commit`), and the seed map shows no
 **Keyed mechanisms.** The readers/writers block guards one shared object per **key**, so a host
 can lock, for example, one stock position per `(warehouse, sku)`. Its port is
 `read(key, holder, hold)` / `write(key, holder, hold)` / `granted(request)` / `release(request)`,
-and it takes a policy: `reader_preference`, `writer_preference` or `fifo`. Its lock and request
+and it takes a policy: `reader_preference`, `writer_preference` or `fifo`. A hold ends only by an
+explicit `release`, which the host issues; the block never schedules work of its own, and grants
+are decided by policy, in one transaction, from the durable request order, with no draws. Its lock and request
 state are namespaced entities, not the two global resources of the standalone demonstration.
 When a block's mechanism cannot reproduce its standalone canonical byte for byte, as with this
 keyed lock, the standalone module stays unchanged and the block ships beside it. The standalone
@@ -217,7 +220,7 @@ exported facts. A job of it appears in a #1078 declaration like any job.
 
 ### Negative / trade-offs
 
-- The standalone modules become a block plus a wrapper.
+- Four standalone modules become a block plus a wrapper; `readers_writers` stays as it is, beside its keyed block.
 - A buffered link needs three opt-ins: a producer destination keyword (only for fixed-destination
   publishers), a downstream intake variant and, for flow control, a credit gate.
 - One member domain per contract per organization, until destinations can name a job.
