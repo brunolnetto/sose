@@ -108,6 +108,8 @@ def initial_stock(config) -> float:
 
 def seed(persistence, config, *, owner_id: str) -> None:
     """Define the canonical MRO resources; seed no canonical work order."""
+    if config.maintenance_intake is not None:
+        raise ValueError("maintenance_intake replaces the reference work order and runs without a workload")
     _, engine = build_runtime(persistence, owner_id=owner_id, now=config.start_at)
     with persistence.transaction() as uow:
         uow.save_resource_definition(ResourceDefinition(TECHNICIAN, capacity=config.technician_capacity))

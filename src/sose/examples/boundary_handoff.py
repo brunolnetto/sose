@@ -34,7 +34,7 @@ from collections.abc import Callable, Hashable
 from dataclasses import dataclass
 from datetime import datetime
 
-from sose.composition.boundary import BoundaryService
+from sose.composition.boundary import BoundaryConsumerRegistry, BoundaryService
 from sose.composition.model import BoundaryDelivery, BoundaryLease, BoundaryMessage, DeliveryStatus
 from sose.core.capability import supports
 from sose.core.events import DomainEvent
@@ -45,7 +45,9 @@ TRANSITION = "entity.state_transition"
 __all__ = [
     "TRANSITION",
     "TransitionSource",
+    "consume_delivery",
     "due_deliveries",
+    "due_deliveries_from",
     "entity_message",
     "lease_delivery",
     "pending_transitions",
@@ -117,7 +119,7 @@ def _due(persistence, source: TransitionSource, until: datetime) -> tuple[tuple[
 
 
 MessageId = Callable[[str], str]
-Build = Callable[[object, DomainEvent], BoundaryMessage]
+Build = Callable[[object, DomainEvent], BoundaryMessage | None]
 
 
 def entity_message(entity_type: str, make: Callable[[object, DomainEvent], BoundaryMessage]) -> Build:
@@ -129,9 +131,12 @@ def entity_message(entity_type: str, make: Callable[[object, DomainEvent], Bound
 
 def _unpublished(persistence, events, message_id: MessageId, build: Build) -> tuple[BoundaryMessage, ...]:
     with persistence.transaction() as uow:
-        # Only a transition not yet published reads its entity.
-        return tuple(build(uow, event) for event in events
-                     if uow.get_boundary_message(message_id(event.entity_id)) is None)
+        # Only a transition not yet published reads its entity. A ``build`` may
+        # return None for a transition that is not for this reader (#1077: a
+        # routed handoff, whose destination is an attribute of the entity).
+        built = (build(uow, event) for event in events
+                 if uow.get_boundary_message(message_id(event.entity_id)) is None)
+        return tuple(message for message in built if message is not None)
 
 
 def pending_transitions(persistence, source: TransitionSource, *, until: datetime, message_id: MessageId,
@@ -190,3 +195,36 @@ def lease_delivery(service: BoundaryService, delivery, *, domain: str, contract:
     return BoundaryLease(delivery_id=delivery.delivery_id, message_id=delivery.message_id,
                          owner_id=owner_id, epoch=delivery.claim_epoch,
                          lease_expires_at=delivery.lease_expires_at)
+
+
+def due_deliveries_from(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
+                        sources: tuple[str, ...]) -> list[tuple[datetime, BoundaryDelivery]]:
+    """:func:`due_deliveries` of every domain of ``sources``, merged in production order (ties by delivery id)."""
+    merged = [item for source in sources
+              for item in due_deliveries(persistence, now, domain=domain, contract=contract, source_domain=source)]
+    return sorted(merged, key=lambda item: (item[0], item[1].delivery_id))
+
+
+def consume_delivery(persistence, engine, delivery, *, domain: str, contract: tuple[str, int],
+                     source_domain: str, handler, duration) -> bool:
+    """Lease and consume one delivery with ``handler``, then dispatch its announcements.
+
+    ``handler(message, uow)`` runs in the consumption transaction and returns the
+    effect id; it leaves the durable scheduled items to run at once after the
+    commit in ``handler.announcements``. After a crash in between, the recovered
+    tick runs them at the same instant. False when the delivery is claimed by
+    another owner.
+    """
+    now = engine.context.clock.now
+    registry = BoundaryConsumerRegistry()
+    registry.register(destination_domain=domain, contract_name=contract[0], contract_version=contract[1],
+                      source_domain=source_domain, handler=handler)
+    service = BoundaryService(persistence)
+    lease = lease_delivery(service, delivery, domain=domain, contract=contract, owner_id=engine.owner_id,
+                           now=now, duration=duration)
+    if lease is None:
+        return False
+    service.consume(lease=lease, registry=registry, now=now)
+    for item in handler.announcements:
+        engine.dispatch_scheduled(item)
+    return True

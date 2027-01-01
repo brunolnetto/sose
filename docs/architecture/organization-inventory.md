@@ -39,7 +39,7 @@ quando um item do inventário sumiu do código.
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organizations (boundary coverage: none 5, partial 6, complete 0; executable: none 10, end_to_end 1).
+Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 organizations (boundary coverage: none 4, partial 7, complete 0; executable: none 10, end_to_end 1).
 
 ## Domains
 
@@ -47,7 +47,7 @@ Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organ
 |---|---|---|---|---|---|---|---|
 | `airports` | domain | builtin | `airport_baggage_flow`, `airport_departure_slot`, `airport_flight_turnaround`, `airport_gate_assignment`, `airport_ground_service_task` | — | — | — | — |
 | `audit_capa_complaints` | domain | metric | `acc_audit`, `acc_capa`, `acc_complaint`, `acc_finding` | `acc_workload_complaint` | — | — | — |
-| `aviation` | domain | builtin | `aviation_aircraft`, `aviation_crew_assignment`, `aviation_flight`, `aviation_inspection`, `aviation_maintenance_work_order`, `aviation_part_demand` | — | — | — | — |
+| `aviation` | domain | builtin | `aviation_aircraft`, `aviation_crew_assignment`, `aviation_flight`, `aviation_inspection`, `aviation_maintenance_work_order`, `aviation_part_demand` | — | — | `mro.maintenance_requested.v1` | `mro.maintenance_completed.v1` |
 | `cards_payments` | domain | builtin | `card_payment`, `payment_dispute` | — | — | — | — |
 | `construction` | domain | builtin | `construction_activity`, `construction_inspection` | — | — | — | — |
 | `credit_loans` | domain | builtin | `credit_decision`, `delinquency_case`, `loan`, `loan_application`, `loan_collection_case`, `loan_installment`, `loan_payment`, `loan_restructure` | — | — | — | — |
@@ -61,11 +61,11 @@ Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organ
 | `itsm` | domain | builtin | `itsm_escalation`, `itsm_incident` | `itsm_workload_incident` | — | — | — |
 | `job_shop` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `logistics` | domain | builtin | `delivery_attempt`, `shipment` | — | `fulfillment_intake`: `logistics_delivery`, `logistics_freight_charge`, `logistics_route_reading` | `logistics.shipment_delivered.v1` | `warehouse_fulfillment.shipment_shipped.v1` |
-| `manufacturing` | domain | builtin | `manufacturing_operation`, `production_order` | `manufacturing_workload_order` | — | — | — |
+| `manufacturing` | domain | builtin | `manufacturing_operation`, `production_order` | `manufacturing_workload_order` | — | `p2p.material_requested.v1` | `p2p.material_declined.v1`, `p2p.material_received.v1` |
 | `marketing_funnel` | domain | metric | `marketing_campaign`, `marketing_conversion`, `marketing_email`, `marketing_lead`, `marketing_session`, `marketing_visitor` | `marketing_funnel_workload_visitor` | — | — | — |
-| `mro` | domain | builtin | `part_demand`, `work_order` | `mro_workload_work_order` | — | — | — |
+| `mro` | domain | builtin | `part_demand`, `work_order` | `mro_workload_work_order` | `maintenance_intake`: `mro_maintenance_order` | `mro.maintenance_completed.v1` | `mro.maintenance_requested.v1` |
 | `order_to_cash` | domain | builtin | `collection_case`, `receivable`, `sales_order` | — | — | — | — |
-| `p2p` | domain | builtin | `material_demand`, `purchase_order`, `receipt`, `requisition` | — | `population`: `p2p_purchase_order`, `p2p_supplier`, `p2p_supply_contract` | `p2p.goods_received.v1`, `p2p.purchase_declined.v1` | `warehouse_management.replenishment_ordered.v1` |
+| `p2p` | domain | builtin | `material_demand`, `purchase_order`, `receipt`, `requisition` | — | `population`: `p2p_purchase_order`, `p2p_supplier`, `p2p_supply_contract`; `material_intake`: `p2p_requisition` | `p2p.goods_received.v1`, `p2p.material_declined.v1`, `p2p.material_received.v1`, `p2p.purchase_declined.v1` | `p2p.material_requested.v1`, `warehouse_management.replenishment_ordered.v1` |
 | `producer_consumer` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `product_usage` | domain | metric | `product_activation`, `product_feature`, `product_feature_use`, `product_onboarding`, `product_session`, `product_trial`, `product_user` | `product_usage_workload_user` | — | — | — |
 | `readers_writers` | canonical | builtin | `canonical_case` | — | — | — | — |
@@ -88,7 +88,12 @@ Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organ
 | Contract | Producer | Default destination | Consumers | Module |
 |---|---|---|---|---|
 | `logistics.shipment_delivered.v1` | `logistics` | `storefront` | — | `sose.examples.logistics.delivery_notice` |
+| `mro.maintenance_completed.v1` | `mro` | `aviation` | `aviation` (`sose.examples.aviation.maintenance_handoff`) | `sose.examples.mro.maintenance_handoff` |
+| `mro.maintenance_requested.v1` | `aviation` | `mro` | `mro` (`sose.examples.mro.maintenance_intake`) | `sose.examples.mro.maintenance_request` |
 | `p2p.goods_received.v1` | `p2p` | `warehouse_management` | `warehouse_management` (`sose.examples.warehouse_management.network_purchases`) | `sose.examples.p2p.receipt_handoff` |
+| `p2p.material_declined.v1` | `p2p` | `manufacturing` | `manufacturing` (`sose.examples.manufacturing.material_intake`) | `sose.examples.p2p.requisition_handoff` |
+| `p2p.material_received.v1` | `p2p` | `manufacturing` | `manufacturing` (`sose.examples.manufacturing.material_intake`) | `sose.examples.p2p.requisition_handoff` |
+| `p2p.material_requested.v1` | `manufacturing` | `p2p` | `p2p` (`sose.examples.p2p.requisition`) | `sose.examples.p2p.material_request` |
 | `p2p.purchase_declined.v1` | `p2p` | `warehouse_management` | `warehouse_management` (`sose.examples.warehouse_management.network_purchases`) | `sose.examples.p2p.receipt_handoff` |
 | `storefront.order_released.v1` | `storefront` | `warehouse_fulfillment` | `warehouse_fulfillment` (`sose.examples.warehouse_fulfillment.storefront_intake`) | `sose.examples.storefront.release_handoff` |
 | `warehouse_fulfillment.shipment_shipped.v1` | `warehouse_fulfillment` | `logistics` | `logistics` (`sose.examples.logistics.fulfillment_intake`), `warehouse_management` (`sose.examples.warehouse_management.network_intake`) | `sose.examples.warehouse_fulfillment.shipment_handoff` |
@@ -99,9 +104,9 @@ Matrix `1.2.0`: 37 definitions, 176 entity types, 6 boundary contracts, 11 organ
 | Organization | Source | Boundary coverage | Executable | Existing (consumed) | Published only | Missing |
 |---|---|---|---|---|---|---|
 | `trading_company` | organizations | `partial` | `none` | 17 | 0 | 2 |
-| `industrial_manufacturer` | organizations | `partial` | `none` | 3 | 0 | 6 |
+| `industrial_manufacturer` | organizations | `partial` | `none` | 6 | 0 | 6 |
 | `construction_company` | organizations | `partial` | `none` | 3 | 0 | 5 |
-| `airport_ecosystem` | organizations | `none` | `none` | 0 | 0 | 5 |
+| `airport_ecosystem` | organizations | `partial` | `none` | 2 | 0 | 4 |
 | `transport_operator` | organizations | `none` | `none` | 0 | 0 | 3 |
 | `utility_operator` | organizations | `none` | `none` | 0 | 0 | 4 |
 | `digital_service_provider` | organizations | `none` | `none` | 0 | 0 | 6 |
@@ -142,6 +147,9 @@ Components: `manufacturing`, `mro`, `warehouse_management`, `p2p`, `logistics`, 
 
 | Producer | Consumer | Boundary | State |
 |---|---|---|---|
+| `manufacturing` | `p2p` | `p2p.material_requested.v1` | intake:sose.examples.p2p.requisition |
+| `p2p` | `manufacturing` | `p2p.material_declined.v1` | intake:sose.examples.manufacturing.material_intake |
+| `p2p` | `manufacturing` | `p2p.material_received.v1` | intake:sose.examples.manufacturing.material_intake |
 | `p2p` | `warehouse_management` | `p2p.goods_received.v1` | intake:sose.examples.warehouse_management.network_purchases |
 | `p2p` | `warehouse_management` | `p2p.purchase_declined.v1` | intake:sose.examples.warehouse_management.network_purchases |
 | `warehouse_management` | `p2p` | `warehouse_management.replenishment_ordered.v1` | intake:sose.examples.p2p.population |
@@ -167,14 +175,15 @@ Components: `construction`, `field_service`, `p2p`, `warehouse_management`, `log
 | `construction` | `mro` | site equipment needs maintenance | **missing** |
 | `construction` | `record_to_report` | project cost is posted to the ledger | **missing** |
 
-### `airport_ecosystem` — coverage `none`, executable `none`
+### `airport_ecosystem` — coverage `partial`, executable `none`
 
 Components: `airports`, `aviation`, `mro`, `logistics`, `transit`, `hospitality`.
 
 | Producer | Consumer | Boundary | State |
 |---|---|---|---|
+| `aviation` | `mro` | `mro.maintenance_requested.v1` | intake:sose.examples.mro.maintenance_intake |
+| `mro` | `aviation` | `mro.maintenance_completed.v1` | intake:sose.examples.aviation.maintenance_handoff |
 | `aviation` | `airports` | a flight arrives or departs and needs a turnaround | **missing** |
-| `aviation` | `mro` | an aircraft inspection opens a maintenance work order | **missing** |
 | `airports` | `logistics` | baggage or cargo is handed over for transport | **missing** |
 | `airports` | `transit` | arriving passengers need ground transport | **missing** |
 | `aviation` | `hospitality` | disrupted passengers need accommodation | **missing** |
