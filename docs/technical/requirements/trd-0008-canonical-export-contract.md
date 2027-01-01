@@ -246,7 +246,9 @@ The job checkpoint itself is the manifest's `run` and `cut`.
 [dataset-bindings-manifest.md](../../architecture/dataset-bindings-manifest.md) is the
 normative description; this section says where it lives.
 
-- `src/sose/export/semantics.py`: `SEMANTICS`, keyed by `(kind, schema major)`, gives
+- `src/sose/export/semantics.py`: `SEMANTICS`, keyed by `(kind, schema major)` and
+  loaded from the data files `src/sose/export/registry/<kind>.v<major>.json` and
+  `gaps.json`, validated by JSON Schemas in the tests (#1032), gives
   each canonical column a `semantic_id`, `value_kind`, `meaning` and `fidelity`
   (`exact`, `assumed`, `proxy`, `missing`) with a note when not exact; `GAPS` lists
   the quantities of section 3.4 that have no column. It declares no type, role or

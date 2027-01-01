@@ -418,6 +418,17 @@
 
 ### Changed
 
+- The semantic registry of the export bindings is declarative data (#1032, ADR-0023
+  decision 7). `sose.export.semantics.SEMANTICS`, `GAPS` and `MONEY_COLUMNS` are loaded
+  through `importlib.resources` from `sose/export/registry/<kind>.v<major>.json`, one file
+  per dataset kind and schema major, and `gaps.json`, shipped in the wheel. JSON Schemas
+  beside them (`kind.schema.json`, `gaps.schema.json`) are checked in the tests: an
+  unknown value kind, fidelity or key fails there. The posting-entry bindings of
+  `sose.export.posting_semantics` moved to `posting_entry.v1.json` and the module is
+  removed. The ODCS generator reads the same files. Bindings and contract bytes do not
+  change.
+- CI: the `coverage` job timeout goes from 60 to 90 minutes as a stopgap. The suite now finishes at about 98% of 60 minutes and was cancelled twice on #1072. Sharding the job stays open in #1086.
+
 - Boundary egress and intake of the composed examples read incrementally (#1042). The
   publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,
   `publish_replenishments`, `publish_receipts`, `publish_declines`) rescanned the whole
