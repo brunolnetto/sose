@@ -1,6 +1,8 @@
-"""Admission of a declared organization before it runs (#1078).
+"""Static admission of a declared organization before it runs (#1078).
 
-:func:`admit` turns an :class:`~.declaration.OrganizationDeclaration` into an
+:func:`admit` is a *static* admission: it checks the declarations, not the
+domains' audited process evidence. It turns an
+:class:`~.declaration.OrganizationDeclaration` into an
 :class:`AdmittedOrganization`, or refuses it with the reason:
 
 - the organization is a valid static
@@ -9,11 +11,12 @@
   StateChart types its domain definition registers (or its domain declaration
   names, when it registers none), one
   :class:`~sose.composition.organization.BoundaryBinding` per boundary and one
-  :class:`~sose.composition.organization.ScheduledJob` per job. Its fingerprint
-  identifies the admitted topology;
-- every boundary names a declared contract whose producer domain is the
-  producer job's domain and whose consumers include the consumer job's domain,
-  and every publisher, wiring and rule function resolves;
+  :class:`~sose.composition.organization.ScheduledJob` per job. Its static
+  fingerprint identifies the declared topology, not an audited one;
+- every boundary names a declared contract that the producer job's domain may
+  produce (one producer, several, or any) and the consumer job's domain may
+  consume, with a source for the producer when the contract is
+  producer-independent, and every publisher, source, wiring and rule resolves;
 - a trigger ticks every job once and publishes every boundary once
   (:class:`~.declaration.OrganizationDeclaration` checks it), so a feedback loop
   between two jobs (Warehouse Management and P2P) advances one tick per trigger
@@ -25,7 +28,7 @@ do not have yet, and refuses every boundary cycle.
 
 The referential check of the export is collected here too: the references and
 rules of each job's domain and of each boundary's contract (limited to its
-consumer's domain), each once.
+consumer's and producer's domains), each once.
 """
 
 from __future__ import annotations
@@ -56,22 +59,35 @@ __all__ = ["AdmittedOrganization", "Publication", "admit", "organization_checks"
 
 @dataclass(frozen=True, slots=True)
 class Publication:
-    """A boundary's publisher, bound to its producer and consumer jobs."""
+    """A boundary's publisher, bound to its producer and consumer jobs and, if any, the producer's source."""
 
     boundary_id: str
     producer_id: str
     consumer_domain: str
     publish: Callable[..., object]
     destination_argument: bool
+    # The producer's source of a producer-independent contract: an object, or a callable of the producer job.
+    source: object | None = None
 
-    def __call__(self, persistence, *, until) -> None:
+    def sources(self, producer) -> tuple:
+        """The sources the publisher is called with, once each; ``()`` for a producer-bound contract."""
+        if self.source is None:
+            return ()
+        found = self.source(producer) if callable(self.source) else self.source
+        return found if isinstance(found, tuple) else (found,)
+
+    def __call__(self, persistence, *, until, producer=None) -> None:
         destination = {"destination": self.consumer_domain} if self.destination_argument else {}
-        self.publish(persistence, owner_id=self.producer_id, until=until, **destination)
+        if self.source is None:
+            self.publish(persistence, owner_id=self.producer_id, until=until, **destination)
+            return
+        for source in self.sources(producer):
+            self.publish(persistence, source, owner_id=self.producer_id, until=until, **destination)
 
 
 @dataclass(frozen=True, slots=True)
 class AdmittedOrganization:
-    """A declaration admitted to run: its definition, publications, checks and configuration model."""
+    """A declaration statically admitted to run: its definition, publications, checks and configuration model."""
 
     declaration: OrganizationDeclaration
     definition: OrganizationDefinition
@@ -82,7 +98,8 @@ class AdmittedOrganization:
     config_model: type[OrganizationRunConfig]
 
     @property
-    def fingerprint(self) -> str:
+    def static_fingerprint(self) -> str:
+        """The static definition's fingerprint: the declared topology, not an audited admission."""
         return self.definition.fingerprint()
 
 
@@ -115,11 +132,13 @@ def _definition(declaration: OrganizationDeclaration) -> OrganizationDefinition:
 def _contract(declaration: OrganizationDeclaration, boundary) -> ContractDeclaration:
     contract, jobs = load_contract(boundary.contract), declaration.jobs
     producer, consumer = jobs[boundary.producer].domain, jobs[boundary.consumer].domain
-    if contract.producer != producer:
-        raise ValueError(f"boundary {boundary.id}: {contract.name} is produced by {contract.producer}, "
-                         f"not {producer}")
-    if consumer not in contract.consumers:
+    if not contract.produced_by(producer):
+        raise ValueError(f"boundary {boundary.id}: {contract.name} is produced by "
+                         f"{', '.join(contract.producer_domains)}, not {producer}")
+    if not contract.consumed_by(consumer):
         raise ValueError(f"boundary {boundary.id}: {contract.name} is not consumed by {consumer}")
+    if contract.source and producer not in contract.source:
+        raise ValueError(f"boundary {boundary.id}: {contract.name} declares no source for producer {producer}")
     return contract
 
 
@@ -129,7 +148,8 @@ def organization_checks(declaration: OrganizationDeclaration) -> tuple[tuple[Ref
     targets: dict[str, None] = {}
     sources = [load_domain(domain).checks_for() for domain in dict.fromkeys(j.domain for j in declaration.job)]
     jobs = declaration.jobs
-    sources += [load_contract(b.contract).checks_for(jobs[b.consumer].domain) for b in declaration.boundary]
+    sources += [load_contract(b.contract).checks_for(jobs[b.consumer].domain, jobs[b.producer].domain)
+                for b in declaration.boundary]
     for found, rules in sources:
         references.update(dict.fromkeys(found))
         targets.update(dict.fromkeys(rules))
@@ -137,18 +157,22 @@ def organization_checks(declaration: OrganizationDeclaration) -> tuple[tuple[Ref
 
 
 def admit(source: OrganizationDeclaration | str) -> AdmittedOrganization:
-    """Admit a declared organization (a model, a bundled id or a file), or raise ``ValueError``."""
+    """Statically admit a declared organization (a model, a bundled id or a file), or raise ``ValueError``."""
     declaration = load_organization(source)
     jobs = declaration.jobs
+    for job in declaration.job:
+        domain_definition(job.domain)  # an unknown domain is refused first, by name
     contracts = {b.id: _contract(declaration, b) for b in declaration.boundary}
     publications = {}
     for boundary in declaration.boundary:
         contract = contracts[boundary.id]
         for target in contract.wire.values():
             resolve(target)
+        source = contract.source.get(jobs[boundary.producer].domain)
         publications[boundary.id] = Publication(
             boundary_id=boundary.id, producer_id=boundary.producer, consumer_domain=jobs[boundary.consumer].domain,
-            publish=resolve(contract.publish), destination_argument=contract.destination_argument)
+            publish=resolve(contract.publish), destination_argument=contract.destination_argument,
+            source=None if source is None else resolve(source, function=False))
     references, rules = organization_checks(declaration)
     return AdmittedOrganization(declaration=declaration, definition=_definition(declaration), contracts=contracts,
                                 publications=publications, references=references, rules=rules,

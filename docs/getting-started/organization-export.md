@@ -1,6 +1,6 @@
 # Run and export any declared organization
 
-`sose organization-export` builds, admits, runs and exports an organization
+`sose organization-export` builds, statically admits, runs and exports an organization
 declared as data (#1078, part of #1075). It generalizes
 [`sose commerce-export`](commerce-export.md) (#1029): commerce is the first
 declared organization, and `commerce-export` is the same run of it, with the
@@ -28,7 +28,7 @@ The run, restart, export layout and referential check are those of
 `commerce-export`; only the file names of the manifest and the run marker come
 from the declaration (`organization-manifest.json` and `organization-run.json`
 by default; commerce keeps `commerce-manifest.json` and `commerce-run.json`).
-The command prints the outcome and the admitted organization's fingerprint.
+The command prints the outcome and the static fingerprint of the statically admitted organization.
 
 ## Declarations
 
@@ -59,12 +59,14 @@ boundaries).
 | Key | Meaning |
 |---|---|
 | `name`, `version` | The ADR-0006 contract. |
-| `producer`, `consumers` | The producer domain and the domains that may consume it. |
+| `producer` or `producers` | The one producer domain, or, for a producer-independent contract (#1077), several, or `["*"]` for any domain. |
+| `consumers` | The domains that may consume it; `["*"]` for a reply whose destination the publisher reads from the message. |
 | `publish` | The publisher, `module:function` under `sose.examples`, called as `publish(persistence, owner_id=<producer job>, until=<logical time>, destination=<consumer domain>)`. |
-| `destination_argument` | `false` for a publisher with one fixed destination and no `destination` argument. |
+| `destination_argument` | `false` for a publisher with one fixed (or message-derived) destination and no `destination` argument. |
+| `[source]` | Producer domain -> `module:name` of its source, for a producer-independent publisher `publish(persistence, source, *, owner_id, until[, destination])`. A function is called with the producer job and returns one source or a tuple (the publisher runs once per source); any other object is the source itself. Every producer of the organization needs one. |
 | `[intake]` | Consumer domain -> the block of its configuration that turns the intake on (`{}` when the run configuration leaves it unset). |
 | `[wire]` | Consumer domain -> `wire(producer, consumer, *, producer_id, consumer_id)`, which completes the two job configurations in place (the network's `purchasing` job, the intake's `origin_warehouses`). |
-| `[[reference]]`, `[[rule]]` | What the contract adds to the referential check; `consumer` limits an entry to one destination domain. |
+| `[[reference]]`, `[[rule]]` | What the contract adds to the referential check; `consumer` and `producer` limit an entry to one destination or source domain. |
 
 ### A domain: `domains/<domain>.toml`
 
@@ -73,7 +75,10 @@ definition registers no StateChart types, its `statecharts`. A domain without a
 file adds nothing to the check.
 
 A `[[reference]]` says `child.column` names an `entity_id` of `parent` in the same
-export (`nullable`, `many` for a list column, `also` for other columns it may name).
+export (`nullable`, `many` for a list column, `also` for other columns it may name,
+`parent_column` for a key other than `entity_id`). A typed reference names
+`type_column` instead of `parent`: the child row's column that holds the parent's
+entity type, for a requester that may be any domain (#1077).
 A `[[rule]]` names `check = "module:function"`, a function of
 `sose.examples.organization_run.Check` that states what must hold, what may wait for
 the tick after the cut, and the facts the run keeps on purpose (known limitations).
@@ -86,20 +91,22 @@ the boundary's consumer domain, each once. A contract that is not in the
 organization adds nothing: the minimal test organization checks the storefront,
 fulfillment and logistics links, and none of the network's or P2P's.
 
-## Admission
+## Static admission
 
-`admit` refuses, before anything runs:
+`admit` is a static admission: it checks the declarations, not the domains'
+audited process evidence. It refuses, before anything runs:
 
 - a declaration whose jobs, boundaries or steps are inconsistent (an unknown
   job, a job ticked twice, a boundary never published, a duplicate section);
-- a boundary whose contract is not declared, is produced by another domain, or
-  is not consumed by the consumer's domain;
-- a publisher, wiring or rule that does not resolve, and a domain without
-  StateChart types.
+- a boundary whose contract is not declared, is not produced by the producer's
+  domain, or is not consumed by the consumer's domain, and a producer-independent
+  contract without a source for the producer;
+- a job of an unknown domain, a publisher, source, wiring or rule that does not
+  resolve, and a domain without StateChart types.
 
 The admitted organization is a static `OrganizationDefinition` (#495): one
 component per job, one `BoundaryBinding` per boundary, one `ScheduledJob` per
-job; its fingerprint identifies the topology. This is not
+job; its static fingerprint identifies the declared topology. This is not
 `validate_organization_admission`, which needs PC6 process manifests the workload
 domains do not have yet and refuses every boundary cycle. Here a cycle (commerce's
 Warehouse Management and P2P) is admitted because one trigger ticks each job once

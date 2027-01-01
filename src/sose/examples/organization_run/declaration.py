@@ -25,7 +25,7 @@ import tomllib
 from functools import cache
 from importlib import import_module, resources
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -36,7 +36,7 @@ __all__ = ["ContractDeclaration", "DomainDeclaration", "OrganizationDeclaration"
 
 Identity = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=64)]
 ContractName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", max_length=128)]
-Target = Annotated[str, StringConstraints(pattern=r"^sose\.examples(\.[a-z_][a-z0-9_]*)+:[a-z_][a-z0-9_]*$")]
+Target = Annotated[str, StringConstraints(pattern=r"^sose\.examples(\.[a-z_][a-z0-9_]*)+:[A-Za-z_][A-Za-z0-9_]*$")]
 _PACKAGE = "sose.examples.organizations"
 
 
@@ -44,37 +44,54 @@ class _Declared(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class ReferenceDeclaration(_Declared):
-    """A :class:`~.references.Reference`; in a contract, ``consumer`` limits it to one destination domain."""
+class _Scoped(_Declared):
+    # In a contract, ``consumer`` and ``producer`` limit an entry to one destination or source domain.
+    consumer: Identity | None = None
+    producer: Identity | None = None
+
+    def applies(self, consumer: str | None, producer: str | None) -> bool:
+        return (consumer is None or self.consumer in (None, consumer)) and \
+            (producer is None or self.producer in (None, producer))
+
+
+class ReferenceDeclaration(_Scoped):
+    """A :class:`~.references.Reference`: a fixed ``parent``, or a ``type_column`` naming it per row (#1077)."""
 
     child: Identity
     column: Identity
-    parent: Identity
+    parent: Identity | None = None
+    type_column: Identity | None = None
+    parent_column: Identity = "entity_id"
     nullable: bool = False
     many: bool = False
     also: tuple[tuple[Identity, Identity], ...] = ()
-    consumer: Identity | None = None
+
+    @model_validator(mode="after")
+    def _one_parent(self) -> ReferenceDeclaration:
+        if (self.parent is None) == (self.type_column is None):
+            raise ValueError(f"reference {self.child}.{self.column} names either a parent or a type_column")
+        return self
 
     def reference(self) -> Reference:
         return Reference(self.child, self.column, self.parent, nullable=self.nullable, many=self.many,
-                         also=self.also)
+                         also=self.also, type_column=self.type_column, parent_column=self.parent_column)
 
 
-class RuleDeclaration(_Declared):
-    """A rule of the referential check; in a contract, ``consumer`` limits it to one destination domain."""
+class RuleDeclaration(_Scoped):
+    """A rule of the referential check."""
 
     check: Target
-    consumer: Identity | None = None
 
 
 class _Checked(_Declared):
     reference: tuple[ReferenceDeclaration, ...] = ()
     rule: tuple[RuleDeclaration, ...] = ()
 
-    def checks_for(self, consumer: str | None = None) -> tuple[tuple[Reference, ...], tuple[Target, ...]]:
-        """The references and rule targets that apply to ``consumer`` (all when ``None``)."""
-        references = tuple(r.reference() for r in self.reference if r.consumer in (None, consumer))
-        return references, tuple(r.check for r in self.rule if r.consumer in (None, consumer))
+    def checks_for(self, consumer: str | None = None, producer: str | None = None,
+                   ) -> tuple[tuple[Reference, ...], tuple[Target, ...]]:
+        """The references and rule targets that apply to ``consumer`` and ``producer`` (all when ``None``)."""
+        references = tuple(r.reference() for r in self.reference if r.applies(consumer, producer))
+        return references, tuple(r.check for r in self.rule if r.applies(consumer, producer))
 
 
 class DomainDeclaration(_Checked):
@@ -85,16 +102,36 @@ class DomainDeclaration(_Checked):
     statecharts: tuple[str, ...] = ()
 
 
+ANY = "*"
+Domains = tuple[Identity | Literal["*"], ...]
+
+
+def _allows(domains: tuple[str, ...], domain: str) -> bool:
+    return ANY in domains or domain in domains
+
+
 class ContractDeclaration(_Checked):
-    """One versioned boundary contract: who produces it, who may consume it and how it is published."""
+    """One versioned boundary contract: who produces it, who may consume it and how it is published.
+
+    ``producer`` names the one producer domain; a producer-independent contract
+    (#1077) names several in ``producers``, or ``["*"]`` for any domain, and each
+    producer hands the publisher its own ``source`` (``[source]``). ``consumers``
+    may be ``["*"]`` too, for a reply whose destination is read from the message.
+    """
 
     name: ContractName
     version: int = Field(ge=1)
-    producer: Identity
-    consumers: tuple[Identity, ...] = Field(min_length=1)
+    producer: Identity | None = None
+    producers: Domains = ()
+    consumers: Domains = Field(min_length=1)
     publish: Target
-    # False for a publisher with one fixed destination and no ``destination`` argument.
+    # False for a publisher with one fixed (or message-derived) destination and no ``destination`` argument.
     destination_argument: bool = True
+    # Producer domain -> ``module:name`` of the producer's source. A callable is called with the
+    # producer job and returns one source or a tuple of them; any other object is the source. With
+    # a source, the publisher is called ``publish(persistence, source, *, owner_id, until[, destination])``
+    # once per source.
+    source: dict[Identity, Target] = Field(default_factory=dict)
     # Consumer domain -> the block of its configuration that turns the intake on.
     intake: dict[Identity, Identity] = Field(default_factory=dict)
     # Consumer domain -> ``wire(producer, consumer, *, producer_id, consumer_id)``, which
@@ -102,17 +139,35 @@ class ContractDeclaration(_Checked):
     wire: dict[Identity, Target] = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def _known_consumers(self) -> ContractDeclaration:
-        for field in ("intake", "wire", "reference", "rule"):
+    def _known_domains(self) -> ContractDeclaration:
+        if (self.producer is None) == (not self.producers):
+            raise ValueError(f"contract {self.name}: declare either producer or producers")
+        for field, side, domains in (("intake", "consumer", self.consumers), ("wire", "consumer", self.consumers),
+                                     ("source", "producer", self.producer_domains)):
+            self._require_known(field, side, set(getattr(self, field)), domains)
+        for field in ("reference", "rule"):
             entries = getattr(self, field)
-            named = set(entries) if isinstance(entries, dict) else {e.consumer for e in entries} - {None}
-            unknown = sorted(named - set(self.consumers))
-            if unknown:
-                raise ValueError(f"contract {self.name}: {field} names a domain that is not a consumer: "
-                                 f"{', '.join(unknown)}")
+            self._require_known(field, "consumer", {e.consumer for e in entries} - {None}, self.consumers)
+            self._require_known(field, "producer", {e.producer for e in entries} - {None}, self.producer_domains)
         if not self.destination_argument and len(self.consumers) != 1:
             raise ValueError(f"contract {self.name}: a publisher without a destination argument has one consumer")
         return self
+
+    def _require_known(self, field: str, side: str, named: set[str], domains: tuple[str, ...]) -> None:
+        unknown = sorted(name for name in named if not _allows(domains, name))
+        if unknown:
+            raise ValueError(f"contract {self.name}: {field} names a domain that is not a {side}: "
+                             f"{', '.join(unknown)}")
+
+    @property
+    def producer_domains(self) -> tuple[str, ...]:
+        return self.producers or (self.producer,)
+
+    def produced_by(self, domain: str) -> bool:
+        return _allows(self.producer_domains, domain)
+
+    def consumed_by(self, domain: str) -> bool:
+        return _allows(self.consumers, domain)
 
 
 class JobDeclaration(_Declared):
@@ -287,10 +342,16 @@ def load_domain(domain: str) -> DomainDeclaration:
     return declared
 
 
-def resolve(target: str) -> Any:
-    """The object a ``module:function`` declaration names."""
+def resolve(target: str, *, function: bool = True) -> Any:
+    """The object a ``module:name`` declaration names: a function unless ``function`` is false.
+
+    The declaration models only accept targets under ``sose.examples``; this checks it
+    again, so a target built outside them cannot import anything else.
+    """
     module, _, name = target.partition(":")
+    if module != "sose.examples" and not module.startswith("sose.examples."):
+        raise ValueError(f"{target} is not under sose.examples")
     value = getattr(import_module(module), name, None)
-    if not callable(value):
-        raise ValueError(f"{target} is not a function")
+    if value is None or (function and not callable(value)):
+        raise ValueError(f"{target} is not a {'function' if function else 'declared object'}")
     return value

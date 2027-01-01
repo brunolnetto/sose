@@ -42,7 +42,7 @@ def continuous(organization, tmp_path_factory):
 def test_the_minimal_organization_exports_with_every_reference_resolved(organization, continuous):
     output, result = continuous
     assert len(organization.definition.boundaries) == 2
-    assert result.complete and result.fingerprint == organization.fingerprint
+    assert result.complete and result.static_fingerprint == organization.static_fingerprint
     manifest = json.loads((output / "organization-manifest.json").read_text())
     assert manifest == result.manifest and manifest["kind"] == "sose.organization_export"
     assert [c["component_id"] for c in manifest["components"]] == ["storefront", "warehouse_fulfillment",
@@ -88,6 +88,6 @@ def test_the_new_command_writes_the_bytes_of_commerce_export(tmp_path, capsys):
     assert run_cli(argv) == 0
     printed = json.loads(capsys.readouterr().out)
     assert printed["complete"] and printed["references"]["dangling"] == 0
-    assert printed["fingerprint"] == admit("commerce").fingerprint
+    assert printed["static_fingerprint"] == admit("commerce").static_fingerprint
     generate_commerce_export(TINY, tmp_path / "old")
     assert _hashes(tmp_path / "new") == _hashes(tmp_path / "old")

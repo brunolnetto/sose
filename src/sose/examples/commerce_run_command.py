@@ -75,7 +75,7 @@ def _outcome(result) -> dict:
 def organization_export_command(args: argparse.Namespace) -> int:
     """Run the declared organization to its cutoff, in memory or on ``--state``, and print the outcome."""
     result = _run(args)
-    outcome = {**_outcome(result), "organization": args.organization, "fingerprint": result.fingerprint}
+    outcome = {**_outcome(result), "organization": args.organization, "static_fingerprint": result.static_fingerprint}
     print(json.dumps(outcome, indent=2, sort_keys=True))
     return 0
 

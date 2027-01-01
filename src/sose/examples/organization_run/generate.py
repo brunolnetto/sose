@@ -51,8 +51,8 @@ class OrganizationExport:
     next_tick: int
     # None until the cutoff is reached and the export is written.
     manifest: dict[str, Any] | None
-    # The admitted organization definition's fingerprint.
-    fingerprint: str | None = None
+    # The statically admitted organization definition's fingerprint.
+    static_fingerprint: str | None = None
 
     @property
     def complete(self) -> bool:
@@ -112,7 +112,7 @@ def generate_organization_export(
     for index in range(start, stop):
         runtime.run_trigger(f"t{index}")
     outcome = partial(OrganizationExport, output=output, triggers_run=stop - start, next_tick=stop,
-                      fingerprint=organization.fingerprint)
+                      static_fingerprint=organization.static_fingerprint)
     if stop < config.triggers:
         return outcome(manifest=None)
     manifest = write_organization_export(runtime.jobs, config, output, export=export,

@@ -41,18 +41,27 @@ class DanglingReferenceError(ExportContractError):
 
 @dataclass(frozen=True, slots=True)
 class Reference:
-    """``child.column`` names an ``entity_id`` of ``parent``; null only when ``nullable``.
+    """``child.column`` names a ``parent_column`` (``entity_id``) of ``parent``; null only when ``nullable``.
 
     With ``many`` the column is a list, and each of its ids names a row of ``parent``.
     ``also`` lists ``(entity_type, column)`` pairs whose values the id may name instead.
+    A typed reference (#1077) has no fixed ``parent``: ``type_column`` is the column of
+    the child row that names the parent's entity type, as for a producer-independent
+    contract whose requester may be any domain.
     """
 
     child: str
     column: str
-    parent: str
+    parent: str | None
     nullable: bool = False
     many: bool = False
     also: tuple[tuple[str, str], ...] = ()
+    type_column: str | None = None
+    parent_column: str = "entity_id"
+
+    def __post_init__(self) -> None:
+        if (self.parent is None) == (self.type_column is None):
+            raise ValueError(f"reference {self.name} names either a parent or a type column")
 
     @property
     def name(self) -> str:
@@ -92,6 +101,7 @@ class Check:
         self.failures: dict[str, list[str]] = defaultdict(list)
         self.limitations: dict[str, dict] = {}
         self._index: dict[str, dict[str, dict]] = {}
+        self._targets: dict[str, set] = {}
 
     def ids(self, entity_type: str) -> dict[str, dict]:
         """The rows of ``entity_type`` by ``entity_id``."""
@@ -130,18 +140,38 @@ class Check:
         self.limitations[name] = {**({"issue": issue} if issue is not None else {}),
                                   "count": len(ids), "ids": ids}
 
+    def targets(self, entity_type: str, column: str = "entity_id"):
+        """The values ``column`` takes in the rows of ``entity_type`` (a set-like view, cached)."""
+        if column == "entity_id":
+            return self.ids(entity_type).keys()
+        key = f"{entity_type}\x00{column}"
+        if key not in self._targets:
+            self._targets[key] = self.values(entity_type, column)
+        return self._targets[key]
+
     def references(self, references: Iterable[Reference]) -> None:
         """Every id of each reference names a row of its parent (or of its ``also`` columns)."""
         for reference in references:
-            parents = set(self.ids(reference.parent))
-            for entity_type, column in reference.also:
-                parents |= self.values(entity_type, column)
+            fixed = self._fixed(reference)
             for row in self.rows.get(reference.child, ()):
                 value = row.get(reference.column)
                 if value is None and reference.nullable:
                     continue
+                parents = fixed if reference.type_column is None else self._typed(reference, row, fixed)
                 for item in (value if reference.many else (value,)):
                     self.expect(reference.name, row["entity_id"], item in parents)
+
+    def _fixed(self, reference: Reference):
+        """The ids every row of ``reference`` may name: its parent's and its ``also`` columns'."""
+        fixed = None if reference.parent is None else self.targets(reference.parent, reference.parent_column)
+        for entity_type, column in reference.also:
+            fixed = (fixed or set()) | self.values(entity_type, column)
+        return fixed
+
+    def _typed(self, reference: Reference, row: dict, also):
+        entity_type = row.get(reference.type_column)
+        parents = frozenset() if entity_type is None else self.targets(entity_type, reference.parent_column)
+        return parents if also is None else parents | also
 
     def known_limitations(self) -> dict[str, dict]:
         window = None if self.last_tick is None else [self.last_tick.start.isoformat(), self.last_tick.cut.isoformat()]

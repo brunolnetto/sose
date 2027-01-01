@@ -180,3 +180,88 @@ def test_statechart_types_come_from_the_definition_or_else_the_domain_declaratio
                         lambda domain: DomainDeclaration(domain=domain, statecharts=("X",)))
     with pytest.raises(ValueError, match="may not name them"):
         admission._statecharts("storefront")
+
+
+ANY_PRODUCER = {"name": "test.anything_requested", "version": 1, "producers": ["*"], "consumers": ["logistics"],
+                "publish": "sose.examples.warehouse_fulfillment.shipment_handoff:publish_shipments",
+                "source": {"storefront": "sose.examples.storefront.foundation:DOMAIN"},
+                "reference": [{"child": "a", "column": "b_id", "type_column": "b_type", "producer": "storefront"}]}
+
+
+def test_a_producer_independent_contract_takes_each_producer_source(monkeypatch):
+    from sose.examples.organization_run import ContractDeclaration, admission
+    from sose.examples.organization_run.admission import Publication
+
+    contract = ContractDeclaration.model_validate(ANY_PRODUCER)
+    assert contract.produced_by("storefront") and contract.produced_by("mro") and contract.consumed_by("logistics")
+    assert [r.type_column for r in contract.checks_for("logistics", "storefront")[0]] == ["b_type"]
+    assert contract.checks_for("logistics", "mro") == ((), ())
+    with pytest.raises(ValidationError, match="either producer or producers"):
+        ContractDeclaration.model_validate({**ANY_PRODUCER, "producer": "storefront"})
+    with pytest.raises(ValidationError, match="source names a domain that is not a producer: mro"):
+        ContractDeclaration.model_validate({**ANY_PRODUCER, "producers": ["storefront"],
+                                            "source": {"mro": ANY_PRODUCER["source"]["storefront"]}})
+    # Each producer needs its source; the publisher gets it positionally, once per source.
+    declared = _declare(boundary=[MINIMAL["boundary"][0], {**MINIMAL["boundary"][1], "contract": contract.name,
+                                                           "producer": "storefront"}])
+    monkeypatch.setattr(admission, "load_contract",
+                        lambda name: contract if name == contract.name else load_contract(name))
+    organization = admit(OrganizationDeclaration.model_validate(declared))
+    publication = organization.publications["shipments"]
+    assert publication.source == "storefront"
+    calls = []
+    fake = Publication("x", "storefront", "logistics", lambda *args, **kwargs: calls.append((args, kwargs)),
+                       True, source=lambda job: ("s1", "s2"))
+    fake("store", until="t", producer="job")
+    assert calls == [(("store", "s1"), {"owner_id": "storefront", "until": "t", "destination": "logistics"}),
+                     (("store", "s2"), {"owner_id": "storefront", "until": "t", "destination": "logistics"})]
+    sourceless = ContractDeclaration.model_validate({**ANY_PRODUCER, "source": {"logistics": "sose.examples.storefront:x"}})
+    monkeypatch.setattr(admission, "load_contract",
+                        lambda name: sourceless if name == contract.name else load_contract(name))
+    with pytest.raises(ValueError, match="declares no source for producer storefront"):
+        admit(OrganizationDeclaration.model_validate(declared))
+
+
+def test_a_reply_contract_may_go_to_any_consumer():
+    from sose.examples.organization_run import ContractDeclaration
+
+    reply = ContractDeclaration.model_validate({**ANY_PRODUCER, "producers": [], "producer": "logistics",
+                                                "source": {}, "reference": [], "consumers": ["*"],
+                                                "destination_argument": False})
+    assert reply.consumed_by("storefront") and not reply.produced_by("storefront")
+
+
+def test_a_typed_reference_names_its_parent_by_a_column_of_the_row():
+    from sose.examples.organization_run import Reference, check_references
+
+    typed = Reference("p2p_requisition", "demand_id", None, type_column="demand_type")
+    keyed = Reference("journal_entry", "posting_entry_id", "posting_entry", parent_column="entry_id")
+    rows = {"production_order": [{"entity_id": "o1"}], "mro_request": [{"entity_id": "m1"}],
+            "posting_entry": [{"entity_id": "e1", "entry_id": "k1"}],
+            "journal_entry": [{"entity_id": "j1", "posting_entry_id": "k1"}],
+            "p2p_requisition": [{"entity_id": "r1", "demand_id": "o1", "demand_type": "production_order"},
+                                {"entity_id": "r2", "demand_id": "m1", "demand_type": "mro_request"},
+                                {"entity_id": "r3", "demand_id": "o1", "demand_type": "mro_request"}]}
+    report = check_references(rows, references=(typed, keyed), strict=False)
+    assert report["rules"]["p2p_requisition.demand_id"] == {"checked": 3, "dangling": ["r3"]}
+    assert report["rules"]["journal_entry.posting_entry_id"] == {"checked": 1, "dangling": []}
+    with pytest.raises(ValueError, match="either a parent or a type column"):
+        Reference("a", "b", "c", type_column="d")
+    with pytest.raises(ValidationError, match="either a parent or a type_column"):
+        from sose.examples.organization_run.declaration import ReferenceDeclaration
+
+        ReferenceDeclaration(child="a", column="b")
+
+
+def test_an_unknown_domain_and_a_target_outside_the_examples_are_refused():
+    from sose.examples.organization_run.config import domain_definition
+
+    with pytest.raises(ValueError, match="unknown domain nowhere"):
+        domain_definition("nowhere")
+    declared = _declare(job=[*MINIMAL["job"][:2], {**MINIMAL["job"][2], "domain": "nowhere"}])
+    with pytest.raises(ValueError, match="unknown domain nowhere"):
+        admit(OrganizationDeclaration.model_validate(declared))
+    with pytest.raises(ValueError, match="not under sose.examples"):
+        resolve("os:system")
+    with pytest.raises(ValueError, match="not under sose.examples"):
+        resolve("sose.examplesx:run")

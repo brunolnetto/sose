@@ -9,9 +9,11 @@
   Organizations, boundary contracts and domain references are TOML package data of
   `sose.examples.organizations` (`<id>.toml`, `contracts/<name>.toml`, `domains/<domain>.toml`),
   validated by `sose.examples.organization_run`; rules beyond plain references are small
-  modules under `organizations/checks/`. The referential check is collected from each job's
-  domain and each boundary's contract, in place of one hand-written commerce tuple. Admission
-  builds a static `OrganizationDefinition` (#495), matches every boundary to its contract's
+  modules under `organizations/checks/`. A contract has one producer, several, or any
+  (`producers = ["*"]`), each handing a producer-independent publisher its `source`; a
+  reference may be typed by a discriminator column (`type_column`). The referential check is collected from each job's
+  domain and each boundary's contract, in place of one hand-written commerce tuple. Static
+  admission (declarations only, not audited process evidence) builds a static `OrganizationDefinition` (#495), matches every boundary to its contract's
   producer and consumer domains, and requires one trigger to tick every job and publish every
   boundary once. Commerce is the first declared organization: `sose commerce-export` is the same
   run and writes the same bytes (tiny and small profiles compared byte for byte, the producer

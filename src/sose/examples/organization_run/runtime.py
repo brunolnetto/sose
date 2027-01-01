@@ -92,4 +92,4 @@ class OrganizationRuntime:
                 continue
             publication = self.organization.publications[step.publish]
             producer = self._jobs[publication.producer_id]
-            publication(self.persistence, until=producer.state().logical_time)
+            publication(self.persistence, until=producer.state().logical_time, producer=producer)

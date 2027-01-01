@@ -36,7 +36,15 @@ _GRID = ("start_at", "tick_step")
 
 def domain_definition(domain: str):
     """The ``DomainDefinition`` of a domain of ``sose.examples`` (``sose.examples.<domain>.definition``)."""
-    definition = import_module(f"sose.examples.{domain}.definition").definition
+    module = f"sose.examples.{domain}.definition"
+    try:
+        definition = import_module(module).definition
+    except ModuleNotFoundError as error:
+        # Only the domain's own module missing means an unknown domain; a missing
+        # dependency (such as the optional simpy) keeps its own message.
+        if error.name is None or not module.startswith(error.name):
+            raise
+        raise ValueError(f"unknown domain {domain}: sose.examples has no {module}") from None
     if definition.name != domain:
         raise ValueError(f"sose.examples.{domain}.definition defines domain {definition.name}")
     return definition
