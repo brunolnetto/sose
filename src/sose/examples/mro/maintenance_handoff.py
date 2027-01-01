@@ -32,6 +32,9 @@ from .maintenance_intake import ORDER_TYPE
 CONTRACT_NAME = "mro.maintenance_completed"
 CONTRACT_VERSION = 1
 SOURCE_DOMAIN = "mro"
+# The first asset owner that consumes completions, for the organization inventory:
+# a completion goes to whichever domain requested it, named by each call.
+DESTINATION = "aviation"
 OCCURRENCE = "complete"
 
 __all__ = ["CONTRACT_NAME", "CONTRACT_VERSION", "completion_message", "completion_message_id",

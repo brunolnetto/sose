@@ -43,6 +43,11 @@
     never collapse into one demand. A plant's decline cancels its order (its demand id
     is the order, so a retry would be a duplicate); an aircraft waits for its provider
     without a timeout (documented).
+    In the organization inventory (#1076) each contract names its first producer and
+    consumer (`SOURCE_DOMAIN`, `DESTINATION`), as any requester may use it:
+    `airport_ecosystem` goes from `none` to `partial` boundary coverage (aviation ->
+    mro); `industrial_manufacturer` stays `partial` (its required pairs are not
+    manufacturing <-> p2p).
     Unset, every new block is omitted and existing runs keep their bytes.
 
 - Organization inventory generated from code (#1076, part of #1075):

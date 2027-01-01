@@ -54,6 +54,9 @@ __all__ = [
 CONTRACT_NAME = "mro.maintenance_requested"
 CONTRACT_VERSION = 1
 DESTINATION = "mro"
+# The first producer, for the organization inventory (one producer per contract);
+# any asset owner may request maintenance, named by its ``MaintenanceRequestSource``.
+SOURCE_DOMAIN = "aviation"
 OCCURRENCE = "request"
 KINDS = ("failure", "scheduled")
 

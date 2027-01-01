@@ -3,12 +3,12 @@
   "matrix_version": "1.2.0",
   "counts": {
     "definitions": 37,
-    "entity_types": 176,
-    "contracts": 6,
+    "entity_types": 178,
+    "contracts": 11,
     "organizations": 11,
     "organizations_by_boundary_coverage": {
-      "none": 5,
-      "partial": 6,
+      "none": 4,
+      "partial": 7,
       "complete": 0
     },
     "organizations_by_executable": {
@@ -62,8 +62,12 @@
       ],
       "workload_entity_type": null,
       "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "produces": [
+        "mro.maintenance_requested.v1"
+      ],
+      "consumes": [
+        "mro.maintenance_completed.v1"
+      ]
     },
     {
       "id": "cards_payments",
@@ -276,8 +280,13 @@
       ],
       "workload_entity_type": "manufacturing_workload_order",
       "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "produces": [
+        "p2p.material_requested.v1"
+      ],
+      "consumes": [
+        "p2p.material_declined.v1",
+        "p2p.material_received.v1"
+      ]
     },
     {
       "id": "marketing_funnel",
@@ -305,9 +314,20 @@
         "work_order"
       ],
       "workload_entity_type": "mro_workload_work_order",
-      "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "opt_in_entity_types": [
+        {
+          "option": "maintenance_intake",
+          "entity_types": [
+            "mro_maintenance_order"
+          ]
+        }
+      ],
+      "produces": [
+        "mro.maintenance_completed.v1"
+      ],
+      "consumes": [
+        "mro.maintenance_requested.v1"
+      ]
     },
     {
       "id": "order_to_cash",
@@ -342,13 +362,22 @@
             "p2p_supplier",
             "p2p_supply_contract"
           ]
+        },
+        {
+          "option": "material_intake",
+          "entity_types": [
+            "p2p_requisition"
+          ]
         }
       ],
       "produces": [
         "p2p.goods_received.v1",
+        "p2p.material_declined.v1",
+        "p2p.material_received.v1",
         "p2p.purchase_declined.v1"
       ],
       "consumes": [
+        "p2p.material_requested.v1",
         "warehouse_management.replenishment_ordered.v1"
       ]
     },
@@ -676,6 +705,34 @@
       "consumers": []
     },
     {
+      "contract": "mro.maintenance_completed.v1",
+      "name": "mro.maintenance_completed",
+      "version": 1,
+      "producer": "mro",
+      "module": "sose.examples.mro.maintenance_handoff",
+      "default_destination": "aviation",
+      "consumers": [
+        {
+          "domain": "aviation",
+          "module": "sose.examples.aviation.maintenance_handoff"
+        }
+      ]
+    },
+    {
+      "contract": "mro.maintenance_requested.v1",
+      "name": "mro.maintenance_requested",
+      "version": 1,
+      "producer": "aviation",
+      "module": "sose.examples.mro.maintenance_request",
+      "default_destination": "mro",
+      "consumers": [
+        {
+          "domain": "mro",
+          "module": "sose.examples.mro.maintenance_intake"
+        }
+      ]
+    },
+    {
       "contract": "p2p.goods_received.v1",
       "name": "p2p.goods_received",
       "version": 1,
@@ -686,6 +743,48 @@
         {
           "domain": "warehouse_management",
           "module": "sose.examples.warehouse_management.network_purchases"
+        }
+      ]
+    },
+    {
+      "contract": "p2p.material_declined.v1",
+      "name": "p2p.material_declined",
+      "version": 1,
+      "producer": "p2p",
+      "module": "sose.examples.p2p.requisition_handoff",
+      "default_destination": "manufacturing",
+      "consumers": [
+        {
+          "domain": "manufacturing",
+          "module": "sose.examples.manufacturing.material_intake"
+        }
+      ]
+    },
+    {
+      "contract": "p2p.material_received.v1",
+      "name": "p2p.material_received",
+      "version": 1,
+      "producer": "p2p",
+      "module": "sose.examples.p2p.requisition_handoff",
+      "default_destination": "manufacturing",
+      "consumers": [
+        {
+          "domain": "manufacturing",
+          "module": "sose.examples.manufacturing.material_intake"
+        }
+      ]
+    },
+    {
+      "contract": "p2p.material_requested.v1",
+      "name": "p2p.material_requested",
+      "version": 1,
+      "producer": "manufacturing",
+      "module": "sose.examples.p2p.material_request",
+      "default_destination": "p2p",
+      "consumers": [
+        {
+          "domain": "p2p",
+          "module": "sose.examples.p2p.requisition"
         }
       ]
     },
@@ -897,6 +996,24 @@
       "executable": "none",
       "existing_boundaries": [
         {
+          "producer": "manufacturing",
+          "consumer": "p2p",
+          "contract": "p2p.material_requested.v1",
+          "via": "intake:sose.examples.p2p.requisition"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "manufacturing",
+          "contract": "p2p.material_declined.v1",
+          "via": "intake:sose.examples.manufacturing.material_intake"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "manufacturing",
+          "contract": "p2p.material_received.v1",
+          "via": "intake:sose.examples.manufacturing.material_intake"
+        },
+        {
           "producer": "p2p",
           "consumer": "warehouse_management",
           "contract": "p2p.goods_received.v1",
@@ -1021,19 +1138,27 @@
         "transit",
         "hospitality"
       ],
-      "boundary_coverage": "none",
+      "boundary_coverage": "partial",
       "executable": "none",
-      "existing_boundaries": [],
+      "existing_boundaries": [
+        {
+          "producer": "aviation",
+          "consumer": "mro",
+          "contract": "mro.maintenance_requested.v1",
+          "via": "intake:sose.examples.mro.maintenance_intake"
+        },
+        {
+          "producer": "mro",
+          "consumer": "aviation",
+          "contract": "mro.maintenance_completed.v1",
+          "via": "intake:sose.examples.aviation.maintenance_handoff"
+        }
+      ],
       "missing_boundaries": [
         {
           "producer": "aviation",
           "consumer": "airports",
           "business_fact": "a flight arrives or departs and needs a turnaround"
-        },
-        {
-          "producer": "aviation",
-          "consumer": "mro",
-          "business_fact": "an aircraft inspection opens a maintenance work order"
         },
         {
           "producer": "airports",

@@ -27,17 +27,14 @@ from __future__ import annotations
 from sose.core.durable import DurableScheduledItem
 
 from ..boundary_handoff import consume_delivery, due_deliveries
-from ..p2p.requisition_handoff import (
-    CONTRACT_VERSION,
-    DECLINED_CONTRACT_NAME,
-    RECEIVED_CONTRACT_NAME,
-)
+from ..p2p import requisition_handoff
 from .simulation_runtime import flow_correlation_id
 
 DOMAIN = "manufacturing"
 ORDER_TYPE = "production_order"
-CONTRACTS = {(RECEIVED_CONTRACT_NAME, CONTRACT_VERSION): "received",
-             (DECLINED_CONTRACT_NAME, CONTRACT_VERSION): "declined"}
+RECEIVED_CONTRACT = (requisition_handoff.RECEIVED_CONTRACT_NAME, requisition_handoff.CONTRACT_VERSION)
+DECLINED_CONTRACT = (requisition_handoff.DECLINED_CONTRACT_NAME, requisition_handoff.CONTRACT_VERSION)
+CONTRACTS = {RECEIVED_CONTRACT: "received", DECLINED_CONTRACT: "declined"}
 
 __all__ = ["CONTRACTS", "material_received", "reconcile_material_outcomes"]
 

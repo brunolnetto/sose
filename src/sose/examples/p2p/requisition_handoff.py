@@ -35,6 +35,9 @@ RECEIVED_CONTRACT_NAME = "p2p.material_received"
 DECLINED_CONTRACT_NAME = "p2p.material_declined"
 CONTRACT_VERSION = 1
 SOURCE_DOMAIN = "p2p"
+# The first requester that consumes the outcomes, for the organization inventory:
+# an outcome goes to whichever domain requested it, named by each call.
+DESTINATION = "manufacturing"
 RECEIVED, DECLINED = "receive", "decline"
 # occurrence -> (contract name, payload key of the transition time)
 OUTCOMES = {RECEIVED: (RECEIVED_CONTRACT_NAME, "received_at"), DECLINED: (DECLINED_CONTRACT_NAME, "declined_at")}

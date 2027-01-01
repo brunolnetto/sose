@@ -56,6 +56,9 @@ __all__ = [
 CONTRACT_NAME = "p2p.material_requested"
 CONTRACT_VERSION = 1
 DESTINATION = "p2p"
+# The first producer, for the organization inventory (one producer per contract);
+# any domain may request material, named by its ``MaterialDemandSource``.
+SOURCE_DOMAIN = "manufacturing"
 OCCURRENCE = "request"
 
 

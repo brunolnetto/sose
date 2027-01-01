@@ -35,10 +35,11 @@ from sose.domain.registry import EntityType
 from sose.probability import probabilistic_transitions
 
 from ..boundary_handoff import consume_delivery, due_deliveries_from
-from .maintenance_request import CONTRACT_NAME, CONTRACT_VERSION, KINDS
+from . import maintenance_request
+from .maintenance_request import KINDS
 
 ORDER_TYPE = "mro_maintenance_order"
-CONTRACT = (CONTRACT_NAME, CONTRACT_VERSION)
+CONTRACT = (maintenance_request.CONTRACT_NAME, maintenance_request.CONTRACT_VERSION)
 DOMAIN = "mro"
 KEY_PREFIX = "mro-intake"
 PENDING = "pending"

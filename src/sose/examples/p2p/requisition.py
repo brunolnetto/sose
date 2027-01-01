@@ -33,12 +33,12 @@ from sose.domain.entity import Entity
 from sose.domain.registry import EntityType
 
 from ..boundary_handoff import consume_delivery, due_deliveries_from
-from .material_request import CONTRACT_NAME, CONTRACT_VERSION
+from . import material_request
 from .population import KEY_PREFIX, _terms, choose_contract, population_id
 from .population_chart import PENDING, PurchaseChart
 
 REQUISITION_TYPE = "p2p_requisition"
-CONTRACT = (CONTRACT_NAME, CONTRACT_VERSION)
+CONTRACT = (material_request.CONTRACT_NAME, material_request.CONTRACT_VERSION)
 DOMAIN = "p2p"
 
 __all__ = ["CONTRACT", "REQUISITION_TYPE", "reconcile_requisitions", "register_requisition_type",
