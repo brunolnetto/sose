@@ -4,7 +4,7 @@ An opt-in composition of three ordinary jobs on one persistence and one tick gri
 joined only by the shared contracts of the two shared domains:
 
 - ``billing.payment_requested`` / ``billing.payment_outcome`` v1
-  (:mod:`~sose.examples.cards_payments.payment_contract`): each payment attempt
+  (:mod:`~sose.examples.cards_payments.payment_contract` and `payment_outcome`): each payment attempt
   of the receivable that falls due asks Cards & Payments for the payment, and the
   authorization or the decline comes back to Order to Cash, which retries a
   decline up to ``max_attempts`` and then sends the receivable to collection;
@@ -46,11 +46,8 @@ from sose.accounting.reference import REFERENCE_CHART
 from sose.jobs.runner import SimulationJob
 
 from .cards_payments.definition import definition as cards_definition
-from .cards_payments.payment_contract import (
-    RequestSource,
-    publish_payment_outcomes,
-    publish_payment_requests,
-)
+from .cards_payments.payment_contract import RequestSource, publish_payment_requests
+from .cards_payments.payment_outcome import publish_payment_outcomes
 from .fulfillment_network import _simpy
 from .order_to_cash.card_billing import ATTEMPT
 from .order_to_cash.definition import definition as o2c_definition

@@ -38,6 +38,12 @@
     keep their bytes (tiny commerce export identical). The period rule reuses
     `exogenous.periods.period_of`, a new `examples -> exogenous` import pair in the
     ADR-0021 baseline.
+  - In the organization inventory (#1076) each contract names its first producer
+    and consumer (`SOURCE_DOMAIN`, `DESTINATION`); the outcome contract moves to
+    its own module, `sose.examples.cards_payments.payment_outcome`.
+    `trading_company` goes from `partial` to `complete` boundary coverage (its
+    missing cards_payments -> order_to_cash and order_to_cash -> record_to_report
+    pairs now exist); it stays not executable.
   Every transition that follows a consumption is durable work scheduled with it, so
   a crash after a consumption recovers to the history of an uncrashed run, and a
   restarted SQLite run equals a continuous one. The composition

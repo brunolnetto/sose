@@ -402,7 +402,8 @@ Dynamics experiment.
 
 With `payment_intake` in the configuration (`decline_probability`, default 0.05,
 an assumed parameter), the job has no reference payment. It decides the payments
-any billing domain requests (`sose.examples.cards_payments.payment_contract`):
+any billing domain requests (`sose.examples.cards_payments.payment_contract`, and
+`payment_outcome` for the answer):
 
 - `billing.payment_requested` v1, from the billing domain to `cards_payments`: one
   transition of one entity asks for a payment. Identity: the requesting job and
@@ -417,7 +418,7 @@ any billing domain requests (`sose.examples.cards_payments.payment_contract`):
   `outcome` occurrence.
   Payload: `request_id`, `requester_entity_type`, `payment_id`, `outcome`
   (`authorized` or `declined`), `amount_minor`, `currency`, `request_message_id`,
-  `decided_at`. Published by `publish_payment_outcomes`.
+  `decided_at`. Published by `payment_outcome.publish_payment_outcomes`.
 
 Each tick consumes the due requests in production order, whatever domain sent them
 (the consumer is registered for its destination only). The consumption creates the

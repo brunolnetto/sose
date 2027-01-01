@@ -29,9 +29,11 @@ from sose.core.randomness import CounterRandomSource
 from sose.domain.entity import Entity
 
 from ..boundary_handoff import consume_delivery, due_deliveries
-from .payment_contract import CONTRACT_VERSION, PAYMENT_TYPE, PAYMENTS_DOMAIN, REQUEST_CONTRACT_NAME
+from . import payment_contract
+from .payment_contract import PAYMENT_TYPE, PAYMENTS_DOMAIN
 
-CONTRACT = (REQUEST_CONTRACT_NAME, CONTRACT_VERSION)
+# Module-qualified, so the inventory (#1076) reads this module as a consumer, not a producer.
+CONTRACT = (payment_contract.REQUEST_CONTRACT_NAME, payment_contract.CONTRACT_VERSION)
 DOMAIN = PAYMENTS_DOMAIN
 STREAM = "cards_payments/payment_intake"
 KEY_PREFIX = "cards-payment-intake"

@@ -15,12 +15,14 @@ from sose.composition.model import DeliveryStatus
 from sose.examples.boundary_handoff import BoundaryIdentityConflict
 from sose.examples.cards_payments import payment_intake
 from sose.examples.cards_payments.payment_contract import (
-    OUTCOME_CONTRACT_NAME,
     REQUEST_CONTRACT_NAME,
     RequestSource,
-    publish_payment_outcomes,
     publish_payment_requests,
     request_message,
+)
+from sose.examples.cards_payments.payment_outcome import (
+    OUTCOME_CONTRACT_NAME,
+    publish_payment_outcomes,
 )
 from sose.examples.order_to_cash import card_billing
 from sose.examples.order_to_cash.card_billing import ATTEMPT, attempt_id

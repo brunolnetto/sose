@@ -49,6 +49,8 @@ from ..boundary_handoff import (
 CONTRACT_NAME = "ledger.postable_fact"
 CONTRACT_VERSION = 1
 DESTINATION = "record_to_report"
+# The first producer (organization inventory, #1076); any domain may publish postable facts.
+SOURCE_DOMAIN = "order_to_cash"
 VALUE_STATUSES = ("observed", "assumed")
 
 Amount = Callable[[object], tuple[int | None, str]]

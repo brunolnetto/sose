@@ -46,10 +46,11 @@ from sose.domain.entity import Entity
 from sose.exogenous.periods import Granularity, period_of
 
 from ..boundary_handoff import consume_delivery, due_deliveries
+from . import postable_fact
 from .intake_chart import JOURNAL_TYPE, PERIOD_TYPE
-from .postable_fact import CONTRACT_NAME, CONTRACT_VERSION
 
-CONTRACT = (CONTRACT_NAME, CONTRACT_VERSION)
+# Module-qualified, so the inventory (#1076) reads this module as a consumer, not a producer.
+CONTRACT = (postable_fact.CONTRACT_NAME, postable_fact.CONTRACT_VERSION)
 DOMAIN = "record_to_report"
 KEY_PREFIX = "r2r-posting-intake"
 CHART = REFERENCE_CHART

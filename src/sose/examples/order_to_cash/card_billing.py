@@ -50,7 +50,7 @@ from sose.probability import probabilistic_transitions
 from ..boundary_handoff import consume_delivery, due_deliveries
 from .records import flow_correlation_id
 
-# The shared contract of Cards & Payments (``cards_payments.payment_contract``).
+# The shared contract of Cards & Payments (``cards_payments.payment_outcome``).
 CONTRACT = ("billing.payment_outcome", 1)
 DOMAIN = "order_to_cash"
 RECEIVABLE = "receivable"
