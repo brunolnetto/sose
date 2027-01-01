@@ -28,10 +28,10 @@ def test_a_key_that_names_no_when_observed_column_is_refused(key):
         emitted_when_configured((SIZE, ACCOUNT), [key])
 
 
-def _always(definition, config) -> set[tuple[str, str]]:
+def _always(definition, config, *, workload: bool = True) -> set[tuple[str, str]]:
     before = {(c.entity_type, c.name) for c in definition.export_attributes if c.emit == WHEN_OBSERVED}
-    return {(c.entity_type, c.name) for c in definition.export_attributes_for(definition.parse_config(config))
-            if c.emit == ALWAYS} & before
+    columns = definition.export_attributes_for(definition.parse_config(config), workload=workload)
+    return {(c.entity_type, c.name) for c in columns if c.emit == ALWAYS} & before
 
 
 def test_a_definition_without_the_hook_keeps_its_declarations():
@@ -48,7 +48,9 @@ def test_the_domains_turn_on_the_columns_of_their_configured_features():
         (ORDER, "promised_delivery_at"), (ORDER, "account_id"), (SESSION, "account_id")}
     leave = {"size": 2, "closure_probability": 0.5, "closed_account_visits": "leave"}
     assert (SESSION, "closed_account_id") in _always(storefront, {"accounts": leave})
+    # Read by workload mode only: a canonical run with the blocks set turns on nothing.
+    assert _always(storefront, {"delivery_promise": {}, "accounts": leave}, workload=False) == set()
     assert _always(logistics, {}) == set()
-    assert _always(logistics, {"fulfillment_intake": {"route_exceptions": {"probability": 0.5}}}) == {
-        (READING, "reason")}
+    exceptions = {"fulfillment_intake": {"route_exceptions": {"probability": 0.5}}}
+    assert _always(logistics, exceptions) == _always(logistics, exceptions, workload=False) == {(READING, "reason")}
     assert _always(warehouse, {}) == set()

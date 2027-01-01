@@ -158,7 +158,7 @@ NETWORK_COLUMNS = (
 
 
 
-def _configured_columns(config: WarehouseManagementConfig) -> tuple[tuple[str, str], ...]:
+def _configured_columns(config: WarehouseManagementConfig, _workload: bool) -> tuple[tuple[str, str], ...]:
     """With P2P purchasing a run exports the decline columns at every cut (#1067)."""
     if config.network is None or config.network.purchasing is None:
         return ()

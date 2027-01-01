@@ -144,6 +144,7 @@ def export_job(job, root: Path | str, *, namespace: str | None = None,
     """
     definition = job.definition
     state = require_committed_cut(job.persistence.job_state(job.job_id))
-    columns = definition.export_attributes_for(definition.config_model.model_validate_json(state.config_json))
+    columns = definition.export_attributes_for(definition.config_model.model_validate_json(state.config_json),
+                                               workload=state.workload_json is not None)
     return export_run(job.persistence, job.domain_persistence, job_id=job.job_id, root=root,
                       attribute_columns=columns, namespace=namespace, charts=charts)

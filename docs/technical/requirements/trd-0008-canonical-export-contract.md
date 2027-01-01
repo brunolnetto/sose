@@ -54,7 +54,7 @@ writes no file:
   attribute (decision 6), and `RESERVED_ENTITY_COLUMNS`. Its `emit` is `"always"`
   (default) or `"when_observed"` (#1041): such a column must be nullable and is
   emitted only when an exported entity of its type carries the attribute, or at
-  every cut when the domain's `configured_columns(config)` names it (#1067;
+  every cut when the domain's `configured_columns(config, workload)` names it (#1067;
   `emitted_when_configured`, `DomainDefinition.export_attributes_for`). The
   attribute column set is run-dependent under one `schema_version`; the bindings'
   `schema_sha256` identifies the exact set (contract sections 5 and 9).

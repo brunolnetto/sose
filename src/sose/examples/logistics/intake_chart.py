@@ -110,7 +110,7 @@ INTAKE_EXPORT_ATTRIBUTES = (
 )
 
 
-def configured_columns(config) -> tuple[tuple[str, str], ...]:
+def configured_columns(config, _workload: bool) -> tuple[tuple[str, str], ...]:
     """The opt-in columns a run of ``config`` exports at every cut (#1067)."""
     intake = config.fulfillment_intake
     return ((READING, "reason"),) if intake is not None and intake.route_exceptions is not None else ()

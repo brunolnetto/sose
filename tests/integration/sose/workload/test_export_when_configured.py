@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 
 from sose.examples.logistics.intake_chart import READING
-from sose.examples.storefront.foundation import SESSION
+from sose.examples.storefront.foundation import ORDER, SESSION
 from sose.examples.warehouse_management.network_chart import REPLENISHMENT_TYPE
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export import export_job, export_run
@@ -84,5 +84,17 @@ def test_storefront_exports_its_configured_columns_at_every_cut(tmp_path):
 def test_storefront_without_features_exports_the_bytes_of_the_static_declarations(tmp_path):
     job = run(MemoryPersistence(), config=COMPRESSED, ticks=12, workload=WORKLOAD)
     export_job(job, tmp_path / "configured")
+    _static(job, tmp_path / "static")
+    assert _tree(tmp_path / "configured") == _tree(tmp_path / "static")
+
+
+def test_a_canonical_storefront_run_with_the_workload_blocks_keeps_its_bytes(tmp_path):
+    """Accounts and promises are read by workload mode only: a canonical run exports no such column."""
+    config = {**COMPRESSED, "delivery_promise": {}, "accounts": {"size": 6}}
+    job = run(MemoryPersistence(), config=config, ticks=12)
+    result = export_job(job, tmp_path / "configured")
+    for dataset in (f"entity.{SESSION}", f"entity.{ORDER}"):
+        columns = result.manifest.schemas()[dataset].by_name()
+        assert "account_id" not in columns and "promised_delivery_at" not in columns
     _static(job, tmp_path / "static")
     assert _tree(tmp_path / "configured") == _tree(tmp_path / "static")

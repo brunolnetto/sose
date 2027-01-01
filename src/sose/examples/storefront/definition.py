@@ -66,9 +66,12 @@ def _campaign(entity_type: str) -> tuple[AttributeColumn, ...]:
 
 
 
-def _configured_columns(config: StorefrontConfig) -> tuple[tuple[str, str], ...]:
+def _configured_columns(config: StorefrontConfig, workload: bool) -> tuple[tuple[str, str], ...]:
     """The opt-in columns a run of ``config`` exports at every cut, all null before the
-    feature writes them (#1067)."""
+    feature writes them (#1067). The features are read by workload mode only, so a
+    canonical run turns on none, whatever it configures."""
+    if not workload:
+        return ()
     columns = [(ORDER, "promised_delivery_at")] if config.delivery_promise is not None else []
     if config.accounts is not None:
         columns += [(ORDER, "account_id"), (SESSION, "account_id")]
