@@ -10,7 +10,8 @@ at the tick's instant:
 
 - it is declined with ``decline_probability``, by one draw of stream
   ``cards_payments/payment_intake`` (mechanism ``authorization``, keyed by the
-  requester and its request), so no draw depends on the tick or on a restart;
+  request message, which is owner-qualified), so no draw depends on the tick or on
+  a restart;
 - otherwise it is authorized. Capture and settlement are not modeled here.
 
 The decision (``authorize`` or ``decline``) is durable work scheduled in the
@@ -37,15 +38,15 @@ STREAM = "cards_payments/payment_intake"
 KEY_PREFIX = "cards-payment-intake"
 
 
-def payment_id(requester_domain: str, request_id: str) -> str:
-    """The id of the card payment of one request; the handler derives the same."""
-    return deterministic_id("entity", PAYMENT_TYPE, KEY_PREFIX, requester_domain, request_id)
+def payment_id(request_message_id: str) -> str:
+    """The id of the card payment of one request message; the handler derives the same."""
+    return deterministic_id("entity", PAYMENT_TYPE, KEY_PREFIX, request_message_id)
 
 
-def decide(intake, *, seed: int, requester_domain: str, request_id: str) -> str:
+def decide(intake, *, seed: int, request_message_id: str) -> str:
     """``authorize`` or ``decline``, drawn from the seed and the request alone."""
     drawn = CounterRandomSource(root_seed=seed).uniform(
-        stream=STREAM, entity_id=(PAYMENT_TYPE, requester_domain, request_id), mechanism="authorization")
+        stream=STREAM, entity_id=(PAYMENT_TYPE, request_message_id), mechanism="authorization")
     return "decline" if drawn < intake.decline_probability else "authorize"
 
 
@@ -63,7 +64,7 @@ class _Request:
             raise ValueError(f"payment request {request_id} has no positive amount_minor: {amount_minor!r}")
         now = self.engine.context.clock.now
         payment = self.engine.context.entities.create(
-            Entity, key=(KEY_PREFIX, message.source_domain, request_id), entity_type=PAYMENT_TYPE,
+            Entity, key=(KEY_PREFIX, message.message_id), entity_type=PAYMENT_TYPE,
             state="authorization_requested",
             attributes={"request_id": request_id, "requester_domain": message.source_domain,
                         "requester_entity_type": str(payload["requester_entity_type"]),
@@ -72,7 +73,7 @@ class _Request:
                         "decided_at": now.isoformat()})
         uow.save_entity(payment)
         event = decide(self.config.payment_intake, seed=self.config.random_seed,
-                       requester_domain=message.source_domain, request_id=request_id)
+                       request_message_id=message.message_id)
         command = self.engine.context.commands.create(event, target=payment, due_at=now,
                                                       correlation_id=message.correlation_id,
                                                       key=(KEY_PREFIX, payment.id, event))

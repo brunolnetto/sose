@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
+from itertools import pairwise
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +12,7 @@ import pytest
 from sose.accounting.reference import REFERENCE_CHART
 from sose.composition.boundary import BoundaryService
 from sose.composition.model import DeliveryStatus
+from sose.examples.boundary_handoff import BoundaryIdentityConflict
 from sose.examples.cards_payments import payment_intake
 from sose.examples.cards_payments.payment_contract import (
     OUTCOME_CONTRACT_NAME,
@@ -21,6 +23,7 @@ from sose.examples.cards_payments.payment_contract import (
     request_message,
 )
 from sose.examples.order_to_cash import card_billing
+from sose.examples.order_to_cash.card_billing import ATTEMPT, attempt_id
 from sose.examples.order_to_cash_finance import _sources, check_finance_references
 from sose.examples.record_to_report import posting_intake
 from sose.examples.record_to_report.postable_fact import (
@@ -33,7 +36,7 @@ from sose.examples.record_to_report.postable_fact import (
 )
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export.producer import export_job
-from tests.support.order_to_cash_finance import START, run
+from tests.support.order_to_cash_finance import DECLINED_TRIGGERS, START, run
 from tests.support.storefront import data, of_type
 
 
@@ -41,6 +44,12 @@ from tests.support.storefront import data, of_type
 def authorized():
     store = MemoryPersistence()
     return store, run(store)
+
+
+@pytest.fixture(scope="module")
+def declined():
+    store = MemoryPersistence()
+    return store, run(store, triggers=DECLINED_TRIGGERS, decline_probability=1.0)
 
 
 def _messages(store, contract: str) -> list:
@@ -90,8 +99,10 @@ def test_the_invoice_and_the_collection_are_journaled_in_the_period_of_their_ins
 def test_the_due_receivable_is_paid_by_card_and_collected_on_the_authorization(authorized):
     store, _ = authorized
     (receivable,), (payment,) = of_type(store, "receivable"), of_type(store, "card_payment")
-    assert payment.state == "authorized"
-    assert payment.attributes["request_id"] == receivable.id
+    (attempt,) = of_type(store, ATTEMPT)
+    assert payment.state == "authorized" and attempt.state == "authorized"
+    assert payment.attributes["request_id"] == attempt.id == attempt_id(receivable.id, 1)
+    assert attempt.attributes["payment_id"] == payment.id and receivable.attributes["payment_attempts"] == 1
     assert payment.attributes["requester_domain"] == "order_to_cash"
     assert payment.attributes["amount_minor"] == 25000
     assert receivable.attributes["payment_id"] == payment.id
@@ -103,7 +114,8 @@ def test_causes_come_before_their_effects_across_the_three_domains(authorized):
     (receivable,), (payment,) = of_type(store, "receivable"), of_type(store, "card_payment")
     ((_, request),) = _messages(store, REQUEST_CONTRACT_NAME)
     ((_, outcome),) = _messages(store, OUTCOME_CONTRACT_NAME)
-    due = _transition(store, receivable.id, "mark_due")
+    due = _transition(store, attempt_id(receivable.id, 1), "request")
+    assert due.occurred_at == _transition(store, receivable.id, "mark_due").occurred_at
     decision = _transition(store, payment.id, "authorize")
     collect = _transition(store, receivable.id, "collect")
     assert request.causation_id == due.event_id and request.produced_at == due.occurred_at
@@ -135,14 +147,27 @@ def test_every_message_is_delivered_once_and_publishing_again_changes_nothing(au
     assert data(store) == before
 
 
-def test_a_declined_payment_leaves_the_receivable_overdue_and_only_the_invoice_journaled():
-    store = MemoryPersistence()
-    run(store, decline_probability=1.0)
-    (receivable,), (payment,) = of_type(store, "receivable"), of_type(store, "card_payment")
-    assert payment.state == "declined"
-    assert receivable.state == "overdue" and receivable.attributes["payment_outcome"] == "declined"
+def test_a_declined_payment_is_retried_at_a_drawn_instant_then_sent_to_collection(declined):
+    """Each decline requests the next attempt one to six hours later (seeded); after the third
+    decline the receivable is overdue and the canonical collection case takes it."""
+    store, _ = declined
+    (receivable,) = of_type(store, "receivable")
+    attempts = sorted(of_type(store, ATTEMPT), key=lambda a: a.attributes["attempt"])
+    assert [(a.attributes["attempt"], a.state) for a in attempts] == [(1, "declined"), (2, "declined"),
+                                                                       (3, "declined")]
+    payments = of_type(store, "card_payment")
+    assert len(payments) == 3 and {p.state for p in payments} == {"declined"}
+    for previous, following in pairwise(attempts):
+        declined_at = _transition(store, previous.id, "decline").occurred_at
+        requested = _transition(store, following.id, "request").occurred_at
+        assert requested == _at(following.attributes["requested_at"])
+        assert timedelta(hours=1) <= requested - declined_at <= timedelta(hours=6)
+    assert receivable.state == "overdue" and receivable.attributes["payment_attempts"] == 3
+    assert _transition(store, receivable.id, "mark_overdue").occurred_at == _transition(
+        store, attempts[-1].id, "decline").occurred_at
+    (case,) = of_type(store, "collection_case")
+    assert case.attributes["receivable_id"] == receivable.id and case.state == "contacted"
     assert [j.attributes["source_event"] for j in of_type(store, "journal_entry")] == ["invoice"]
-    assert not of_type(store, "collection_case")
 
 
 def _foreign_fact(domain: str, entity_type: str, event: str, amount_minor):
@@ -180,7 +205,8 @@ def test_the_journal_and_the_payments_take_any_producer_and_refuse_what_they_can
         "subscription-900": ("rejected", "unmapped"), "sales_order-None": ("rejected", "unavailable")}
     assert all(j.attributes["posting_entry_id"] is None and j.attributes["period"] == "2026-08"
                for j in rejected.values())
-    payment = store.entity("card_payment", payment_intake.payment_id("subscription_saas", "invoice-7"))
+    (request,) = [m for _, m in _messages(store, REQUEST_CONTRACT_NAME) if m.source_domain == "subscription_saas"]
+    payment = store.entity("card_payment", payment_intake.payment_id(request.message_id))
     assert payment.state == "authorized" and payment.attributes["requester_entity_type"] == "invoice"
     outcomes = [m for _, m in _messages(store, OUTCOME_CONTRACT_NAME) if m.destination_domain == "subscription_saas"]
     assert [json.loads(m.payload_json)["outcome"] for m in outcomes] == ["authorized"]
@@ -209,19 +235,21 @@ def test_every_cross_domain_reference_of_the_export_resolves(authorized, tmp_pat
     assert check_finance_references(broken) == {"card_payment.request_id": [rows["card_payment"][0]["entity_id"]]}
 
 
-def test_a_restarted_sqlite_run_equals_a_continuous_run(authorized, tmp_path):
+def test_a_restarted_sqlite_run_equals_a_continuous_run(declined, tmp_path):
+    """Restarted before every trigger, the retries fire at their drawn instants as in one run."""
     from sose.persistence.sqlite_incremental import SQLiteIncrementalPersistence
 
-    continuous, _ = authorized
+    continuous, _ = declined
     path = tmp_path / "order_to_cash_finance.sqlite"
 
     def reopen(store):
         store.close()
         return SQLiteIncrementalPersistence(path)
 
-    durable = run(SQLiteIncrementalPersistence(path), restart_with=reopen).persistence
+    durable = run(SQLiteIncrementalPersistence(path), triggers=DECLINED_TRIGGERS, decline_probability=1.0,
+                  restart_with=reopen).persistence
     try:
-        assert len(of_type(durable, "journal_entry")) == 2
+        assert len(of_type(durable, ATTEMPT)) == 3
         assert data(durable) == data(continuous)
         assert durable.boundary_protocol_snapshot() == continuous.boundary_protocol_snapshot()
         assert durable.posting_entries() == continuous.posting_entries()
@@ -231,20 +259,26 @@ def test_a_restarted_sqlite_run_equals_a_continuous_run(authorized, tmp_path):
 
 _CONSUMERS = {"payment": (payment_intake, "request_payment"), "outcome": (card_billing, "settle_payment"),
               "journal": (posting_intake, "journal_fact")}
+# (consumer, which call crashes, declined run): the outcome crashes cover the first decline,
+# whose effect is the retry, and the second one, mid-retry.
+_CRASHES = [("payment", 1, False), ("outcome", 1, False), ("journal", 1, False), ("outcome", 1, True),
+            ("outcome", 2, True)]
 
 
-@pytest.mark.parametrize("consumer", sorted(_CONSUMERS))
-def test_a_crash_after_a_consumption_leaves_the_history_of_an_uncrashed_run(authorized, monkeypatch, consumer):
-    """The transition that follows a consumption is durable work scheduled with it, so the
-    recovered trigger fires it at the same instant as the uncrashed run."""
-    clean, _ = authorized
+@pytest.mark.parametrize("consumer, call, declines", _CRASHES,
+                         ids=["payment", "outcome", "journal", "first-decline", "mid-retry"])
+def test_a_crash_after_a_consumption_leaves_the_history_of_an_uncrashed_run(request, monkeypatch, consumer, call,
+                                                                             declines):
+    """The transitions that follow a consumption, the next attempt's request included, are durable
+    work scheduled with it, so the recovered trigger fires them at the same instants as the uncrashed run."""
+    clean, _ = request.getfixturevalue("declined" if declines else "authorized")
     module, name = _CONSUMERS[consumer]
     original = getattr(module, name)
-    crashed = []
+    calls = []
 
     def interrupted(persistence, engine, *args):
-        if not crashed:
-            crashed.append(True)
+        calls.append(True)
+        if len(calls) == call:
 
             def crash(item):
                 raise RuntimeError("crash after the consumption committed")
@@ -261,10 +295,47 @@ def test_a_crash_after_a_consumption_leaves_the_history_of_an_uncrashed_run(auth
 
     monkeypatch.setattr(module, name, interrupted)
     store = MemoryPersistence()
-    run(store, on_trigger=on_trigger)
-    assert crashed
+    run(store, triggers=DECLINED_TRIGGERS if declines else 12, decline_probability=1.0 if declines else 0.0,
+        on_trigger=on_trigger)
+    assert len(calls) >= call
     assert data(store) == data(clean)
     assert store.posting_entries() == clean.posting_entries()
+
+
+def test_a_fact_of_another_producer_never_hides_the_same_entity_event_of_this_one():
+    """Regression (#1083 review): identities are owner-qualified, so a foreign producer's
+    order_to_cash/sales_order/invoice published first leaves the real invoice journaled."""
+    store = MemoryPersistence()
+    current = run(store, triggers=1)
+    (order,) = of_type(store, "sales_order")
+    entity = SimpleNamespace(id=order.id, entity_type="sales_order")
+    transition = SimpleNamespace(event_id="forged", correlation_id="c", owner_id="o2c_other", occurred_at=START,
+                                 payload={"trigger": "invoice"})
+    source = PostableSource(domain="order_to_cash", entity_type="sales_order", event="invoice",
+                            amount=lambda _entity: (1, "USD"))
+    BoundaryService(store).publish(_external(postable_fact_message(entity, transition, source=source)))
+    for index in range(1, 12):
+        current.run_trigger(f"t{index}")
+    journals = [j for j in of_type(store, "journal_entry") if j.attributes["source_event"] == "invoice"]
+    assert sorted((j.attributes["source_owner_id"], j.attributes["amount_minor"]) for j in journals) == [
+        ("o2c_other", 1), ("order_to_cash", 25000)]
+
+
+def test_an_identity_held_by_another_fact_is_a_conflict_not_a_skip():
+    """The shared egress compares a stored message's cause and instant with the transition's: a
+    message of another cause under the invoice's own identity stops the run instead of hiding it."""
+    store = MemoryPersistence()
+    current = run(store, triggers=1)
+    (order,) = of_type(store, "sales_order")
+    entity = SimpleNamespace(id=order.id, entity_type="sales_order")
+    transition = SimpleNamespace(event_id="forged", correlation_id="c", owner_id="order_to_cash",
+                                 occurred_at=START, payload={"trigger": "invoice"})
+    source = PostableSource(domain="order_to_cash", entity_type="sales_order", event="invoice",
+                            amount=lambda _entity: (1, "USD"))
+    BoundaryService(store).publish(_external(postable_fact_message(entity, transition, source=source)))
+    with pytest.raises(BoundaryIdentityConflict, match="not by transition"):
+        for index in range(1, 12):
+            current.run_trigger(f"t{index}")
 
 
 def test_the_intakes_refuse_fields_they_would_ignore():

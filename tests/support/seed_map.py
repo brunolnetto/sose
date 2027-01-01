@@ -116,6 +116,13 @@ COMPOSED = {
                             "cards_payments/* streams"),
                            "tests.support.order_to_cash_finance:seed_map_run"),
     },
+    "order_to_cash": {
+        # #1077: every card payment is declined, so each decline draws the next attempt's retry.
+        "card_billing": (("the tests.support.order_to_cash_finance chain with every payment declined "
+                          "(order_to_cash card_billing, cards_payments payment_intake, record_to_report "
+                          "posting_intake); draws of order_to_cash/* streams"),
+                         "tests.support.order_to_cash_finance:seed_map_retry_run"),
+    },
     "p2p": {
         # #1028: the supplier population buys the warehouse network's reorders.
         "population": (("the tests.support.procured_network chain (storefront workload, "

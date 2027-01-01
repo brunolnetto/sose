@@ -1113,6 +1113,30 @@
           "rng_models": [],
           "root_seeds": [],
           "streams": []
+        },
+        "card_billing": {
+          "draws": [
+            [
+              "order_to_cash/card_billing",
+              "retry",
+              "o2c_payment_attempt"
+            ]
+          ],
+          "mechanisms": [
+            "retry"
+          ],
+          "rng_models": [
+            "counter"
+          ],
+          "root_seeds": [
+            {
+              "seed": 336,
+              "source": "domain_default"
+            }
+          ],
+          "streams": [
+            "order_to_cash/card_billing"
+          ]
         }
       },
       "seed_declared_in": "sose.examples.order_to_cash.config.OrderToCashConfig"
@@ -2234,6 +2258,9 @@
         "fulfillment_intake": "the tests.support.storefront_delivery chain (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams",
         "recording_lag": "the tests.support.storefront_delivery chain with route_exceptions.spread and recording_lag (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake); draws of logistics/* streams",
         "route_exceptions": "the tests.support.storefront_delivery chain with route_exceptions (storefront workload, warehouse_fulfillment storefront_intake, logistics fulfillment_intake with route_exceptions); draws of logistics/* streams"
+      },
+      "order_to_cash": {
+        "card_billing": "the tests.support.order_to_cash_finance chain with every payment declined (order_to_cash card_billing, cards_payments payment_intake, record_to_report posting_intake); draws of order_to_cash/* streams"
       },
       "p2p": {
         "population": "the tests.support.procured_network chain (storefront workload, warehouse_fulfillment storefront_intake with origin_warehouses, warehouse_management network with purchasing=p2p, p2p population); draws of p2p/* streams"

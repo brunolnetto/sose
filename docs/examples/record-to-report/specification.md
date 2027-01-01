@@ -358,8 +358,12 @@ operational domain publishes
 consumer is registered for its destination only.
 
 **Contract.** One transition of one producer entity is one message, identified by
-the producer domain, the entity id and the event (`occurrence_key`), so a retry or a
-second publication is the same message. Its cause is the producer's durable
+the producer domain, the producing job and the entity id (`source_identity` is
+`<owner>/<entity id>`) and the event (`occurrence_key`), so a retry or a second
+publication is the same message and two producers never share an identity. The
+shared egress (`boundary_handoff`) raises `BoundaryIdentityConflict` when an
+identity is already held by a message of another cause or instant, instead of
+skipping it. Its cause is the producer's durable
 transition event and `produced_at` is the fact's instant. The payload is the source
 effect of ADR-0017 section 4 without its period: `domain`, `entity_type`,
 `entity_id`, `event`, `source_event_id`, `owner_id`, `component_id`, `occurred_at`,
@@ -371,7 +375,7 @@ event log incrementally (`boundary_handoff`, #1042).
 **Tick.** Each tick:
 
 1. opens, once, the period of every fact due by now: the UTC month (`YYYY-MM`) of
-   its `occurred_at`. The intake's `accounting_period` is saved `pending` and enters
+   its `occurred_at` (`sose.exogenous.periods.period_of`). The intake's `accounting_period` is saved `pending` and enters
    `open` (`open_period`) at that tick. Record to Report stays the period authority
    (ADR-0017 section 8); the intake does not close periods yet;
 2. consumes the due facts in production order (claim, consume, acknowledge). The

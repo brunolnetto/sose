@@ -24,9 +24,20 @@
     (`decline_probability`) in Cards & Payments creates the requested
     `card_payment` and authorizes or declines it (new stream
     `cards_payments/payment_intake`, seed map run `cards_payments/payment_intake`);
-    the outcome goes back to the requesting domain. Opt-in `card_billing: {}` in
-    Order to Cash collects the due receivable on the authorization and marks it
-    overdue on a decline.
+    the outcome goes back to the requesting domain. Opt-in `card_billing`
+    (`max_attempts`, `retry_after_min`, `retry_after_max`) in Order to Cash pays the
+    due receivable by card, one `o2c_payment_attempt` at a time: an authorization
+    collects it; a decline requests the next attempt at a seeded retry instant (new
+    stream `order_to_cash/card_billing`, seed map run `order_to_cash/card_billing`);
+    after the last decline the receivable is overdue and the canonical collection
+    case opens (Order to Cash models no write-off).
+  - Message identities of the shared contracts are owner-qualified
+    (`boundary_handoff.source_identity`), and the shared egress raises
+    `BoundaryIdentityConflict` when an identity is already held by a message of
+    another cause or instant, instead of skipping it; the five commerce contracts
+    keep their bytes (tiny commerce export identical). The period rule reuses
+    `exogenous.periods.period_of`, a new `examples -> exogenous` import pair in the
+    ADR-0021 baseline.
   Every transition that follows a consumption is durable work scheduled with it, so
   a crash after a consumption recovers to the history of an uncrashed run, and a
   restarted SQLite run equals a continuous one. The composition

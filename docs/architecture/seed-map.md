@@ -189,6 +189,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `mro` | builtin | 42 | canonical | — | — | — | 0 | 0 |
 | `mro` | builtin | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `order_to_cash` | builtin | 336 | canonical | — | — | — | 0 | 0 |
+| `order_to_cash` | builtin | 336 | card_billing | 336 (domain_default) | counter | `order_to_cash/card_billing` | 1 | 1 |
 | `p2p` | builtin | 42 | canonical | — | — | — | 0 | 0 |
 | `p2p` | builtin | 42 | population | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
@@ -428,6 +429,16 @@ Default `random_seed` 42, declared in `sose.examples.mro.config.MROConfig`.
 |---|---|---|
 | `workload/arrivals` | `decision:planning:<n>` | `workload-case` |
 | `workload/arrivals` | `interarrival` | `workload-case` |
+
+### `order_to_cash`
+
+Default `random_seed` 336, declared in `sose.examples.order_to_cash.config.OrderToCashConfig`.
+
+**card_billing** — root seed 336 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `order_to_cash/card_billing` | `retry` | `o2c_payment_attempt` |
 
 ### `p2p`
 

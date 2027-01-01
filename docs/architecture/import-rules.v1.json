@@ -329,6 +329,7 @@
         "composition",
         "core",
         "domain",
+        "exogenous",
         "export",
         "forecast",
         "jobs",

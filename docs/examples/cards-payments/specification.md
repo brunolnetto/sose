@@ -405,14 +405,16 @@ an assumed parameter), the job has no reference payment. It decides the payments
 any billing domain requests (`sose.examples.cards_payments.payment_contract`):
 
 - `billing.payment_requested` v1, from the billing domain to `cards_payments`: one
-  transition of one entity asks for a payment. Identity: the entity id and the
-  `request` occurrence. Cause: the producer's transition event. Payload:
+  transition of one entity asks for a payment. Identity: the requesting job and
+  entity (`source_identity` is `<owner>/<entity id>`) and the `request` occurrence,
+  so two requesters never share an identity. Cause: the producer's transition event. Payload:
   `request_id`, `requester_entity_type`, `amount_minor` (a positive integer in minor
   units), `currency`, `requested_at`. A producer declares it with a `RequestSource`
   and publishes it with `publish_payment_requests`;
 - `billing.payment_outcome` v1, back to the domain that asked (the request's source
   domain, kept on the payment as `requester_domain`): the payment's `authorize` or
-  `decline` transition. Identity: the payment id and the `outcome` occurrence.
+  `decline` transition. Identity: the deciding job, the payment id and the
+  `outcome` occurrence.
   Payload: `request_id`, `requester_entity_type`, `payment_id`, `outcome`
   (`authorized` or `declined`), `amount_minor`, `currency`, `request_message_id`,
   `decided_at`. Published by `publish_payment_outcomes`.
@@ -422,8 +424,8 @@ Each tick consumes the due requests in production order, whatever domain sent th
 `card_payment` in `authorization_requested`, with the request's amount and currency,
 in the same transaction, and schedules its decision at the tick's instant as durable
 work, dispatched at once: `decline` with `decline_probability`, drawn from stream
-`cards_payments/payment_intake` (mechanism `authorization`, keyed by the requester
-and its request), else `authorize`. Capture, settlement and disputes are not
+`cards_payments/payment_intake` (mechanism `authorization`, keyed by the request
+message), else `authorize`. The payment's id is derived from the request message. Capture, settlement and disputes are not
 modeled in the intake. After a crash between the consumption and the decision, the
 retried tick decides at the same instant. The intake's `amount_minor`,
 `requested_at` and `decided_at` columns are declared `when_observed`, so canonical

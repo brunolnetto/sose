@@ -9,7 +9,7 @@ import pytest
 
 from sose.examples.cards_payments.payment_contract import RequestSource, request_message
 from sose.examples.cards_payments.payment_intake import _Request
-from sose.examples.order_to_cash.card_billing import _Outcome
+from sose.examples.order_to_cash.card_billing import ATTEMPT, _Outcome
 from sose.examples.order_to_cash_finance import OrderToCashFinance
 from sose.examples.record_to_report.postable_fact import PostableSource, postable_fact_message
 from sose.examples.record_to_report.posting_intake import period_label
@@ -41,20 +41,31 @@ def test_a_payment_request_needs_a_positive_integer_amount():
 
 
 def _outcome(**change):
-    payload = {"request_id": "r-1", "outcome": "authorized", "requester_entity_type": "receivable", **change}
+    payload = {"request_id": "a-1", "outcome": "authorized", "requester_entity_type": ATTEMPT, **change}
     return SimpleNamespace(message_id="m-1", payload=lambda: payload)
 
 
 @pytest.mark.parametrize("change, stored, match", [
-    ({}, None, "names no receivable"),
-    ({"requester_entity_type": "invoice"}, SimpleNamespace(state="due"), "names no receivable"),
-    ({"outcome": "pending"}, SimpleNamespace(state="due"), "neither authorized nor declined"),
-    ({}, SimpleNamespace(state="collected"), "needs it due"),
+    ({}, None, "names no payment attempt"),
+    ({"requester_entity_type": "receivable"}, SimpleNamespace(state="requested"), "names no payment attempt"),
+    ({"outcome": "pending"}, SimpleNamespace(state="requested"), "neither authorized nor declined"),
+    ({}, SimpleNamespace(state="declined", id="a-1"), "needs it requested"),
 ])
 def test_order_to_cash_refuses_an_outcome_it_cannot_apply(change, stored, match):
     uow = SimpleNamespace(get_entity=lambda entity_type, entity_id: stored)
     with pytest.raises(ValueError, match=match):
-        _Outcome(engine=None)(_outcome(**change), uow)
+        _Outcome(engine=None, config=None)(_outcome(**change), uow)
+
+
+@pytest.mark.parametrize("billing, match", [
+    ({"retry_after_min": "PT7H"}, "must not exceed"),
+    ({"max_attempts": 1, "retry_after_max": "PT2H"}, "need max_attempts > 1"),
+])
+def test_card_billing_refuses_retries_it_could_not_use(billing, match):
+    from sose.examples.order_to_cash.definition import definition
+
+    with pytest.raises(ValueError, match=match):
+        definition.parse_config({"card_billing": billing})
 
 
 def test_the_period_is_the_utc_month_of_the_instant():
@@ -66,4 +77,4 @@ def test_the_composition_refuses_a_currency_outside_the_chart():
     with pytest.raises(ValueError, match="not in chart sose.reference"):
         current.initialize(o2c_config={"currency": "EUR"})
     current.initialize()
-    assert json.loads(current.o2c.state().config_json)["card_billing"] == {}
+    assert json.loads(current.o2c.state().config_json)["card_billing"]["max_attempts"] == 3

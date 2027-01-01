@@ -28,7 +28,7 @@ else, so the history is that of an uncrashed run.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from pydantic import ValidationError
 
@@ -44,6 +44,7 @@ from sose.core.durable import DurableScheduledItem
 from sose.core.entity_reads import entity_reads_of
 from sose.core.identity import deterministic_id
 from sose.domain.entity import Entity
+from sose.exogenous.periods import Granularity, period_of
 
 from ..boundary_handoff import due_deliveries, lease_delivery
 from .intake_chart import JOURNAL_TYPE, PERIOD_TYPE
@@ -59,8 +60,8 @@ _REASONS = ((UnmappedEffect, "unmapped"), (SourceUnavailable, "unavailable"), (P
 
 
 def period_label(instant: datetime) -> str:
-    """The Record to Report period of an instant: its UTC month, ``YYYY-MM``."""
-    return instant.astimezone(UTC).strftime("%Y-%m")
+    """The Record to Report period of an instant: its UTC month, ``YYYY-MM`` (``exogenous.periods``)."""
+    return period_of(instant, Granularity.MONTH)
 
 
 def period_id(label: str) -> str:

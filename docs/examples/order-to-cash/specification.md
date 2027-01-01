@@ -374,15 +374,32 @@ or finite resource ownership.
 
 ## 16. Card billing and postable facts (opt-in, #1077)
 
-With `card_billing: {}` in the configuration, the due receivable waits for a card
-payment instead of collecting at once. A composition publishes its `mark_due`
-transition as `billing.payment_requested` to Cards & Payments (see the Cards &
-Payments specification, section 20). While the receivable is `due`, each tick
-consumes the `billing.payment_outcome` sent back to `order_to_cash`, records
-`payment_id` and `payment_outcome` on the receivable in the consumption transaction,
-and schedules its effect at the tick's instant as durable work: `collect` on
-`authorized`, `mark_overdue` on `declined`. A declined receivable stays `overdue`;
-no collection case is opened.
+With `card_billing` in the configuration (`max_attempts`, default 3;
+`retry_after_min`/`retry_after_max`, default 1 and 6 hours; assumed parameters),
+the due receivable is paid by card, one `o2c_payment_attempt` at a time
+(`pending` -> `requested` -> `authorized` or `declined`), instead of collecting at
+once:
+
+1. the tick that sees the receivable `due` creates attempt 1 and requests it at
+   that instant; a composition publishes each attempt's `request` transition as
+   `billing.payment_requested` to Cards & Payments (Cards & Payments specification,
+   section 20);
+2. while the receivable is `due`, each tick consumes the `billing.payment_outcome`
+   messages sent back to `order_to_cash`. The consumption records `payment_id` and
+   `payment_outcome` on the attempt and the receivable (with `payment_attempts`)
+   and schedules its effects at the tick's instant as durable work: on
+   `authorized`, the attempt is authorized and the receivable `collect`ed; on
+   `declined` before the last attempt, the next attempt is created and its
+   `request` scheduled at a retry instant drawn in `[retry_after_min,
+   retry_after_max]` (stream `order_to_cash/card_billing`, mechanism `retry`, keyed
+   by the receivable and the attempt), as the P2P decline carries a `retry_at`
+   (#1028); on the last decline, the receivable is marked `overdue`;
+3. an overdue receivable goes to the canonical collection flow, which opens its
+   `collection_case` (assigned, then contacted). Order to Cash models no write-off,
+   so none is invented.
+
+After a crash between a consumption and its effects, the retried tick runs them at
+the same instant; a scheduled retry fires at its drawn instant after any restart.
 
 Order to Cash is also a producer of `ledger.postable_fact` (Record to Report
 specification, section 19): the composition

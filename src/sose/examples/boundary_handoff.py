@@ -44,12 +44,14 @@ TRANSITION = "entity.state_transition"
 
 __all__ = [
     "TRANSITION",
+    "BoundaryIdentityConflict",
     "TransitionSource",
     "due_deliveries",
     "entity_message",
     "lease_delivery",
     "pending_transitions",
     "publish_transitions",
+    "source_identity",
 ]
 
 
@@ -127,11 +129,40 @@ def entity_message(entity_type: str, make: Callable[[object, DomainEvent], Bound
     return build
 
 
+def source_identity(owner_id: str, entity_id: str) -> str:
+    """The owner-qualified identity of a producer entity in a shared contract's message (#1077).
+
+    A shared contract has many producers whose entity ids may coincide; qualifying
+    the entity by its producing job keeps their message identities apart, as
+    ADR-0017 identities are owner-qualified.
+    """
+    return f"{owner_id}/{entity_id}"
+
+
+class BoundaryIdentityConflict(ValueError):
+    """A message identity is already held by the message of another fact (#1077)."""
+
+
 def _unpublished(persistence, events, message_id: MessageId, build: Build) -> tuple[BoundaryMessage, ...]:
+    """The messages of the events not yet published.
+
+    A message already stored under an event's identity must be that event's: the
+    same cause and instant. Another fact holding the identity is a conflict, never a
+    silent skip, so a colliding producer cannot hide a fact.
+    """
+    messages = []
     with persistence.transaction() as uow:
-        # Only a transition not yet published reads its entity.
-        return tuple(build(uow, event) for event in events
-                     if uow.get_boundary_message(message_id(event.entity_id)) is None)
+        for event in events:
+            stored = uow.get_boundary_message(message_id(event.entity_id))
+            if stored is None:
+                # Only a transition not yet published reads its entity.
+                messages.append(build(uow, event))
+            elif stored.causation_id != event.event_id or stored.produced_at != event.occurred_at:
+                raise BoundaryIdentityConflict(
+                    f"boundary message {stored.message_id} is held by cause {stored.causation_id} at "
+                    f"{stored.produced_at.isoformat()}, not by transition {event.event_id} at "
+                    f"{event.occurred_at.isoformat()}")
+    return tuple(messages)
 
 
 def pending_transitions(persistence, source: TransitionSource, *, until: datetime, message_id: MessageId,
@@ -150,7 +181,8 @@ def publish_transitions(persistence, source: TransitionSource, *, until: datetim
     """Publish every ``source`` transition up to ``until`` once; return the new messages.
 
     Idempotent: a transition already published is skipped, and a publication
-    retried after a crash finds the same message identity.
+    retried after a crash finds the same message identity. An identity held by the
+    message of another fact raises :class:`BoundaryIdentityConflict`.
     """
     due, cursor = _due(persistence, source, until)
     messages = _unpublished(persistence, due, message_id, build)

@@ -4,9 +4,10 @@ An opt-in composition of three ordinary jobs on one persistence and one tick gri
 joined only by the shared contracts of the two shared domains:
 
 - ``billing.payment_requested`` / ``billing.payment_outcome`` v1
-  (:mod:`~sose.examples.cards_payments.payment_contract`): the receivable that
-  falls due asks Cards & Payments for the payment, and the authorization or the
-  decline comes back to Order to Cash;
+  (:mod:`~sose.examples.cards_payments.payment_contract`): each payment attempt
+  of the receivable that falls due asks Cards & Payments for the payment, and the
+  authorization or the decline comes back to Order to Cash, which retries a
+  decline up to ``max_attempts`` and then sends the receivable to collection;
 - ``ledger.postable_fact`` v1 (:mod:`~sose.examples.record_to_report.postable_fact`):
   the invoice (revenue) and the collection (cash) are journaled by Record to Report
   in the period of their instant and posted under ``sose.reference``.
@@ -14,9 +15,9 @@ joined only by the shared contracts of the two shared domains:
 Each trigger:
 
 1. the Order to Cash job, configured with ``card_billing``, ticks: it invoices,
-   marks the receivable due, and collects it (or marks it overdue) on an outcome
-   received by then;
-2. every receivable that fell due so far is published to ``cards_payments``;
+   marks the receivable due, requests payment attempts, and collects the
+   receivable, schedules a retry or marks it overdue on an outcome received by then;
+2. every payment attempt requested so far is published to ``cards_payments``;
 3. the Cards & Payments job, configured with ``payment_intake``, ticks at the same
    logical instant and decides the new requests;
 4. every decision so far is published back to its requester;
@@ -51,6 +52,7 @@ from .cards_payments.payment_contract import (
     publish_payment_requests,
 )
 from .fulfillment_network import _simpy
+from .order_to_cash.card_billing import ATTEMPT
 from .order_to_cash.definition import definition as o2c_definition
 from .record_to_report.definition import definition as r2r_definition
 from .record_to_report.postable_fact import PostableSource, publish_postable_facts
@@ -66,6 +68,8 @@ FINANCE_REFERENCES = (
     (("journal_entry", "posting_entry_id"), ("posting_entry", "entry_id")),
     (("card_payment", "request_id"), (None, "entity_id")),
     (("receivable", "payment_id"), ("card_payment", "entity_id")),
+    (("o2c_payment_attempt", "receivable_id"), ("receivable", "entity_id")),
+    (("o2c_payment_attempt", "payment_id"), ("card_payment", "entity_id")),
 )
 _TYPE_COLUMNS = {"source_entity_id": "source_entity_type", "request_id": "requester_entity_type"}
 
@@ -79,7 +83,7 @@ def _amount(exponent: int):
 
 def _sources(exponent: int) -> tuple[RequestSource, tuple[PostableSource, ...]]:
     amount = _amount(exponent)
-    return (RequestSource(domain=O2C, entity_type="receivable", event="mark_due", amount=amount),
+    return (RequestSource(domain=O2C, entity_type=ATTEMPT, event="request", amount=amount),
             (PostableSource(domain=O2C, entity_type="sales_order", event="invoice", amount=amount),
              PostableSource(domain=O2C, entity_type="receivable", event="collect", amount=amount)))
 

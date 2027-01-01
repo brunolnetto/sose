@@ -19,6 +19,10 @@ def chain(store) -> OrderToCashFinance:
     return OrderToCashFinance(store)
 
 
+# Declines take three attempts, each retried one to six hours later, then the case.
+DECLINED_TRIGGERS = 30
+
+
 def run(store, *, triggers: int = TRIGGERS, restart_with=None, decline_probability: float = 0.0,
         on_trigger=None) -> OrderToCashFinance:
     """Run the three jobs to the cut; ``restart_with(store)`` reopens the store before every trigger.
@@ -44,4 +48,13 @@ def seed_map_run():
 
     store = MemoryPersistence()
     run(store, decline_probability=0.05)
+    return store
+
+
+def seed_map_retry_run():
+    """The declined chain run of the seed map: every decline draws the retry of the next attempt."""
+    from sose.persistence.memory import MemoryPersistence
+
+    store = MemoryPersistence()
+    run(store, triggers=DECLINED_TRIGGERS, decline_probability=1.0)
     return store

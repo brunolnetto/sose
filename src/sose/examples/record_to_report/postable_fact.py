@@ -9,9 +9,11 @@ runs keep their bytes.
 One transition of one entity is one immutable message, from the producer's domain
 to ``record_to_report``. The payload is stable:
 
-- identity: the entity id and the transition (``occurrence_key`` is the event
+- identity: the producing job (owner), the entity id and the transition
+  (``source_identity`` is ``<owner>/<entity id>``, ``occurrence_key`` the event
   name, such as ``invoice``), so a retry or a second publication of the same fact
-  is the same message;
+  is the same message, and two producers never share an identity (ADR-0017
+  identities are owner-qualified);
 - causation: the durable transition event (``causation_kind`` is ``event``), with
   its correlation; ``produced_at`` is the transition time, the fact's instant;
 - payload: the source effect of ADR-0017 section 4 without its period, which
@@ -41,6 +43,7 @@ from ..boundary_handoff import (
     entity_message,
     pending_transitions,
     publish_transitions,
+    source_identity,
 )
 
 CONTRACT_NAME = "ledger.postable_fact"
@@ -67,11 +70,11 @@ class PostableSource:
             raise ValueError(f"value_status must be one of {VALUE_STATUSES}, not {self.value_status!r}")
 
 
-def postable_fact_message_id(source_domain: str, entity_id: str, event: str, *,
+def postable_fact_message_id(source_domain: str, owner_id: str, entity_id: str, event: str, *,
                              destination: str = DESTINATION) -> str:
     """The message identity of one postable fact; ``BoundaryMessage.create`` derives the same."""
-    return deterministic_id("boundary-message", source_domain, entity_id, CONTRACT_NAME, CONTRACT_VERSION,
-                            destination, event)
+    return deterministic_id("boundary-message", source_domain, source_identity(owner_id, entity_id),
+                            CONTRACT_NAME, CONTRACT_VERSION, destination, event)
 
 
 def postable_fact_message(entity, transition, *, source: PostableSource,
@@ -82,8 +85,8 @@ def postable_fact_message(entity, transition, *, source: PostableSource,
         raise ValueError(f"{source.entity_type} {entity.id}: amount_minor must be a positive integer or None")
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
-        source_domain=source.domain, source_identity=entity.id, destination_domain=destination,
-        occurrence_key=source.event, correlation_id=transition.correlation_id,
+        source_domain=source.domain, source_identity=source_identity(transition.owner_id, entity.id),
+        destination_domain=destination, occurrence_key=source.event, correlation_id=transition.correlation_id,
         causation_id=transition.event_id, causation_kind="event", produced_at=transition.occurred_at,
         payload={"domain": source.domain, "entity_type": source.entity_type, "entity_id": entity.id,
                  "event": source.event, "source_event_id": transition.event_id,
@@ -96,7 +99,7 @@ def postable_fact_message(entity, transition, *, source: PostableSource,
 def _handoff(source: PostableSource, owner_id: str, destination: str) -> dict[str, object]:
     return {"source": TransitionSource(entity_type=source.entity_type, trigger=source.event, owner_id=owner_id,
                                        reader=(CONTRACT_NAME, source.domain, destination)),
-            "message_id": partial(postable_fact_message_id, source.domain, event=source.event,
+            "message_id": partial(postable_fact_message_id, source.domain, owner_id, event=source.event,
                                   destination=destination),
             "build": entity_message(source.entity_type,
                                     partial(postable_fact_message, source=source, destination=destination))}
