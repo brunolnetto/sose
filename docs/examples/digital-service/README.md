@@ -15,10 +15,15 @@ linked only by ADR-0006 boundary messages (part of epic #1075). Code:
 | churn -> revocation | `subscription_saas.subscription_churned` | `saas_inbound_subscription` `churn` | `product_usage` `subscription_intake`: the entitlement is revoked and its later use withdrawn |
 
 Every contract has a version, a deterministic message identity (the producer's
-entity and the transition's occurrence), causation by the durable transition event,
+entity and the transition's occurrence, qualified by the publishing job as in
+ADR-0017's owner-qualified identities), a payload that names that job
+(`source_owner_id`), causation by the durable transition event,
 idempotent publication (`boundary_handoff.publish_transitions`) and consumption that
 claims, consumes and acknowledges in one transaction with everything it writes
-(`boundary_handoff.consume_due`). Product usage reads its two contracts merged in
+(`boundary_handoff.consume_due`), scoped to the organization's producing job
+(`source_job_id`, set by the organization), so two providers on one store never read
+each other's messages. The first message that cannot be claimed stops the pass.
+Product usage reads its two contracts merged in
 production order, so a revocation never overtakes its grant. Every draw is a counter
 draw of a scoped stream (`sales_pipeline/marketing_intake`,
 `subscription_saas/sales_intake`, `product_usage/subscription_intake`; see the seed
@@ -31,8 +36,10 @@ consumption, with an uninterrupted run.
 - **Failure:** a lost opportunity (`closed_lost`, with its `loss_reason`) hands
   nothing on.
 - **Compensation:** a churned subscription revokes its entitlement
-  (`revocation_message_id` names the churn message) and withdraws, in the same
-  transaction, every daily use that had not happened yet.
+  as of the churn's `churned_at` (`revoked_at`; `revocation_message_id` names the
+  churn message) and withdraws, in the same transaction, every daily use after
+  `churned_at`. A use is booked one tick after its `used_at`, so a use between the
+  churn and the tick that reads it has not been booked yet and is withdrawn too.
 
 ## Workload and simulation mode
 
@@ -49,8 +56,8 @@ the entity rows (`commerce_run.references.load_entities`).
 `check_digital_references(rows, last_tick=...)` checks the references
 (`DIGITAL_REFERENCES`), their agreement, the reach of each producer's facts (a fact of
 the cut's last tick may wait for its consumer), that a lost opportunity is never
-subscribed, that a churned subscription's entitlement is revoked and that no use is
-recorded after a revocation. `trace_leads(rows)` follows each accepted lead to its
+subscribed, that a churned subscription's entitlement is revoked and that no
+recorded use has a `used_at` after its entitlement's `revoked_at`. `trace_leads(rows)` follows each accepted lead to its
 opportunity, subscription, entitlement and recorded uses.
 
 ## Later links

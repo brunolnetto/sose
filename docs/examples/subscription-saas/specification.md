@@ -90,7 +90,9 @@ committed immutable occurrence.
 
 ## 8.1 Sales intake and subscription handoff (#1079)
 
-Opt-in through `sales_intake` (`plan_code` `pro`, `provisioning_time` 2 h,
+Opt-in through `sales_intake` (`source_job_id`, required: the producing job whose
+messages it reads, named by each message's owner-qualified identity and its
+`source_owner_id`; `plan_code` `pro`, `provisioning_time` 2 h,
 `churn_probability` 0.3, `tenure_min` 7 days, `tenure_max` 30 days; assumed model
 parameters; requires `auto_progress_plan_change`; omitted from the serialized
 configuration when unset). The digital service provider

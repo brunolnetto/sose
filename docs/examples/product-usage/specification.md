@@ -343,7 +343,7 @@ All behavioural values are **assumed** model parameters (EvidenceClass
 | `session_minutes` | 20 | canonical session length; the workload attribute overrides it per user |
 | `visit_days`, `session_start_offset`, `session_features`, `purchase_day` | (1, 2, 4, 8), 1 h, the three journey features, 8 | the canonical journey |
 | `auto_progress` | true | when false, the canonical journey stops planning |
-| `subscription_intake` | unset | opt-in subscription intake (section 13.1, #1079): `usage_days` (14), `daily_use_probability` (0.7), `uses_min` (1), `uses_max` (8). Replaces the configured user; requires `auto_progress`. Omitted from the serialized configuration when unset |
+| `subscription_intake` | unset | opt-in subscription intake (section 13.1, #1079): `source_job_id` (required, the producing job), `usage_days` (14), `daily_use_probability` (0.7), `uses_min` (1), `uses_max` (8). Replaces the configured user; requires `auto_progress`. Omitted from the serialized configuration when unset |
 
 Workload attributes: `session_minutes` (uniform or constant, under one day) and
 `acquisition_channel` (categorical or constant). `acquisition_channel` is a label
@@ -364,13 +364,23 @@ never runs this reconciler, so the intake runs in simulation mode.
   marketing lead ids, plan, boundary message id), `granted` (`pending -> active`)
   at the receipt instant. For each day `1..usage_days` after the grant, with
   probability `daily_use_probability`, one `product_entitled_use` with `uses` drawn
-  in `[uses_min, uses_max]` is recorded (`pending -> recorded`) that day.
-- A churn is the compensation: the entitlement is `revoke`d (`active -> revoked`,
-  or `pending -> revoked` before its grant ran) at the receipt instant with the
-  churn's message id (`revocation_message_id`), and every use not recorded yet is
-  withdrawn in the same transaction (its durable `ScheduledWork` and command are
-  deleted), so no use follows a revocation. A churn whose entitlement was never
+  in `[uses_min, uses_max]` and its `used_at` that day is booked (`pending ->
+  recorded`) one tick after `used_at`. The job learns of a churn only at the end of
+  the tick the churn falls in, after that tick's due work ran; the booking lag means
+  a use is booked only once any churn before it has been read.
+- A churn is the compensation, as of its `churned_at`: the entitlement is
+  `revoke`d (`active -> revoked`, or `pending -> revoked` before its grant ran) at
+  the receipt instant with the churn's message id (`revocation_message_id`) and
+  `revoked_at` (the churn's `churned_at`), and every use with `used_at` after
+  `churned_at` is withdrawn in the same transaction (its durable `ScheduledWork`
+  and command are deleted), including a use between `churned_at` and the receipt.
+  No use after a churn is ever recorded. A churn whose entitlement was never
   granted breaks causal order and fails the tick.
+- The intake reads only the messages of its producer, `source_job_id` (required):
+  each message's identity is qualified by its publishing job and its payload names
+  it (`source_owner_id`), so two organizations on one store never read each
+  other's messages. The first message it cannot claim stops the pass, so a churn is
+  never read before its grant.
 
 Draws are counter draws of stream `product_usage/subscription_intake`, keyed by the
 subscription and the day (mechanisms `active_day`, `uses`). Code:

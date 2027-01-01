@@ -362,7 +362,7 @@ an uninterrupted one, and a replayed reconciliation writes nothing.
 | `cases` | six cases | account, rep, kind, arrival offset, amount, outcome, loss stage and reason, revised amount, discount (basis points), term |
 | `quotas` | one per rep, Q1 2026 | exogenous targets |
 | `forecast` | unset | opt-in pipeline forecast of workload mode (section 18); omitted from the serialized configuration when unset |
-| `marketing_intake` | unset | opt-in marketing lead intake (section 19, #1079): `win_probability` (0.6), `decision_delay_min` (3 days), `decision_delay_max` (10 days), `amount_min_minor` (1 200 000), `amount_max_minor` (6 000 000), `term_months` (12); assumed model parameters. Replaces the configured cases; refused with `forecast` or `subscriptions`. Omitted from the serialized configuration when unset |
+| `marketing_intake` | unset | opt-in marketing lead intake (section 19, #1079): `source_job_id` (required, the producing job), `win_probability` (0.6), `decision_delay_min` (3 days), `decision_delay_max` (10 days), `amount_min_minor` (1 200 000), `amount_max_minor` (6 000 000), `term_months` (12); assumed model parameters. Replaces the configured cases; refused with `forecast` or `subscriptions`. Omitted from the serialized configuration when unset |
 | `subscriptions` | unset | opt-in subscription lifecycle (section 4.8, #963): `owner`, `provenance`, `churn_probability` (0.2), `contraction_probability` (0.2), `contraction_bp` (2000); assumed model parameters. Omitted from the serialized configuration when unset, so canonical runs and bytes are unchanged. Canonical cases only: workload mode records no subscription |
 
 Configuration validation refuses unknown or duplicate reps, a disqualified expansion,
@@ -593,7 +593,10 @@ case, account, rep or quota. At each tick it consumes, in acceptance order, ever
 claim, consume and acknowledge commit in one transaction with everything the
 consumption creates, so a retried or restarted tick never opens an opportunity twice.
 
-Each accepted lead opens one `sales_inbound_opportunity` (its own chart, registered
+The intake reads only the messages of `source_job_id`: each message's identity is
+qualified by its publishing job and its payload names it (`source_owner_id`), so
+two organizations on one store never read each other's messages; the first
+message it cannot claim stops the pass. Each accepted lead opens one `sales_inbound_opportunity` (its own chart, registered
 only with the intake): `pending -> open` (`receive`, at the receipt instant), then
 `closed_won` (`win`) or `closed_lost` (`lose`, which records `loss_reason`) at a
 decision time drawn in `[decision_delay_min, decision_delay_max]`. It carries the

@@ -6,7 +6,11 @@ from collections import Counter
 import pytest
 
 from sose.composition.model import DeliveryStatus
-from sose.examples.digital_service import check_digital_references, trace_leads
+from sose.examples.digital_service import (
+    DigitalServiceProvider,
+    check_digital_references,
+    trace_leads,
+)
 from sose.examples.marketing_funnel.lead_handoff import publish_accepted_leads
 from sose.examples.product_usage import subscription_intake
 from sose.examples.product_usage.subscription_intake import ENTITLED_USE, ENTITLEMENT
@@ -155,3 +159,80 @@ def test_a_crash_at_the_churn_consumption_leaves_the_history_of_an_uncrashed_run
     assert [e.state for e in of_type(clean, ENTITLEMENT)] == ["revoked"]
     assert data(crashed) == data(clean)
     assert crashed.boundary_protocol_snapshot() == clean.boundary_protocol_snapshot()
+
+
+def _provider(store, org: str) -> DigitalServiceProvider:
+    return DigitalServiceProvider(store, marketing_job_id=f"{org}.marketing", sales_job_id=f"{org}.sales",
+                                  subscription_job_id=f"{org}.subscriptions", product_job_id=f"{org}.product")
+
+
+def _owners(store, entity_type: str) -> dict[str, str]:
+    """The job that transitioned each entity of ``entity_type``."""
+    return {event.entity_id: event.owner_id for event in store.events()
+            if event.name == "entity.state_transition" and event.entity_type == entity_type}
+
+
+def test_two_providers_on_one_store_read_only_their_own_messages():
+    """Provider a stops after publishing its leads, before its sales tick, at every trigger;
+    provider b's sales job ticks in between and never takes a's leads."""
+    store = MemoryPersistence()
+    a, b = _provider(store, "a"), _provider(store, "b")
+    for provider in (a, b):
+        initialize(provider, SHORT)
+    for index in range(SHORT_TRIGGERS):
+        until = a.marketing.run_trigger(trigger_id=f"t{index}:marketing").logical_time
+        publish_accepted_leads(store, owner_id=a.marketing.job_id, until=until, destination="sales_pipeline")
+        b.run_trigger(f"t{index}")
+        a.run_trigger(f"t{index}")
+    leads, opportunities = _owners(store, "marketing_lead"), _owners(store, INBOUND_OPPORTUNITY)
+    accepted = {event.entity_id for event in store.events()
+                if event.entity_type == "marketing_lead" and event.payload.get("trigger") == "accept"}
+    assert {leads[lead].split(".")[0] for lead in accepted} == {"a", "b"}
+    opened = {o.attributes["marketing_lead_id"]: opportunities[o.id] for o in of_type(store, INBOUND_OPPORTUNITY)}
+    assert set(opened) == accepted
+    assert all(owner.split(".")[0] == leads[lead].split(".")[0] for lead, owner in opened.items())
+
+
+def _publish_change(store, contract: str, occurrence: str, at, payload: dict) -> None:
+    from sose.composition.boundary import BoundaryService
+    from sose.composition.model import BoundaryMessage
+    from sose.examples.boundary_handoff import SOURCE_OWNER, owner_occurrence
+
+    BoundaryService(store).publish(BoundaryMessage.create(
+        contract_name=contract, contract_version=1, source_domain="subscription_saas", source_identity="S",
+        destination_domain="product_usage", occurrence_key=owner_occurrence("subs", occurrence),
+        correlation_id="c", causation_id=None, produced_at=at,
+        payload={SOURCE_OWNER: "subs", "subscription_id": "S", **payload}))
+
+
+def test_the_use_after_the_churn_is_never_recorded_even_before_the_churn_is_read():
+    """The churn falls an hour before the day-2 use; the job reads it at the end of that tick,
+    after the use's time. The day-1 use, before the churn, is recorded; days 2 and 3 are not."""
+    from datetime import timedelta
+
+    from sose.backends.simpy import SimPyBackend
+    from sose.examples.product_usage.definition import definition
+    from sose.jobs.runner import SimulationJob
+
+    store = MemoryPersistence()
+    job = SimulationJob(job_id="product", definition=definition, persistence=store,
+                        backend_factory=lambda at: SimPyBackend(origin=at))
+    config = {"tick_step": "PT12H", "subscription_intake": {"source_job_id": "subs", "usage_days": 3,
+                                                            "daily_use_probability": 1.0}}
+    start = definition.parse_config(config).start_at
+    job.initialize(config)
+    _publish_change(store, "subscription_saas.subscription_activated", "activate", start,
+                    {"opportunity_id": "O", "marketing_lead_id": "L", "activated_at": start.isoformat(),
+                     "plan_code": "pro"})
+    granted_at = start + timedelta(hours=12)  # received at the end of the first tick
+    churned_at = granted_at + timedelta(days=2, hours=-1)
+    for index in range(7):
+        if index == 4:  # the tick (48 h, 60 h] holds the churn (59 h) and the day-2 use (60 h)
+            _publish_change(store, "subscription_saas.subscription_churned", "churn", churned_at,
+                            {"churned_at": churned_at.isoformat()})
+        job.run_trigger(trigger_id=f"t{index}")
+    [entitlement] = of_type(store, ENTITLEMENT)
+    assert entitlement.state == "revoked" and entitlement.attributes["revoked_at"] == churned_at.isoformat()
+    states = {use.attributes["day"]: use.state for use in of_type(store, ENTITLED_USE)}
+    assert states == {1: "recorded", 2: "pending", 3: "pending"}
+    assert not list(store.scheduled_work())

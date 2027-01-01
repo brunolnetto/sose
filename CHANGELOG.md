@@ -21,8 +21,13 @@
   `subscription_saas/sales_intake` and `product_usage/subscription_intake` (seed map runs
   of the digital chain). `check_digital_references` and `trace_leads` read only the
   exported entity rows: a lead is traced to an active subscription and its product use
-  with 0 dangling references. Shared helpers `boundary_handoff.consume_due` and
-  `boundary_intake.IntakeEffects`. Billing, posting and incidents into `itsm` are later
+  with 0 dangling references. Each message's identity is qualified by its publishing
+  job and its payload names it (`source_owner_id`); each intake reads only its
+  producer's (required `source_job_id`, set by the organization), so two providers on
+  one store never read each other's messages, and the first message it cannot claim
+  stops the pass. A churn revokes as of its `churned_at` (`revoked_at`); uses are
+  booked one tick after their `used_at`, so no use after a churn is ever recorded.
+  Shared helpers `boundary_handoff.consume_due` and `boundary_intake.IntakeEffects`. Billing, posting and incidents into `itsm` are later
   links; see `docs/examples/digital-service/README.md`.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through

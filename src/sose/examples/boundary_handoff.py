@@ -27,7 +27,14 @@ live claim left by an interrupted tick. The claim reads the one delivery it
 leases (``BoundaryService.claim_delivery``), not every delivery.
 :func:`consume_due` is the whole intake loop for a domain that reads one or more
 contracts of one source (#1079): their due deliveries merged in production order,
-each claimed and consumed in its own transaction.
+each claimed and consumed in its own transaction, scoped to one producing job.
+
+Owner-qualified identity (#1079, as ADR-0017's source effects). A message of the
+digital chain names its publishing job twice: in its identity, through
+:func:`owner_occurrence`, and in its payload (``source_owner_id``). Two
+organizations on one store therefore publish distinct messages for the same
+destination domain, and an intake given ``source_owner`` consumes only its own
+producer's.
 """
 
 from __future__ import annotations
@@ -44,14 +51,17 @@ from sose.core.events import DomainEvent
 from sose.persistence.base import EventLogReads
 
 TRANSITION = "entity.state_transition"
+SOURCE_OWNER = "source_owner_id"
 
 __all__ = [
+    "SOURCE_OWNER",
     "TRANSITION",
     "TransitionSource",
     "consume_due",
     "due_deliveries",
     "entity_message",
     "lease_delivery",
+    "owner_occurrence",
     "pending_transitions",
     "publish_transitions",
 ]
@@ -165,11 +175,21 @@ def publish_transitions(persistence, source: TransitionSource, *, until: datetim
     return messages
 
 
+def owner_occurrence(owner_id: str, occurrence: str) -> str:
+    """The occurrence key of a transition published by job ``owner_id``: ``<owner_id>:<occurrence>``."""
+    return f"{owner_id}:{occurrence}"
+
+
+def _from_owner(message: BoundaryMessage, source_owner: str | None) -> bool:
+    return source_owner is None or message.payload().get(SOURCE_OWNER) == source_owner
+
+
 def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
-                   source_domain: str) -> list[tuple[datetime, BoundaryDelivery]]:
+                   source_domain: str, source_owner: str | None = None) -> list[tuple[datetime, BoundaryDelivery]]:
     """Unconsumed ``contract`` deliveries from ``source_domain`` to ``domain`` produced by ``now``.
 
-    As (produced_at, delivery), in production order (ties by delivery id).
+    As (produced_at, delivery), in production order (ties by delivery id). With
+    ``source_owner``, only the messages whose payload names that publishing job.
     """
     with persistence.transaction() as uow:
         due = []
@@ -178,7 +198,8 @@ def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[s
                     or (delivery.contract_name, delivery.contract_version) != contract):
                 continue
             message = uow.get_boundary_message(delivery.message_id)
-            if message.source_domain == source_domain and message.produced_at <= now:
+            if (message.source_domain == source_domain and message.produced_at <= now
+                    and _from_owner(message, source_owner)):
                 due.append((message.produced_at, delivery.delivery_id, delivery))
     return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
 
@@ -197,14 +218,17 @@ def lease_delivery(service: BoundaryService, delivery, *, domain: str, contract:
 
 
 def consume_due(persistence, engine, *, domain: str, source_domain: str,
-                handlers: Mapping[tuple[str, int], Callable], duration) -> int:
+                handlers: Mapping[tuple[str, int], Callable], duration, source_owner: str | None = None) -> int:
     """Consume every due delivery of ``handlers``' contracts from ``source_domain``; return how many.
 
     The deliveries of every contract are merged in production order (ties by the
     contract's position in ``handlers``, then by delivery id), so a fact never
     overtakes an earlier one of another contract of the same source. Each delivery
     is claimed and consumed, with everything its handler writes, in one
-    transaction: a retried or restarted tick never consumes a message twice.
+    transaction: a retried or restarted tick never consumes a message twice. The
+    first delivery that cannot be claimed stops the pass: a later fact (a churn)
+    is never read before an earlier one (its grant); the next tick resumes there.
+    With ``source_owner``, only that producing job's messages are read.
     """
     now = engine.context.clock.now
     registry = BoundaryConsumerRegistry()
@@ -214,14 +238,15 @@ def consume_due(persistence, engine, *, domain: str, source_domain: str,
                           source_domain=source_domain, handler=handler)
         due.extend((produced_at, rank, delivery.delivery_id, contract, delivery)
                    for produced_at, delivery in due_deliveries(persistence, now, domain=domain, contract=contract,
-                                                               source_domain=source_domain))
+                                                               source_domain=source_domain,
+                                                               source_owner=source_owner))
     service = BoundaryService(persistence)
     consumed = 0
     for *_order, contract, delivery in sorted(due, key=lambda item: item[:3]):
         lease = lease_delivery(service, delivery, domain=domain, contract=contract, owner_id=engine.owner_id,
                                now=now, duration=duration)
         if lease is None:
-            continue
+            break
         service.consume(lease=lease, registry=registry, now=now)
         consumed += 1
     return consumed

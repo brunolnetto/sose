@@ -26,6 +26,9 @@ class MarketingIntake(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    # The job whose messages this intake consumes (#1079): consumption is scoped to
+    # one producer, so another organization's job on the same store is never read.
+    source_job_id: str = Field(min_length=1, max_length=128)
     win_probability: float = Field(default=0.6, ge=0, le=1, allow_inf_nan=False)
     decision_delay_min: timedelta = Field(default=3 * DAY, gt=timedelta(0))
     decision_delay_max: timedelta = Field(default=10 * DAY, gt=timedelta(0))

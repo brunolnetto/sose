@@ -8,10 +8,11 @@ A ``sales_inbound_opportunity`` that is won (its ``win`` transition, #1079)
 becomes one immutable boundary message (ADR-0006) ``sales_pipeline.contract_won``
 v1, from ``sales_pipeline`` to ``subscription_saas``:
 
-- identity: the opportunity id and the ``win`` occurrence;
+- identity: the opportunity id and the ``win`` occurrence qualified by the
+  publishing job (``<job>:win``);
 - causation: the durable ``win`` transition event (``causation_kind`` is
   ``event``), with its correlation; ``produced_at`` is the win time;
-- payload: the opportunity id, the marketing lead it came from, ``won_at``, the
+- payload: ``source_owner_id`` (the publishing job), the opportunity id, the marketing lead it came from, ``won_at``, the
   contract amount in integer minor units, its currency and term in months.
 
 The amount and term are the seam for billing (``cards_payments``) and posting
@@ -26,7 +27,13 @@ from datetime import datetime
 from sose.composition.model import BoundaryMessage
 from sose.core.identity import deterministic_id
 
-from ..boundary_handoff import TransitionSource, entity_message, publish_transitions
+from ..boundary_handoff import (
+    SOURCE_OWNER,
+    TransitionSource,
+    entity_message,
+    owner_occurrence,
+    publish_transitions,
+)
 from .marketing_intake import INBOUND_OPPORTUNITY
 from .vocabulary import DOMAIN_NAME
 
@@ -36,22 +43,22 @@ DESTINATION = "subscription_saas"
 OCCURRENCE = "win"
 
 
-def contract_message_id(opportunity_id: str, destination: str = DESTINATION) -> str:
+def contract_message_id(opportunity_id: str, owner_id: str, destination: str = DESTINATION) -> str:
     """The message identity of an opportunity's win; ``BoundaryMessage.create`` derives the same."""
     return deterministic_id("boundary-message", DOMAIN_NAME, opportunity_id, CONTRACT_NAME, CONTRACT_VERSION,
-                            destination, OCCURRENCE)
+                            destination, owner_occurrence(owner_id, OCCURRENCE))
 
 
-def contract_message(opportunity, win_event, destination: str = DESTINATION) -> BoundaryMessage:
-    """The boundary message of one opportunity's ``win`` transition."""
+def contract_message(opportunity, win_event, owner_id: str, destination: str = DESTINATION) -> BoundaryMessage:
+    """The boundary message of one opportunity's ``win`` transition, published by job ``owner_id``."""
     attributes = opportunity.attributes
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
         source_domain=DOMAIN_NAME, source_identity=opportunity.id, destination_domain=destination,
-        occurrence_key=OCCURRENCE, correlation_id=win_event.correlation_id,
+        occurrence_key=owner_occurrence(owner_id, OCCURRENCE), correlation_id=win_event.correlation_id,
         causation_id=win_event.event_id, causation_kind="event",
         produced_at=win_event.occurred_at,
-        payload={"opportunity_id": opportunity.id, "marketing_lead_id": attributes["marketing_lead_id"],
+        payload={SOURCE_OWNER: owner_id, "opportunity_id": opportunity.id, "marketing_lead_id": attributes["marketing_lead_id"],
                  "won_at": win_event.occurred_at.isoformat(), "amount_minor": attributes["amount_minor"],
                  "currency": attributes["currency"], "term_months": attributes["term_months"]},
     )
@@ -68,6 +75,6 @@ def publish_contracts_won(persistence, *, owner_id: str, until: datetime,
                               reader=(CONTRACT_NAME, destination))
     return publish_transitions(
         persistence, source, until=until,
-        message_id=lambda opportunity_id: contract_message_id(opportunity_id, destination),
+        message_id=lambda opportunity_id: contract_message_id(opportunity_id, owner_id, destination),
         build=entity_message(INBOUND_OPPORTUNITY,
-                             lambda opportunity, event: contract_message(opportunity, event, destination)))
+                             lambda opportunity, event: contract_message(opportunity, event, owner_id, destination)))

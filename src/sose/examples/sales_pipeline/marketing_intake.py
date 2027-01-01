@@ -122,4 +122,5 @@ class _Receive:
 def reconcile_intake(persistence, engine, config) -> int:
     """Receive every accepted lead due by now; return how many were received."""
     return consume_due(persistence, engine, domain=DOMAIN_NAME, source_domain=SOURCE_DOMAIN,
-                       handlers={CONTRACT: _Receive(engine, config)}, duration=config.tick_step)
+                       handlers={CONTRACT: _Receive(engine, config)}, duration=config.tick_step,
+                       source_owner=config.marketing_intake.source_job_id)

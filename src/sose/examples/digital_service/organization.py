@@ -21,7 +21,9 @@ logical instant:
    entitlement per activation and records its daily use, and revokes it at a
    churn, withdrawing the use that has not happened yet.
 
-The consumers run in simulation mode: a job in workload mode never runs its
+Each consumer's intake is scoped to this organization's producing job
+(``source_job_id``), so two providers on one store never read each other's
+messages. The consumers run in simulation mode: a job in workload mode never runs its
 domain's reconciler, so it would receive nothing. A lost opportunity is the
 failure path (nothing is handed on); a churn is the compensation path. Billing
 (``cards_payments``), posting (``record_to_report``) and the incidents of
@@ -91,13 +93,20 @@ class DigitalServiceProvider:
         funnel = marketing_definition.parse_config(marketing_config)
         consumers = {"sales_config": sales_config, "subscription_config": subscription_config,
                      "product_config": product_config}
+        # Each consumer reads only its own organization's producer (#1079).
+        producers = {"sales_config": self.marketing.job_id, "subscription_config": self.sales.job_id,
+                     "product_config": self.subscriptions.job_id}
         resolved = {}
         for keyword, config in consumers.items():
             config = dict(config or {})
             fixed = sorted(set(_GRID) & set(config))
             if fixed:
                 raise ValueError(f"{keyword} takes the marketing funnel's tick grid; do not set {', '.join(fixed)}")
-            config[_INTAKES[keyword]] = config.get(_INTAKES[keyword]) or {}
+            intake = dict(config.get(_INTAKES[keyword]) or {})
+            if "source_job_id" in intake:
+                raise ValueError(f"{keyword}.{_INTAKES[keyword]}.source_job_id is the producing job of this "
+                                 "organization; do not set it")
+            config[_INTAKES[keyword]] = {**intake, "source_job_id": producers[keyword]}
             resolved[keyword] = {**config, "start_at": funnel.start_at, "tick_step": funnel.tick_step}
         self.marketing.initialize(funnel, workload=marketing_workload)
         self.sales.initialize(resolved["sales_config"])

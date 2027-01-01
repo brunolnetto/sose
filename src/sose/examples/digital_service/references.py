@@ -123,10 +123,9 @@ class _Check:
                                     entitlement.get("state") == "revoked")
         entitlements = self.ids(ENTITLEMENT)
         for row in self.of(USE):
-            entitlement = entitlements.get(row["entitlement_id"], {})
-            revoked_at = entitlement.get("updated_at") if entitlement.get("state") == "revoked" else None
+            revoked_at = entitlements.get(row["entitlement_id"], {}).get("revoked_at")
             self.expect("product_entitled_use not after revocation", row["entity_id"],
-                        revoked_at is None or _at(row["updated_at"]) <= _at(revoked_at))
+                        revoked_at is None or _at(row["used_at"]) <= _at(revoked_at))
 
 
 def _at(instant: str) -> datetime:

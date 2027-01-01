@@ -51,6 +51,9 @@ class SalesIntake(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    # The job whose messages this intake consumes (#1079): consumption is scoped to
+    # one producer, so another organization's job on the same store is never read.
+    source_job_id: str = Field(min_length=1, max_length=128)
     plan_code: str = Field(default="pro", pattern=r"^[a-z][a-z0-9_-]*$", max_length=64)
     provisioning_time: timedelta = Field(default=timedelta(hours=2), gt=timedelta(0))
     churn_probability: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
@@ -130,4 +133,4 @@ def reconcile_intake(persistence, engine, config) -> int:
     """Receive every won contract due by now; return how many were received."""
     return consume_due(persistence, engine, domain=DOMAIN, source_domain=SOURCE_DOMAIN,
                        handlers={CONTRACT: _Receive(engine, config.sales_intake, config.random_seed)},
-                       duration=config.tick_step)
+                       duration=config.tick_step, source_owner=config.sales_intake.source_job_id)
