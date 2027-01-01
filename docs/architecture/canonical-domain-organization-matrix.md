@@ -71,7 +71,7 @@
 
 ### 2.1 Domínios de workload e sem catálogo (9, #1076)
 
-Os oito domínios executáveis do `metric_domain_catalog` (#711) ficam fora do `builtin_catalog`, fixado pela linha de base de bytes do #702, e `fleet_management` (#772) não está em nenhum catálogo. Nenhum está no `ProcessManifest`: a auditoria é o limite inferior PC0*, com recursos e contratos desconhecidos (nulos, não vazios). As hipóteses de canônico seguem a regra da §2 (não são binding executável). Os tipos de entidade, opt-ins e contratos estão no [inventário gerado](organization-inventory.md). Cada hipótese de canônico é conferida contra o código (recursos, stores e o uso deles) na [verificação gerada](canonical-hypotheses.md) (#1092): `verified`, `undetectable` ou `no_primitive`, com a evidência, e os mecanismos não hipotetizados.
+Os oito domínios executáveis do `metric_domain_catalog` (#711) ficam fora do `builtin_catalog`, fixado pela linha de base de bytes do #702, e `fleet_management` (#772) não está em nenhum catálogo. Nenhum está no `ProcessManifest`: a auditoria é o limite inferior PC0*, com recursos e contratos desconhecidos (nulos, não vazios). As hipóteses de canônico seguem a regra da §2 (não são binding executável). Os tipos de entidade, opt-ins e contratos estão no [inventário gerado](organization-inventory.md). Cada hipótese de canônico é conferida contra o código (recursos, stores e o uso deles) na [verificação gerada](canonical-hypotheses.md) (#1092): `verified`, `plausible`, `undetectable` ou `no_primitive`, com a evidência, e os mecanismos não hipotetizados.
 
 | Domínio (`workload_domains`) | Catálogo | Canônicos hipotéticos | PC auditado |
 | --- | --- | --- | --- |

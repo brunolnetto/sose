@@ -4,36 +4,43 @@
   "counts": {
     "domains": 31,
     "hypotheses": 93,
-    "verified": 21,
+    "verified": 14,
+    "plausible": 7,
     "undetectable": 34,
     "no_primitive": 38,
-    "unhypothesised": 8
+    "unhypothesised": 5,
+    "unhypothesised_plausible": 3
   },
   "calibration": [
     {
       "canonical": "producer_consumer",
       "own_mechanism": "verified",
-      "also_verified": []
+      "also_verified": [],
+      "also_plausible": []
     },
     {
       "canonical": "sleeping_barber",
       "own_mechanism": "verified",
-      "also_verified": []
+      "also_verified": [],
+      "also_plausible": []
     },
     {
       "canonical": "dining_philosophers",
       "own_mechanism": "verified",
-      "also_verified": []
+      "also_verified": [],
+      "also_plausible": []
     },
     {
       "canonical": "readers_writers",
       "own_mechanism": "verified",
-      "also_verified": []
+      "also_verified": [],
+      "also_plausible": []
     },
     {
       "canonical": "job_shop",
       "own_mechanism": "verified",
-      "also_verified": []
+      "also_verified": [],
+      "also_plausible": []
     }
   ],
   "adoption_candidates": {
@@ -63,6 +70,11 @@
     ],
     "readers_writers": [],
     "job_shop": [
+      "warehouse_fulfillment"
+    ]
+  },
+  "plausible_not_candidates": {
+    "job_shop": [
       "cards_payments",
       "construction",
       "hospitals",
@@ -72,7 +84,6 @@
       "mro",
       "p2p",
       "record_to_report",
-      "warehouse_fulfillment",
       "workforce_recruiting"
     ]
   },
@@ -114,7 +125,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: gate, ground_team, tug",
-            "missing: a request on one resource after work on another is released"
+            "missing: a routed request past a completion check, or serial stages"
           ]
         }
       ],
@@ -190,7 +201,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: flight_crew, inspection_team, maintenance_bay",
-            "missing: a request on one resource after work on another is released"
+            "missing: a routed request past a completion check, or serial stages"
           ]
         },
         {
@@ -264,9 +275,9 @@
       "unhypothesised": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/cards_payments/paths.py::run_dispute_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "serial stages, not routed work: src/sose/examples/cards_payments/paths.py::run_dispute_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
             "also src/sose/examples/cards_payments/paths.py::run_happy_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
             "also src/sose/examples/cards_payments/paths.py::run_refund_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
             "also src/sose/examples/cards_payments/paths.py::run_retry_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202"
@@ -292,9 +303,9 @@
       "hypotheses": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/construction/simulation.py::run_happy_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171",
+            "serial stages, not routed work: src/sose/examples/construction/simulation.py::run_happy_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171",
             "also src/sose/examples/construction/simulation.py::run_rework_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171"
           ]
         },
@@ -417,7 +428,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: field-tech:*",
-            "missing: a request on one resource after work on another is released"
+            "missing: a routed request past a completion check, or serial stages"
           ]
         },
         {
@@ -544,9 +555,9 @@
         },
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/hospitals/simulation.py::run_icu_path: `clinical_team` requested, a reservation released, then `icu_bed` requested at src/sose/examples/hospitals/patient_flow.py:262",
+            "serial stages, not routed work: src/sose/examples/hospitals/simulation.py::run_icu_path: `clinical_team` requested, a reservation released, then `icu_bed` requested at src/sose/examples/hospitals/patient_flow.py:262",
             "also src/sose/examples/hospitals/simulation.py::run_preemption_path: `clinical_team` requested, a reservation released, then `procedure_suite` requested at src/sose/examples/hospitals/procedures.py:81"
           ]
         }
@@ -651,9 +662,9 @@
       "unhypothesised": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/itsm/simulation.py::run_escalation_path: `support_agent` requested, a reservation released, then `escalation_manager` requested at src/sose/examples/itsm/simulation.py:147",
+            "serial stages, not routed work: src/sose/examples/itsm/simulation.py::run_escalation_path: `support_agent` requested, a reservation released, then `escalation_manager` requested at src/sose/examples/itsm/simulation.py:147",
             "also src/sose/examples/itsm/workload.py::reconcile_cases: `escalation_manager` requested, a reservation released, then `support_agent` requested at src/sose/examples/itsm/workload.py:258"
           ]
         }
@@ -691,9 +702,9 @@
         },
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/logistics/simulation.py::run_failed_retry_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257",
+            "serial stages, not routed work: src/sose/examples/logistics/simulation.py::run_failed_retry_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257",
             "also src/sose/examples/logistics/simulation.py::run_happy_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257"
           ]
         }
@@ -718,9 +729,9 @@
       "hypotheses": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/manufacturing/workload_flow.py::_start_round: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106",
+            "serial stages, not routed work: src/sose/examples/manufacturing/workload_flow.py::_start_round: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106",
             "also src/sose/examples/manufacturing/workload_flow.py::reconcile_cases: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106"
           ]
         },
@@ -796,9 +807,9 @@
       "hypotheses": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/mro/simulation.py::reconcile_start: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
+            "serial stages, not routed work: src/sose/examples/mro/simulation.py::reconcile_start: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
             "also src/sose/examples/mro/simulation.py::run_happy_path: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
             "also src/sose/examples/mro/simulation_capacity.py::reconcile_capacity: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65"
           ]
@@ -914,9 +925,9 @@
       "unhypothesised": [
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/p2p/receiving.py::reconcile_receiving_resources: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43",
+            "serial stages, not routed work: src/sose/examples/p2p/receiving.py::reconcile_receiving_resources: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43",
             "also src/sose/examples/p2p/simulation.py::run_happy_path: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43"
           ]
         }
@@ -987,9 +998,9 @@
         },
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/record_to_report/simulation.py::run_adjustment_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114",
+            "serial stages, not routed work: src/sose/examples/record_to_report/simulation.py::run_adjustment_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114",
             "also src/sose/examples/record_to_report/simulation.py::run_happy_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114"
           ]
         }
@@ -1091,7 +1102,7 @@
           "status": "undetectable",
           "evidence": [
             "resources requested: ci_runner, on_call_responder, production_deploy_lock",
-            "missing: a request on one resource after work on another is released"
+            "missing: a routed request past a completion check, or serial stages"
           ]
         },
         {
@@ -1277,8 +1288,9 @@
           "canonical": "job_shop",
           "status": "verified",
           "evidence": [
-            "precedence in src/sose/examples/warehouse_fulfillment/simulation.py::_reconcile_picking_services: `fulfillment_picker` requested, a reservation released, then `packing_station` requested at src/sose/examples/warehouse_fulfillment/simulation.py:170",
-            "also src/sose/examples/warehouse_fulfillment/simulation.py::reconcile_fulfillment_services: `fulfillment_picker` requested, a reservation released, then `shipping_dock` requested at src/sose/examples/warehouse_fulfillment/simulation.py:238"
+            "route: `<str(task.attributes['resource_name'])>` chosen from the job's data, requested past a completion check on the same job key, at src/sose/examples/warehouse_fulfillment/service_tasks.py:94 (src/sose/examples/warehouse_fulfillment/service_tasks.py::_start_service_task_if_capacity_available)",
+            "route: `<stage.resource>` chosen from the job's data, requested past a completion check on the same job key, at src/sose/examples/warehouse_fulfillment/workload.py:197 (src/sose/examples/warehouse_fulfillment/workload.py::_start)",
+            "release at src/sose/examples/warehouse_fulfillment/service_tasks.py:169"
           ]
         },
         {
@@ -1349,9 +1361,9 @@
         },
         {
           "canonical": "job_shop",
-          "status": "verified",
+          "status": "plausible",
           "evidence": [
-            "precedence in src/sose/examples/workforce_recruiting/recruiting.py::advance_applications: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140",
+            "serial stages, not routed work: src/sose/examples/workforce_recruiting/recruiting.py::advance_applications: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140",
             "also src/sose/examples/workforce_recruiting/simulation.py::reconcile_workforce: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140"
           ]
         },

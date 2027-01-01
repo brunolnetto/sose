@@ -2,7 +2,7 @@
 
 ``tests/support/canonical_hypotheses.py`` reads each domain's resources, stores and their
 use, and classifies every ``canonical_pattern_hypotheses`` entry of the matrix as
-``verified``, ``undetectable`` or ``no_primitive``. These tests check that the committed JSON
+``verified``, ``plausible``, ``undetectable`` or ``no_primitive``. These tests check that the committed JSON
 equals a fresh classification byte for byte, that its Markdown is its rendering, that
 the rules recognise each canonical's own mechanism and no other, and that every hypothesis is covered.
 Regenerate both with::
@@ -39,7 +39,12 @@ def test_markdown_block_is_the_rendering_of_the_json():
 
 def test_each_canonical_verifies_its_own_mechanism_and_no_other(generated):
     assert generated["calibration"] == [
-        {"canonical": canonical, "own_mechanism": "verified", "also_verified": []}
+        {
+            "canonical": canonical,
+            "own_mechanism": "verified",
+            "also_verified": [],
+            "also_plausible": [],
+        }
         for canonical in hypotheses.CANONICALS
     ]
 
@@ -58,16 +63,19 @@ def test_every_matrix_hypothesis_is_classified_once(generated):
     counts = generated["counts"]
     assert (
         counts["hypotheses"]
-        == counts["verified"] + counts["undetectable"] + counts["no_primitive"]
+        == counts["verified"]
+        + counts["plausible"]
+        + counts["undetectable"]
+        + counts["no_primitive"]
         == len(rows)
     )
 
 
-def test_unhypothesised_mechanisms_are_verified_and_absent_from_the_matrix(generated):
+def test_unhypothesised_mechanisms_are_verified_or_plausible_and_absent_from_the_matrix(generated):
     for domain in generated["domains"]:
         listed = {h["canonical"] for h in domain["hypotheses"]}
         assert all(
-            u["status"] == "verified" and u["canonical"] not in listed
+            u["status"] in ("verified", "plausible") and u["canonical"] not in listed
             for u in domain["unhypothesised"]
         )
 
@@ -118,19 +126,41 @@ def test_a_scheduler_cancel_pending_is_not_abandonment():
     assert hypotheses.sleeping_barber(_facts(abandoning))["status"] == "verified"
 
 
-def test_job_shop_needs_a_release_before_the_next_resource():
-    source = (
+def test_job_shop_serial_stages_are_plausible_and_routed_operations_verified():
+    serial = (
         "def flow(engine, backend):\n"
         "    engine.resources.ensure_requested(backend, resource_name='picker', request_id='a')\n"
         "    engine.resources.ensure_requested(backend, resource_name='packer', request_id='a')\n"
     )
-    assert hypotheses.job_shop(_facts(source))["status"] == "undetectable"
-    ordered = source.replace(
+    assert hypotheses.job_shop(_facts(serial))["status"] == "undetectable"
+    ordered = serial.replace(
         "    engine.resources.ensure_requested(backend, resource_name='packer'",
         "    engine.resources.withdraw(backend, 'a')\n"
         "    engine.resources.ensure_requested(backend, resource_name='packer'",
     )
-    assert hypotheses.job_shop(_facts(ordered))["status"] == "verified"
+    assert hypotheses.job_shop(_facts(ordered))["status"] == "plausible"
+    routed = ordered + (
+        "def admit(engine, backend, jobs, done):\n"
+        "    for job in jobs:\n"
+        "        if f'{job}-op-0' not in done:\n"
+        "            continue\n"
+        "        engine.resources.ensure_requested(\n"
+        "            backend, resource_name=f'machine-{job.route[1]}', request_id=f'{job}-op-1')\n"
+    )
+    assert hypotheses.job_shop(_facts(routed))["status"] == "verified"
+    driver = ordered.replace("def flow(", "def run_happy_path(")
+    assert hypotheses.job_shop(_facts(driver))["status"] == "plausible"
+
+
+def test_plausible_is_never_an_adoption_candidate(generated):
+    for canonical, ids in generated["adoption_candidates"].items():
+        for domain in (d for d in generated["domains"] if d["id"] in ids):
+            rows = [
+                r
+                for r in domain["hypotheses"] + domain["unhypothesised"]
+                if r["canonical"] == canonical
+            ]
+            assert [r["status"] for r in rows] == ["verified"]
 
 
 def test_an_unbounded_store_is_only_undetectable_for_producer_consumer():

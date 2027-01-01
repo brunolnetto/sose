@@ -13,14 +13,20 @@
   traces for job-shop precedence. It classifies every `canonical_pattern_hypotheses`
   entry of the 31 domains as `verified`, `undetectable` (part of the shape) or
   `no_primitive` (none of the SOSE primitives; a hand-rolled mechanism is not refuted),
-  with its evidence: 21 verified, 34 undetectable, 38 no_primitive, and 8 unhypothesised
-  mechanisms. Adoption candidates per canonical: producer_consumer in airports, aviation,
-  construction, field_service, hospitals, insurance, itsm, manufacturing, mro and p2p;
-  sleeping_barber in hospitals, insurance, itsm and logistics; dining_philosophers in
-  construction, hospitals, manufacturing and mro; readers_writers in none;
-  job_shop in cards_payments, construction, hospitals, itsm, logistics, manufacturing,
-  mro, p2p, record_to_report, warehouse_fulfillment and workforce_recruiting. The five
-  canonicals are the calibration: each verifies its own mechanism and no other. The
+  with its evidence: 14 verified, 7 plausible, 34 undetectable, 38 no_primitive, and 5
+  unhypothesised mechanisms verified (3 more plausible). `plausible` is job_shop's
+  serial-stage form (a script or dispatcher fixes the order; the release need not be the
+  same entity's): it is listed apart and is never an adoption candidate. Adoption
+  candidates per canonical: producer_consumer in airports, aviation, construction,
+  field_service, hospitals, insurance, itsm, manufacturing, mro and p2p; sleeping_barber
+  in hospitals, insurance, itsm and logistics; dining_philosophers in construction,
+  hospitals, manufacturing and mro; readers_writers in none; job_shop (routed
+  operations past a completion check on the job key, outside tick dispatchers and
+  `run_*` scripts) in warehouse_fulfillment. Plausible job_shop: cards_payments,
+  construction, hospitals, itsm, logistics, manufacturing, mro, p2p, record_to_report
+  and workforce_recruiting. The five
+  canonicals are the calibration: each verifies its own mechanism and no other, not even
+  as plausible. The
   result is generated data, `docs/architecture/canonical-hypotheses.v1.json`, rendered
   in `docs/architecture/canonical-hypotheses.md`, guarded by a byte-for-byte
   regeneration test. The matrix hypotheses are unchanged; no runtime or export bytes

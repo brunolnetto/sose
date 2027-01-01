@@ -33,7 +33,8 @@ only these calls do.
   three levels down.
 
 **Mechanisms.** Each is ``verified`` when the full shape is present, ``undetectable``
-when only part of it is, and ``no_primitive`` when the domain holds none of the SOSE
+when only part of it is, ``plausible`` for a weaker form named by the rule (only
+``job_shop`` has one), and ``no_primitive`` when the domain holds none of the SOSE
 primitives the mechanism would use. Neither of the last two refutes the hypothesis: a
 mechanism hand-rolled in entity attributes is invisible to these rules.
 
@@ -47,20 +48,27 @@ mechanism hand-rolled in entity attributes is invisible to these rules.
 - ``readers_writers``: one function requesting a shared resource (capacity other than the
   literal ``1``) beside an exclusive gate (capacity ``1``) that two request classes
   (distinct priorities) contend for.
-- ``job_shop``: precedence. In the trace of one flow function, a request on resource B
-  after a reservation is released, where another resource A was requested earlier in
-  the same trace; not a hold-and-wait. The tick dispatchers of a ``definition.py`` are
-  not flow functions: they order independent lifecycles. The trace does not prove that
-  A and B serve the same entity.
+- ``job_shop``: routed operations. ``verified``: a request whose resource is chosen from
+  the job's data (a family or computed name, not a constant), past a completion check
+  (an enclosing ``if`` or an earlier ``if ...: continue/return``) that reads the same job
+  key as its ``request_id``, not a hold-and-wait, in a flow function; the package holds a
+  release and two or more request sites. ``plausible``: only serial stages, where in the
+  trace of one function a request on resource B follows a release, with another resource
+  A requested earlier; the script or dispatcher fixes the order and the release need not
+  be the same entity's. Flow functions exclude the tick dispatchers of a
+  ``definition.py`` and scripted ``run_*`` paths: they fix the step order themselves.
+  ``plausible`` is never an adoption candidate; it is listed apart, under its label.
 
 **Calibration.** The five canonicals go through all five rules: each must verify its own
-mechanism and no other (``also_verified`` is empty). A mechanism verified in a domain
+mechanism and no other, not even as ``plausible`` (``also_verified`` and
+``also_plausible`` are empty). A mechanism verified in a domain
 whose hypotheses omit it is reported as *unhypothesised*. The matrix is never edited here.
 """
 
 from __future__ import annotations
 
 import ast
+import builtins
 import difflib
 import fnmatch
 import importlib
@@ -83,7 +91,7 @@ CANONICALS = (
     "readers_writers",
     "job_shop",
 )
-STATUSES = ("verified", "undetectable", "no_primitive")
+STATUSES = ("verified", "plausible", "undetectable", "no_primitive")
 RESOURCE_CALLS = {"ResourceDefinition", "PreemptiveResourceDefinition"}
 REQUEST_CALLS = {"ensure_requested", "request"}
 PUT_CALLS = {"put", "ensure_put"}
@@ -91,6 +99,15 @@ GET_CALLS = {"get", "ensure_selection"}
 RELEASE_CALLS = {"release", "withdraw"}
 EVIDENCE_LIMIT = 8
 TRACE_DEPTH = 3
+NOISE = set(dir(builtins)) | {
+    "engine",
+    "backend",
+    "persistence",
+    "self",
+    "resources",
+    "stores",
+    "config",
+}
 
 
 # ------------------------------------------------------------------ facts
@@ -148,6 +165,8 @@ class _Module(ast.NodeVisitor):
         self.held: set[str] = set()
         self.scope: tuple = ("<module>",)
         self.holding = False
+        self.assigned: dict[str, ast.AST] = {}
+        self.guards: list[set[str]] = []
 
     # -- name resolution: a constant, a module global, a literal loop target, or a pattern
     def values(self, node: ast.AST | None) -> list[str]:
@@ -174,14 +193,30 @@ class _Module(ast.NodeVisitor):
             return getattr(owner, node.attr, None) if owner is not None else None
         return None
 
+    def tokens(self, node: ast.AST | None, depth: int = 2) -> set[str]:
+        """Local names an expression is built from, through the function's assignments."""
+        found = set()
+        for name in (
+            (n.id for n in ast.walk(node) if isinstance(n, ast.Name)) if node is not None else ()
+        ):
+            if name in NOISE:
+                continue
+            found.add(name)
+            if depth and name in self.assigned:
+                found |= self.tokens(self.assigned[name], depth - 1)
+        return found
+
     def site(self, node: ast.AST) -> str:
         return f"{self.relative}:{node.lineno}"
 
     def _in_scope(self, scope: tuple, nodes: list) -> None:
-        saved, self.scope = self.scope, scope
+        saved, guards, self.scope = self.scope, len(self.guards), scope
         for child in nodes:
             self.visit(child)
+            if _early_exit(child):
+                self.guards.append(self.tokens(child.test))
         self.scope = saved
+        del self.guards[guards:]
 
     def visit_For(self, node: ast.For) -> None:
         bound = _loop_values(node.target, node.iter)
@@ -209,10 +244,18 @@ class _Module(ast.NodeVisitor):
             for t in n.targets
             if isinstance(t, ast.Name)
         }
-        self.scope, self.holding = ("def", node.lineno), False
-        for child in node.body:
-            self.visit(child)
+        saved_locals = self.assigned, self.guards
+        self.assigned = {
+            t.id: n.value
+            for n in ast.walk(node)
+            if isinstance(n, ast.Assign)
+            for t in n.targets
+            if isinstance(t, ast.Name)
+        }
+        self.guards, self.holding = [], False
+        self._in_scope(("def", node.lineno), node.body)
         self.function, self.held, self.scope, self.holding = saved
+        self.assigned, self.guards = saved_locals
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
@@ -224,7 +267,9 @@ class _Module(ast.NodeVisitor):
             for n in ast.walk(node.test)
         )
         saved, self.holding = self.holding, self.holding or holding
+        self.guards.append(set() if holding else self.tokens(node.test))
         self._in_scope(("if", node.lineno), node.body)
+        self.guards.pop()
         self.holding = saved
         self._in_scope(("else", node.lineno), node.orelse)
 
@@ -275,6 +320,8 @@ class _Module(ast.NodeVisitor):
 
     def _request(self, names: list[str], node: ast.Call, *, wrapper: str | None = None) -> None:
         priority = _keyword(node, "priority")
+        key = self.tokens(_keyword(node, "request_id"))
+        keyed = bool(key) and any(key & guard for guard in self.guards)
         for value in names:
             self._emit(
                 "request",
@@ -283,6 +330,8 @@ class _Module(ast.NodeVisitor):
                 scope=self.scope,
                 priority=ast.unparse(priority) if priority else None,
                 holding=self.holding,
+                routed="*" in value or value.startswith("<"),
+                keyed=keyed,
             )
         if wrapper is not None:
             self._emit("call", callee=wrapper)
@@ -308,6 +357,16 @@ class _Module(ast.NodeVisitor):
             self._emit("cancel", site=self.site(node))
         elif name is not None:
             self._emit("call", callee=name)
+
+
+def _early_exit(node: ast.AST) -> bool:
+    """``if <test>: continue`` / ``return`` / ``raise``: the rest of the block runs only past the test."""
+    return (
+        isinstance(node, ast.If)
+        and not node.orelse
+        and len(node.body) == 1
+        and isinstance(node.body[0], (ast.Continue, ast.Return, ast.Raise))
+    )
 
 
 def _loop_values(target: ast.AST, iterable: ast.AST) -> dict[str, list]:
@@ -584,19 +643,54 @@ def _precedence(facts: Facts, function: str) -> str | None:
     return None
 
 
+def _driver(function: str) -> bool:
+    """Tick dispatchers of a ``definition.py`` and scripted ``run_*`` paths fix the step order themselves."""
+    module, name = function.split("::")
+    return module.endswith("/definition.py") or name.startswith("run_")
+
+
 def job_shop(facts: Facts) -> dict:
     names = {r["resource"] for r in facts.requests}
     if _distinct(names) < 2:
         return _result("no_primitive", ["fewer than two resources requested"])
-    flows = [f for f in sorted(facts.functions) if not f.split("::")[0].endswith("/definition.py")]
-    found = [p for p in (_precedence(facts, f) for f in flows) if p]
-    if found:
-        return _result("verified", [f"precedence in {found[0]}"] + [f"also {p}" for p in found[1:]])
+    routed = [
+        r
+        for r in facts.requests
+        if r["routed"] and r["keyed"] and not r["holding"] and not _driver(r["function"])
+    ]
+    releases = facts.events("release")
+    operations = len(
+        {r["site"] for r in facts.requests}
+    )  # one routed dispatch is not a route of operations
+    if routed and releases and operations >= 2:
+        return _result(
+            "verified",
+            [
+                f"route: `{r['resource']}` chosen from the job's data, requested past a "
+                f"completion check on the same job key, at {r['site']} ({r['function']})"
+                for r in routed
+            ]
+            + [f"release at {releases[0]['site']}"],
+        )
+    serial = [
+        p
+        for p in (
+            _precedence(facts, f)
+            for f in sorted(facts.functions)
+            if not f.split("::")[0].endswith("/definition.py")
+        )
+        if p
+    ]
+    if serial:
+        return _result(
+            "plausible",
+            [f"serial stages, not routed work: {serial[0]}"] + [f"also {p}" for p in serial[1:]],
+        )
     return _result(
         "undetectable",
         [
             f"resources requested: {', '.join(sorted(names))}",
-            "missing: a request on one resource after work on another is released",
+            "missing: a routed request past a completion check, or serial stages",
         ],
     )
 
@@ -634,7 +728,7 @@ def domain_record(entry: dict, source: str) -> dict:
         "unhypothesised": [
             {"canonical": c, **results[c]}
             for c in CANONICALS
-            if c not in hypotheses and results[c]["status"] == "verified"
+            if c not in hypotheses and results[c]["status"] in ("verified", "plausible")
         ],
     }
 
@@ -651,6 +745,9 @@ def calibration() -> list[dict]:
                 "also_verified": sorted(
                     c for c, r in results.items() if c != canonical and r["status"] == "verified"
                 ),
+                "also_plausible": sorted(
+                    c for c, r in results.items() if c != canonical and r["status"] == "plausible"
+                ),
             }
         )
     return rows
@@ -663,16 +760,25 @@ def counts(domains: list[dict]) -> dict:
         "domains": len(domains),
         "hypotheses": len(rows),
         **found,
-        "unhypothesised": sum(len(d["unhypothesised"]) for d in domains),
+        "unhypothesised": sum(
+            u["status"] == "verified" for d in domains for u in d["unhypothesised"]
+        ),
+        "unhypothesised_plausible": sum(
+            u["status"] == "plausible" for d in domains for u in d["unhypothesised"]
+        ),
     }
 
 
-def adoption_candidates(domains: list[dict]) -> dict[str, list[str]]:
-    """Per canonical, the domains whose code verifiably reimplements its mechanism."""
+def adoption_candidates(domains: list[dict], status: str = "verified") -> dict[str, list[str]]:
+    """Per canonical, the domains whose code shows its mechanism with ``status``.
+
+    Only ``verified`` domains are adoption candidates; ``plausible`` ones are listed apart,
+    under that label, for a person to check.
+    """
     found = {c: [] for c in CANONICALS}
     for domain in domains:
         for row in domain["hypotheses"] + domain["unhypothesised"]:
-            if row["status"] == "verified":
+            if row["status"] == status:
                 found[row["canonical"]].append(domain["id"])
     return {c: sorted(ids) for c, ids in found.items()}
 
@@ -688,6 +794,9 @@ def collect() -> dict:
         "counts": counts(domains),
         "calibration": calibration(),
         "adoption_candidates": adoption_candidates(domains),
+        "plausible_not_candidates": {
+            c: ids for c, ids in adoption_candidates(domains, "plausible").items() if ids
+        },
         "domains": domains,
     }
 
@@ -723,17 +832,19 @@ def render(document: dict) -> str:
         "",
         (
             f"Matrix `{document['matrix_version']}`: {c['domains']} domains, {c['hypotheses']} "
-            f"hypotheses: {c['verified']} verified, {c['undetectable']} undetectable, {c['no_primitive']} without any primitive; "
-            f"{c['unhypothesised']} unhypothesised mechanisms verified."
+            f"hypotheses: {c['verified']} verified, {c['plausible']} plausible, {c['undetectable']} undetectable, "
+            f"{c['no_primitive']} without any primitive; {c['unhypothesised']} unhypothesised mechanisms verified "
+            f"and {c['unhypothesised_plausible']} plausible."
         ),
         "",
         "## Calibration",
         "",
-        "| Canonical | Own mechanism | Other mechanisms verified |",
-        "|---|---|---|",
+        "| Canonical | Own mechanism | Other mechanisms verified | Other mechanisms plausible |",
+        "|---|---|---|---|",
     ]
     lines += [
-        f"| `{row['canonical']}` | `{row['own_mechanism']}` | {', '.join(row['also_verified']) or '—'} |"
+        f"| `{row['canonical']}` | `{row['own_mechanism']}` | {', '.join(row['also_verified']) or '—'} "
+        f"| {', '.join(row['also_plausible']) or '—'} |"
         for row in document["calibration"]
     ]
     lines += [
@@ -746,6 +857,17 @@ def render(document: dict) -> str:
     lines += [
         f"| `{c}` | {', '.join(f'`{d}`' for d in ids) or '—'} |"
         for c, ids in document["adoption_candidates"].items()
+    ]
+    lines += [
+        "",
+        "## Plausible, not adoption candidates",
+        "",
+        "| Canonical | Domains with the pattern's weaker form (to check by hand) |",
+        "|---|---|",
+    ]
+    lines += [
+        f"| `{c}` | {', '.join(f'`{d}`' for d in ids)} |"
+        for c, ids in document["plausible_not_candidates"].items()
     ]
     lines += [
         "",
@@ -763,11 +885,11 @@ def render(document: dict) -> str:
         "",
         "## Unhypothesised mechanisms",
         "",
-        "| Domain | Canonical | Evidence |",
-        "|---|---|---|",
+        "| Domain | Canonical | Status | Evidence |",
+        "|---|---|---|---|",
     ]
     lines += [
-        f"| `{d['id']}` | `{u['canonical']}` | {'; '.join(u['evidence'])} |"
+        f"| `{d['id']}` | `{u['canonical']}` | `{u['status']}` | {'; '.join(u['evidence'])} |"
         for d in document["domains"]
         for u in d["unhypothesised"]
     ]
