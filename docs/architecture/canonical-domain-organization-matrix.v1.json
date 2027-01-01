@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.1.0",
+  "matrix_version": "1.2.0",
   "purpose": "Evidence-labelled canonical mechanisms x business domains x organization archetypes x physical resource claims x typed causal boundaries",
   "governance": {
     "source_of_truth": [
@@ -20,6 +20,12 @@
     ],
     "authority_rule": "#494–#496 remain the authority over organization composition and runtime; this matrix only indexes evidence and never restates their contracts, admission or runtime rules.",
     "operating_model_separation": "The five concurrency canonicals are simulation mechanisms; operating-model quadrants (#788) and anchor archetypes (#790–#796) are organizational readings. Neither is derived from the other."
+  },
+  "inventory": {
+    "path": "docs/architecture/organization-inventory.v1.json",
+    "generator": "tests/support/organization_inventory.py",
+    "check": "tests/unit/sose/architecture/test_organization_inventory.py",
+    "rule": "Entity types and boundary contracts are derived from code; this matrix only declares components and the boundary requirements of each organization."
   },
   "canonicals": [
     {
@@ -493,6 +499,179 @@
       "canonical_binding_status": "hypothesis_not_executable_registry"
     }
   ],
+  "workload_domains": [
+    {
+      "id": "audit_capa_complaints",
+      "definition_path": "src/sose/examples/audit_capa_complaints/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "sleeping_barber",
+        "job_shop",
+        "readers_writers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "fleet_management",
+      "definition_path": "src/sose/examples/fleet_management/definition.py",
+      "catalog": "none",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "dining_philosophers",
+        "job_shop",
+        "sleeping_barber"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "marketing_funnel",
+      "definition_path": "src/sose/examples/marketing_funnel/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "producer_consumer",
+        "sleeping_barber",
+        "readers_writers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "product_usage",
+      "definition_path": "src/sose/examples/product_usage/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "producer_consumer",
+        "readers_writers",
+        "sleeping_barber"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "sales_pipeline",
+      "definition_path": "src/sose/examples/sales_pipeline/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "sleeping_barber",
+        "producer_consumer",
+        "readers_writers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "security_operations",
+      "definition_path": "src/sose/examples/security_operations/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "sleeping_barber",
+        "producer_consumer",
+        "readers_writers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "software_delivery",
+      "definition_path": "src/sose/examples/software_delivery/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "job_shop",
+        "producer_consumer",
+        "dining_philosophers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "storefront",
+      "definition_path": "src/sose/examples/storefront/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "producer_consumer",
+        "dining_philosophers",
+        "sleeping_barber"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    },
+    {
+      "id": "workforce_recruiting",
+      "definition_path": "src/sose/examples/workforce_recruiting/definition.py",
+      "catalog": "metric_domain_catalog",
+      "process_audit_path": null,
+      "audit": {
+        "maturity": "PC0",
+        "assessment_complete": false,
+        "resources": null,
+        "ingress_contracts": null,
+        "egress_contracts": null
+      },
+      "canonical_pattern_hypotheses": [
+        "sleeping_barber",
+        "job_shop",
+        "readers_writers"
+      ],
+      "canonical_binding_status": "hypothesis_not_executable_registry"
+    }
+  ],
   "organizations": [
     {
       "id": "trading_company",
@@ -558,7 +737,69 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "order_to_cash",
+          "consumer": "warehouse_fulfillment",
+          "business_fact": "a sales order requests fulfilment"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "business_fact": "fulfilment reserves and consumes stock"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "warehouse_fulfillment",
+          "business_fact": "stock is reserved for an order"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "logistics",
+          "business_fact": "a packed order is ready for dispatch"
+        },
+        {
+          "producer": "logistics",
+          "consumer": "order_to_cash",
+          "business_fact": "a delivery is completed"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "cards_payments",
+          "business_fact": "an invoice requests a payment"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "order_to_cash",
+          "business_fact": "a payment is settled or declined"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "business_fact": "a payment is posted to the ledger"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "record_to_report",
+          "business_fact": "revenue and receivables are posted to the ledger"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "business_fact": "stock below its reorder point requests a purchase"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received into stock"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "record_to_report",
+          "business_fact": "a supplier invoice is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "industrial_manufacturer",
@@ -616,7 +857,49 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "manufacturing",
+          "consumer": "warehouse_management",
+          "business_fact": "a production order issues material and receives finished goods"
+        },
+        {
+          "producer": "manufacturing",
+          "consumer": "mro",
+          "business_fact": "a machine failure or planned maintenance opens a work order"
+        },
+        {
+          "producer": "mro",
+          "consumer": "p2p",
+          "business_fact": "a work order requests spare parts"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "business_fact": "stock below its reorder point requests a purchase"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received into stock"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "logistics",
+          "business_fact": "finished goods are dispatched to a customer"
+        },
+        {
+          "producer": "manufacturing",
+          "consumer": "record_to_report",
+          "business_fact": "production cost is posted to the ledger"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "record_to_report",
+          "business_fact": "a supplier invoice is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "construction_company",
@@ -679,7 +962,39 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "construction",
+          "consumer": "p2p",
+          "business_fact": "a construction activity requisitions material"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received into stock"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "logistics",
+          "business_fact": "material is dispatched to a site"
+        },
+        {
+          "producer": "construction",
+          "consumer": "field_service",
+          "business_fact": "a site task becomes a field work order"
+        },
+        {
+          "producer": "construction",
+          "consumer": "mro",
+          "business_fact": "site equipment needs maintenance"
+        },
+        {
+          "producer": "construction",
+          "consumer": "record_to_report",
+          "business_fact": "project cost is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "airport_ecosystem",
@@ -737,7 +1052,34 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "aviation",
+          "consumer": "airports",
+          "business_fact": "a flight arrives or departs and needs a turnaround"
+        },
+        {
+          "producer": "aviation",
+          "consumer": "mro",
+          "business_fact": "an aircraft inspection opens a maintenance work order"
+        },
+        {
+          "producer": "airports",
+          "consumer": "logistics",
+          "business_fact": "baggage or cargo is handed over for transport"
+        },
+        {
+          "producer": "airports",
+          "consumer": "transit",
+          "business_fact": "arriving passengers need ground transport"
+        },
+        {
+          "producer": "aviation",
+          "consumer": "hospitality",
+          "business_fact": "disrupted passengers need accommodation"
+        }
+      ]
     },
     {
       "id": "transport_operator",
@@ -785,7 +1127,24 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "transit",
+          "consumer": "mro",
+          "business_fact": "a vehicle fault or planned maintenance opens a work order"
+        },
+        {
+          "producer": "transit",
+          "consumer": "cards_payments",
+          "business_fact": "a fare requests a payment"
+        },
+        {
+          "producer": "mro",
+          "consumer": "logistics",
+          "business_fact": "spare parts are delivered to a depot"
+        }
+      ]
     },
     {
       "id": "utility_operator",
@@ -838,7 +1197,29 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "energy_utilities",
+          "consumer": "field_service",
+          "business_fact": "an outage or meter fault becomes a field work order"
+        },
+        {
+          "producer": "energy_utilities",
+          "consumer": "mro",
+          "business_fact": "a network asset needs maintenance"
+        },
+        {
+          "producer": "field_service",
+          "consumer": "warehouse_management",
+          "business_fact": "a field visit consumes material"
+        },
+        {
+          "producer": "energy_utilities",
+          "consumer": "record_to_report",
+          "business_fact": "billed consumption is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "digital_service_provider",
@@ -891,7 +1272,39 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "subscription_saas",
+          "consumer": "telecom",
+          "business_fact": "a subscription change orders service provisioning"
+        },
+        {
+          "producer": "telecom",
+          "consumer": "itsm",
+          "business_fact": "a network alarm opens an incident"
+        },
+        {
+          "producer": "subscription_saas",
+          "consumer": "cards_payments",
+          "business_fact": "a subscription invoice requests a payment"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "subscription_saas",
+          "business_fact": "a payment is settled or declined"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "business_fact": "a payment is posted to the ledger"
+        },
+        {
+          "producer": "subscription_saas",
+          "consumer": "record_to_report",
+          "business_fact": "subscription revenue is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "financial_services_group",
@@ -939,7 +1352,34 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "credit_loans",
+          "consumer": "cards_payments",
+          "business_fact": "a loan disbursement or instalment requests a payment"
+        },
+        {
+          "producer": "insurance",
+          "consumer": "cards_payments",
+          "business_fact": "an approved claim requests a payout"
+        },
+        {
+          "producer": "credit_loans",
+          "consumer": "insurance",
+          "business_fact": "a loan requires credit life cover"
+        },
+        {
+          "producer": "credit_loans",
+          "consumer": "record_to_report",
+          "business_fact": "loan balances and interest are posted to the ledger"
+        },
+        {
+          "producer": "insurance",
+          "consumer": "record_to_report",
+          "business_fact": "premiums and claim reserves are posted to the ledger"
+        }
+      ]
     },
     {
       "id": "hospital_network",
@@ -997,7 +1437,39 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "hospitals",
+          "consumer": "warehouse_management",
+          "business_fact": "a treatment consumes medical supplies"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "business_fact": "stock below its reorder point requests a purchase"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received into stock"
+        },
+        {
+          "producer": "hospitals",
+          "consumer": "mro",
+          "business_fact": "medical equipment needs maintenance"
+        },
+        {
+          "producer": "hospitals",
+          "consumer": "cards_payments",
+          "business_fact": "a patient bill requests a payment"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "business_fact": "a payment is posted to the ledger"
+        }
+      ]
     },
     {
       "id": "hospitality_operator",
@@ -1050,7 +1522,111 @@
           "archetype_falsification",
           "reference_catalog"
         ]
-      }
+      },
+      "boundary_requirements": [
+        {
+          "producer": "hospitality",
+          "consumer": "cards_payments",
+          "business_fact": "a reservation requests a payment"
+        },
+        {
+          "producer": "hospitality",
+          "consumer": "field_service",
+          "business_fact": "a room fault becomes a maintenance request"
+        },
+        {
+          "producer": "hospitality",
+          "consumer": "warehouse_management",
+          "business_fact": "a stay consumes amenities and supplies"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "business_fact": "stock below its reorder point requests a purchase"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received into stock"
+        }
+      ]
+    }
+  ],
+  "integrated_organizations": [
+    {
+      "id": "commerce_organization",
+      "label": "Commerce Organization",
+      "issue": 1029,
+      "composition_status": "integrated_organization_run",
+      "implementation_path": "src/sose/examples/commerce_organization.py",
+      "runner": "CommerceOrganization",
+      "components_source": "src/sose/examples/commerce_run/config.py::COMPONENTS",
+      "export_command": "sose commerce-export",
+      "process_components": [
+        {
+          "component_id": "storefront",
+          "domain": "storefront",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "warehouse_fulfillment",
+          "domain": "warehouse_fulfillment",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "p2p",
+          "domain": "p2p",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "warehouse_management",
+          "domain": "warehouse_management",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "logistics",
+          "domain": "logistics",
+          "owner_binding": "job_per_component"
+        }
+      ],
+      "boundary_requirements": [
+        {
+          "producer": "storefront",
+          "consumer": "warehouse_fulfillment",
+          "business_fact": "a paid order is released for fulfilment"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "business_fact": "a shipment picks its units from the network"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "logistics",
+          "business_fact": "a shipment leaves for delivery"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "business_fact": "stock below its reorder point requests a purchase"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "business_fact": "purchased goods are received or the purchase is declined"
+        },
+        {
+          "producer": "logistics",
+          "consumer": "storefront",
+          "business_fact": "the storefront order learns its delivery"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "storefront",
+          "business_fact": "a short pick is reported back to the order"
+        }
+      ],
+      "not_an_admission": true
     }
   ],
   "composed_flows": [
@@ -1742,6 +2318,13 @@
       "base": null,
       "issue": 797,
       "change": "Reconciliação com #790–#796: as dez organizações passam a templates de composição de domínios com leitura `inconclusive` (#795 `single_unit`, F2), sem substituição; quatro arquétipos de referência mapeados a domínios com relação, escopo e fonte; fluxos Trading Company limitados a evidência de fronteira/processo; lacunas de cobertura."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2027-01-01",
+      "base": null,
+      "issue": 1076,
+      "change": "Inventário verificado (#1076): os 8 domínios de workload do `metric_domain_catalog` e `fleet_management` (sem catálogo) entram na matriz com hipóteses de canônico e auditoria PC0*, e a organização de comércio da #1029 também; cada organização declara as fronteiras de que precisa (produtor, consumidor e fato de negócio), e o inventário gerado do código (`organization-inventory.v1.json`) mostra as existentes, as faltantes e o status executável."
     }
   ]
 }

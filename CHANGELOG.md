@@ -4,6 +4,18 @@
 
 ### Added
 
+- Organization inventory generated from code (#1076, part of #1075):
+  `docs/architecture/organization-inventory.v1.json` and its Markdown list, for every domain
+  definition (both catalogs and the uncatalogued `fleet_management`), the base, workload and
+  opt-in entity types (each with the option that turns it on), the boundary contracts with
+  producer, consumer and version, and, for each organization, the existing and missing
+  boundaries (producer, consumer, business fact) and an executable status (`none`,
+  `partial`, `end_to_end`). `tests/support/organization_inventory.py` regenerates it; a test
+  requires the same bytes and fails when an entity type or contract of the code is not in it.
+  The canonical × domain × organization matrix (`1.2.0`) adds the 8 workload domains and
+  `fleet_management` with canonical hypotheses and a PC0* audit, the #1029 commerce
+  organization, per-organization `boundary_requirements`, and generated canonical × domain
+  and domain × organization usage tables.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is

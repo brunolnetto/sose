@@ -1,0 +1,1361 @@
+{
+  "schema_version": 1,
+  "matrix_version": "1.2.0",
+  "counts": {
+    "definitions": 37,
+    "entity_types": 175,
+    "contracts": 6,
+    "organizations": 11,
+    "organizations_by_status": {
+      "none": 5,
+      "partial": 5,
+      "end_to_end": 1
+    }
+  },
+  "domains": [
+    {
+      "id": "airports",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "airport_baggage_flow",
+        "airport_departure_slot",
+        "airport_flight_turnaround",
+        "airport_gate_assignment",
+        "airport_ground_service_task"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "audit_capa_complaints",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "acc_audit",
+        "acc_capa",
+        "acc_complaint",
+        "acc_finding"
+      ],
+      "workload_entity_type": "acc_workload_complaint",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "aviation",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "aviation_aircraft",
+        "aviation_crew_assignment",
+        "aviation_flight",
+        "aviation_inspection",
+        "aviation_maintenance_work_order",
+        "aviation_part_demand"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "cards_payments",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "card_payment",
+        "payment_dispute"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "construction",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "construction_activity",
+        "construction_inspection"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "credit_loans",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "credit_decision",
+        "delinquency_case",
+        "loan",
+        "loan_application",
+        "loan_collection_case",
+        "loan_installment",
+        "loan_payment",
+        "loan_restructure"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "dining_philosophers",
+      "kind": "canonical",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "canonical_case"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "energy_utilities",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "utility_dr_event",
+        "utility_dr_participation",
+        "utility_meter",
+        "utility_meter_reading",
+        "utility_outage",
+        "utility_service_point"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "field_service",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "field_appointment",
+        "field_technician",
+        "field_visit_occurrence",
+        "field_work_order"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "fleet_management",
+      "kind": "domain",
+      "catalog": "none",
+      "base_entity_types": [
+        "fleet_assignment",
+        "fleet_trip",
+        "fleet_vehicle",
+        "part_demand",
+        "work_order"
+      ],
+      "workload_entity_type": "fleet_trip_request",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "hospitality",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "hospitality_no_show_occurrence",
+        "hospitality_reservation",
+        "hospitality_room_booking"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "hospitals",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "hospital_admission",
+        "hospital_treatment_episode"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "insurance",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "insurance_assessment",
+        "insurance_claim",
+        "insurance_document_request",
+        "insurance_fraud_investigation",
+        "insurance_payment",
+        "insurance_policy",
+        "insurance_reserve"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "itsm",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "itsm_escalation",
+        "itsm_incident"
+      ],
+      "workload_entity_type": "itsm_workload_incident",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "job_shop",
+      "kind": "canonical",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "canonical_case"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "logistics",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "delivery_attempt",
+        "shipment"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [
+        {
+          "option": "fulfillment_intake",
+          "entity_types": [
+            "logistics_delivery",
+            "logistics_freight_charge",
+            "logistics_route_reading"
+          ]
+        }
+      ],
+      "produces": [
+        "logistics.shipment_delivered.v1"
+      ],
+      "consumes": [
+        "warehouse_fulfillment.shipment_shipped.v1"
+      ]
+    },
+    {
+      "id": "manufacturing",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "manufacturing_operation",
+        "production_order"
+      ],
+      "workload_entity_type": "manufacturing_workload_order",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "marketing_funnel",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "marketing_campaign",
+        "marketing_conversion",
+        "marketing_email",
+        "marketing_lead",
+        "marketing_session",
+        "marketing_visitor"
+      ],
+      "workload_entity_type": "marketing_funnel_workload_visitor",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "mro",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "part_demand",
+        "work_order"
+      ],
+      "workload_entity_type": "mro_workload_work_order",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "order_to_cash",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "collection_case",
+        "receivable",
+        "sales_order"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "p2p",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "material_demand",
+        "purchase_order",
+        "receipt",
+        "requisition"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [
+        {
+          "option": "population",
+          "entity_types": [
+            "p2p_purchase_order",
+            "p2p_supplier",
+            "p2p_supply_contract"
+          ]
+        }
+      ],
+      "produces": [
+        "p2p.goods_received.v1",
+        "p2p.purchase_declined.v1"
+      ],
+      "consumes": [
+        "warehouse_management.replenishment_ordered.v1"
+      ]
+    },
+    {
+      "id": "producer_consumer",
+      "kind": "canonical",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "canonical_case"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "product_usage",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "product_activation",
+        "product_feature",
+        "product_feature_use",
+        "product_onboarding",
+        "product_session",
+        "product_trial",
+        "product_user"
+      ],
+      "workload_entity_type": "product_usage_workload_user",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "readers_writers",
+      "kind": "canonical",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "canonical_case"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "record_to_report",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "accounting_adjustment",
+        "accounting_period",
+        "close_task",
+        "journal_entry",
+        "reconciliation_item"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "sales_pipeline",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "sales_contract",
+        "sales_lead",
+        "sales_opportunity"
+      ],
+      "workload_entity_type": "sales_workload_deal",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "security_operations",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "secops_control_test",
+        "secops_detection",
+        "secops_incident",
+        "secops_threat",
+        "secops_vulnerability"
+      ],
+      "workload_entity_type": "secops_workload_threat",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "sleeping_barber",
+      "kind": "canonical",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "canonical_case"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "software_delivery",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "delivery_change",
+        "delivery_deployment",
+        "delivery_incident",
+        "delivery_pipeline_run",
+        "delivery_release"
+      ],
+      "workload_entity_type": "software_delivery_workload_change",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "storefront",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "storefront_cart",
+        "storefront_category",
+        "storefront_checkout",
+        "storefront_order",
+        "storefront_payment",
+        "storefront_reservation",
+        "storefront_session",
+        "storefront_sku"
+      ],
+      "workload_entity_type": "storefront_workload_visit",
+      "opt_in_entity_types": [
+        {
+          "option": "accounts",
+          "entity_types": [
+            "storefront_account",
+            "storefront_account_revision"
+          ]
+        },
+        {
+          "option": "item_returns",
+          "entity_types": [
+            "storefront_return",
+            "storefront_return_line"
+          ]
+        },
+        {
+          "option": "campaign_contacts",
+          "entity_types": [
+            "storefront_campaign_contact",
+            "storefront_order_contact"
+          ]
+        }
+      ],
+      "produces": [
+        "storefront.order_released.v1"
+      ],
+      "consumes": []
+    },
+    {
+      "id": "subscription_saas",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "saas_change_request",
+        "saas_entitlement",
+        "saas_subscription",
+        "saas_subscription_occurrence"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "telecom",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "telecom_network_alarm",
+        "telecom_product_order",
+        "telecom_service_order",
+        "telecom_subscription_service",
+        "telecom_trouble_ticket",
+        "telecom_usage_record"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "transit",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "transit_scheduled_trip",
+        "transit_service_alert",
+        "transit_trip_update",
+        "transit_vehicle",
+        "transit_vehicle_position"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "tutorial_job",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "tutorial_job"
+      ],
+      "workload_entity_type": "tutorial_workload_job",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    },
+    {
+      "id": "warehouse_fulfillment",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "warehouse_allocation",
+        "warehouse_fulfillment_order",
+        "warehouse_fulfillment_service_task",
+        "warehouse_inventory_occurrence"
+      ],
+      "workload_entity_type": "warehouse_workload_order",
+      "opt_in_entity_types": [
+        {
+          "option": "storefront_intake",
+          "entity_types": [
+            "warehouse_shipment",
+            "warehouse_storefront_order"
+          ]
+        }
+      ],
+      "produces": [
+        "warehouse_fulfillment.shipment_shipped.v1"
+      ],
+      "consumes": [
+        "storefront.order_released.v1"
+      ]
+    },
+    {
+      "id": "warehouse_management",
+      "kind": "domain",
+      "catalog": "builtin",
+      "base_entity_types": [
+        "warehouse_management_dock",
+        "warehouse_management_forklift",
+        "warehouse_management_shipment",
+        "warehouse_management_site",
+        "warehouse_management_truck"
+      ],
+      "workload_entity_type": null,
+      "opt_in_entity_types": [
+        {
+          "option": "network",
+          "entity_types": [
+            "warehouse_network_route",
+            "warehouse_network_site",
+            "warehouse_replenishment",
+            "warehouse_stock_ledger",
+            "warehouse_stock_movement",
+            "warehouse_stock_pick",
+            "warehouse_stock_position",
+            "warehouse_transfer"
+          ]
+        },
+        {
+          "option": "network.count_calendars",
+          "entity_types": [
+            "warehouse_stock_count"
+          ]
+        }
+      ],
+      "produces": [
+        "warehouse_management.replenishment_ordered.v1"
+      ],
+      "consumes": [
+        "p2p.goods_received.v1",
+        "p2p.purchase_declined.v1",
+        "warehouse_fulfillment.shipment_shipped.v1"
+      ]
+    },
+    {
+      "id": "workforce_recruiting",
+      "kind": "domain",
+      "catalog": "metric",
+      "base_entity_types": [
+        "workforce_absence",
+        "workforce_application",
+        "workforce_employee",
+        "workforce_job_requisition",
+        "workforce_offer",
+        "workforce_separation"
+      ],
+      "workload_entity_type": "workforce_workload_application",
+      "opt_in_entity_types": [],
+      "produces": [],
+      "consumes": []
+    }
+  ],
+  "contracts": [
+    {
+      "contract": "logistics.shipment_delivered.v1",
+      "name": "logistics.shipment_delivered",
+      "version": 1,
+      "producer": "logistics",
+      "module": "sose.examples.logistics.delivery_notice",
+      "default_destination": "storefront",
+      "consumers": []
+    },
+    {
+      "contract": "p2p.goods_received.v1",
+      "name": "p2p.goods_received",
+      "version": 1,
+      "producer": "p2p",
+      "module": "sose.examples.p2p.receipt_handoff",
+      "default_destination": "warehouse_management",
+      "consumers": [
+        {
+          "domain": "warehouse_management",
+          "module": "sose.examples.warehouse_management.network_purchases"
+        }
+      ]
+    },
+    {
+      "contract": "p2p.purchase_declined.v1",
+      "name": "p2p.purchase_declined",
+      "version": 1,
+      "producer": "p2p",
+      "module": "sose.examples.p2p.receipt_handoff",
+      "default_destination": "warehouse_management",
+      "consumers": [
+        {
+          "domain": "warehouse_management",
+          "module": "sose.examples.warehouse_management.network_purchases"
+        }
+      ]
+    },
+    {
+      "contract": "storefront.order_released.v1",
+      "name": "storefront.order_released",
+      "version": 1,
+      "producer": "storefront",
+      "module": "sose.examples.storefront.release_handoff",
+      "default_destination": "warehouse_fulfillment",
+      "consumers": [
+        {
+          "domain": "warehouse_fulfillment",
+          "module": "sose.examples.warehouse_fulfillment.storefront_intake"
+        }
+      ]
+    },
+    {
+      "contract": "warehouse_fulfillment.shipment_shipped.v1",
+      "name": "warehouse_fulfillment.shipment_shipped",
+      "version": 1,
+      "producer": "warehouse_fulfillment",
+      "module": "sose.examples.warehouse_fulfillment.shipment_handoff",
+      "default_destination": "logistics",
+      "consumers": [
+        {
+          "domain": "logistics",
+          "module": "sose.examples.logistics.fulfillment_intake"
+        },
+        {
+          "domain": "warehouse_management",
+          "module": "sose.examples.warehouse_management.network_intake"
+        }
+      ]
+    },
+    {
+      "contract": "warehouse_management.replenishment_ordered.v1",
+      "name": "warehouse_management.replenishment_ordered",
+      "version": 1,
+      "producer": "warehouse_management",
+      "module": "sose.examples.warehouse_management.replenishment_handoff",
+      "default_destination": "p2p",
+      "consumers": [
+        {
+          "domain": "p2p",
+          "module": "sose.examples.p2p.population"
+        }
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "id": "trading_company",
+      "source": "organizations",
+      "components": [
+        "order_to_cash",
+        "warehouse_fulfillment",
+        "warehouse_management",
+        "logistics",
+        "cards_payments",
+        "record_to_report",
+        "p2p"
+      ],
+      "executable_status": "partial",
+      "existing_boundaries": [
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "contract": "accounting.entry_requested.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "logistics",
+          "consumer": "order_to_cash",
+          "contract": "logistics.delivery_completed.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "cards_payments",
+          "contract": "o2c.payment_requested.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "warehouse_fulfillment",
+          "contract": "o2c.fulfillment_requested.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "warehouse_fulfillment",
+          "contract": "o2c.fulfillment_requested.v2",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "record_to_report",
+          "contract": "accounting.entry_requested.v1",
+          "via": "composed_flow:trading_replenishment"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.inventory_receipt_ready.v1",
+          "via": "composed_flow:trading_replenishment"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "logistics",
+          "contract": "warehouse.dispatch_ready.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "logistics",
+          "contract": "warehouse_fulfillment.shipment_shipped.v1",
+          "via": "intake:sose.examples.logistics.fulfillment_intake"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "contract": "warehouse.inventory_consumption_requested.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "contract": "warehouse.inventory_reservation_requested.v1",
+          "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "contract": "warehouse_fulfillment.shipment_shipped.v1",
+          "via": "intake:sose.examples.warehouse_management.network_intake"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse.replenishment_requested.v1",
+          "via": "composed_flow:trading_replenishment"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "warehouse_fulfillment",
+          "contract": "warehouse.inventory_reserved.v1",
+          "via": "composed_flow:trading_customer"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "cards_payments",
+          "consumer": "order_to_cash",
+          "business_fact": "a payment is settled or declined"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "record_to_report",
+          "business_fact": "revenue and receivables are posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "industrial_manufacturer",
+      "source": "organizations",
+      "components": [
+        "manufacturing",
+        "mro",
+        "warehouse_management",
+        "p2p",
+        "logistics",
+        "record_to_report"
+      ],
+      "executable_status": "partial",
+      "existing_boundaries": [
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "manufacturing",
+          "consumer": "warehouse_management",
+          "business_fact": "a production order issues material and receives finished goods"
+        },
+        {
+          "producer": "manufacturing",
+          "consumer": "mro",
+          "business_fact": "a machine failure or planned maintenance opens a work order"
+        },
+        {
+          "producer": "mro",
+          "consumer": "p2p",
+          "business_fact": "a work order requests spare parts"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "logistics",
+          "business_fact": "finished goods are dispatched to a customer"
+        },
+        {
+          "producer": "manufacturing",
+          "consumer": "record_to_report",
+          "business_fact": "production cost is posted to the ledger"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "record_to_report",
+          "business_fact": "a supplier invoice is posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "construction_company",
+      "source": "organizations",
+      "components": [
+        "construction",
+        "field_service",
+        "p2p",
+        "warehouse_management",
+        "logistics",
+        "mro",
+        "record_to_report"
+      ],
+      "executable_status": "partial",
+      "existing_boundaries": [
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "construction",
+          "consumer": "p2p",
+          "business_fact": "a construction activity requisitions material"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "logistics",
+          "business_fact": "material is dispatched to a site"
+        },
+        {
+          "producer": "construction",
+          "consumer": "field_service",
+          "business_fact": "a site task becomes a field work order"
+        },
+        {
+          "producer": "construction",
+          "consumer": "mro",
+          "business_fact": "site equipment needs maintenance"
+        },
+        {
+          "producer": "construction",
+          "consumer": "record_to_report",
+          "business_fact": "project cost is posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "airport_ecosystem",
+      "source": "organizations",
+      "components": [
+        "airports",
+        "aviation",
+        "mro",
+        "logistics",
+        "transit",
+        "hospitality"
+      ],
+      "executable_status": "none",
+      "existing_boundaries": [],
+      "missing_boundaries": [
+        {
+          "producer": "aviation",
+          "consumer": "airports",
+          "business_fact": "a flight arrives or departs and needs a turnaround"
+        },
+        {
+          "producer": "aviation",
+          "consumer": "mro",
+          "business_fact": "an aircraft inspection opens a maintenance work order"
+        },
+        {
+          "producer": "airports",
+          "consumer": "logistics",
+          "business_fact": "baggage or cargo is handed over for transport"
+        },
+        {
+          "producer": "airports",
+          "consumer": "transit",
+          "business_fact": "arriving passengers need ground transport"
+        },
+        {
+          "producer": "aviation",
+          "consumer": "hospitality",
+          "business_fact": "disrupted passengers need accommodation"
+        }
+      ]
+    },
+    {
+      "id": "transport_operator",
+      "source": "organizations",
+      "components": [
+        "transit",
+        "mro",
+        "logistics",
+        "cards_payments"
+      ],
+      "executable_status": "none",
+      "existing_boundaries": [],
+      "missing_boundaries": [
+        {
+          "producer": "transit",
+          "consumer": "mro",
+          "business_fact": "a vehicle fault or planned maintenance opens a work order"
+        },
+        {
+          "producer": "transit",
+          "consumer": "cards_payments",
+          "business_fact": "a fare requests a payment"
+        },
+        {
+          "producer": "mro",
+          "consumer": "logistics",
+          "business_fact": "spare parts are delivered to a depot"
+        }
+      ]
+    },
+    {
+      "id": "utility_operator",
+      "source": "organizations",
+      "components": [
+        "energy_utilities",
+        "field_service",
+        "mro",
+        "warehouse_management",
+        "record_to_report"
+      ],
+      "executable_status": "none",
+      "existing_boundaries": [],
+      "missing_boundaries": [
+        {
+          "producer": "energy_utilities",
+          "consumer": "field_service",
+          "business_fact": "an outage or meter fault becomes a field work order"
+        },
+        {
+          "producer": "energy_utilities",
+          "consumer": "mro",
+          "business_fact": "a network asset needs maintenance"
+        },
+        {
+          "producer": "field_service",
+          "consumer": "warehouse_management",
+          "business_fact": "a field visit consumes material"
+        },
+        {
+          "producer": "energy_utilities",
+          "consumer": "record_to_report",
+          "business_fact": "billed consumption is posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "digital_service_provider",
+      "source": "organizations",
+      "components": [
+        "telecom",
+        "subscription_saas",
+        "itsm",
+        "cards_payments",
+        "record_to_report"
+      ],
+      "executable_status": "none",
+      "existing_boundaries": [],
+      "missing_boundaries": [
+        {
+          "producer": "subscription_saas",
+          "consumer": "telecom",
+          "business_fact": "a subscription change orders service provisioning"
+        },
+        {
+          "producer": "telecom",
+          "consumer": "itsm",
+          "business_fact": "a network alarm opens an incident"
+        },
+        {
+          "producer": "subscription_saas",
+          "consumer": "cards_payments",
+          "business_fact": "a subscription invoice requests a payment"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "subscription_saas",
+          "business_fact": "a payment is settled or declined"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "business_fact": "a payment is posted to the ledger"
+        },
+        {
+          "producer": "subscription_saas",
+          "consumer": "record_to_report",
+          "business_fact": "subscription revenue is posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "financial_services_group",
+      "source": "organizations",
+      "components": [
+        "credit_loans",
+        "insurance",
+        "cards_payments",
+        "record_to_report"
+      ],
+      "executable_status": "none",
+      "existing_boundaries": [],
+      "missing_boundaries": [
+        {
+          "producer": "credit_loans",
+          "consumer": "cards_payments",
+          "business_fact": "a loan disbursement or instalment requests a payment"
+        },
+        {
+          "producer": "insurance",
+          "consumer": "cards_payments",
+          "business_fact": "an approved claim requests a payout"
+        },
+        {
+          "producer": "credit_loans",
+          "consumer": "insurance",
+          "business_fact": "a loan requires credit life cover"
+        },
+        {
+          "producer": "credit_loans",
+          "consumer": "record_to_report",
+          "business_fact": "loan balances and interest are posted to the ledger"
+        },
+        {
+          "producer": "insurance",
+          "consumer": "record_to_report",
+          "business_fact": "premiums and claim reserves are posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "hospital_network",
+      "source": "organizations",
+      "components": [
+        "hospitals",
+        "warehouse_management",
+        "p2p",
+        "mro",
+        "cards_payments",
+        "record_to_report"
+      ],
+      "executable_status": "partial",
+      "existing_boundaries": [
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "hospitals",
+          "consumer": "warehouse_management",
+          "business_fact": "a treatment consumes medical supplies"
+        },
+        {
+          "producer": "hospitals",
+          "consumer": "mro",
+          "business_fact": "medical equipment needs maintenance"
+        },
+        {
+          "producer": "hospitals",
+          "consumer": "cards_payments",
+          "business_fact": "a patient bill requests a payment"
+        },
+        {
+          "producer": "cards_payments",
+          "consumer": "record_to_report",
+          "business_fact": "a payment is posted to the ledger"
+        }
+      ]
+    },
+    {
+      "id": "hospitality_operator",
+      "source": "organizations",
+      "components": [
+        "hospitality",
+        "p2p",
+        "warehouse_management",
+        "field_service",
+        "cards_payments"
+      ],
+      "executable_status": "partial",
+      "existing_boundaries": [
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "hospitality",
+          "consumer": "cards_payments",
+          "business_fact": "a reservation requests a payment"
+        },
+        {
+          "producer": "hospitality",
+          "consumer": "field_service",
+          "business_fact": "a room fault becomes a maintenance request"
+        },
+        {
+          "producer": "hospitality",
+          "consumer": "warehouse_management",
+          "business_fact": "a stay consumes amenities and supplies"
+        }
+      ]
+    },
+    {
+      "id": "commerce_organization",
+      "source": "integrated_organizations",
+      "components": [
+        "storefront",
+        "warehouse_fulfillment",
+        "p2p",
+        "warehouse_management",
+        "logistics"
+      ],
+      "executable_status": "end_to_end",
+      "existing_boundaries": [
+        {
+          "producer": "logistics",
+          "consumer": "storefront",
+          "contract": "logistics.shipment_delivered.v1",
+          "via": "published_only"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.goods_received.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "p2p",
+          "consumer": "warehouse_management",
+          "contract": "p2p.purchase_declined.v1",
+          "via": "intake:sose.examples.warehouse_management.network_purchases"
+        },
+        {
+          "producer": "storefront",
+          "consumer": "warehouse_fulfillment",
+          "contract": "storefront.order_released.v1",
+          "via": "intake:sose.examples.warehouse_fulfillment.storefront_intake"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "logistics",
+          "contract": "warehouse_fulfillment.shipment_shipped.v1",
+          "via": "intake:sose.examples.logistics.fulfillment_intake"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "warehouse_management",
+          "contract": "warehouse_fulfillment.shipment_shipped.v1",
+          "via": "intake:sose.examples.warehouse_management.network_intake"
+        },
+        {
+          "producer": "warehouse_management",
+          "consumer": "p2p",
+          "contract": "warehouse_management.replenishment_ordered.v1",
+          "via": "intake:sose.examples.p2p.population"
+        }
+      ],
+      "missing_boundaries": [
+        {
+          "producer": "logistics",
+          "consumer": "storefront",
+          "business_fact": "the storefront order learns its delivery"
+        },
+        {
+          "producer": "warehouse_fulfillment",
+          "consumer": "storefront",
+          "business_fact": "a short pick is reported back to the order"
+        }
+      ]
+    }
+  ]
+}
