@@ -1,5 +1,10 @@
 """Lead, opportunity and contract lifecycles of the Sales Pipeline domain (#732).
 
+``SubscriptionEventChart`` (#1034) is the one-step chart of an opt-in subscription
+event: ``record`` is its run-owned ``entity.state_transition``, the evidence the
+canonical export needs to attribute the event to the run. It is registered only when
+``subscriptions`` is configured, so canonical runs keep their registry and bytes.
+
 The charts are the legal topology of the process; their states, events, guards and
 invariants are documented in ``docs/examples/sales-pipeline/specification.md``,
 section 5. They are deterministic: in the canonical reference the configuration
@@ -155,3 +160,14 @@ class ContractChart(StateChart):
     issue = drafted.to(sent)
     sign = sent.to(signed)
     withdraw = drafted.to(withdrawn) | sent.to(withdrawn)
+
+
+class SubscriptionEventChart(StateChart):
+    """One ``sales_subscription_event``: saved ``pending``, then ``recorded`` once (#1034)."""
+
+    allow_event_without_transition = False
+
+    pending = State(initial=True)
+    recorded = State(final=True)
+
+    record = pending.to(recorded)
