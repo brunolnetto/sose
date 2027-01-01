@@ -1,0 +1,46 @@
+# warehouse_fulfillment.shipment_shipped v1 (#1026): a shipment that left, one message per destination.
+name = "warehouse_fulfillment.shipment_shipped"
+version = 1
+producer = "warehouse_fulfillment"
+consumers = ["logistics", "warehouse_management"]
+publish = "sose.examples.warehouse_fulfillment.shipment_handoff:publish_shipments"
+
+[intake]
+logistics = "fulfillment_intake"
+warehouse_management = "network"
+
+# Shipments leave from the network's warehouses (#1027).
+[wire]
+warehouse_management = "sose.examples.organizations.checks.shipment_shipped:origin_warehouses"
+
+[[reference]]
+consumer = "logistics"
+child = "logistics_delivery"
+column = "warehouse_shipment_id"
+parent = "warehouse_shipment"
+
+[[reference]]
+consumer = "logistics"
+child = "logistics_delivery"
+column = "storefront_order_id"
+parent = "storefront_order"
+
+[[reference]]
+consumer = "warehouse_management"
+child = "warehouse_stock_pick"
+column = "warehouse_shipment_id"
+parent = "warehouse_shipment"
+
+[[reference]]
+consumer = "warehouse_management"
+child = "warehouse_stock_pick"
+column = "storefront_order_id"
+parent = "storefront_order"
+
+[[rule]]
+consumer = "logistics"
+check = "sose.examples.organizations.checks.shipment_shipped:check_carrier"
+
+[[rule]]
+consumer = "warehouse_management"
+check = "sose.examples.organizations.checks.shipment_shipped:check_network"

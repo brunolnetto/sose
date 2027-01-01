@@ -1,0 +1,113 @@
+# Run and export any declared organization
+
+`sose organization-export` builds, admits, runs and exports an organization
+declared as data (#1078, part of #1075). It generalizes
+[`sose commerce-export`](commerce-export.md) (#1029): commerce is the first
+declared organization, and `commerce-export` is the same run of it, with the
+same bytes.
+
+```bash
+sose organization-export --organization commerce --profile small --output out/commerce
+sose organization-export --organization commerce --config commerce.toml --output out/commerce \
+  [--state run.sqlite3] [--max-triggers N]
+# A declaration file outside the package:
+sose organization-export --organization my_org.toml --config run.toml --output out/my_org
+```
+
+The same in Python:
+
+```python
+from sose.examples.organization_run import admit, generate_organization_export
+
+organization = admit("commerce")
+result = generate_organization_export(organization, organization.declaration.profile("small"), "out/commerce")
+assert result.complete and result.manifest["references"]["dangling"] == 0
+```
+
+The run, restart, export layout and referential check are those of
+`commerce-export`; only the file names of the manifest and the run marker come
+from the declaration (`organization-manifest.json` and `organization-run.json`
+by default; commerce keeps `commerce-manifest.json` and `commerce-run.json`).
+The command prints the outcome and the admitted organization's fingerprint.
+
+## Declarations
+
+Three kinds of TOML file, package data of `sose.examples.organizations`
+(`src/sose/examples/organizations/`). A new organization or boundary contract
+adds files there and, when it has rules beyond plain references, one small module
+under `organizations/checks/`. No Python registry changes.
+
+### An organization: `<id>.toml`
+
+| Key | Meaning |
+|---|---|
+| `id`, `version`, `description` | The organization. `id` is the default `organization_id` of its run configuration. |
+| `clock` | The job whose `start_at` and `tick_step` every other job takes. |
+| `initialize` | Optional order in which the jobs are initialized (by default, the job order). |
+| `[profiles]` | Bundled run configurations by name, relative to the `sose.examples` package. |
+| `[export]` | `kind`, `label`, `manifest` and `run_marker` of the export. |
+| `[[job]]` | `id` (job and component id, and the run configuration's section), `domain`, `trigger` (the trigger namespace: a job ticks with trigger id `t<n>:<trigger>`) and, for a workload job, `workload` (the section of its workload). |
+| `[[boundary]]` | `id`, `contract` (a declared contract), `producer` and `consumer` (job ids). |
+| `[[step]]` | One trigger, in order: `tick = "<job>"` or `publish = "<boundary>"`. Every job ticks once and every boundary is published once. A publication reads its producer's durable transitions up to the producer's logical time. |
+
+See `src/sose/examples/organizations/commerce.toml` and the minimal test
+organization `tests/support/organizations/storefront_delivery.toml` (two
+boundaries).
+
+### A boundary contract: `contracts/<name>.toml`
+
+| Key | Meaning |
+|---|---|
+| `name`, `version` | The ADR-0006 contract. |
+| `producer`, `consumers` | The producer domain and the domains that may consume it. |
+| `publish` | The publisher, `module:function` under `sose.examples`, called as `publish(persistence, owner_id=<producer job>, until=<logical time>, destination=<consumer domain>)`. |
+| `destination_argument` | `false` for a publisher with one fixed destination and no `destination` argument. |
+| `[intake]` | Consumer domain -> the block of its configuration that turns the intake on (`{}` when the run configuration leaves it unset). |
+| `[wire]` | Consumer domain -> `wire(producer, consumer, *, producer_id, consumer_id)`, which completes the two job configurations in place (the network's `purchasing` job, the intake's `origin_warehouses`). |
+| `[[reference]]`, `[[rule]]` | What the contract adds to the referential check; `consumer` limits an entry to one destination domain. |
+
+### A domain: `domains/<domain>.toml`
+
+The domain's own `[[reference]]` and `[[rule]]` entries and, only when its
+definition registers no StateChart types, its `statecharts`. A domain without a
+file adds nothing to the check.
+
+A `[[reference]]` says `child.column` names an `entity_id` of `parent` in the same
+export (`nullable`, `many` for a list column, `also` for other columns it may name).
+A `[[rule]]` names `check = "module:function"`, a function of
+`sose.examples.organization_run.Check` that states what must hold, what may wait for
+the tick after the cut, and the facts the run keeps on purpose (known limitations).
+
+## The referential check
+
+The organization collects its check from its declarations: the references and
+rules of each job's domain, and those of each boundary's contract that apply to
+the boundary's consumer domain, each once. A contract that is not in the
+organization adds nothing: the minimal test organization checks the storefront,
+fulfillment and logistics links, and none of the network's or P2P's.
+
+## Admission
+
+`admit` refuses, before anything runs:
+
+- a declaration whose jobs, boundaries or steps are inconsistent (an unknown
+  job, a job ticked twice, a boundary never published, a duplicate section);
+- a boundary whose contract is not declared, is produced by another domain, or
+  is not consumed by the consumer's domain;
+- a publisher, wiring or rule that does not resolve, and a domain without
+  StateChart types.
+
+The admitted organization is a static `OrganizationDefinition` (#495): one
+component per job, one `BoundaryBinding` per boundary, one `ScheduledJob` per
+job; its fingerprint identifies the topology. This is not
+`validate_organization_admission`, which needs PC6 process manifests the workload
+domains do not have yet and refuses every boundary cycle. Here a cycle (commerce's
+Warehouse Management and P2P) is admitted because one trigger ticks each job once
+and publishes each boundary once: the loop advances one tick per trigger.
+
+## Determinism and restart
+
+Every job's seed is `organization_component_seed(root_seed, organization_id,
+job_id)`. The run resumes at the first trigger some job has not committed, so a
+run stopped part way and started again on the same `--state` writes the bytes of
+a run that never stopped.

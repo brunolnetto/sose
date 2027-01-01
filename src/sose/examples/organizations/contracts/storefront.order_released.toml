@@ -1,0 +1,25 @@
+# storefront.order_released v1 (#1025): a released storefront order, to Warehouse Fulfillment.
+name = "storefront.order_released"
+version = 1
+producer = "storefront"
+consumers = ["warehouse_fulfillment"]
+publish = "sose.examples.storefront.release_handoff:publish_releases"
+# publish_releases has one destination and takes no ``destination`` argument.
+destination_argument = false
+
+# The consumer's configuration block that turns its intake on.
+[intake]
+warehouse_fulfillment = "storefront_intake"
+
+[[reference]]
+child = "warehouse_storefront_order"
+column = "storefront_order_id"
+parent = "storefront_order"
+
+[[reference]]
+child = "warehouse_shipment"
+column = "storefront_order_id"
+parent = "storefront_order"
+
+[[rule]]
+check = "sose.examples.organizations.checks.order_released:check"

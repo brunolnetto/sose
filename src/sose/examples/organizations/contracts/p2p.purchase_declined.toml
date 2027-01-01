@@ -1,0 +1,9 @@
+# p2p.purchase_declined v1 (#1028): a reorder no contract covers, to the network that placed it.
+name = "p2p.purchase_declined"
+version = 1
+producer = "p2p"
+consumers = ["warehouse_management"]
+publish = "sose.examples.p2p.receipt_handoff:publish_declines"
+
+[intake]
+warehouse_management = "network"

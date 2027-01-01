@@ -1,0 +1,21 @@
+# P2P's own references: suppliers and contracts of the population (#1028).
+domain = "p2p"
+# Its definition registers no StateChart types yet.
+statecharts = ["SupplierChart", "ContractChart", "PurchaseChart"]
+
+[[reference]]
+child = "p2p_purchase_order"
+column = "contract_id"
+parent = "p2p_supply_contract"
+nullable = true
+
+[[reference]]
+child = "p2p_purchase_order"
+column = "supplier_id"
+parent = "p2p_supplier"
+nullable = true
+
+[[reference]]
+child = "p2p_supply_contract"
+column = "supplier_id"
+parent = "p2p_supplier"

@@ -1,0 +1,16 @@
+# p2p.goods_received v1 (#1028): a received purchase order, to the network that reordered.
+name = "p2p.goods_received"
+version = 1
+producer = "p2p"
+consumers = ["warehouse_management"]
+publish = "sose.examples.p2p.receipt_handoff:publish_receipts"
+
+[intake]
+warehouse_management = "network"
+
+# The network's supplier reorders are purchased through the producing P2P job.
+[wire]
+warehouse_management = "sose.examples.organizations.checks.goods_received:purchasing"
+
+[[rule]]
+check = "sose.examples.organizations.checks.goods_received:check"

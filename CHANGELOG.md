@@ -4,6 +4,19 @@
 
 ### Added
 
+- `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`
+  builds, admits, runs and exports any organization declared as data (#1078, part of #1075).
+  Organizations, boundary contracts and domain references are TOML package data of
+  `sose.examples.organizations` (`<id>.toml`, `contracts/<name>.toml`, `domains/<domain>.toml`),
+  validated by `sose.examples.organization_run`; rules beyond plain references are small
+  modules under `organizations/checks/`. The referential check is collected from each job's
+  domain and each boundary's contract, in place of one hand-written commerce tuple. Admission
+  builds a static `OrganizationDefinition` (#495), matches every boundary to its contract's
+  producer and consumer domains, and requires one trigger to tick every job and publish every
+  boundary once. Commerce is the first declared organization: `sose commerce-export` is the same
+  run and writes the same bytes (tiny and small profiles compared byte for byte, the producer
+  commit aside). Opt-in; canonical mode is unchanged. Documented in
+  `docs/getting-started/organization-export.md`.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is

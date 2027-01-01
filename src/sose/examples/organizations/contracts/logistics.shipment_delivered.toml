@@ -1,0 +1,7 @@
+# logistics.shipment_delivered v1 (#1026): a delivery notice, to the storefront.
+name = "logistics.shipment_delivered"
+version = 1
+producer = "logistics"
+consumers = ["storefront"]
+publish = "sose.examples.logistics.delivery_notice:publish_delivery_notices"
+destination_argument = false

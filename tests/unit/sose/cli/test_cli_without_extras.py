@@ -3,6 +3,8 @@
 import subprocess
 import sys
 
+import pytest
+
 # ``None`` in ``sys.modules`` makes ``import simpy`` fail, as when it is not installed.
 WITHOUT_SIMPY = """
 import sys
@@ -20,12 +22,13 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
 def test_the_cli_starts_without_simpy():
     done = _run("--help")
     assert done.returncode == 0, done.stderr
-    assert "commerce-export" in done.stdout
+    assert "commerce-export" in done.stdout and "organization-export" in done.stdout
 
 
-def test_only_the_command_that_needs_simpy_asks_for_it(tmp_path):
+@pytest.mark.parametrize("command", [("commerce-export",), ("organization-export", "--organization", "commerce")])
+def test_only_the_command_that_needs_simpy_asks_for_it(tmp_path, command):
     output = tmp_path / "export"
-    done = _run("commerce-export", "--profile", "small", "--output", str(output))
+    done = _run(*command, "--profile", "small", "--output", str(output))
     assert done.returncode != 0
     assert "pip install 'sose[simpy]'" in done.stderr
     assert not output.exists()

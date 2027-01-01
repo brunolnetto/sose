@@ -1,0 +1,17 @@
+# warehouse_management.replenishment_ordered v1 (#1028): a supplier reorder, to P2P.
+name = "warehouse_management.replenishment_ordered"
+version = 1
+producer = "warehouse_management"
+consumers = ["p2p"]
+publish = "sose.examples.warehouse_management.replenishment_handoff:publish_replenishments"
+
+[intake]
+p2p = "population"
+
+[[reference]]
+child = "p2p_purchase_order"
+column = "replenishment_id"
+parent = "warehouse_replenishment"
+
+[[rule]]
+check = "sose.examples.organizations.checks.replenishment_ordered:check"
