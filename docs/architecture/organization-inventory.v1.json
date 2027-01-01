@@ -3,13 +3,13 @@
   "matrix_version": "1.2.0",
   "counts": {
     "definitions": 37,
-    "entity_types": 178,
-    "contracts": 11,
+    "entity_types": 179,
+    "contracts": 14,
     "organizations": 11,
     "organizations_by_boundary_coverage": {
       "none": 4,
-      "partial": 7,
-      "complete": 0
+      "partial": 6,
+      "complete": 1
     },
     "organizations_by_executable": {
       "none": 10,
@@ -79,8 +79,12 @@
       ],
       "workload_entity_type": null,
       "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "produces": [
+        "billing.payment_outcome.v1"
+      ],
+      "consumes": [
+        "billing.payment_requested.v1"
+      ]
     },
     {
       "id": "construction",
@@ -339,9 +343,21 @@
         "sales_order"
       ],
       "workload_entity_type": null,
-      "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "opt_in_entity_types": [
+        {
+          "option": "card_billing",
+          "entity_types": [
+            "o2c_payment_attempt"
+          ]
+        }
+      ],
+      "produces": [
+        "billing.payment_requested.v1",
+        "ledger.postable_fact.v1"
+      ],
+      "consumes": [
+        "billing.payment_outcome.v1"
+      ]
     },
     {
       "id": "p2p",
@@ -437,7 +453,9 @@
       "workload_entity_type": null,
       "opt_in_entity_types": [],
       "produces": [],
-      "consumes": []
+      "consumes": [
+        "ledger.postable_fact.v1"
+      ]
     },
     {
       "id": "sales_pipeline",
@@ -696,6 +714,48 @@
   ],
   "contracts": [
     {
+      "contract": "billing.payment_outcome.v1",
+      "name": "billing.payment_outcome",
+      "version": 1,
+      "producer": "cards_payments",
+      "module": "sose.examples.cards_payments.payment_outcome",
+      "default_destination": "order_to_cash",
+      "consumers": [
+        {
+          "domain": "order_to_cash",
+          "module": "sose.examples.order_to_cash.card_billing"
+        }
+      ]
+    },
+    {
+      "contract": "billing.payment_requested.v1",
+      "name": "billing.payment_requested",
+      "version": 1,
+      "producer": "order_to_cash",
+      "module": "sose.examples.cards_payments.payment_contract",
+      "default_destination": "cards_payments",
+      "consumers": [
+        {
+          "domain": "cards_payments",
+          "module": "sose.examples.cards_payments.payment_intake"
+        }
+      ]
+    },
+    {
+      "contract": "ledger.postable_fact.v1",
+      "name": "ledger.postable_fact",
+      "version": 1,
+      "producer": "order_to_cash",
+      "module": "sose.examples.record_to_report.postable_fact",
+      "default_destination": "record_to_report",
+      "consumers": [
+        {
+          "domain": "record_to_report",
+          "module": "sose.examples.record_to_report.posting_intake"
+        }
+      ]
+    },
+    {
       "contract": "logistics.shipment_delivered.v1",
       "name": "logistics.shipment_delivered",
       "version": 1,
@@ -862,9 +922,15 @@
         "record_to_report",
         "p2p"
       ],
-      "boundary_coverage": "partial",
+      "boundary_coverage": "complete",
       "executable": "none",
       "existing_boundaries": [
+        {
+          "producer": "cards_payments",
+          "consumer": "order_to_cash",
+          "contract": "billing.payment_outcome.v1",
+          "via": "intake:sose.examples.order_to_cash.card_billing"
+        },
         {
           "producer": "cards_payments",
           "consumer": "record_to_report",
@@ -880,8 +946,20 @@
         {
           "producer": "order_to_cash",
           "consumer": "cards_payments",
+          "contract": "billing.payment_requested.v1",
+          "via": "intake:sose.examples.cards_payments.payment_intake"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "cards_payments",
           "contract": "o2c.payment_requested.v1",
           "via": "composed_flow:trading_customer"
+        },
+        {
+          "producer": "order_to_cash",
+          "consumer": "record_to_report",
+          "contract": "ledger.postable_fact.v1",
+          "via": "intake:sose.examples.record_to_report.posting_intake"
         },
         {
           "producer": "order_to_cash",
@@ -968,18 +1046,7 @@
           "via": "composed_flow:trading_customer"
         }
       ],
-      "missing_boundaries": [
-        {
-          "producer": "cards_payments",
-          "consumer": "order_to_cash",
-          "business_fact": "a payment is settled or declined"
-        },
-        {
-          "producer": "order_to_cash",
-          "consumer": "record_to_report",
-          "business_fact": "revenue and receivables are posted to the ledger"
-        }
-      ]
+      "missing_boundaries": []
     },
     {
       "id": "industrial_manufacturer",

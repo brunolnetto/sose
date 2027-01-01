@@ -39,7 +39,7 @@ quando um item do inventário sumiu do código.
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 organizations (boundary coverage: none 4, partial 7, complete 0; executable: none 10, end_to_end 1).
+Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 organizations (boundary coverage: none 4, partial 6, complete 1; executable: none 10, end_to_end 1).
 
 ## Domains
 
@@ -48,7 +48,7 @@ Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 orga
 | `airports` | domain | builtin | `airport_baggage_flow`, `airport_departure_slot`, `airport_flight_turnaround`, `airport_gate_assignment`, `airport_ground_service_task` | — | — | — | — |
 | `audit_capa_complaints` | domain | metric | `acc_audit`, `acc_capa`, `acc_complaint`, `acc_finding` | `acc_workload_complaint` | — | — | — |
 | `aviation` | domain | builtin | `aviation_aircraft`, `aviation_crew_assignment`, `aviation_flight`, `aviation_inspection`, `aviation_maintenance_work_order`, `aviation_part_demand` | — | — | `mro.maintenance_requested.v1` | `mro.maintenance_completed.v1` |
-| `cards_payments` | domain | builtin | `card_payment`, `payment_dispute` | — | — | — | — |
+| `cards_payments` | domain | builtin | `card_payment`, `payment_dispute` | — | — | `billing.payment_outcome.v1` | `billing.payment_requested.v1` |
 | `construction` | domain | builtin | `construction_activity`, `construction_inspection` | — | — | — | — |
 | `credit_loans` | domain | builtin | `credit_decision`, `delinquency_case`, `loan`, `loan_application`, `loan_collection_case`, `loan_installment`, `loan_payment`, `loan_restructure` | — | — | — | — |
 | `dining_philosophers` | canonical | builtin | `canonical_case` | — | — | — | — |
@@ -64,12 +64,12 @@ Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 orga
 | `manufacturing` | domain | builtin | `manufacturing_operation`, `production_order` | `manufacturing_workload_order` | — | `p2p.material_requested.v1` | `p2p.material_declined.v1`, `p2p.material_received.v1` |
 | `marketing_funnel` | domain | metric | `marketing_campaign`, `marketing_conversion`, `marketing_email`, `marketing_lead`, `marketing_session`, `marketing_visitor` | `marketing_funnel_workload_visitor` | — | — | — |
 | `mro` | domain | builtin | `part_demand`, `work_order` | `mro_workload_work_order` | `maintenance_intake`: `mro_maintenance_order` | `mro.maintenance_completed.v1` | `mro.maintenance_requested.v1` |
-| `order_to_cash` | domain | builtin | `collection_case`, `receivable`, `sales_order` | — | — | — | — |
+| `order_to_cash` | domain | builtin | `collection_case`, `receivable`, `sales_order` | — | `card_billing`: `o2c_payment_attempt` | `billing.payment_requested.v1`, `ledger.postable_fact.v1` | `billing.payment_outcome.v1` |
 | `p2p` | domain | builtin | `material_demand`, `purchase_order`, `receipt`, `requisition` | — | `population`: `p2p_purchase_order`, `p2p_supplier`, `p2p_supply_contract`; `material_intake`: `p2p_requisition` | `p2p.goods_received.v1`, `p2p.material_declined.v1`, `p2p.material_received.v1`, `p2p.purchase_declined.v1` | `p2p.material_requested.v1`, `warehouse_management.replenishment_ordered.v1` |
 | `producer_consumer` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `product_usage` | domain | metric | `product_activation`, `product_feature`, `product_feature_use`, `product_onboarding`, `product_session`, `product_trial`, `product_user` | `product_usage_workload_user` | — | — | — |
 | `readers_writers` | canonical | builtin | `canonical_case` | — | — | — | — |
-| `record_to_report` | domain | builtin | `accounting_adjustment`, `accounting_period`, `close_task`, `journal_entry`, `reconciliation_item` | — | — | — | — |
+| `record_to_report` | domain | builtin | `accounting_adjustment`, `accounting_period`, `close_task`, `journal_entry`, `reconciliation_item` | — | — | — | `ledger.postable_fact.v1` |
 | `sales_pipeline` | domain | metric | `sales_contract`, `sales_lead`, `sales_opportunity` | `sales_workload_deal` | `subscriptions`: `sales_subscription_event` | — | — |
 | `security_operations` | domain | metric | `secops_control_test`, `secops_detection`, `secops_incident`, `secops_threat`, `secops_vulnerability` | `secops_workload_threat` | — | — | — |
 | `sleeping_barber` | canonical | builtin | `canonical_case` | — | — | — | — |
@@ -87,6 +87,9 @@ Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 orga
 
 | Contract | Producer | Default destination | Consumers | Module |
 |---|---|---|---|---|
+| `billing.payment_outcome.v1` | `cards_payments` | `order_to_cash` | `order_to_cash` (`sose.examples.order_to_cash.card_billing`) | `sose.examples.cards_payments.payment_outcome` |
+| `billing.payment_requested.v1` | `order_to_cash` | `cards_payments` | `cards_payments` (`sose.examples.cards_payments.payment_intake`) | `sose.examples.cards_payments.payment_contract` |
+| `ledger.postable_fact.v1` | `order_to_cash` | `record_to_report` | `record_to_report` (`sose.examples.record_to_report.posting_intake`) | `sose.examples.record_to_report.postable_fact` |
 | `logistics.shipment_delivered.v1` | `logistics` | `storefront` | — | `sose.examples.logistics.delivery_notice` |
 | `mro.maintenance_completed.v1` | `mro` | `aviation` | `aviation` (`sose.examples.aviation.maintenance_handoff`) | `sose.examples.mro.maintenance_handoff` |
 | `mro.maintenance_requested.v1` | `aviation` | `mro` | `mro` (`sose.examples.mro.maintenance_intake`) | `sose.examples.mro.maintenance_request` |
@@ -103,7 +106,7 @@ Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 orga
 
 | Organization | Source | Boundary coverage | Executable | Existing (consumed) | Published only | Missing |
 |---|---|---|---|---|---|---|
-| `trading_company` | organizations | `partial` | `none` | 17 | 0 | 2 |
+| `trading_company` | organizations | `complete` | `none` | 20 | 0 | 0 |
 | `industrial_manufacturer` | organizations | `partial` | `none` | 6 | 0 | 6 |
 | `construction_company` | organizations | `partial` | `none` | 3 | 0 | 5 |
 | `airport_ecosystem` | organizations | `partial` | `none` | 2 | 0 | 4 |
@@ -115,15 +118,18 @@ Matrix `1.2.0`: 37 definitions, 178 entity types, 11 boundary contracts, 11 orga
 | `hospitality_operator` | organizations | `partial` | `none` | 3 | 0 | 3 |
 | `commerce_organization` | integrated_organizations | `partial` | `end_to_end` | 6 | 1 | 2 |
 
-### `trading_company` — coverage `partial`, executable `none`
+### `trading_company` — coverage `complete`, executable `none`
 
 Components: `order_to_cash`, `warehouse_fulfillment`, `warehouse_management`, `logistics`, `cards_payments`, `record_to_report`, `p2p`.
 
 | Producer | Consumer | Boundary | State |
 |---|---|---|---|
+| `cards_payments` | `order_to_cash` | `billing.payment_outcome.v1` | intake:sose.examples.order_to_cash.card_billing |
 | `cards_payments` | `record_to_report` | `accounting.entry_requested.v1` | composed_flow:trading_customer |
 | `logistics` | `order_to_cash` | `logistics.delivery_completed.v1` | composed_flow:trading_customer |
+| `order_to_cash` | `cards_payments` | `billing.payment_requested.v1` | intake:sose.examples.cards_payments.payment_intake |
 | `order_to_cash` | `cards_payments` | `o2c.payment_requested.v1` | composed_flow:trading_customer |
+| `order_to_cash` | `record_to_report` | `ledger.postable_fact.v1` | intake:sose.examples.record_to_report.posting_intake |
 | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v1` | composed_flow:trading_customer |
 | `order_to_cash` | `warehouse_fulfillment` | `o2c.fulfillment_requested.v2` | composed_flow:trading_customer |
 | `p2p` | `record_to_report` | `accounting.entry_requested.v1` | composed_flow:trading_replenishment |
@@ -138,8 +144,6 @@ Components: `order_to_cash`, `warehouse_fulfillment`, `warehouse_management`, `l
 | `warehouse_management` | `p2p` | `warehouse.replenishment_requested.v1` | composed_flow:trading_replenishment |
 | `warehouse_management` | `p2p` | `warehouse_management.replenishment_ordered.v1` | intake:sose.examples.p2p.population |
 | `warehouse_management` | `warehouse_fulfillment` | `warehouse.inventory_reserved.v1` | composed_flow:trading_customer |
-| `cards_payments` | `order_to_cash` | a payment is settled or declined | **missing** |
-| `order_to_cash` | `record_to_report` | revenue and receivables are posted to the ledger | **missing** |
 
 ### `industrial_manufacturer` — coverage `partial`, executable `none`
 

@@ -4,6 +4,54 @@
 
 ### Added
 
+- Typed boundaries to two shared domains: postings to Record to Report and card
+  billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
+  consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`
+  and `consume_delivery` take `source_domain=None` for any producer):
+  - `ledger.postable_fact` v1 (`sose.examples.record_to_report.postable_fact`): a
+    producer declares a `PostableSource` and publishes each transition with an
+    ADR-0017 source effect (integer `amount_minor`, null when unrecorded). Opt-in
+    `posting_intake: {}` in Record to Report opens the period of the fact's UTC month
+    (`accounting_period`, `pending` -> `open`), journals each fact as a
+    `journal_entry` in that period and posts it under `sose.reference` into the
+    durable posting ledger behind the `R2RPeriodGate`, in the consumption
+    transaction; a fact it cannot post is `rejected` with `rejection_reason`
+    (`unmapped`, `unavailable`, `conflict`, `period_closed`, `invalid`). The posting
+    entry keeps the producer's owner, so `posting_entry` is exported with the
+    producer's run and the journal's `posting_entry_id` joins them.
+  - `billing.payment_requested` / `billing.payment_outcome` v1
+    (`sose.examples.cards_payments.payment_contract`): opt-in `payment_intake`
+    (`decline_probability`) in Cards & Payments creates the requested
+    `card_payment` and authorizes or declines it (new stream
+    `cards_payments/payment_intake`, seed map run `cards_payments/payment_intake`);
+    the outcome goes back to the requesting domain. Opt-in `card_billing`
+    (`max_attempts`, `retry_after_min`, `retry_after_max`) in Order to Cash pays the
+    due receivable by card, one `o2c_payment_attempt` at a time: an authorization
+    collects it; a decline requests the next attempt at a seeded retry instant (new
+    stream `order_to_cash/card_billing`, seed map run `order_to_cash/card_billing`);
+    after the last decline the receivable is overdue and the canonical collection
+    case opens (Order to Cash models no write-off).
+  - Message identities of the shared contracts are owner-qualified
+    (`boundary_handoff.source_identity`), and the shared egress raises
+    `BoundaryIdentityConflict` when an identity is already held by a message of
+    another cause or instant, instead of skipping it; the five commerce contracts
+    keep their bytes (tiny commerce export identical). The period rule reuses
+    `exogenous.periods.period_of`, a new `examples -> exogenous` import pair in the
+    ADR-0021 baseline.
+  - In the organization inventory (#1076) each contract names its first producer
+    and consumer (`SOURCE_DOMAIN`, `DESTINATION`); the outcome contract moves to
+    its own module, `sose.examples.cards_payments.payment_outcome`.
+    `trading_company` goes from `partial` to `complete` boundary coverage (its
+    missing cards_payments -> order_to_cash and order_to_cash -> record_to_report
+    pairs now exist); it stays not executable.
+  Every transition that follows a consumption is durable work scheduled with it, so
+  a crash after a consumption recovers to the history of an uncrashed run, and a
+  restarted SQLite run equals a continuous one. The composition
+  `sose.examples.order_to_cash_finance.OrderToCashFinance` runs Order to Cash (real
+  producer of both contracts), Cards & Payments and Record to Report on one tick
+  grid; `check_finance_references` checks the exported references. Intake journal
+  and payment columns are declared `when_observed`; unset, every block is omitted
+  and canonical runs keep their bytes.
 - Typed boundaries for material requests to `p2p` and maintenance requests to `mro`
   (#1077, part of #1075, ADR-0006). Both are opt-in and producer-independent: a
   producer names one transition of its own job and maps it to the request.

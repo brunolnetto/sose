@@ -109,6 +109,20 @@ OPT_IN_DECISIONS = {
 # chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
 # only the draws of the domain's own streams (``<domain>/...``).
 COMPOSED = {
+    "cards_payments": {
+        # #1077: Order to Cash bills its due receivable by card; the payment intake decides it.
+        "payment_intake": (("the tests.support.order_to_cash_finance chain (order_to_cash card_billing, "
+                            "cards_payments payment_intake, record_to_report posting_intake); draws of "
+                            "cards_payments/* streams"),
+                           "tests.support.order_to_cash_finance:seed_map_run"),
+    },
+    "order_to_cash": {
+        # #1077: every card payment is declined, so each decline draws the next attempt's retry.
+        "card_billing": (("the tests.support.order_to_cash_finance chain with every payment declined "
+                          "(order_to_cash card_billing, cards_payments payment_intake, record_to_report "
+                          "posting_intake); draws of order_to_cash/* streams"),
+                         "tests.support.order_to_cash_finance:seed_map_retry_run"),
+    },
     "p2p": {
         # #1028: the supplier population buys the warehouse network's reorders.
         "population": (("the tests.support.procured_network chain (storefront workload, "
