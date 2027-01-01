@@ -751,6 +751,7 @@ The recurring P2P reference uses `P2PConfig`.
 | `receipt_outcome` | `accepted` | one of `accepted`, `partial`, `rejected` | yes |
 | `auto_consume_inventory` | true | reconcile stocked inventory through allocation/consumption automatically | yes |
 | `population` | unset (omitted) | opt-in supplier population (#1028, section 18); replaces the happy path; refuses a non-default `quantity`, `receipt_outcome` or `auto_consume_inventory` | no |
+| `material_intake` | unset (omitted) | opt-in material requests of any domain (#1077, section 19): `sources` (requesting domains, at least one) and `materials` (requester material -> contracted SKU); needs `population` | no |
 
 The runtime-mutable fields are exactly those declared by the domain definition:
 `tick_step`, `random_seed`, `receipt_outcome`, and
@@ -841,3 +842,55 @@ population, or a SKU its supplier replenishes that no contract covers; and
 `StorefrontFulfillmentNetwork` refuses `purchasing`, since it runs no P2P job.
 Canonical configurations omit `population` and its charts are registered only when
 it is set, so canonical runs keep their bytes.
+
+
+## 19. Material requests of any domain (opt-in, #1077)
+
+`P2PConfig.material_intake` (with `population`) lets any domain that consumes
+material request it from P2P through one producer-independent contract. The
+warehouse network keeps its own `warehouse_management.replenishment_ordered` v1
+(section 18): its message identities and payload are part of the commerce export,
+and a deterministic message identity includes the contract name, so moving the
+warehouse onto the generic contract would change those bytes. The generic contract
+sits next to it instead.
+
+| Contract | Direction | Identity | Payload |
+|---|---|---|---|
+| `p2p.material_requested` v1 | requester -> `p2p` | requester domain, demand id, `request` | `demand_id`, `demand_type`, `site` (null without sites), `material`, `quantity` (whole units > 0), `requested_at` |
+| `p2p.material_received` v1 | `p2p` -> requester | requisition id, `receive` | `requisition_id`, `demand_id`, `site`, `material`, `sku`, `quantity`, `supplier`, `received_at` |
+| `p2p.material_declined` v1 | `p2p` -> requester | requisition id, `decline` | as received, with `declined_at`, a null `supplier` and `retry_at` |
+
+A producer declares a `MaterialDemandSource` (its domain, one entity type and
+trigger of its own job, and a function from the transition's entity to a
+`MaterialDemand`) and calls `publish_material_requests`; the first producer is
+Manufacturing (`manufacturing.material_request_handoff`: a production order's
+`wait_for_material`, for the raw material SKU).
+
+Each tick, after the warehouse reorders, P2P consumes every demand of
+`material_intake.sources` produced by now, once, in production order across the
+sources (claim, consume, acknowledge). The consumption creates a
+`p2p_requisition` (chart as the purchase order: `placed` until `received`, or
+`unsourced`) bought exactly as a reorder: the contracts of
+`material_intake.sku(material)` in force at the tick's instant, a draw between two
+or more (stream `p2p/population`, mechanism `supplier`, keyed by the requisition,
+seed map run `p2p/material_intake`), `amount_minor` the exact integer product, and
+`retry_at` when unsourced. The announcement and the receipt are durable work
+scheduled in the consumption transaction, so a crash after the commit recovers to
+the history of an uncrashed run. `requisition_handoff` publishes each outcome back
+to the requisition's `requester_domain`; a call for one destination skips the
+requisitions of other requesters.
+
+Export: `p2p_requisition` rows carry `requester_domain`, `demand_id`,
+`demand_type`, `message_id`, `site`, `material`, `sku`, `quantity`,
+`requested_at`, `ordered_at` and the nullable purchase terms. The referential check
+resolves `demand_id` against the dataset named by `demand_type`, and
+`contract_id` and `supplier_id` against the population.
+
+Composition: `sose.examples.procured_manufacturing.ProcuredManufacturing`.
+Manufacturing does not consume the receipt yet: its order keeps waiting, and the
+receipt stays in the boundary record, joined by `demand_id`.
+
+Evidence: `tests/integration/sose/examples/p2p/test_procured_manufacturing.py`
+(composition, idempotent republication, decline, causal order across sources,
+crash after the consumption, SQLite restart equals continuous, export references)
+and `tests/unit/sose/examples/test_material_and_maintenance_contracts.py`.

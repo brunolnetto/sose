@@ -4,6 +4,37 @@
 
 ### Added
 
+- Typed boundaries for material requests to `p2p` and maintenance requests to `mro`
+  (#1077, part of #1075, ADR-0006). Both are opt-in and producer-independent: a
+  producer names one transition of its own job and maps it to the request.
+  - Material: `p2p.material_requested` v1 from any domain, answered by
+    `p2p.material_received` or `p2p.material_declined` v1 to the requester.
+    `P2PConfig.material_intake` (`sources`, `materials`; needs `population`) buys
+    each demand as a `p2p_requisition` under the population's contracts, in
+    production order across sources. The warehouse keeps its
+    `warehouse_management.replenishment_ordered` v1 unchanged, byte for byte: a
+    message identity includes the contract name. The first producer is Manufacturing:
+    a production order's `wait_for_material`. Composition:
+    `sose.examples.procured_manufacturing.ProcuredManufacturing`. The supplier draw
+    of a requisition reuses stream `p2p/population` (new seed map run
+    `p2p/material_intake`).
+  - Maintenance: `mro.maintenance_requested` v1 (`failure` or `scheduled`),
+    answered by `mro.maintenance_completed` v1. `MROConfig.maintenance_intake`
+    (`sources`, `failure_repair_time`, `scheduled_repair_time`) replaces the
+    reference work order and opens an `mro_maintenance_order` per request; no draw.
+    The first producer is Aviation: `AviationConfig.maintenance_provider` (with
+    `inspection_fail`) publishes a failed inspection and, instead of the in-house
+    AOG work order, returns the aircraft to service when it consumes the completion.
+    Composition: `sose.examples.maintained_fleet.MaintainedFleet`.
+  - Each contract is versioned, is published idempotently under a deterministic
+    identity, and is consumed once in one transaction with durable follow-up work.
+    Restart and crash tests show that a recovered run equals a continuous one. The
+    commerce referential check gains `TypedReference` rules (`p2p_requisition.demand_id`,
+    `mro_maintenance_order.request_id` and `asset_id`, whose target type is a column of
+    the row) and the requisition's contract and supplier references. A handoff `build`
+    may return None, so completions and receipts are routed to each requester.
+    Unset, every new block is omitted and existing runs keep their bytes.
+
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is

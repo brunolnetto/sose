@@ -9,6 +9,7 @@ from .config import P2PConfig
 from .population import reconcile_population
 from .population import seed as seed_population
 from .population_chart import CONTRACT_TYPE, PURCHASE_TYPE, register_population_types
+from .requisition import REQUISITION_TYPE, reconcile_requisitions, register_requisition_type
 from .simulation import (
     build_runtime,
     reconcile_consumption,
@@ -34,6 +35,8 @@ def _build(
     )
     if config.population is not None:
         register_population_types(engine.registry)
+    if config.material_intake is not None:
+        register_requisition_type(engine.registry)
     return context, engine
 
 
@@ -52,6 +55,8 @@ def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
     persistence = entity_reads_of(persistence)
     if config.population is not None:
         reconcile_population(persistence, engine, config)
+        if config.material_intake is not None:
+            reconcile_requisitions(persistence, engine, config)
         return
     _reconcile_happy_path(persistence, engine, backend, config, entities)
 
@@ -144,6 +149,25 @@ POPULATION_COLUMNS = (
 )
 
 
+# The opt-in material requisitions' facts (#1077); present only in runs that set
+# ``material_intake``. Missing values are null, never 0.
+REQUISITION_COLUMNS = (
+    _column(REQUISITION_TYPE, "requester_domain", "string", "domain that requested the material", "category"),
+    _column(REQUISITION_TYPE, "demand_id", "string", "entity id of the requester's demand", "identifier"),
+    _column(REQUISITION_TYPE, "demand_type", "string", "entity type of the requester's demand", "category"),
+    _column(REQUISITION_TYPE, "message_id", "string", "boundary message of the demand", "identifier"),
+    _column(REQUISITION_TYPE, "site", "string", "where the material is needed; null without sites", "category",
+            nullable=True),
+    _column(REQUISITION_TYPE, "material", "string", "requester's material code", "category"),
+    _column(REQUISITION_TYPE, "sku", "string", "SKU bought for the material", "category"),
+    _column(REQUISITION_TYPE, "quantity", "integer", "whole units requested", "quantity"),
+    _column(REQUISITION_TYPE, "requested_at", "timestamp", "when the requester asked", "timestamp"),
+    _column(REQUISITION_TYPE, "ordered_at", "timestamp", "when the requisition was placed", "timestamp"),
+    *(_column(REQUISITION_TYPE, c.name, c.type, c.meaning, c.value_kind, nullable=True)
+      for c in POPULATION_COLUMNS if c.entity_type == PURCHASE_TYPE and c.nullable),
+)
+
+
 definition = DomainDefinition(
     name="p2p",
     description="Procure-to-Pay reference domain.",
@@ -152,5 +176,5 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_consume_inventory","receipt_outcome"]),
-    export_attributes=POPULATION_COLUMNS,
+    export_attributes=(*POPULATION_COLUMNS, *REQUISITION_COLUMNS),
 )

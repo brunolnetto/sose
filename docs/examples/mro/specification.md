@@ -777,6 +777,7 @@ The persistent MRO job uses `MROConfig`.
 | `spare_part_store_capacity` | 10 | discrete spare-part lot capacity, integer >= 1 | no |
 | `release_delay` | 1 hour | durable delay before WorkOrder release; strictly positive | no |
 | `auto_seed_spare_parts` | true | automatically replenish the reference part during recurring progression | yes |
+| `maintenance_intake` | unset (omitted) | opt-in maintenance requests of asset owners (#1077, section 18): `sources`, `failure_repair_time` (8 h), `scheduled_repair_time` (4 h); replaces the reference work order, refuses non-default reference fields and a workload | no |
 
 The runtime-mutable set is exactly the `DomainDefinition.runtime_mutable_fields`:
 `tick_step`, `random_seed`, and `auto_seed_spare_parts`.
@@ -785,3 +786,37 @@ Capacity, quantity, release delay, and start time define the reference job/world
 configuration and are not rewritten in-place through the recurring configuration API.
 Configuration does not bypass WorkOrder/PartDemand StateCharts, durable resource
 ownership, preemption, Store/Container effects, or reconciliation.
+
+
+## 18. Maintenance requests of asset owners (opt-in, #1077)
+
+`MROConfig.maintenance_intake` replaces the reference work order: the job seeds
+nothing and opens a work order for each maintenance request of the named asset
+owners, through one producer-independent contract (ADR-0006).
+
+| Contract | Direction | Identity | Payload |
+|---|---|---|---|
+| `mro.maintenance_requested` v1 | owner -> `mro` | owner domain, request id, `request` | `request_id`, `request_type`, `asset_id`, `asset_type`, `kind` (`failure` or `scheduled`), `reason`, `requested_at` |
+| `mro.maintenance_completed` v1 | `mro` -> owner | work order id, `complete` | `maintenance_order_id`, `request_id`, `asset_id`, `asset_type`, `kind`, `completed_at` |
+
+A producer declares a `MaintenanceRequestSource` (its domain, one entity type and
+trigger of its own job, and a function to a `MaintenanceRequest`) and calls
+`publish_maintenance_requests`; the first producer is Aviation (a failed
+inspection grounds the aircraft, see the aviation specification).
+
+Each tick, MRO consumes every request of `maintenance_intake.sources` produced by
+now, once, in production order across the sources. The consumption creates an
+`mro_maintenance_order` (`pending` -> `opened` -> `completed`), `opened` at the
+tick's instant and `completed` the repair time of its kind later (`due_at`); no
+draw. Both transitions are durable work scheduled in the consumption transaction,
+and the opening runs at once after the commit, so a crash after the commit
+recovers to the history of an uncrashed run. `maintenance_handoff` publishes each
+completion back to the order's `requester_domain`.
+
+Export: `mro_maintenance_order` rows carry `requester_domain`, `request_id`,
+`request_type`, `message_id`, `asset_id`, `asset_type`, `kind`, `reason`,
+`requested_at`, `opened_at` and `due_at`. The referential check resolves
+`request_id` and `asset_id` against the datasets their type columns name.
+
+Composition: `sose.examples.maintained_fleet.MaintainedFleet`. Evidence:
+`tests/integration/sose/examples/mro/test_maintained_fleet.py`.

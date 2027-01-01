@@ -189,6 +189,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `mro` | builtin | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `order_to_cash` | builtin | 336 | canonical | — | — | — | 0 | 0 |
 | `p2p` | builtin | 42 | canonical | — | — | — | 0 | 0 |
+| `p2p` | builtin | 42 | material_intake | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `p2p` | builtin | 42 | population | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `product_usage` | metric | 7311 | canonical | — | — | — | 0 | 0 |
@@ -421,6 +422,12 @@ Default `random_seed` 42, declared in `sose.examples.mro.config.MROConfig`.
 ### `p2p`
 
 Default `random_seed` 42, declared in `sose.examples.p2p.config.P2PConfig`.
+
+**material_intake** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `p2p/population` | `supplier` | `p2p_requisition` |
 
 **population** — root seed 42 (domain_default); RNG counter.
 

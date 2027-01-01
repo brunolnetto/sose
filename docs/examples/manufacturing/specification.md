@@ -669,3 +669,15 @@ are not runtime-mutable. The mutable fields are the explicit
 Configuration changes do not bypass StateCharts, resource ownership, inventory
 operations, or durable reconciliation. A configuration surface is therefore an input
 contract, not an alternative mutation API.
+
+
+## 17. Material requested from Procure-to-Pay (opt-in, #1077)
+
+Without `auto_seed_material`, a released production order waits for raw material.
+`manufacturing.material_request_handoff.publish_material_requests` publishes that
+`wait_for_material` as a `p2p.material_requested` v1 demand (the production order
+is the demand, the raw material SKU the material, the order's quantity in whole
+units; a fractional quantity is refused). P2P with `material_intake` buys it and
+reports `p2p.material_received` or `p2p.material_declined` back (Procure-to-Pay
+specification, section 19). The job does not consume the receipt yet: the order
+keeps waiting. Composition: `sose.examples.procured_manufacturing.ProcuredManufacturing`.
