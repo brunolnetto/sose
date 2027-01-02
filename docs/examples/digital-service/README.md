@@ -71,7 +71,11 @@ four jobs, the four boundaries and one trigger's steps in the #1078 format;
 `[intake]` block, `[consume]` key and the references of `DIGITAL_REFERENCES`), and a
 `[wire]` function (`organizations/checks/digital_service.py`) sets each intake's
 `source_job_id` to its producer job. It admits statically; it does not run through
-`sose organization-export` yet (no bundled profile). The format does not express the
+`sose organization-export` yet (no bundled profile). The organization matrix lists the
+chain as the integrated organization `digital_service_chain` (coverage `complete`,
+executable `end_to_end` in the inventory); the matrix's `digital_service_provider`
+template (telecom, itsm, cards_payments, record_to_report) has none of its boundaries
+yet. The format does not express the
 reach, agreement and compensation rules of `check_digital_references` (they need the
 cut's last tick), nor that Product usage merges its two contracts in production
 order: both are code.

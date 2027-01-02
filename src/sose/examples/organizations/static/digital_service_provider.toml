@@ -5,8 +5,7 @@
 # Marketing funnel -> Sales Pipeline -> Subscription / SaaS -> Product usage; the
 # inventory's billing, posting and incident boundaries (telecom, itsm,
 # cards_payments, record_to_report) have no contract yet and are listed as missing.
-# The Subscription / SaaS job is ``subscriptions``; ``subscription_saas`` is kept
-# for the domain.
+# The job ids are DigitalServiceProvider's defaults.
 id = "digital_service_provider"
 description = "Marketing funnel, Sales Pipeline, Subscription / SaaS and Product usage (#1079)."
 clock = "marketing_funnel"
@@ -23,7 +22,7 @@ domain = "sales_pipeline"
 trigger = "sales"
 
 [[job]]
-id = "subscriptions"
+id = "subscription_saas"
 domain = "subscription_saas"
 trigger = "subscriptions"
 
@@ -42,18 +41,18 @@ consumer = "sales_pipeline"
 id = "contracts_won"
 contract = "sales_pipeline.contract_won"
 producer = "sales_pipeline"
-consumer = "subscriptions"
+consumer = "subscription_saas"
 
 [[boundary]]
 id = "activations"
 contract = "subscription_saas.subscription_activated"
-producer = "subscriptions"
+producer = "subscription_saas"
 consumer = "product_usage"
 
 [[boundary]]
 id = "churns"
 contract = "subscription_saas.subscription_churned"
-producer = "subscriptions"
+producer = "subscription_saas"
 consumer = "product_usage"
 
 # The order of DigitalServiceProvider.run_trigger: each producer's new facts are
@@ -67,7 +66,7 @@ tick = "sales_pipeline"
 [[step]]
 publish = "contracts_won"
 [[step]]
-tick = "subscriptions"
+tick = "subscription_saas"
 [[step]]
 publish = "activations"
 [[step]]

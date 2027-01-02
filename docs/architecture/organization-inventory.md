@@ -39,7 +39,7 @@ quando um item do inventário sumiu do código.
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 183 entity types, 18 boundary contracts, 11 organizations (boundary coverage: none 4, partial 6, complete 1; executable: none 10, end_to_end 1).
+Matrix `1.3.0`: 37 definitions, 183 entity types, 18 boundary contracts, 12 organizations (boundary coverage: none 4, partial 6, complete 2; executable: none 10, end_to_end 2).
 
 ## Domains
 
@@ -121,6 +121,7 @@ Matrix `1.2.0`: 37 definitions, 183 entity types, 18 boundary contracts, 11 orga
 | `hospital_network` | organizations | `partial` | `none` | 3 | 0 | 4 |
 | `hospitality_operator` | organizations | `partial` | `none` | 3 | 0 | 3 |
 | `commerce_organization` | integrated_organizations | `partial` | `end_to_end` | 6 | 1 | 2 |
+| `digital_service_chain` | integrated_organizations | `complete` | `end_to_end` | 4 | 0 | 0 |
 
 ### `trading_company` — coverage `complete`, executable `none`
 
@@ -284,5 +285,16 @@ Components: `storefront`, `warehouse_fulfillment`, `p2p`, `warehouse_management`
 | `warehouse_management` | `p2p` | `warehouse_management.replenishment_ordered.v1` | intake:sose.examples.p2p.population |
 | `logistics` | `storefront` | the storefront order learns its delivery | **missing** |
 | `warehouse_fulfillment` | `storefront` | a short pick is reported back to the order | **missing** |
+
+### `digital_service_chain` — coverage `complete`, executable `end_to_end`
+
+Components: `marketing_funnel`, `sales_pipeline`, `subscription_saas`, `product_usage`.
+
+| Producer | Consumer | Boundary | State |
+|---|---|---|---|
+| `marketing_funnel` | `sales_pipeline` | `marketing_funnel.lead_accepted.v1` | intake:sose.examples.sales_pipeline.marketing_intake |
+| `sales_pipeline` | `subscription_saas` | `sales_pipeline.contract_won.v1` | intake:sose.examples.subscription_saas.sales_intake |
+| `subscription_saas` | `product_usage` | `subscription_saas.subscription_activated.v1` | intake:sose.examples.product_usage.subscription_intake |
+| `subscription_saas` | `product_usage` | `subscription_saas.subscription_churned.v1` | intake:sose.examples.product_usage.subscription_intake |
 
 <!-- END GENERATED -->

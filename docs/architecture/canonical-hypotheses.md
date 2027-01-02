@@ -66,7 +66,7 @@ um mecanismo `verified` num domínio cujas hipóteses não o listam. **Candidato
 
 ## Counts
 
-Matrix `1.2.0`: 31 domains, 93 hypotheses: 14 verified, 7 plausible, 34 undetectable, 38 without any primitive; 5 unhypothesised mechanisms verified and 3 plausible.
+Matrix `1.3.0`: 31 domains, 93 hypotheses: 14 verified, 7 plausible, 34 undetectable, 38 without any primitive; 5 unhypothesised mechanisms verified and 3 plausible.
 
 ## Calibration
 

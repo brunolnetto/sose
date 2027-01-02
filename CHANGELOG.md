@@ -37,7 +37,11 @@
   (`organizations/contracts/`, with `[wire]` functions that set each intake's
   `source_job_id`) and `digital_service_provider` under `organizations/static/` admits
   statically; Subscription / SaaS publishes activations and churns by
-  `publish_activations` and `publish_churns`, one declared boundary each. Billing,
+  `publish_activations` and `publish_churns`, one declared boundary each. The organization
+  matrix (1.3.0) adds the chain as the integrated organization `digital_service_chain`
+  (runner `DigitalServiceProvider`, `COMPONENTS`): the inventory reports its boundary
+  coverage `complete` and executable `end_to_end`; the `digital_service_provider` template,
+  whose components are audited domains only, stays at `none`. Billing,
   posting and incidents into `itsm` are later links; see
   `docs/examples/digital-service/README.md`.
 - `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`

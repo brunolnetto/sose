@@ -53,7 +53,11 @@ from ..sales_pipeline.definition import definition as sales_definition
 from ..subscription_saas.definition import definition as subscription_definition
 from ..subscription_saas.subscription_handoff import publish_activations, publish_churns
 
-__all__ = ["DigitalServiceProvider"]
+__all__ = ["COMPONENTS", "DigitalServiceProvider"]
+
+# The component domains, in the order a trigger runs their jobs (the organization matrix reads it).
+COMPONENTS = (marketing_definition.name, sales_definition.name, subscription_definition.name,
+              product_definition.name)
 
 # Each consumer's opt-in intake block, by its job's configuration keyword.
 _INTAKES = {"sales_config": "marketing_intake", "subscription_config": "sales_intake",
