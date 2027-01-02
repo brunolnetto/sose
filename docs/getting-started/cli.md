@@ -118,6 +118,18 @@ canonical export at that cut with bindings, ODCS contracts, the seed manifest, a
 referential check and `commerce-manifest.json` (#1029). See
 [Generate an integrated commerce export](commerce-export.md).
 
+## Run and export any declared organization
+
+```bash
+sose organization-export --organization commerce --profile small --output out/commerce
+sose organization-export --organization <id or declaration.toml> --config run.toml --output out/org \
+  [--state run.sqlite3] [--max-triggers N]
+```
+
+Admits, runs and exports an organization declared as data (#1078);
+`commerce-export` is this command for `commerce`. See
+[Run and export any declared organization](organization-export.md).
+
 ## Inject known data faults into a copy of an export
 
 ```bash

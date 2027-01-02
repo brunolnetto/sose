@@ -7,6 +7,12 @@ regenerate.
 
 Workload mode (ADR-0012) is opt-in through ``workload``: a job initialized
 without a workload runs the canonical reference unchanged.
+
+The opt-in subscription events (#963) are exported as the generic
+``entity.sales_subscription_event`` dataset (#1034). Their declared columns are
+``emit="when_observed"`` (#1041), so a run without ``subscriptions`` exports what it
+exported before the declaration. The event's instant is the dataset's
+``created_at``; its exact MRR is two integer columns, never a float.
 """
 
 from __future__ import annotations
@@ -19,12 +25,13 @@ from sose.core.engine import Engine
 from sose.core.randomness import CounterRandomSource
 from sose.core.scheduler import Scheduler
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import WHEN_OBSERVED, AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import SalesPipelineConfig
 from .entities import ENTITY_TYPES, build_registry
 from .reconcile import reconcile, seed
-from .vocabulary import DOMAIN_NAME
+from .vocabulary import DOMAIN_NAME, SUBSCRIPTION_EVENT
 from .workload import workload_support
 
 
@@ -35,9 +42,37 @@ def build_runtime(persistence: Persistence, config: SalesPipelineConfig, now: da
         random=CounterRandomSource(root_seed=config.random_seed),
         scheduler=Scheduler(),
     )
-    engine = Engine(context=context, registry=build_registry(), persistence=persistence,
+    registry = build_registry(subscriptions=config.subscriptions is not None)
+    engine = Engine(context=context, registry=registry, persistence=persistence,
                     owner_id=owner_id)
     return context, engine
+
+
+def _event_column(name: str, column_type: str, value_kind: str, meaning: str) -> AttributeColumn:
+    """A subscription-event column, emitted only by runs that record subscriptions."""
+    return AttributeColumn(SUBSCRIPTION_EVENT, name, column_type, nullable=True,
+                           value_kind=value_kind, meaning=meaning, emit=WHEN_OBSERVED)
+
+
+SUBSCRIPTION_EXPORT_ATTRIBUTES = (
+    _event_column("pipeline_id", "string", "identifier", "Pipeline (job) that recorded the event"),
+    _event_column("account_id", "string", "identifier",
+                  "Account whose subscription the event changes (entity.sales_account)"),
+    _event_column("sequence", "integer", "ordinal", "0-based position of the event in the "
+                  "account's timeline; the event takes effect at created_at"),
+    _event_column("kind", "string", "category",
+                  "start, renewal, expansion, contraction or churn"),
+    _event_column("mrr_minor_numerator", "integer", "quantity",
+                  "Numerator of the exact MRR after the event, in minor units of currency; "
+                  "MRR = numerator / denominator, in lowest terms, 0 only after a churn"),
+    _event_column("mrr_minor_denominator", "integer", "quantity",
+                  "Denominator (positive) of the exact MRR after the event; never rounded"),
+    _event_column("currency", "string", "category", "ISO 4217 currency of the MRR"),
+    _event_column("contract_ids", "json", "document", "Signed contracts (entity.sales_contract) "
+                  "that started or expanded the subscription; empty for a term decision"),
+    _event_column("owner", "string", "identifier", "Owner that answers for the subscription"),
+    _event_column("provenance", "string", "text", "Where the subscription lifecycle comes from"),
+)
 
 
 definition = DomainDefinition(
@@ -49,4 +84,5 @@ definition = DomainDefinition(
     reconcile_tick=reconcile,
     registered_entity_types=ENTITY_TYPES,
     workload=workload_support,
+    export_attributes=SUBSCRIPTION_EXPORT_ATTRIBUTES,
 )

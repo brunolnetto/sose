@@ -1,0 +1,69 @@
+{
+  "kind": "state_entry",
+  "schema_major": 1,
+  "describes": "state_entry",
+  "grain": "one row per entry of an entity into a state (re-entries are separate rows); the initial state has no row",
+  "absent_when": "the run has no entity.state_transition event of the type",
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "entity_id": {
+      "semantic_id": "sose.entity.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Deterministic identity of the domain entity."
+    },
+    "state": {
+      "semantic_id": "sose.state_entry.state",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "State the entity entered."
+    },
+    "entry_ordinal": {
+      "semantic_id": "sose.state_entry.ordinal",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "1 for the first entry of the entity into the state, 2 for the next."
+    },
+    "entered_at": {
+      "semantic_id": "sose.state_entry.entered_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time of the entity.state_transition event into the state."
+    },
+    "entered_tick": {
+      "semantic_id": "sose.state_entry.entered_tick",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Tick of the entity.state_transition event into the state."
+    },
+    "from_state": {
+      "semantic_id": "sose.state_entry.from_state",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "State the entity left by this entry."
+    },
+    "trigger": {
+      "semantic_id": "sose.state_entry.trigger",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "StateChart trigger that caused the entry."
+    },
+    "source_event_id": {
+      "semantic_id": "sose.event.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "event_id of the entity.state_transition event into the state."
+    }
+  }
+}

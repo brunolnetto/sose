@@ -5,7 +5,8 @@
 - **Builds on:** [canonical-export-contract.md](canonical-export-contract.md) (ADR-0013,
   [TRD-0008](../technical/requirements/trd-0008-canonical-export-contract.md) §3.5)
 - **Consumer:** `meta_metrics` ([metric-catalog-derivation.md](metric-catalog-derivation.md), #704)
-- **Code:** `src/sose/export/semantics.py` (semantic registry),
+- **Code:** `src/sose/export/registry/` (semantic registry data and its JSON Schemas),
+  `src/sose/export/semantics.py` (loader and compatibility checks),
   `src/sose/export/bindings.py` (build and check),
   `src/sose/sinks/canonical_export/bindings.py` (files and CLI)
 - **Example:** [`examples/dataset-bindings/v1/bindings.json`](examples/dataset-bindings/v1/bindings.json),
@@ -26,7 +27,7 @@ bindings manifest is **derived** from it:
 - `build_bindings(manifest, manifest_sha256=..., declared=...)` copies each column's
   declaration from the export manifest and adds its meaning from the semantic
   registry (`sose.export.semantics.SEMANTICS`, keyed by dataset kind and schema
-  major) or, for an entity attribute, from the domain's `export_attributes`.
+  major, loaded from the registry files of section 1.1) or, for an entity attribute, from the domain's `export_attributes`.
   A declaration with `emit="when_observed"` (#1041) binds its column only in an
   export that has the column; an export without it has no binding for it, so the
   document of a run without the opt-in feature is unchanged.
@@ -35,6 +36,30 @@ bindings manifest is **derived** from it:
 - `check_bindings(document, manifest_raw, files)` rebuilds the document from the
   published export and fails on the first field that differs, after checking every
   dataset file against the manifest (`validate_dataset_file`).
+
+### 1.1 The registry files (#1032, ADR-0023 decision 7)
+
+The registry is declarative data shipped in the package, not Python literals:
+
+- `src/sose/export/registry/<kind>.v<major>.json`: one file per dataset kind and
+  schema major. It holds `kind`, `schema_major`, `describes`, `grain`, `absent_when`
+  (omitted for a kind present at every cut), `attribute_columns` (entity only),
+  `money_columns` (each `money_minor` column's currency and exponent columns) and
+  `columns`: per column its `semantic_id`, `value_kind`, `fidelity`, `meaning` and,
+  unless `exact`, its `note`. Each file is self-contained: the shared `run_id` and
+  `batch_id` bindings are repeated in each one.
+- `src/sose/export/registry/gaps.json`: the gaps, in document order, and their
+  tracking issue.
+- `kind.schema.json` and `gaps.schema.json` (JSON Schema 2020-12) sit beside them. The
+  tests validate every file against them; their value-kind and fidelity
+  enumerations must equal `VALUE_KINDS` and `FIDELITIES`. An unknown value kind,
+  fidelity or key fails there, not at import: the loader needs no `jsonschema`.
+
+`semantics.py` reads the files through `importlib.resources`, checks that each file's
+name matches its kind and major, and keeps the compatibility checks against the
+export manifest. The ODCS generator (section 7) reads the same registry: its
+`money_columns` come from the kind files, everything else from the bindings document.
+A new dataset kind is one new file (plus its gaps, if it has any).
 
 The bindings document is written **outside** the export partition. The partition's
 files and its commit marker are unchanged, so export bytes and the #702 guard are
@@ -153,7 +178,7 @@ semantics for a new dataset kind or schema major, a gap, or a binding for a colu
 minor export schema added. Anything else is a major version: changing a
 `semantic_id`, `value_kind` or `meaning` of an existing binding, raising a fidelity
 (for example `assumed` to `exact`), or removing a gap. A new export schema major has
-no bindings until the registry gains an entry for it; `build_bindings` refuses it.
+no bindings until the registry gains a file for it; `build_bindings` refuses it.
 
 ## 6. Producing it
 

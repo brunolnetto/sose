@@ -5,6 +5,8 @@ from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
 from .config import RecordToReportConfig
+from .intake_chart import INTAKE_EXPORT_ATTRIBUTES
+from .posting_intake import reconcile_intake
 from .simulation import (
     build_runtime,
     post_adjustment,
@@ -29,10 +31,14 @@ def _build(
         tick=tick,
         step=config.tick_step,
         random_seed=config.random_seed,
+        posting_intake=config.posting_intake is not None,
     )
 
 
 def _seed(persistence: Persistence, config: RecordToReportConfig, owner_id: str):
+    if config.posting_intake is not None:
+        # Journal entries come from other domains' postable facts (#1077): no reference journal.
+        return None
     return seed_reference(
         persistence, owner_id=owner_id,
         now=config.start_at,
@@ -42,6 +48,13 @@ def _seed(persistence: Persistence, config: RecordToReportConfig, owner_id: str)
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
+    if config.posting_intake is not None:
+        reconcile_intake(persistence, engine, config)
+        return
+    _reconcile_reference(persistence, engine, backend, config, entities)
+
+
+def _reconcile_reference(persistence, engine, backend, config, entities) -> None:
     persistence = entity_reads_of(persistence)
     journal = persistence.entity("journal_entry", entities.journal_id)
     item = persistence.entity(
@@ -108,4 +121,6 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","reconciliation_outcome","close_delay"]),
+    # Journal columns of the posting intake only (#1077), emitted when observed.
+    export_attributes=INTAKE_EXPORT_ATTRIBUTES,
 )

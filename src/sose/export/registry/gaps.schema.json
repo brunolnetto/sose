@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SOSE semantic gaps",
+  "description": "Quantities a consumer may expect that the export has no column for (#1032, ADR-0023 decision 7). Every gap has fidelity missing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tracking", "gaps"],
+  "properties": {
+    "tracking": {"type": "string", "pattern": "^#[0-9]+$"},
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["semantic_id", "kind", "reason"],
+        "properties": {
+          "semantic_id": {"type": "string", "pattern": "^sose(\\.[a-z][a-z0-9_]*)+$"},
+          "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "reason": {"type": "string", "minLength": 1},
+          "proxy_column": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+          "proxy_note": {"type": "string", "minLength": 1}
+        },
+        "dependentRequired": {"proxy_column": ["proxy_note"], "proxy_note": ["proxy_column"]}
+      }
+    }
+  }
+}

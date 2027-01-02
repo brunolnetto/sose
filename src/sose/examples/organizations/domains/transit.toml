@@ -1,0 +1,4 @@
+# Transit: its definition registers no StateChart types yet.
+domain = "transit"
+statecharts = ["VehicleChart", "ScheduledTripChart", "TripUpdateOccurrenceChart", "VehiclePositionOccurrenceChart",
+               "ServiceAlertChart"]

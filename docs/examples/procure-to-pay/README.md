@@ -60,6 +60,12 @@ reorders of a Warehouse Management network, linked by boundary messages both way
 See section 18 of the [specification](specification.md) and
 `sose.examples.procured_network.ProcuredFulfillmentNetwork`.
 
+**Material requests of any domain (opt-in, #1077).** `P2PConfig.material_intake`
+lets the population also buy the `p2p.material_requested` v1 demands of the named
+domains (Manufacturing first), and reports each receipt or decline back to the
+requester. See section 19 of the [specification](specification.md) and
+`sose.examples.procured_manufacturing.ProcuredManufacturing`.
+
 ## Acceptance gates
 
 The domain is promoted from **Partial** to **Reference implementation**. The executable reference demonstrates:

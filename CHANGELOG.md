@@ -15,6 +15,186 @@
   re-attested organization do not join. `sose.export.shared_organization` (with
   `SharedOrganization` and `NotOneOrganization`) checks parsed manifests. Export bytes
   are unchanged.
+- `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`
+  builds, admits, runs and exports any organization declared as data (#1078, part of #1075).
+  Organizations, boundary contracts and domain references are TOML package data of
+  `sose.examples.organizations` (`<id>.toml`, `contracts/<name>.toml`, `domains/<domain>.toml`),
+  validated by `sose.examples.organization_run`; rules beyond plain references are small
+  modules under `organizations/checks/`. A contract has one producer, several, or any
+  (`producers = ["*"]`), each handing a producer-independent publisher its `source`; a
+  reference may be typed by a discriminator column (`type_column`). The referential check is collected from each job's
+  domain and each boundary's contract, in place of one hand-written commerce tuple. Static
+  admission (declarations only, not audited process evidence) builds a static `OrganizationDefinition` (#495), matches every boundary to its contract's
+  producer and consumer domains, and requires one trigger to tick every job and publish every
+  boundary once. Commerce is the first declared organization: `sose commerce-export` is the same
+  run and writes the same bytes (tiny and small profiles compared byte for byte, the producer
+  commit aside). Opt-in; canonical mode is unchanged. Documented in
+  `docs/getting-started/organization-export.md`.
+  The shared contracts of #1077 are declared too: `p2p.material_requested` (producers
+  `manufacturing` and `construction`, whose source is not declared yet), its
+  `p2p.material_received` and `p2p.material_declined` outcomes, `mro.maintenance_*`,
+  `ledger.postable_fact` and `billing.payment_requested` (any producer, Order to Cash's
+  sources in `organizations/checks/finance.py`) and `billing.payment_outcome`. Their
+  references and rules (typed requisition, work order, journal and payment references,
+  the material settlement rule) move from the commerce check into those declarations.
+  `industrial_manufacturer`, `airport_ecosystem` and `trading_company` of the
+  organization inventory are declared under `organizations/static/` and admit
+  statically (they do not run); the procured plant, maintained fleet and finance tests
+  check their exports through them. A contract with `producers` and no `[source]`, and
+  a job id that shadows a model attribute (`mro`), are refused. Admission compares every boundary
+  contract's name and version with its publisher's module constants and with the
+  `(name, version)` key its consumer's intake reads (a contract's new `[consume]`), and a
+  test runs P2P's receipt and decline publishers, which share a module, to check the
+  contract each emits. Record to Report's declared StateChart types include `IntakePeriodChart`.
+- Code verification of the matrix's canonical hypotheses (#1092, part of #1075; ADR
+  issue #1091). `tests/support/canonical_hypotheses.py` reads each domain package's
+  resources, stores and their use with `ast`: `ResourceDefinition`, `StoreDefinition`,
+  request sites (request wrappers included, resolved by position or keyword), put/get,
+  `resources.release`/`withdraw` and `resources.cancel_pending` (the receiver is checked,
+  so `scheduler.cancel_pending` timers do not count), hold-and-wait, and call-order
+  traces for job-shop precedence. It classifies every `canonical_pattern_hypotheses`
+  entry of the 31 domains as `verified`, `undetectable` (part of the shape) or
+  `no_primitive` (none of the SOSE primitives; a hand-rolled mechanism is not refuted),
+  with its evidence: 14 verified, 7 plausible, 34 undetectable, 38 no_primitive, and 5
+  unhypothesised mechanisms verified (3 more plausible). `plausible` is job_shop's
+  serial-stage form (a script or dispatcher fixes the order; the release need not be the
+  same entity's): it is listed apart and is never an adoption candidate. Adoption
+  candidates per canonical: producer_consumer in airports, aviation, construction,
+  field_service, hospitals, insurance, itsm, manufacturing, mro and p2p; sleeping_barber
+  in hospitals, insurance, itsm and logistics; dining_philosophers in construction,
+  hospitals, manufacturing and mro; readers_writers in none; job_shop (routed
+  operations past a completion check on the job key, outside tick dispatchers and
+  `run_*` scripts) in warehouse_fulfillment. Plausible job_shop: cards_payments,
+  construction, hospitals, itsm, logistics, manufacturing, mro, p2p, record_to_report
+  and workforce_recruiting. The five
+  canonicals are the calibration: each verifies its own mechanism and no other, not even
+  as plausible. The
+  result is generated data, `docs/architecture/canonical-hypotheses.v1.json`, rendered
+  in `docs/architecture/canonical-hypotheses.md`, guarded by a byte-for-byte
+  regeneration test. The matrix hypotheses are unchanged; no runtime or export bytes
+  change.
+- ADR-0025 (Accepted, #1091, part of #1075): canonicals become building blocks of
+  domains (an opt-in, namespaced block factory) and members of organizations (a member
+  domain with its own egress contract and credit-based backpressure, in the #1078 format). No code or byte change yet.
+- Typed boundaries to two shared domains: postings to Record to Report and card
+  billing through Cards & Payments (#1077, part of #1075). Two shared contracts, each
+  consumed whatever domain produced it (the shared `boundary_handoff.due_deliveries`
+  and `consume_delivery` take `source_domain=None` for any producer):
+  - `ledger.postable_fact` v1 (`sose.examples.record_to_report.postable_fact`): a
+    producer declares a `PostableSource` and publishes each transition with an
+    ADR-0017 source effect (integer `amount_minor`, null when unrecorded). Opt-in
+    `posting_intake: {}` in Record to Report opens the period of the fact's UTC month
+    (`accounting_period`, `pending` -> `open`), journals each fact as a
+    `journal_entry` in that period and posts it under `sose.reference` into the
+    durable posting ledger behind the `R2RPeriodGate`, in the consumption
+    transaction; a fact it cannot post is `rejected` with `rejection_reason`
+    (`unmapped`, `unavailable`, `conflict`, `period_closed`, `invalid`). The posting
+    entry keeps the producer's owner, so `posting_entry` is exported with the
+    producer's run and the journal's `posting_entry_id` joins them.
+  - `billing.payment_requested` / `billing.payment_outcome` v1
+    (`sose.examples.cards_payments.payment_contract`): opt-in `payment_intake`
+    (`decline_probability`) in Cards & Payments creates the requested
+    `card_payment` and authorizes or declines it (new stream
+    `cards_payments/payment_intake`, seed map run `cards_payments/payment_intake`);
+    the outcome goes back to the requesting domain. Opt-in `card_billing`
+    (`max_attempts`, `retry_after_min`, `retry_after_max`) in Order to Cash pays the
+    due receivable by card, one `o2c_payment_attempt` at a time: an authorization
+    collects it; a decline requests the next attempt at a seeded retry instant (new
+    stream `order_to_cash/card_billing`, seed map run `order_to_cash/card_billing`);
+    after the last decline the receivable is overdue and the canonical collection
+    case opens (Order to Cash models no write-off).
+  - Message identities of the shared contracts are owner-qualified
+    (`boundary_handoff.source_identity`), and the shared egress raises
+    `BoundaryIdentityConflict` when an identity is already held by a message of
+    another cause or instant, instead of skipping it; the five commerce contracts
+    keep their bytes (tiny commerce export identical). The period rule reuses
+    `exogenous.periods.period_of`, a new `examples -> exogenous` import pair in the
+    ADR-0021 baseline.
+  - In the organization inventory (#1076) each contract names its first producer
+    and consumer (`SOURCE_DOMAIN`, `DESTINATION`); the outcome contract moves to
+    its own module, `sose.examples.cards_payments.payment_outcome`.
+    `trading_company` goes from `partial` to `complete` boundary coverage (its
+    missing cards_payments -> order_to_cash and order_to_cash -> record_to_report
+    pairs now exist); it stays not executable.
+  Every transition that follows a consumption is durable work scheduled with it, so
+  a crash after a consumption recovers to the history of an uncrashed run, and a
+  restarted SQLite run equals a continuous one. The composition
+  `sose.examples.order_to_cash_finance.OrderToCashFinance` runs Order to Cash (real
+  producer of both contracts), Cards & Payments and Record to Report on one tick
+  grid; `check_finance_references` checks the exported references. Intake journal
+  and payment columns are declared `when_observed`; unset, every block is omitted
+  and canonical runs keep their bytes.
+- Typed boundaries for material requests to `p2p` and maintenance requests to `mro`
+  (#1077, part of #1075, ADR-0006). Both are opt-in and producer-independent: a
+  producer names one transition of its own job and maps it to the request.
+  - Material: `p2p.material_requested` v1 from any domain, answered by
+    `p2p.material_received` or `p2p.material_declined` v1 to the requester.
+    `P2PConfig.material_intake` (`sources`, `materials`; needs `population`) buys
+    each demand as a `p2p_requisition` under the population's contracts, in
+    production order across sources. The warehouse keeps its
+    `warehouse_management.replenishment_ordered` v1 unchanged, byte for byte: a
+    message identity includes the contract name. The first producer is Manufacturing:
+    a production order's `wait_for_material`. With `ManufacturingConfig.purchasing`
+    the plant consumes the outcome: a receipt stocks the lot and releases the order,
+    a decline cancels it and keeps P2P's `retry_at`. Composition:
+    `sose.examples.procured_manufacturing.ProcuredManufacturing`. The supplier draw
+    of a requisition reuses stream `p2p/population` (new seed map run
+    `p2p/material_intake`).
+  - Maintenance: `mro.maintenance_requested` v1 (`failure` or `scheduled`),
+    answered by `mro.maintenance_completed` v1. `MROConfig.maintenance_intake`
+    (`sources`, `failure_repair_time`, `scheduled_repair_time`) replaces the
+    reference work order and opens an `mro_maintenance_order` per request; no draw.
+    The first producer is Aviation: `AviationConfig.maintenance_provider` (with
+    `inspection_fail`) publishes a failed inspection and, instead of the in-house
+    AOG work order, returns the aircraft to service when it consumes the completion.
+    Composition: `sose.examples.maintained_fleet.MaintainedFleet`.
+  - Each contract is versioned, is published idempotently under a deterministic
+    identity, and is consumed once in one transaction with durable follow-up work.
+    Restart and crash tests show that a recovered run equals a continuous one. The
+    commerce referential check gains `TypedReference` rules (`p2p_requisition.demand_id`,
+    `mro_maintenance_order.request_id` and `asset_id`, whose target type is a column of
+    the row), the requisition's contract and supplier references, and production
+    order rules (its outcome matches its requisition; it leaves waiting only with its
+    receipt). A handoff `build`
+    may return None, so completions and receipts are routed to each requester.
+    Identities are owner-qualified (ADR-0017): request source identities are
+    `<job>/<entity id>`, requisition and work-order ids include the consuming and the
+    requesting jobs, and outcomes carry `requester_owner`, so two jobs of one domain
+    never collapse into one demand. A plant's decline cancels its order (its demand id
+    is the order, so a retry would be a duplicate); an aircraft waits for its provider
+    without a timeout (documented).
+    In the organization inventory (#1076) each contract names its first producer and
+    consumer (`SOURCE_DOMAIN`, `DESTINATION`), as any requester may use it:
+    `airport_ecosystem` goes from `none` to `partial` boundary coverage (aviation ->
+    mro); `industrial_manufacturer` stays `partial` (its required pairs are not
+    manufacturing <-> p2p).
+    Unset, every new block is omitted and existing runs keep their bytes.
+
+- Organization inventory generated from code (#1076, part of #1075):
+  `docs/architecture/organization-inventory.v1.json` and its Markdown list, for every domain
+  definition (both catalogs and the uncatalogued `fleet_management`), the base, workload and
+  opt-in entity types (each with the option that turns it on), the boundary contracts with
+  producer, consumer and version, and, for each organization, the existing and missing
+  boundaries (producer, consumer, business fact) and two separate facts:
+  `boundary_coverage` (`none`, `partial`, `complete`: which required typed boundaries exist)
+  and `executable` (`none`, `end_to_end`: whether a runner actually composes it). `tests/support/organization_inventory.py` regenerates it; a test
+  requires the same bytes and fails when an entity type or contract of the code is not in it.
+  The canonical × domain × organization matrix (`1.2.0`) adds the 8 workload domains and
+  `fleet_management` with canonical hypotheses and a PC0* audit, the #1029 commerce
+  organization, per-organization `boundary_requirements`, and generated canonical × domain
+  and domain × organization usage tables.
+- Sales subscription events in the canonical export (#1034, follow-up of ADR-0023).
+  The opt-in `sales_subscription_event` records (#963) are exported as the generic
+  `entity.sales_subscription_event` dataset; no new dataset kind and no contract
+  version change. An event is now saved `pending` and then `record`ed by a one-step
+  `SubscriptionEventChart`, registered only with `subscriptions`: the run-owned
+  transition is the evidence that attributes it to the run (canonical export contract,
+  section 6). Its attributes are declared `emit="when_observed"` columns; the exact MRR
+  stays two integer columns, `mrr_minor_numerator` and `mrr_minor_denominator`. A
+  consumer of the files alone reproduces the accrued revenue of
+  `sose.unit_economics` exactly. Runs without `subscriptions` keep their bytes; runs
+  with it gain one `record` transition per event and a
+  `state_entry.sales_subscription_event` dataset.
 - Logistics recording lag: a route reading reaches the job some time after it was
   observed (#1060, part of #1020; consumer brunolnetto/sqldim#204). Opt-in through
   `fulfillment_intake.recording_lag` (`probability`, `lag_min`, `lag_max`): a reading is
@@ -416,6 +596,17 @@
   way is the next tag.
 
 ### Changed
+
+- The semantic registry of the export bindings is declarative data (#1032, ADR-0023
+  decision 7). `sose.export.semantics.SEMANTICS`, `GAPS` and `MONEY_COLUMNS` are loaded
+  through `importlib.resources` from `sose/export/registry/<kind>.v<major>.json`, one file
+  per dataset kind and schema major, and `gaps.json`, shipped in the wheel. JSON Schemas
+  beside them (`kind.schema.json`, `gaps.schema.json`) are checked in the tests: an
+  unknown value kind, fidelity or key fails there. The posting-entry bindings of
+  `sose.export.posting_semantics` moved to `posting_entry.v1.json` and the module is
+  removed. The ODCS generator reads the same files. Bindings and contract bytes do not
+  change.
+- CI: the `coverage` job timeout goes from 60 to 90 minutes as a stopgap. The suite now finishes at about 98% of 60 minutes and was cancelled twice on #1072. Sharding the job stays open in #1086.
 
 - Boundary egress and intake of the composed examples read incrementally (#1042). The
   publishers (`publish_releases`, `publish_shipments`, `publish_delivery_notices`,

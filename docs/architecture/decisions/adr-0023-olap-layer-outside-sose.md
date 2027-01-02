@@ -115,6 +115,9 @@ cannot.
 - #1031: one ODCS v3 contract per exported dataset, generated from the manifest and
   the bindings (decision 3). See
   [dataset-bindings-manifest.md §7](../dataset-bindings-manifest.md#7-odcs-v3-contracts-1031).
+- #1032: the semantic registry as JSON data files, one per dataset kind and schema
+  major, validated by JSON Schemas in the tests (decision 7). See
+  [dataset-bindings-manifest.md §1.1](../dataset-bindings-manifest.md#11-the-registry-files-1032-adr-0023-decision-7).
 
 ## Alternatives considered
 

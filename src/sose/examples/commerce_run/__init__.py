@@ -2,8 +2,9 @@
 
 Opt-in. One configuration file (:mod:`.config`) describes one organization whose
 storefront, Warehouse Fulfillment, Logistics, Warehouse Management and P2P jobs
-run in workload mode under one root seed
-(:class:`~sose.examples.commerce_organization.CommerceOrganization`).
+run in workload mode under one root seed: the declared ``commerce`` organization
+(``sose/examples/organizations/commerce.toml``), run by
+:mod:`sose.examples.organization_run` (#1078).
 :func:`generate_commerce_export` runs them to a common cutoff and writes the
 canonical export of every job at that logical instant, with bindings, ODCS
 contracts, the seed manifest, a referential check (:mod:`.references`) and
@@ -13,9 +14,7 @@ contracts, the seed manifest, a referential check (:mod:`.references`) and
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from .config import COMPONENTS, CommerceRunConfig, load_config
+from .config import COMPONENTS, ORGANIZATION, CommerceRunConfig, load_config
 from .generate import CommerceExport, generate_commerce_export
 from .manifest import (
     COMMERCE_MANIFEST,
@@ -52,6 +51,6 @@ __all__ = [
     "write_commerce_export",
 ]
 
-# Bundled configuration files, by profile name.
-PROFILES = {"small": Path(__file__).with_name("profiles") / "small.toml"}
+# Bundled configuration files, by profile name: the ``[profiles]`` of the commerce declaration.
+PROFILES = {name: ORGANIZATION.profile(name) for name in ORGANIZATION.profiles}
 SMALL_PROFILE = PROFILES["small"]

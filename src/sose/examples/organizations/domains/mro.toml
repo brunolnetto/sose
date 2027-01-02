@@ -1,0 +1,3 @@
+# MRO (#1077): its definition registers no StateChart types yet.
+domain = "mro"
+statecharts = ["WorkOrderChart", "PartDemandChart"]

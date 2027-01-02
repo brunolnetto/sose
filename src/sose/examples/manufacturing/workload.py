@@ -80,6 +80,8 @@ def create_case(context, *, key, index, arrived_at, attributes) -> Entity:
 
 def seed(persistence, config, *, owner_id: str) -> None:
     """Define the finite resources and the material containers; seed no order."""
+    if config.purchasing is not None:
+        raise ValueError("purchasing buys the reference order's material and runs without a workload")
     containers = (
         ContainerDefinition(RAW_MATERIAL, capacity=MATERIAL_CAPACITY, initial=RAW_MATERIAL_STOCK),
         ContainerDefinition(FINISHED_GOODS, capacity=FINISHED_CAPACITY, initial=0.0),
