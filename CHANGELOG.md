@@ -24,6 +24,48 @@
   canonical is unchanged. Two guard tests keep `sose.examples.canonical` a pure
   mechanism (ADR-0025 §2); `import-rules.v1.json` gains no pair.
 
+- Cross-export owner join (#1035, follow-up of ADR-0023 and #964): a downstream model
+  can prove from exported data only that a revenue export (`order_to_cash`) and a
+  workforce export (`workforce_recruiting`) belong to one admitted organization. The
+  manifest's `run.organization` is enough, so no dataset kind or column is added and
+  the contract version stays 1.3: the exports join when every run is attested, lives in
+  one `run.store_namespace`, and shares organization, definition fingerprint and config
+  epoch, with distinct jobs and components (contract section 3.1). The fingerprint, not
+  the name, decides: two organizations with one name, a stale epoch or a partly
+  re-attested organization do not join. `sose.export.shared_organization` (with
+  `SharedOrganization` and `NotOneOrganization`) checks parsed manifests. Export bytes
+  are unchanged.
+- `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`
+  builds, admits, runs and exports any organization declared as data (#1078, part of #1075).
+  Organizations, boundary contracts and domain references are TOML package data of
+  `sose.examples.organizations` (`<id>.toml`, `contracts/<name>.toml`, `domains/<domain>.toml`),
+  validated by `sose.examples.organization_run`; rules beyond plain references are small
+  modules under `organizations/checks/`. A contract has one producer, several, or any
+  (`producers = ["*"]`), each handing a producer-independent publisher its `source`; a
+  reference may be typed by a discriminator column (`type_column`). The referential check is collected from each job's
+  domain and each boundary's contract, in place of one hand-written commerce tuple. Static
+  admission (declarations only, not audited process evidence) builds a static `OrganizationDefinition` (#495), matches every boundary to its contract's
+  producer and consumer domains, and requires one trigger to tick every job and publish every
+  boundary once. Commerce is the first declared organization: `sose commerce-export` is the same
+  run and writes the same bytes (tiny and small profiles compared byte for byte, the producer
+  commit aside). Opt-in; canonical mode is unchanged. Documented in
+  `docs/getting-started/organization-export.md`.
+  The shared contracts of #1077 are declared too: `p2p.material_requested` (producers
+  `manufacturing` and `construction`, whose source is not declared yet), its
+  `p2p.material_received` and `p2p.material_declined` outcomes, `mro.maintenance_*`,
+  `ledger.postable_fact` and `billing.payment_requested` (any producer, Order to Cash's
+  sources in `organizations/checks/finance.py`) and `billing.payment_outcome`. Their
+  references and rules (typed requisition, work order, journal and payment references,
+  the material settlement rule) move from the commerce check into those declarations.
+  `industrial_manufacturer`, `airport_ecosystem` and `trading_company` of the
+  organization inventory are declared under `organizations/static/` and admit
+  statically (they do not run); the procured plant, maintained fleet and finance tests
+  check their exports through them. A contract with `producers` and no `[source]`, and
+  a job id that shadows a model attribute (`mro`), are refused. Admission compares every boundary
+  contract's name and version with its publisher's module constants and with the
+  `(name, version)` key its consumer's intake reads (a contract's new `[consume]`), and a
+  test runs P2P's receipt and decline publishers, which share a module, to check the
+  contract each emits. Record to Report's declared StateChart types include `IntakePeriodChart`.
 - Code verification of the matrix's canonical hypotheses (#1092, part of #1075; ADR
   issue #1091). `tests/support/canonical_hypotheses.py` reads each domain package's
   resources, stores and their use with `ast`: `ResourceDefinition`, `StoreDefinition`,

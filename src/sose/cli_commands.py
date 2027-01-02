@@ -14,7 +14,7 @@ from sose.cli_validation import (
     _recovery_store,
     _validate_config,
 )
-from sose.examples.commerce_run_command import commerce_export_command
+from sose.examples.commerce_run_command import add_organization_parsers
 from sose.jobs.config import load_sose_config
 from sose.jobs.config_edit import (
     describe_domain_config,
@@ -37,7 +37,7 @@ from sose.sinks.canonical_export import check_published_bindings, export_job, wr
 from sose.sinks.canonical_export.contracts import check_published_contracts, write_contracts
 from sose.sinks.registry import builtin_sink_registry
 
-_cmd_commerce_export = commerce_export_command
+_add_organization_parsers = add_organization_parsers  # sose.cli may not import sose.examples (ADR-0021)
 
 
 def _cmd_init(args: argparse.Namespace) -> int:

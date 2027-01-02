@@ -1,0 +1,7 @@
+# Order to Cash's own references (#1077): a card payment attempt's receivable, with ``card_billing``.
+domain = "order_to_cash"
+
+[[reference]]
+child = "o2c_payment_attempt"
+column = "receivable_id"
+parent = "receivable"

@@ -1,0 +1,13 @@
+# Warehouse Fulfillment's own references: the storefront intake's orders and shipments (#1025).
+domain = "warehouse_fulfillment"
+
+[[reference]]
+child = "warehouse_storefront_order"
+column = "shipment_ids"
+parent = "warehouse_shipment"
+many = true
+
+[[reference]]
+child = "warehouse_shipment"
+column = "order_id"
+parent = "warehouse_storefront_order"

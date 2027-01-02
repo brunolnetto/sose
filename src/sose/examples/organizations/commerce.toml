@@ -1,0 +1,127 @@
+# The commerce organization (#1029), declared as data (#1078).
+#
+# Five jobs on one persistence and one tick grid: the storefront places and releases
+# orders, Warehouse Fulfillment ships them, Warehouse Management picks and reorders,
+# P2P buys the reorders and Logistics delivers the shipments. Every boundary names a
+# contract of ``contracts/``; the referential check collects the references of each
+# job's domain (``domains/``) and of each boundary's contract.
+#
+#     sose organization-export --organization commerce --profile small --output out/commerce
+
+id = "commerce"
+version = 1
+description = "Storefront, Warehouse Fulfillment, P2P, Warehouse Management and Logistics (#1029)."
+# The job whose tick grid (start_at, tick_step) every other job takes.
+clock = "storefront"
+# P2P first: the network refuses a purchasing job that does not exist yet.
+initialize = ["p2p", "storefront", "warehouse_fulfillment", "warehouse_management", "logistics"]
+
+# Bundled run configurations, relative to the ``sose.examples`` package.
+[profiles]
+small = "commerce_run/profiles/small.toml"
+
+# The file names and kind of the export (#1029 kept them).
+[export]
+kind = "sose.commerce_export"
+label = "commerce export"
+manifest = "commerce-manifest.json"
+run_marker = "commerce-run.json"
+
+# Job id (also component id), domain, trigger namespace and, for a workload job,
+# the configuration section of its workload. The order is the export's.
+[[job]]
+id = "storefront"
+domain = "storefront"
+trigger = "storefront"
+workload = "workload"
+
+[[job]]
+id = "warehouse_fulfillment"
+domain = "warehouse_fulfillment"
+trigger = "fulfillment"
+
+[[job]]
+id = "p2p"
+domain = "p2p"
+trigger = "p2p"
+
+[[job]]
+id = "warehouse_management"
+domain = "warehouse_management"
+trigger = "network"
+
+[[job]]
+id = "logistics"
+domain = "logistics"
+trigger = "logistics"
+
+[[boundary]]
+id = "releases"
+contract = "storefront.order_released"
+producer = "storefront"
+consumer = "warehouse_fulfillment"
+
+[[boundary]]
+id = "shipments_to_network"
+contract = "warehouse_fulfillment.shipment_shipped"
+producer = "warehouse_fulfillment"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "reorders"
+contract = "warehouse_management.replenishment_ordered"
+producer = "warehouse_management"
+consumer = "p2p"
+
+[[boundary]]
+id = "receipts"
+contract = "p2p.goods_received"
+producer = "p2p"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "declines"
+contract = "p2p.purchase_declined"
+producer = "p2p"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "shipments_to_carrier"
+contract = "warehouse_fulfillment.shipment_shipped"
+producer = "warehouse_fulfillment"
+consumer = "logistics"
+
+# Published for the export; the storefront does not consume the notices yet.
+[[boundary]]
+id = "delivery_notices"
+contract = "logistics.shipment_delivered"
+producer = "logistics"
+consumer = "storefront"
+
+# One trigger: every job ticks once and every boundary is published once, in this
+# order. A publication reads its producer's durable transitions up to the
+# producer's logical time.
+[[step]]
+tick = "storefront"
+[[step]]
+publish = "releases"
+[[step]]
+tick = "warehouse_fulfillment"
+[[step]]
+publish = "shipments_to_network"
+[[step]]
+publish = "reorders"
+[[step]]
+tick = "p2p"
+[[step]]
+publish = "receipts"
+[[step]]
+publish = "declines"
+[[step]]
+tick = "warehouse_management"
+[[step]]
+publish = "shipments_to_carrier"
+[[step]]
+tick = "logistics"
+[[step]]
+publish = "delivery_notices"

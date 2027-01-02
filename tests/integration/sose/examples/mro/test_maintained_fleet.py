@@ -16,7 +16,6 @@ from sose.composition.boundary import BoundaryService
 from sose.core.events import DomainEvent
 from sose.examples.aviation import maintenance_handoff as aviation_intake
 from sose.examples.aviation.maintenance_handoff import publish_maintenance_requests
-from sose.examples.commerce_run.references import check_references, load_entities
 from sose.examples.mro import maintenance_intake as mro_intake
 from sose.examples.mro.maintenance_handoff import CONTRACT_NAME as COMPLETED
 from sose.examples.mro.maintenance_handoff import (
@@ -34,10 +33,15 @@ from sose.examples.mro.maintenance_request import (
     maintenance_request_message_id,
     pending_maintenance_requests,
 )
+from sose.examples.organization_run import load_entities
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export import export_job
 from tests.support import maintained_fleet as fleet_run
+from tests.support.organization_run import declared_check
 from tests.support.storefront import data, of_type, transitions
+
+# The exports are checked by the contracts and domains the organization declares (#1078).
+check_references = declared_check("airport_ecosystem")
 
 REPAIR = timedelta(hours=7, minutes=30)
 

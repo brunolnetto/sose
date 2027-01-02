@@ -26,7 +26,11 @@ from sose.examples.cards_payments.payment_outcome import (
 )
 from sose.examples.order_to_cash import card_billing
 from sose.examples.order_to_cash.card_billing import ATTEMPT, attempt_id
-from sose.examples.order_to_cash_finance import _sources, check_finance_references
+from sose.examples.order_to_cash_finance import (
+    FINANCE_REFERENCES,
+    check_finance_references,
+    finance_sources,
+)
 from sose.examples.record_to_report import posting_intake
 from sose.examples.record_to_report.postable_fact import (
     CONTRACT_NAME as POSTABLE,
@@ -39,6 +43,7 @@ from sose.examples.record_to_report.postable_fact import (
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export.producer import export_job
 from tests.support.order_to_cash_finance import DECLINED_TRIGGERS, START, run
+from tests.support.organization_run import declared_check
 from tests.support.storefront import data, of_type
 
 
@@ -138,7 +143,7 @@ def test_every_message_is_delivered_once_and_publishing_again_changes_nothing(au
         deliveries = _messages(store, contract)
         assert len(deliveries) == count
         assert {d.status for d, _ in deliveries} == {DeliveryStatus.CONSUMED}
-    request, postable = _sources(2)
+    request, postable = finance_sources(2)
     o2c_time = current.o2c.state().logical_time
     before = data(store)
     assert publish_payment_requests(store, request, owner_id="order_to_cash", until=o2c_time) == ()
@@ -235,6 +240,12 @@ def test_every_cross_domain_reference_of_the_export_resolves(authorized, tmp_pat
     assert check_finance_references(rows) == {}
     broken = {**rows, "card_payment": [{**row, "request_id": "nope"} for row in rows["card_payment"]]}
     assert check_finance_references(broken) == {"card_payment.request_id": [rows["card_payment"][0]["entity_id"]]}
+    # The trading company's declared contracts and domains check the same references (#1078).
+    report = declared_check("trading_company")(rows, strict=False)
+    assert report["dangling"] == 0
+    assert {f"{child}.{column}" for (child, column), _ in FINANCE_REFERENCES} <= set(report["rules"])
+    assert declared_check("trading_company")(broken, strict=False)["rules"]["card_payment.request_id"][
+        "dangling"] == [rows["card_payment"][0]["entity_id"]]
 
 
 def test_a_restarted_sqlite_run_equals_a_continuous_run(declined, tmp_path):

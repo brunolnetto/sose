@@ -21,6 +21,7 @@ from .manifest import (
     parse_manifest,
     validate_dataset_file,
 )
+from .organization import NotOneOrganization, SharedOrganization, shared_organization
 from .schema import (
     ROLES,
     TYPES,
@@ -47,7 +48,9 @@ __all__ = [
     "DatasetSchema",
     "ExportContractError",
     "Manifest",
+    "NotOneOrganization",
     "Run",
+    "SharedOrganization",
     "batch_id",
     "build_bindings",
     "build_contracts",
@@ -62,6 +65,7 @@ __all__ = [
     "minor_compatible",
     "parse_manifest",
     "run_id",
+    "shared_organization",
     "store_namespace",
     "validate_dataset_file",
 ]
