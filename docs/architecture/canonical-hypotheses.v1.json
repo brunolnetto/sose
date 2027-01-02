@@ -1,0 +1,1382 @@
+{
+  "schema_version": 1,
+  "matrix_version": "1.2.0",
+  "counts": {
+    "domains": 31,
+    "hypotheses": 93,
+    "verified": 14,
+    "plausible": 7,
+    "undetectable": 34,
+    "no_primitive": 38,
+    "unhypothesised": 5,
+    "unhypothesised_plausible": 3
+  },
+  "calibration": [
+    {
+      "canonical": "producer_consumer",
+      "own_mechanism": "verified",
+      "also_verified": [],
+      "also_plausible": []
+    },
+    {
+      "canonical": "sleeping_barber",
+      "own_mechanism": "verified",
+      "also_verified": [],
+      "also_plausible": []
+    },
+    {
+      "canonical": "dining_philosophers",
+      "own_mechanism": "verified",
+      "also_verified": [],
+      "also_plausible": []
+    },
+    {
+      "canonical": "readers_writers",
+      "own_mechanism": "verified",
+      "also_verified": [],
+      "also_plausible": []
+    },
+    {
+      "canonical": "job_shop",
+      "own_mechanism": "verified",
+      "also_verified": [],
+      "also_plausible": []
+    }
+  ],
+  "adoption_candidates": {
+    "producer_consumer": [
+      "airports",
+      "aviation",
+      "construction",
+      "field_service",
+      "hospitals",
+      "insurance",
+      "itsm",
+      "manufacturing",
+      "mro",
+      "p2p"
+    ],
+    "sleeping_barber": [
+      "hospitals",
+      "insurance",
+      "itsm",
+      "logistics"
+    ],
+    "dining_philosophers": [
+      "construction",
+      "hospitals",
+      "manufacturing",
+      "mro"
+    ],
+    "readers_writers": [],
+    "job_shop": [
+      "warehouse_fulfillment"
+    ]
+  },
+  "plausible_not_candidates": {
+    "job_shop": [
+      "cards_payments",
+      "construction",
+      "hospitals",
+      "itsm",
+      "logistics",
+      "manufacturing",
+      "mro",
+      "p2p",
+      "record_to_report",
+      "workforce_recruiting"
+    ]
+  },
+  "domains": [
+    {
+      "id": "airports",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "gate",
+          "ground_team",
+          "tug"
+        ],
+        "stores": [
+          "departure_queue"
+        ],
+        "request_sites": 3
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: gate, ground_team, tug",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "undetectable",
+          "evidence": [
+            "resources: gate, ground_team, tug",
+            "missing: two resources acquired in one block, or hold and wait"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "undetectable",
+          "evidence": [
+            "resources requested: gate, ground_team, tug",
+            "missing: a routed request past a completion check, or serial stages"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `departure_queue` (priority) at src/sose/examples/airports/simulation.py:107",
+            "put at src/sose/examples/airports/simulation_departures.py:83",
+            "get at src/sose/examples/airports/simulation_departures.py:311"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audit_capa_complaints",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "acc_quality_engineers"
+        ],
+        "stores": [],
+        "request_sites": 1
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: acc_quality_engineers",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources requested"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "aviation",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "flight_crew",
+          "inspection_team",
+          "maintenance_bay"
+        ],
+        "stores": [
+          "maintenance_queue",
+          "part_lots"
+        ],
+        "request_sites": 3
+      },
+      "hypotheses": [
+        {
+          "canonical": "job_shop",
+          "status": "undetectable",
+          "evidence": [
+            "resources requested: flight_crew, inspection_team, maintenance_bay",
+            "missing: a routed request past a completion check, or serial stages"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "undetectable",
+          "evidence": [
+            "resources: flight_crew, inspection_team, maintenance_bay",
+            "missing: two resources acquired in one block, or hold and wait"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: flight_crew, inspection_team, maintenance_bay",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `maintenance_queue` (priority) at src/sose/examples/aviation/simulation.py:118",
+            "bounded store `part_lots` (priority) at src/sose/examples/aviation/simulation.py:121",
+            "put at src/sose/examples/aviation/simulation_maintenance.py:81",
+            "get at src/sose/examples/aviation/simulation_maintenance.py:177"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cards_payments",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "authorization_processor",
+          "dispute_analyst",
+          "settlement_processor"
+        ],
+        "stores": [],
+        "request_sites": 4
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: authorization_processor, dispute_analyst, settlement_processor",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/cards_payments/paths.py::run_dispute_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_happy_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_refund_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202",
+            "also src/sose/examples/cards_payments/paths.py::run_retry_path: `authorization_processor` requested, a reservation released, then `settlement_processor` requested at src/sose/examples/cards_payments/simulation.py:202"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "construction",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "crew",
+          "equipment",
+          "inspector"
+        ],
+        "stores": [
+          "material_lots"
+        ],
+        "request_sites": 3
+      },
+      "hypotheses": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/construction/simulation.py::run_happy_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171",
+            "also src/sose/examples/construction/simulation.py::run_rework_path: `crew` requested, a reservation released, then `inspector` requested at src/sose/examples/construction/execution.py:171"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "verified",
+          "evidence": [
+            "src/sose/examples/construction/execution_resources.py::_ensure_execution_capacity acquires crew, equipment together"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `material_lots` (fifo) at src/sose/examples/construction/runtime.py:135",
+            "put at src/sose/examples/construction/materials.py:33",
+            "get at src/sose/examples/construction/materials.py:199"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "credit_loans",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "collection_agent",
+          "credit_analyst"
+        ],
+        "stores": [],
+        "request_sites": 2
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: collection_agent, credit_analyst",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: exclusive",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "energy_utilities",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "field_service",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "field-tech:*"
+        ],
+        "stores": [
+          "field_parts"
+        ],
+        "request_sites": 1
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: field-tech:*",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "undetectable",
+          "evidence": [
+            "resources requested: field-tech:*",
+            "missing: a routed request past a completion check, or serial stages"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "undetectable",
+          "evidence": [
+            "resources: field-tech:*",
+            "missing: two resources acquired in one block, or hold and wait"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `field_parts` (filter) at src/sose/examples/field_service/foundation.py:159",
+            "put at src/sose/examples/field_service/foundation.py:180",
+            "get at src/sose/examples/field_service/simulation.py:59"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fleet_management",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources requested"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "hospitality",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "hospitals",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "clinical_team",
+          "icu_bed",
+          "procedure_suite",
+          "ward_bed"
+        ],
+        "stores": [
+          "triage_queue"
+        ],
+        "request_sites": 7
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "verified",
+          "evidence": [
+            "waiting room `triage_queue` taken before a server request in src/sose/examples/hospitals/patient_flow.py::claim_next_ward_admission",
+            "servers requested: clinical_team, icu_bed, procedure_suite, ward_bed"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "verified",
+          "evidence": [
+            "src/sose/examples/hospitals/patient_flow.py::claim_next_ward_admission acquires clinical_team, ward_bed together",
+            "src/sose/examples/hospitals/patient_flow.py::reconcile_icu_allocation acquires clinical_team, icu_bed together"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/hospitals/simulation.py::run_icu_path: `clinical_team` requested, a reservation released, then `icu_bed` requested at src/sose/examples/hospitals/patient_flow.py:262",
+            "also src/sose/examples/hospitals/simulation.py::run_preemption_path: `clinical_team` requested, a reservation released, then `procedure_suite` requested at src/sose/examples/hospitals/procedures.py:81"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `triage_queue` (priority) at src/sose/examples/hospitals/runtime.py:116",
+            "put at src/sose/examples/hospitals/patient_flow.py:59",
+            "get at src/sose/examples/hospitals/patient_flow.py:133"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "claims_adjuster",
+          "fraud_investigator",
+          "payment_processor"
+        ],
+        "stores": [
+          "claim_queue"
+        ],
+        "request_sites": 3
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "verified",
+          "evidence": [
+            "waiting room `claim_queue` taken before a server request in src/sose/examples/insurance/simulation.py::claim_next_for_assessment",
+            "servers requested: claims_adjuster, fraud_investigator, payment_processor"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: exclusive",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `claim_queue` (priority) at src/sose/examples/insurance/foundation.py:178",
+            "put at src/sose/examples/insurance/simulation.py:144",
+            "get at src/sose/examples/insurance/simulation.py:179"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "itsm",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "escalation_manager",
+          "support_agent"
+        ],
+        "stores": [
+          "incident_queue"
+        ],
+        "request_sites": 4
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "verified",
+          "evidence": [
+            "waiting room `incident_queue` taken before a server request in src/sose/examples/itsm/queueing.py::claim_next_incident",
+            "servers requested: escalation_manager, support_agent"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `incident_queue` (priority) at src/sose/examples/itsm/simulation.py:50",
+            "put at src/sose/examples/itsm/queueing.py:66",
+            "get at src/sose/examples/itsm/queueing.py:117"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/itsm/simulation.py::run_escalation_path: `support_agent` requested, a reservation released, then `escalation_manager` requested at src/sose/examples/itsm/simulation.py:147",
+            "also src/sose/examples/itsm/workload.py::reconcile_cases: `escalation_manager` requested, a reservation released, then `support_agent` requested at src/sose/examples/itsm/workload.py:258"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "logistics",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "<name>"
+        ],
+        "stores": [
+          "<_organization_queue(owner_id, 'destination_hub_queue')>",
+          "<_organization_queue(owner_id, 'origin_hub_queue')>"
+        ],
+        "request_sites": 5
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "verified",
+          "evidence": [
+            "overflow put to `<_organization_queue(engine.owner_id, 'origin_hub_queue')>` beside a server request in src/sose/examples/logistics/simulation.py::reconcile_origin_hub",
+            "servers requested: delivery_courier, destination_dock, origin_dock, pickup_courier, transfer_vehicle"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/logistics/simulation.py::run_failed_retry_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257",
+            "also src/sose/examples/logistics/simulation.py::run_happy_path: `pickup_courier` requested, a reservation released, then `origin_dock` requested at src/sose/examples/logistics/simulation.py:257"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "manufacturing",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "machine",
+          "operator"
+        ],
+        "stores": [
+          "raw_material_lots",
+          "wip_buffer"
+        ],
+        "request_sites": 6
+      },
+      "hypotheses": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/manufacturing/workload_flow.py::_start_round: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106",
+            "also src/sose/examples/manufacturing/workload_flow.py::reconcile_cases: `operator` requested, a reservation released, then `machine` requested at src/sose/examples/manufacturing/workload_flow.py:106"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "verified",
+          "evidence": [
+            "src/sose/examples/manufacturing/simulation_resources.py::reconcile_setup_resources acquires machine, operator together",
+            "src/sose/examples/manufacturing/workload_flow.py::_acquire acquires machine, operator together"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `raw_material_lots` (fifo) at src/sose/examples/manufacturing/simulation.py:101",
+            "bounded store `wip_buffer` (fifo) at src/sose/examples/manufacturing/simulation.py:102",
+            "put at src/sose/examples/manufacturing/simulation_material.py:30",
+            "get at src/sose/examples/manufacturing/simulation_material.py:142"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "marketing_funnel",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "mro",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "maintenance_bay",
+          "technician"
+        ],
+        "stores": [
+          "spare_part_lots"
+        ],
+        "request_sites": 6
+      },
+      "hypotheses": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/mro/simulation.py::reconcile_start: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
+            "also src/sose/examples/mro/simulation.py::run_happy_path: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65",
+            "also src/sose/examples/mro/simulation_capacity.py::reconcile_capacity: `technician` requested, a reservation released, then `maintenance_bay` requested at src/sose/examples/mro/simulation_capacity.py:65"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "verified",
+          "evidence": [
+            "src/sose/examples/mro/simulation_capacity.py::reconcile_capacity acquires maintenance_bay, technician together"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: maintenance_bay, technician",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `spare_part_lots` (fifo) at src/sose/examples/mro/simulation.py:86",
+            "put at src/sose/examples/mro/simulation_parts.py:36",
+            "get at src/sose/examples/mro/simulation_parts.py:163"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "order_to_cash",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "collection_agent",
+          "fulfillment_team"
+        ],
+        "stores": [],
+        "request_sites": 2
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: collection_agent, fulfillment_team",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: exclusive",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "p2p",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "inspector",
+          "receiving_dock"
+        ],
+        "stores": [
+          "received_lots"
+        ],
+        "request_sites": 2
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "verified",
+          "evidence": [
+            "bounded store `received_lots` (fifo) at src/sose/examples/p2p/foundation.py:177",
+            "put at src/sose/examples/p2p/inventory.py:251",
+            "get at src/sose/examples/p2p/inventory.py:288"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: inspector, receiving_dock",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: exclusive",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": [
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/p2p/receiving.py::reconcile_receiving_resources: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43",
+            "also src/sose/examples/p2p/simulation.py::run_happy_path: `receiving_dock` requested, a reservation released, then `inspector` requested at src/sose/examples/p2p/receiving.py:43"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "product_usage",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "record_to_report",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "close_accountant",
+          "posting_processor",
+          "reconciliation_analyst"
+        ],
+        "stores": [],
+        "request_sites": 4
+      },
+      "hypotheses": [
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: exclusive",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/record_to_report/simulation.py::run_adjustment_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114",
+            "also src/sose/examples/record_to_report/simulation.py::run_happy_path: `posting_processor` requested, a reservation released, then `reconciliation_analyst` requested at src/sose/examples/record_to_report/simulation.py:114"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "sales_pipeline",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "<v.rep_resource(key)>"
+        ],
+        "stores": [],
+        "request_sites": 1
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: <v.rep_resource(rep_key)>",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: unresolved",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "security_operations",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "secops_analysts"
+        ],
+        "stores": [],
+        "request_sites": 1
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: secops_analysts",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "software_delivery",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "ci_runner",
+          "on_call_responder",
+          "production_deploy_lock"
+        ],
+        "stores": [],
+        "request_sites": 3
+      },
+      "hypotheses": [
+        {
+          "canonical": "job_shop",
+          "status": "undetectable",
+          "evidence": [
+            "resources requested: ci_runner, on_call_responder, production_deploy_lock",
+            "missing: a routed request past a completion check, or serial stages"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "undetectable",
+          "evidence": [
+            "resources: ci_runner, on_call_responder, production_deploy_lock",
+            "missing: two resources acquired in one block, or hold and wait"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "storefront",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "subscription_saas",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "telecom",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "provisioning_worker"
+        ],
+        "stores": [],
+        "request_sites": 1
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: provisioning_worker",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "transit",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "no_primitive",
+          "evidence": [
+            "no resource request site in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "warehouse_fulfillment",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "fulfillment_picker",
+          "packing_station",
+          "shipping_dock"
+        ],
+        "stores": [],
+        "request_sites": 6
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "verified",
+          "evidence": [
+            "route: `<str(task.attributes['resource_name'])>` chosen from the job's data, requested past a completion check on the same job key, at src/sose/examples/warehouse_fulfillment/service_tasks.py:94 (src/sose/examples/warehouse_fulfillment/service_tasks.py::_start_service_task_if_capacity_available)",
+            "route: `<stage.resource>` chosen from the job's data, requested past a completion check on the same job key, at src/sose/examples/warehouse_fulfillment/workload.py:197 (src/sose/examples/warehouse_fulfillment/workload.py::_start)",
+            "release at src/sose/examples/warehouse_fulfillment/service_tasks.py:169"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "undetectable",
+          "evidence": [
+            "resources: fulfillment_picker, packing_station, shipping_dock",
+            "missing: two resources acquired in one block, or hold and wait"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "warehouse_management",
+      "source": "domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [],
+        "stores": [],
+        "request_sites": 0
+      },
+      "hypotheses": [
+        {
+          "canonical": "producer_consumer",
+          "status": "no_primitive",
+          "evidence": [
+            "no StoreDefinition in the package"
+          ]
+        },
+        {
+          "canonical": "dining_philosophers",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources defined"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "no_primitive",
+          "evidence": [
+            "fewer than two resources requested"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    },
+    {
+      "id": "workforce_recruiting",
+      "source": "workload_domains",
+      "binding_status": "hypothesis_not_executable_registry",
+      "primitives": {
+        "resources": [
+          "interviewer",
+          "recruiter"
+        ],
+        "stores": [],
+        "request_sites": 2
+      },
+      "hypotheses": [
+        {
+          "canonical": "sleeping_barber",
+          "status": "undetectable",
+          "evidence": [
+            "servers requested: interviewer, recruiter",
+            "missing: bounded waiting room, overflow or resources.cancel_pending"
+          ]
+        },
+        {
+          "canonical": "job_shop",
+          "status": "plausible",
+          "evidence": [
+            "serial stages, not routed work: src/sose/examples/workforce_recruiting/recruiting.py::advance_applications: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140",
+            "also src/sose/examples/workforce_recruiting/simulation.py::reconcile_workforce: `recruiter` requested, a reservation released, then `interviewer` requested at src/sose/examples/workforce_recruiting/recruiting.py:140"
+          ]
+        },
+        {
+          "canonical": "readers_writers",
+          "status": "undetectable",
+          "evidence": [
+            "requested capacity kinds: shared",
+            "missing: an exclusive gate contended by two request classes beside a shared resource"
+          ]
+        }
+      ],
+      "unhypothesised": []
+    }
+  ]
+}
