@@ -2,9 +2,11 @@ from datetime import datetime
 
 from sose.core.entity_reads import entity_reads_of
 from sose.domain.config import DomainDefinition
+from sose.export.attributes import AttributeColumn
 from sose.persistence.base import Persistence
 
 from .config import SubscriptionSaaSConfig
+from .sales_intake import INBOUND_SUBSCRIPTION, reconcile_intake, register_intake_types
 from .simulation import (
     build_runtime,
     reconcile_plan_change,
@@ -14,9 +16,16 @@ from .simulation import (
 
 
 def _build(persistence: Persistence, config: SubscriptionSaaSConfig, now: datetime, tick: int, owner_id: str):
-    return build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step, random_seed=config.random_seed)
+    context, engine = build_runtime(persistence, owner_id=owner_id, now=now, tick=tick, step=config.tick_step,
+                                    random_seed=config.random_seed)
+    if config.sales_intake is not None:
+        register_intake_types(engine.registry)
+    return context, engine
 
 def _seed(persistence: Persistence, config: SubscriptionSaaSConfig, owner_id: str):
+    if config.sales_intake is not None:
+        # Customers come from the Sales Pipeline's won contracts (#1079): no configured one.
+        return None
     return seed_reference(
         persistence, owner_id=owner_id,
         now=config.start_at,
@@ -63,6 +72,9 @@ def _request_initial_plan_change(
 
 
 def _reconcile_tick(persistence, engine, backend, config, entities):
+    if config.sales_intake is not None:
+        reconcile_intake(persistence, engine, config)
+        return
     persistence = entity_reads_of(persistence)
     if not config.auto_progress_plan_change:
         return
@@ -104,4 +116,13 @@ definition = DomainDefinition(
     seed=_seed,
     reconcile_tick=_reconcile_tick,
     runtime_mutable_fields=frozenset(["tick_step","random_seed","auto_progress_plan_change","target_plan","plan_change_after"]),
+    # Only the opt-in sales intake (#1079) writes this type; canonical exports lack it.
+    export_attributes=(
+        AttributeColumn(INBOUND_SUBSCRIPTION, "opportunity_id", "string", value_kind="identifier",
+                        meaning="Won Sales Pipeline opportunity the subscription was opened for"),
+        AttributeColumn(INBOUND_SUBSCRIPTION, "marketing_lead_id", "string", value_kind="identifier",
+                        meaning="Marketing funnel lead the opportunity came from"),
+        AttributeColumn(INBOUND_SUBSCRIPTION, "contract_amount_minor", "integer", value_kind="quantity",
+                        meaning="Won contract amount in integer minor units of currency"),
+    ),
 )

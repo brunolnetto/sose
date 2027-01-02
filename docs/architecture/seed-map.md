@@ -195,10 +195,12 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `p2p` | builtin | 42 | population | 42 (domain_default) | counter | `p2p/population` | 1 | 1 |
 | `producer_consumer` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `product_usage` | metric | 7311 | canonical | — | — | — | 0 | 0 |
+| `product_usage` | metric | 7311 | subscription_intake | 7311 (domain_default) | counter | `product_usage/subscription_intake` | 2 | 2 |
 | `product_usage` | metric | 7311 | workload | 7311 (domain_default) | counter | `workload/arrivals` | 3 | 3 |
 | `readers_writers` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
 | `record_to_report` | builtin | 420 | canonical | — | — | — | 0 | 0 |
 | `sales_pipeline` | metric | 42 | canonical | — | — | — | 0 | 0 |
+| `sales_pipeline` | metric | 42 | marketing_intake | 42 (domain_default) | counter | `sales_pipeline/marketing_intake` | 4 | 4 |
 | `sales_pipeline` | metric | 42 | workload | 42 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
 | `security_operations` | metric | 736 | canonical | — | — | — | 0 | 0 |
 | `security_operations` | metric | 736 | workload | 736 (domain_default) | counter | `workload/arrivals` | 2 | 2 |
@@ -212,6 +214,7 @@ would change the bytes of every workload run and needs a #702 decision and an AD
 | `storefront` | metric | 7371 | workload_campaign_contacts | 7371 (domain_default) | counter | `workload/arrivals` | 10 | 10 |
 | `storefront` | metric | 7371 | workload_item_returns | 7371 (domain_default) | counter | `workload/arrivals` | 16 | 16 |
 | `subscription_saas` | builtin | 1531 | canonical | — | — | — | 0 | 0 |
+| `subscription_saas` | builtin | 1531 | sales_intake | 1531 (domain_default) | counter | `subscription_saas/sales_intake` | 2 | 2 |
 | `telecom` | builtin | 947 | canonical | — | — | — | 0 | 0 |
 | `transit` | builtin | 1117 | canonical | — | — | — | 0 | 0 |
 | `tutorial_job` | builtin | 1701 | canonical | — | — | — | 0 | 0 |
@@ -461,6 +464,13 @@ Default `random_seed` 42, declared in `sose.examples.p2p.config.P2PConfig`.
 
 Default `random_seed` 7311, declared in `sose.examples.product_usage.config.ProductUsageConfig`.
 
+**subscription_intake** — root seed 7311 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `product_usage/subscription_intake` | `active_day` | `product_entitled_use` |
+| `product_usage/subscription_intake` | `uses` | `product_entitled_use` |
+
 **workload** — root seed 7311 (domain_default); RNG counter.
 
 | Stream | Mechanism | Entity type |
@@ -472,6 +482,15 @@ Default `random_seed` 7311, declared in `sose.examples.product_usage.config.Prod
 ### `sales_pipeline`
 
 Default `random_seed` 42, declared in `sose.examples.sales_pipeline.config.SalesPipelineConfig`.
+
+**marketing_intake** — root seed 42 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `sales_pipeline/marketing_intake` | `amount` | `sales_inbound_opportunity` |
+| `sales_pipeline/marketing_intake` | `decision_delay` | `sales_inbound_opportunity` |
+| `sales_pipeline/marketing_intake` | `loss_reason` | `sales_inbound_opportunity` |
+| `sales_pipeline/marketing_intake` | `outcome` | `sales_inbound_opportunity` |
 
 **workload** — root seed 42 (domain_default); RNG counter.
 
@@ -597,6 +616,17 @@ Default `random_seed` 7371, declared in `sose.examples.storefront.config.Storefr
 | `workload/arrivals` | `return_quantity:<n>:<n>` | `workload-case` |
 | `workload/arrivals` | `return_reason_missing:<n>:<n>` | `workload-case` |
 | `workload/arrivals` | `sku:<n>` | `workload-case` |
+
+### `subscription_saas`
+
+Default `random_seed` 1531, declared in `sose.examples.subscription_saas.config.SubscriptionSaaSConfig`.
+
+**sales_intake** — root seed 1531 (domain_default); RNG counter.
+
+| Stream | Mechanism | Entity type |
+|---|---|---|
+| `subscription_saas/sales_intake` | `churn` | `saas_inbound_subscription` |
+| `subscription_saas/sales_intake` | `tenure` | `saas_inbound_subscription` |
 
 ### `tutorial_job`
 

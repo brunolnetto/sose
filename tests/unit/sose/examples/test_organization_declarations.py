@@ -306,7 +306,8 @@ def test_an_unknown_domain_and_a_target_outside_the_examples_are_refused():
         resolve("sose.examplesx:run")
 
 
-STATIC = {"industrial_manufacturer": 6, "airport_ecosystem": 2, "trading_company": 8}
+STATIC = {"industrial_manufacturer": 6, "airport_ecosystem": 2, "trading_company": 8,
+          "digital_service_provider": 4}
 
 
 @pytest.mark.parametrize("organization_id", sorted(STATIC))
@@ -315,6 +316,19 @@ def test_the_inventory_organizations_with_declared_contracts_admit_statically(or
     organization = admit(str(PACKAGE / "static" / f"{organization_id}.toml"))
     assert len(organization.definition.boundaries) == STATIC[organization_id]
     assert organization_id not in bundled_organizations() and not organization.declaration.profiles
+
+
+def test_the_digital_chain_wires_each_intake_to_its_producer_job():
+    # #1079: every digital-chain intake reads only its producing job's messages (source_job_id).
+    organization = admit(str(PACKAGE / "static" / "digital_service_provider.toml"))
+    jobs = organization.declaration.jobs
+    for boundary in organization.declaration.boundary:
+        contract = organization.contracts[boundary.id]
+        consumer_domain = jobs[boundary.consumer].domain
+        consumer = {contract.intake[consumer_domain]: {"usage_days": 3}}
+        resolve(contract.wire[consumer_domain])({}, consumer, producer_id=boundary.producer,
+                                                consumer_id=boundary.consumer)
+        assert consumer == {contract.intake[consumer_domain]: {"usage_days": 3, "source_job_id": boundary.producer}}
 
 
 def test_the_shared_contracts_take_each_producer_source():

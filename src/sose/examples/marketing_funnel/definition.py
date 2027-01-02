@@ -47,6 +47,14 @@ def _category(entity_type: str, name: str, meaning: str) -> AttributeColumn:
     return AttributeColumn(entity_type, name, "string", value_kind="category", meaning=meaning)
 
 
+def _nullable_id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
+    return AttributeColumn(entity_type, name, "string", nullable=True, value_kind="identifier", meaning=meaning)
+
+
+def _text(entity_type: str, name: str, meaning: str, *, nullable: bool = False) -> AttributeColumn:
+    return AttributeColumn(entity_type, name, "string", nullable=nullable, value_kind="text", meaning=meaning)
+
+
 definition = DomainDefinition(
     name=DOMAIN,
     description="Marketing funnel reference domain: campaigns, website sessions, lead-form and "
@@ -64,13 +72,18 @@ definition = DomainDefinition(
         _category(CAMPAIGN, "channel", "Marketing channel of the campaign"),
         AttributeColumn(CAMPAIGN, "daily_budget_minor", "integer", value_kind="quantity",
                         meaning="Configured daily budget in minor currency units (assumed)"),
+        _text(CAMPAIGN, "end_at", "End of the campaign (ISO 8601 text); null for an open-ended one",
+              nullable=True),
         _id(SESSION, "visitor_id", "Visitor that held the session"),
-        _id(SESSION, "campaign_id", "Campaign the session is attributed to; null for direct"),
+        _nullable_id(SESSION, "campaign_id", "Campaign the session is attributed to; null for direct"),
+        _nullable_id(SESSION, "conversion_id", "Conversion of the session; null when it converted none"),
         _id(CONVERSION, "session_id", "Session in which the conversion happened"),
         _category(CONVERSION, "kind", "lead (form submission) or signup (product signup)"),
         _id(LEAD, "visitor_id", "Visitor identified by the lead"),
-        _id(LEAD, "first_touch_campaign_id", "Campaign of the visitor's first session; null for direct"),
-        _id(LEAD, "converting_campaign_id", "Campaign of the converting session; null for direct"),
+        _nullable_id(LEAD, "first_touch_campaign_id", "Campaign of the visitor's first session; null for direct"),
+        _nullable_id(LEAD, "converting_campaign_id", "Campaign of the converting session; null for direct"),
+        _text(LEAD, "unsubscribed_at", "When the lead unsubscribed (ISO 8601 text); null while subscribed",
+              nullable=True),
         _id(EMAIL, "lead_id", "Lead the nurture email was sent to"),
         _id(EMAIL, "campaign_id", "Nurture campaign of the email"),
     ),

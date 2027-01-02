@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "matrix_version": "1.2.0",
+  "matrix_version": "1.3.0",
   "purpose": "Evidence-labelled canonical mechanisms x business domains x organization archetypes x physical resource claims x typed causal boundaries",
   "governance": {
     "source_of_truth": [
@@ -1627,6 +1627,56 @@
         }
       ],
       "not_an_admission": true
+    },
+    {
+      "id": "digital_service_chain",
+      "label": "Digital Service Chain",
+      "issue": 1079,
+      "composition_status": "integrated_organization_run",
+      "implementation_path": "src/sose/examples/digital_service/organization.py",
+      "runner": "DigitalServiceProvider",
+      "components_source": "src/sose/examples/digital_service/organization.py::COMPONENTS",
+      "export_command": null,
+      "process_components": [
+        {
+          "component_id": "marketing_funnel",
+          "domain": "marketing_funnel",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "sales_pipeline",
+          "domain": "sales_pipeline",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "subscription_saas",
+          "domain": "subscription_saas",
+          "owner_binding": "job_per_component"
+        },
+        {
+          "component_id": "product_usage",
+          "domain": "product_usage",
+          "owner_binding": "job_per_component"
+        }
+      ],
+      "boundary_requirements": [
+        {
+          "producer": "marketing_funnel",
+          "consumer": "sales_pipeline",
+          "business_fact": "a lead accepted by sales opens an opportunity"
+        },
+        {
+          "producer": "sales_pipeline",
+          "consumer": "subscription_saas",
+          "business_fact": "a won contract opens a subscription"
+        },
+        {
+          "producer": "subscription_saas",
+          "consumer": "product_usage",
+          "business_fact": "an activated subscription grants the product and a churn revokes it"
+        }
+      ],
+      "not_an_admission": true
     }
   ],
   "composed_flows": [
@@ -2325,6 +2375,13 @@
       "base": null,
       "issue": 1076,
       "change": "Inventário verificado (#1076): os 8 domínios de workload do `metric_domain_catalog` e `fleet_management` (sem catálogo) entram na matriz com hipóteses de canônico e auditoria PC0*, e a organização de comércio da #1029 também; cada organização declara as fronteiras de que precisa (produtor, consumidor e fato de negócio), e o inventário gerado do código (`organization-inventory.v1.json`) mostra as existentes, as faltantes, a cobertura de fronteiras (`boundary_coverage`) e se um runner compõe a organização (`executable`)."
+    },
+    {
+      "version": "1.3.0",
+      "date": "2027-01-01",
+      "base": null,
+      "issue": 1079,
+      "change": "Cadeia do provedor de serviço digital (#1079): `digital_service_chain` entra em `integrated_organizations` com os jobs de `marketing_funnel`, `sales_pipeline`, `subscription_saas` e `product_usage` ([runner](../../src/sose/examples/digital_service/organization.py) `DigitalServiceProvider`) e as três fronteiras que exige. O template `digital_service_provider` não muda: seus componentes são domínios auditados, e os da cadeia são de workload."
     }
   ]
 }

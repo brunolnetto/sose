@@ -4,6 +4,46 @@
 
 ### Added
 
+- A digital service provider that runs end to end (#1079, part of #1075):
+  `sose.examples.digital_service.DigitalServiceProvider` composes the Marketing funnel
+  (usually in workload mode), Sales Pipeline, Subscription / SaaS and Product usage jobs
+  by four ADR-0006 boundary contracts, each v1 with a deterministic identity, causation
+  by the durable transition event, idempotent publication and consumption in one
+  transaction: `marketing_funnel.lead_accepted` (an accepted lead opens a
+  `sales_inbound_opportunity`, won or lost), `sales_pipeline.contract_won` (a win opens a
+  `saas_inbound_subscription`, activated and possibly churned),
+  `subscription_saas.subscription_activated` (a `product_entitlement` and its daily
+  `product_entitled_use`) and `subscription_saas.subscription_churned` (the compensation:
+  the entitlement is revoked and the use not yet recorded is withdrawn). Opt-in blocks
+  `sales_pipeline.marketing_intake`, `subscription_saas.sales_intake` and
+  `product_usage.subscription_intake`; unset, they are omitted and existing runs keep
+  their bytes. New streams `sales_pipeline/marketing_intake`,
+  `subscription_saas/sales_intake` and `product_usage/subscription_intake` (seed map runs
+  of the digital chain). `check_digital_references` and `trace_leads` read only the
+  exported entity rows: a lead is traced to an active subscription and its product use
+  with 0 dangling references. Each message's `source_identity` is qualified by its
+  publishing job (`<job>/<entity id>`, `boundary_handoff.source_identity`) and its payload
+  names it (`source_owner_id`); causation and `produced_at` are the durable event's, so a
+  re-publication after a restart is the same message and passes the identity-conflict
+  check; each intake reads only its
+  producer's (required `source_job_id`, set by the organization), so two providers on
+  one store never read each other's messages, and the first message it cannot claim
+  stops the pass. A churn revokes as of its `churned_at` (`revoked_at`); uses are
+  booked one tick after their `used_at`, so no use after a churn is ever recorded.
+  `boundary_handoff.consume_due` merges several contracts of one source in production
+  order and consumes each delivery with `consume_delivery`; `due_deliveries` takes an
+  optional `source_owner`; `consume_delivery` accepts a handler without announcements.
+  Shared `boundary_intake.IntakeEffects`. The four contracts are declared
+  (`organizations/contracts/`, with `[wire]` functions that set each intake's
+  `source_job_id`) and `digital_service_provider` under `organizations/static/` admits
+  statically; Subscription / SaaS publishes activations and churns by
+  `publish_activations` and `publish_churns`, one declared boundary each. The organization
+  matrix (1.3.0) adds the chain as the integrated organization `digital_service_chain`
+  (runner `DigitalServiceProvider`, `COMPONENTS`): the inventory reports its boundary
+  coverage `complete` and executable `end_to_end`; the `digital_service_provider` template,
+  whose components are audited domains only, stays at `none`. Billing,
+  posting and incidents into `itsm` are later links; see
+  `docs/examples/digital-service/README.md`.
 - Cross-export owner join (#1035, follow-up of ADR-0023 and #964): a downstream model
   can prove from exported data only that a revenue export (`order_to_cash`) and a
   workforce export (`workforce_recruiting`) belong to one admitted organization. The
@@ -633,6 +673,11 @@
 
 ### Fixed
 
+- Marketing funnel export (#1079): the nullable attributes are declared
+  (`marketing_session.campaign_id` and `conversion_id`, `marketing_conversion.campaign_id`,
+  `marketing_lead.first_touch_campaign_id`, `converting_campaign_id`, `threshold_at` and
+  `unsubscribed_at`, `marketing_campaign.end_at`), so a run with direct traffic or an
+  open-ended campaign exports instead of failing on a null or all-null column.
 - Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
   round-trip, as the Markdown test does, so running the documented regeneration on a
   clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the

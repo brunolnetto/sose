@@ -39,7 +39,7 @@ quando um item do inventário sumiu do código.
 
 ## Counts
 
-Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 organizations (boundary coverage: none 4, partial 6, complete 1; executable: none 10, end_to_end 1).
+Matrix `1.3.0`: 37 definitions, 183 entity types, 18 boundary contracts, 12 organizations (boundary coverage: none 4, partial 6, complete 2; executable: none 10, end_to_end 2).
 
 ## Domains
 
@@ -62,20 +62,20 @@ Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 orga
 | `job_shop` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `logistics` | domain | builtin | `delivery_attempt`, `shipment` | — | `fulfillment_intake`: `logistics_delivery`, `logistics_freight_charge`, `logistics_route_reading` | `logistics.shipment_delivered.v1` | `warehouse_fulfillment.shipment_shipped.v1` |
 | `manufacturing` | domain | builtin | `manufacturing_operation`, `production_order` | `manufacturing_workload_order` | — | `p2p.material_requested.v1` | `p2p.material_declined.v1`, `p2p.material_received.v1` |
-| `marketing_funnel` | domain | metric | `marketing_campaign`, `marketing_conversion`, `marketing_email`, `marketing_lead`, `marketing_session`, `marketing_visitor` | `marketing_funnel_workload_visitor` | — | — | — |
+| `marketing_funnel` | domain | metric | `marketing_campaign`, `marketing_conversion`, `marketing_email`, `marketing_lead`, `marketing_session`, `marketing_visitor` | `marketing_funnel_workload_visitor` | — | `marketing_funnel.lead_accepted.v1` | — |
 | `mro` | domain | builtin | `part_demand`, `work_order` | `mro_workload_work_order` | `maintenance_intake`: `mro_maintenance_order` | `mro.maintenance_completed.v1` | `mro.maintenance_requested.v1` |
 | `order_to_cash` | domain | builtin | `collection_case`, `receivable`, `sales_order` | — | `card_billing`: `o2c_payment_attempt` | `billing.payment_requested.v1`, `ledger.postable_fact.v1` | `billing.payment_outcome.v1` |
 | `p2p` | domain | builtin | `material_demand`, `purchase_order`, `receipt`, `requisition` | — | `population`: `p2p_purchase_order`, `p2p_supplier`, `p2p_supply_contract`; `material_intake`: `p2p_requisition` | `p2p.goods_received.v1`, `p2p.material_declined.v1`, `p2p.material_received.v1`, `p2p.purchase_declined.v1` | `p2p.material_requested.v1`, `warehouse_management.replenishment_ordered.v1` |
 | `producer_consumer` | canonical | builtin | `canonical_case` | — | — | — | — |
-| `product_usage` | domain | metric | `product_activation`, `product_feature`, `product_feature_use`, `product_onboarding`, `product_session`, `product_trial`, `product_user` | `product_usage_workload_user` | — | — | — |
+| `product_usage` | domain | metric | `product_activation`, `product_feature`, `product_feature_use`, `product_onboarding`, `product_session`, `product_trial`, `product_user` | `product_usage_workload_user` | `subscription_intake`: `product_entitled_use`, `product_entitlement` | — | `subscription_saas.subscription_activated.v1`, `subscription_saas.subscription_churned.v1` |
 | `readers_writers` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `record_to_report` | domain | builtin | `accounting_adjustment`, `accounting_period`, `close_task`, `journal_entry`, `reconciliation_item` | — | — | — | `ledger.postable_fact.v1` |
-| `sales_pipeline` | domain | metric | `sales_contract`, `sales_lead`, `sales_opportunity` | `sales_workload_deal` | `subscriptions`: `sales_subscription_event` | — | — |
+| `sales_pipeline` | domain | metric | `sales_contract`, `sales_lead`, `sales_opportunity` | `sales_workload_deal` | `subscriptions`: `sales_subscription_event`; `marketing_intake`: `sales_inbound_opportunity` | `sales_pipeline.contract_won.v1` | `marketing_funnel.lead_accepted.v1` |
 | `security_operations` | domain | metric | `secops_control_test`, `secops_detection`, `secops_incident`, `secops_threat`, `secops_vulnerability` | `secops_workload_threat` | — | — | — |
 | `sleeping_barber` | canonical | builtin | `canonical_case` | — | — | — | — |
 | `software_delivery` | domain | metric | `delivery_change`, `delivery_deployment`, `delivery_incident`, `delivery_pipeline_run`, `delivery_release` | `software_delivery_workload_change` | — | — | — |
 | `storefront` | domain | metric | `storefront_cart`, `storefront_category`, `storefront_checkout`, `storefront_order`, `storefront_payment`, `storefront_reservation`, `storefront_session`, `storefront_sku` | `storefront_workload_visit` | `accounts`: `storefront_account`, `storefront_account_revision`; `item_returns`: `storefront_return`, `storefront_return_line`; `campaign_contacts`: `storefront_campaign_contact`, `storefront_order_contact` | `storefront.order_released.v1` | — |
-| `subscription_saas` | domain | builtin | `saas_change_request`, `saas_entitlement`, `saas_subscription`, `saas_subscription_occurrence` | — | — | — | — |
+| `subscription_saas` | domain | builtin | `saas_change_request`, `saas_entitlement`, `saas_subscription`, `saas_subscription_occurrence` | — | `sales_intake`: `saas_inbound_subscription` | `subscription_saas.subscription_activated.v1`, `subscription_saas.subscription_churned.v1` | `sales_pipeline.contract_won.v1` |
 | `telecom` | domain | builtin | `telecom_network_alarm`, `telecom_product_order`, `telecom_service_order`, `telecom_subscription_service`, `telecom_trouble_ticket`, `telecom_usage_record` | — | — | — | — |
 | `transit` | domain | builtin | `transit_scheduled_trip`, `transit_service_alert`, `transit_trip_update`, `transit_vehicle`, `transit_vehicle_position` | — | — | — | — |
 | `tutorial_job` | domain | builtin | `tutorial_job` | `tutorial_workload_job` | — | — | — |
@@ -91,6 +91,7 @@ Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 orga
 | `billing.payment_requested.v1` | `order_to_cash` | `cards_payments` | `cards_payments` (`sose.examples.cards_payments.payment_intake`) | `sose.examples.cards_payments.payment_contract` |
 | `ledger.postable_fact.v1` | `order_to_cash` | `record_to_report` | `record_to_report` (`sose.examples.record_to_report.posting_intake`) | `sose.examples.record_to_report.postable_fact` |
 | `logistics.shipment_delivered.v1` | `logistics` | `storefront` | — | `sose.examples.logistics.delivery_notice` |
+| `marketing_funnel.lead_accepted.v1` | `marketing_funnel` | `sales_pipeline` | `sales_pipeline` (`sose.examples.sales_pipeline.marketing_intake`) | `sose.examples.marketing_funnel.lead_handoff` |
 | `mro.maintenance_completed.v1` | `mro` | `aviation` | `aviation` (`sose.examples.aviation.maintenance_handoff`) | `sose.examples.mro.maintenance_handoff` |
 | `mro.maintenance_requested.v1` | `aviation` | `mro` | `mro` (`sose.examples.mro.maintenance_intake`) | `sose.examples.mro.maintenance_request` |
 | `p2p.goods_received.v1` | `p2p` | `warehouse_management` | `warehouse_management` (`sose.examples.warehouse_management.network_purchases`) | `sose.examples.p2p.receipt_handoff` |
@@ -98,7 +99,10 @@ Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 orga
 | `p2p.material_received.v1` | `p2p` | `manufacturing` | `manufacturing` (`sose.examples.manufacturing.material_intake`) | `sose.examples.p2p.requisition_handoff` |
 | `p2p.material_requested.v1` | `manufacturing` | `p2p` | `p2p` (`sose.examples.p2p.requisition`) | `sose.examples.p2p.material_request` |
 | `p2p.purchase_declined.v1` | `p2p` | `warehouse_management` | `warehouse_management` (`sose.examples.warehouse_management.network_purchases`) | `sose.examples.p2p.receipt_handoff` |
+| `sales_pipeline.contract_won.v1` | `sales_pipeline` | `subscription_saas` | `subscription_saas` (`sose.examples.subscription_saas.sales_intake`) | `sose.examples.sales_pipeline.contract_handoff` |
 | `storefront.order_released.v1` | `storefront` | `warehouse_fulfillment` | `warehouse_fulfillment` (`sose.examples.warehouse_fulfillment.storefront_intake`) | `sose.examples.storefront.release_handoff` |
+| `subscription_saas.subscription_activated.v1` | `subscription_saas` | `product_usage` | `product_usage` (`sose.examples.product_usage.subscription_intake`) | `sose.examples.subscription_saas.subscription_handoff` |
+| `subscription_saas.subscription_churned.v1` | `subscription_saas` | `product_usage` | `product_usage` (`sose.examples.product_usage.subscription_intake`) | `sose.examples.subscription_saas.subscription_handoff` |
 | `warehouse_fulfillment.shipment_shipped.v1` | `warehouse_fulfillment` | `logistics` | `logistics` (`sose.examples.logistics.fulfillment_intake`), `warehouse_management` (`sose.examples.warehouse_management.network_intake`) | `sose.examples.warehouse_fulfillment.shipment_handoff` |
 | `warehouse_management.replenishment_ordered.v1` | `warehouse_management` | `p2p` | `p2p` (`sose.examples.p2p.population`) | `sose.examples.warehouse_management.replenishment_handoff` |
 
@@ -117,6 +121,7 @@ Matrix `1.2.0`: 37 definitions, 179 entity types, 14 boundary contracts, 11 orga
 | `hospital_network` | organizations | `partial` | `none` | 3 | 0 | 4 |
 | `hospitality_operator` | organizations | `partial` | `none` | 3 | 0 | 3 |
 | `commerce_organization` | integrated_organizations | `partial` | `end_to_end` | 6 | 1 | 2 |
+| `digital_service_chain` | integrated_organizations | `complete` | `end_to_end` | 4 | 0 | 0 |
 
 ### `trading_company` — coverage `complete`, executable `none`
 
@@ -280,5 +285,16 @@ Components: `storefront`, `warehouse_fulfillment`, `p2p`, `warehouse_management`
 | `warehouse_management` | `p2p` | `warehouse_management.replenishment_ordered.v1` | intake:sose.examples.p2p.population |
 | `logistics` | `storefront` | the storefront order learns its delivery | **missing** |
 | `warehouse_fulfillment` | `storefront` | a short pick is reported back to the order | **missing** |
+
+### `digital_service_chain` — coverage `complete`, executable `end_to_end`
+
+Components: `marketing_funnel`, `sales_pipeline`, `subscription_saas`, `product_usage`.
+
+| Producer | Consumer | Boundary | State |
+|---|---|---|---|
+| `marketing_funnel` | `sales_pipeline` | `marketing_funnel.lead_accepted.v1` | intake:sose.examples.sales_pipeline.marketing_intake |
+| `sales_pipeline` | `subscription_saas` | `sales_pipeline.contract_won.v1` | intake:sose.examples.subscription_saas.sales_intake |
+| `subscription_saas` | `product_usage` | `subscription_saas.subscription_activated.v1` | intake:sose.examples.product_usage.subscription_intake |
+| `subscription_saas` | `product_usage` | `subscription_saas.subscription_churned.v1` | intake:sose.examples.product_usage.subscription_intake |
 
 <!-- END GENERATED -->

@@ -146,9 +146,9 @@ def test_the_inventory_covers_both_catalogs_and_every_organization(generated):
 def test_a_missing_boundary_is_named_and_a_consumed_edge_satisfies_it(generated):
     commerce = next(org for org in generated["organizations"] if org["id"] == "commerce_organization")
     assert commerce["executable"] == "end_to_end"
-    # Contracts among their components exist, but no runner composes these organizations.
+    # Contracts among their components exist, but no runner composes the templates.
     for org in generated["organizations"]:
-        if org["id"] != "commerce_organization":
+        if org["source"] == "organizations":
             assert org["executable"] == "none", org["id"]
     assert {(m["producer"], m["consumer"]) for m in commerce["missing_boundaries"]} == {
         ("logistics", "storefront"), ("warehouse_fulfillment", "storefront")}
@@ -157,6 +157,18 @@ def test_a_missing_boundary_is_named_and_a_consumed_edge_satisfies_it(generated)
                for edge in commerce["existing_boundaries"])
     for org in generated["organizations"]:
         assert all(m["business_fact"] for m in org["missing_boundaries"])
+
+
+def test_the_digital_service_chain_runs_end_to_end_with_every_boundary_consumed(generated):
+    # #1079: the lead -> subscription -> product usage chain; the template stays without boundaries.
+    by_id = {org["id"]: org for org in generated["organizations"]}
+    chain = by_id["digital_service_chain"]
+    assert (chain["boundary_coverage"], chain["executable"], chain["missing_boundaries"]) == (
+        "complete", "end_to_end", [])
+    assert {edge["contract"] for edge in chain["existing_boundaries"]} == {
+        "marketing_funnel.lead_accepted.v1", "sales_pipeline.contract_won.v1",
+        "subscription_saas.subscription_activated.v1", "subscription_saas.subscription_churned.v1"}
+    assert by_id["digital_service_provider"]["boundary_coverage"] == "none"
 
 
 def test_executable_falls_to_none_when_the_runner_is_gone(generated):

@@ -30,7 +30,8 @@ from sose.persistence.base import Persistence
 
 from .config import SalesPipelineConfig
 from .entities import ENTITY_TYPES, build_registry
-from .reconcile import reconcile, seed
+from .marketing_intake import INBOUND_OPPORTUNITY, reconcile_intake, register_intake_types
+from .reconcile import SalesPipelineSeed, reconcile, seed
 from .vocabulary import DOMAIN_NAME, SUBSCRIPTION_EVENT
 from .workload import workload_support
 
@@ -43,9 +44,29 @@ def build_runtime(persistence: Persistence, config: SalesPipelineConfig, now: da
         scheduler=Scheduler(),
     )
     registry = build_registry(subscriptions=config.subscriptions is not None)
+    if config.marketing_intake is not None:
+        register_intake_types(registry)
     engine = Engine(context=context, registry=registry, persistence=persistence,
                     owner_id=owner_id)
     return context, engine
+
+
+def _seed(persistence: Persistence, config: SalesPipelineConfig, owner_id: str) -> SalesPipelineSeed:
+    if config.marketing_intake is not None:
+        # Leads come from the Marketing funnel (#1079): no configured account, rep or quota.
+        return SalesPipelineSeed(pipeline_id=owner_id)
+    return seed(persistence, config, owner_id)
+
+
+def _reconcile(persistence, engine, backend, config: SalesPipelineConfig, bootstrap) -> None:
+    if config.marketing_intake is not None:
+        reconcile_intake(persistence, engine, config)
+        return
+    reconcile(persistence, engine, backend, config, bootstrap)
+
+
+def _text(name: str, meaning: str, *, nullable: bool = False, kind: str = "identifier") -> AttributeColumn:
+    return AttributeColumn(INBOUND_OPPORTUNITY, name, "string", nullable=nullable, value_kind=kind, meaning=meaning)
 
 
 def _event_column(name: str, column_type: str, value_kind: str, meaning: str) -> AttributeColumn:
@@ -80,9 +101,15 @@ definition = DomainDefinition(
     description="Sales Pipeline reference domain: leads, opportunities, contracts, quotas.",
     config_model=SalesPipelineConfig,
     build_runtime=build_runtime,
-    seed=seed,
-    reconcile_tick=reconcile,
+    seed=_seed,
+    reconcile_tick=_reconcile,
     registered_entity_types=ENTITY_TYPES,
     workload=workload_support,
-    export_attributes=SUBSCRIPTION_EXPORT_ATTRIBUTES,
+    # The inbound columns are written only by the opt-in marketing intake (#1079); canonical exports lack them.
+    export_attributes=SUBSCRIPTION_EXPORT_ATTRIBUTES + (
+        _text("marketing_lead_id", "Marketing funnel lead the opportunity was opened for"),
+        _text("message_id", "marketing_funnel.lead_accepted boundary message received"),
+        _text("loss_reason", "Reason the opportunity was lost; null unless lost", nullable=True,
+              kind="category"),
+    ),
 )

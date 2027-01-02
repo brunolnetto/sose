@@ -1,0 +1,22 @@
+# marketing_funnel.lead_accepted v1 (#1079): a lead sales accepted, worked as an inbound opportunity.
+name = "marketing_funnel.lead_accepted"
+version = 1
+producer = "marketing_funnel"
+consumers = ["sales_pipeline"]
+publish = "sose.examples.marketing_funnel.lead_handoff:publish_accepted_leads"
+
+[intake]
+sales_pipeline = "marketing_intake"
+
+# The intake reads only the producing job's messages.
+[wire]
+sales_pipeline = "sose.examples.organizations.checks.digital_service:marketing_intake"
+
+[[reference]]
+child = "sales_inbound_opportunity"
+column = "marketing_lead_id"
+parent = "marketing_lead"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+sales_pipeline = "sose.examples.sales_pipeline.marketing_intake:CONTRACT"

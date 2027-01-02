@@ -25,12 +25,23 @@ every intake used to copy: the unconsumed deliveries of one contract for a
 domain, produced by now, in production order, and a fresh claim or the owner's
 live claim left by an interrupted tick. The claim reads the one delivery it
 leases (``BoundaryService.claim_delivery``), not every delivery.
+:func:`consume_delivery` consumes one delivery; :func:`consume_due` is the
+intake loop for a domain that reads one or more contracts of one source (#1079):
+their due deliveries merged in production order, each consumed by
+:func:`consume_delivery`, scoped to one producing job.
+
+Owner-qualified identity (#1079, as ADR-0017's source effects). A message of the
+digital chain names its publishing job twice: in its ``source_identity``, through
+:func:`source_identity`, and in its payload (``source_owner_id``). Two
+organizations on one store therefore publish distinct messages for the same
+destination domain, and an intake given ``source_owner`` consumes only its own
+producer's.
 """
 
 from __future__ import annotations
 
 import weakref
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -41,12 +52,15 @@ from sose.core.events import DomainEvent
 from sose.persistence.base import EventLogReads
 
 TRANSITION = "entity.state_transition"
+SOURCE_OWNER = "source_owner_id"
 
 __all__ = [
+    "SOURCE_OWNER",
     "TRANSITION",
     "BoundaryIdentityConflict",
     "TransitionSource",
     "consume_delivery",
+    "consume_due",
     "due_deliveries",
     "due_deliveries_from",
     "entity_message",
@@ -199,13 +213,19 @@ def publish_transitions(persistence, source: TransitionSource, *, until: datetim
     return messages
 
 
+def _from_owner(message: BoundaryMessage, source_owner: str | None) -> bool:
+    return source_owner is None or message.payload().get(SOURCE_OWNER) == source_owner
+
+
 def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
-                   source_domain: str | None) -> list[tuple[datetime, BoundaryDelivery]]:
+                   source_domain: str | None, source_owner: str | None = None,
+                   ) -> list[tuple[datetime, BoundaryDelivery]]:
     """Unconsumed ``contract`` deliveries from ``source_domain`` to ``domain`` produced by ``now``.
 
     As (produced_at, delivery), in production order (ties by delivery id). A
     ``source_domain`` of None takes every producer: a shared consumer (#1077)
-    does not depend on which domain sent the message.
+    does not depend on which domain sent the message. With ``source_owner``, only
+    the messages whose payload names that publishing job (#1079).
     """
     with persistence.transaction() as uow:
         due = []
@@ -214,7 +234,8 @@ def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[s
                     or (delivery.contract_name, delivery.contract_version) != contract):
                 continue
             message = uow.get_boundary_message(delivery.message_id)
-            if source_domain in (None, message.source_domain) and message.produced_at <= now:
+            if (source_domain in (None, message.source_domain) and message.produced_at <= now
+                    and _from_owner(message, source_owner)):
                 due.append((message.produced_at, delivery.delivery_id, delivery))
     return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
 
@@ -263,6 +284,32 @@ def consume_delivery(persistence, engine, delivery, *, domain: str, contract: tu
     if lease is None:
         return False
     service.consume(lease=lease, registry=registry, now=now)
-    for item in handler.announcements:
+    # A handler that schedules its work in the transaction itself (#1079) has no announcements.
+    for item in getattr(handler, "announcements", ()):
         engine.dispatch_scheduled(item)
     return True
+
+
+def consume_due(persistence, engine, *, domain: str, source_domain: str,
+                handlers: Mapping[tuple[str, int], Callable], duration, source_owner: str | None = None) -> int:
+    """:func:`consume_delivery` of every due delivery of ``handlers``' contracts; return how many.
+
+    The deliveries of every contract from ``source_domain`` are merged in production
+    order (ties by the contract's position in ``handlers``, then by delivery id), so
+    a fact never overtakes an earlier one of another contract of the same source
+    (#1079). The first delivery that cannot be claimed stops the pass: a later fact
+    (a churn) is never read before an earlier one (its grant); the next tick
+    resumes there. With ``source_owner``, only that producing job's messages are read.
+    """
+    now = engine.context.clock.now
+    due = sorted(((produced_at, rank, delivery.delivery_id), contract, delivery)
+                 for rank, contract in enumerate(handlers)
+                 for produced_at, delivery in due_deliveries(persistence, now, domain=domain, contract=contract,
+                                                             source_domain=source_domain, source_owner=source_owner))
+    consumed = 0
+    for _order, contract, delivery in due:
+        if not consume_delivery(persistence, engine, delivery, domain=domain, contract=contract,
+                                source_domain=source_domain, handler=handlers[contract], duration=duration):
+            break
+        consumed += 1
+    return consumed

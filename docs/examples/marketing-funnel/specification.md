@@ -350,6 +350,26 @@ would give `campaign_roi`, `paid_media_roas`, sourced revenue (first-touch
 campaign) and influenced revenue (any touch), and won customers would give
 `customer_acquisition_growth`.
 
+### 15.3 Accepted leads, by boundary message (#1079)
+
+Opt-in, outside the funnel's own tick:
+`lead_handoff.publish_accepted_leads` turns every `accept` transition of a
+`marketing_lead` (MQL to SQL) into one `marketing_funnel.lead_accepted` v1
+boundary message (ADR-0006) to `sales_pipeline`. Identity: the lead and the
+`accept` occurrence; causation: the durable `accept` transition event;
+`produced_at`: the acceptance time; payload: `marketing_lead_id`, `visitor_id`,
+`accepted_at`, `first_touch_campaign_id` and `converting_campaign_id` (null for
+direct traffic). The Sales Pipeline's opt-in `marketing_intake` consumes it
+(sales specification, section 19); the digital service provider
+(`sose.examples.digital_service`) composes both. A rejected or recycled lead
+publishes nothing. Funnel runs that never call the publisher keep their bytes.
+
+The funnel's export declares the attributes such a run leaves null
+(`marketing_session.campaign_id` and `conversion_id`, the lead's campaign ids and
+`unsubscribed_at`, and `marketing_campaign.end_at`, as ISO 8601 text), so a run with
+direct traffic or open-ended campaigns exports (#1079). Before, such a run failed the
+export; these declarations are a subset of #1081's.
+
 ## 16. Process audit
 
 `process_audit.process_manifest()` declares the evidence with its sources. The

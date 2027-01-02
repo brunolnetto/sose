@@ -9,12 +9,21 @@ grid must line up with the tick grid: ``tick_step`` must divide one day.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from sose.domain.config import DomainConfig
 
 from .foundation import DAY, ORIGIN
+from .subscription_intake import SubscriptionIntake
 
 
 class FeatureSpec(BaseModel):
@@ -56,6 +65,11 @@ class ProductUsageConfig(DomainConfig):
     session_features: tuple[str, ...] = ("create_project", "invite_teammate", "run_report")
     purchase_day: int | None = 8
     auto_progress: bool = True
+    # Opt-in (#1079): grant and revoke the entitlements of the subscriptions
+    # Subscription / SaaS activates and churns, received by boundary message,
+    # instead of the configured user. Omitted from the serialized configuration
+    # when unset, so canonical configurations are unchanged.
+    subscription_intake: SubscriptionIntake | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> ProductUsageConfig:
@@ -63,7 +77,17 @@ class ProductUsageConfig(DomainConfig):
             raise ValueError("tick_step must divide one day so day boundaries are tick boundaries")
         _check_features(self.features, self.session_features)
         _check_schedule(self)
+        if self.subscription_intake is not None and not self.auto_progress:
+            raise ValueError("subscription_intake requires auto_progress=true: a paused job would "
+                             "receive no subscription")
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_intake(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if self.subscription_intake is None:
+            data.pop("subscription_intake", None)
+        return data
 
     @property
     def session_duration(self) -> timedelta:

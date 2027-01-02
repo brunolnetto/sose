@@ -2,14 +2,15 @@
 
 ## Status
 
-**Executable reference domain (v1.3), admitted by `metric_domain_catalog`, not by
+**Executable reference domain (v1.4), admitted by `metric_domain_catalog`, not by
 `builtin_catalog`.**
 
 - **Issues:** #732 (child of #711; derivation plan #704), #757 (pipeline forecast),
-  #963 (opt-in subscription lifecycle)
-- **Version:** 1.3. Version 1.1 adds workload mode (section 17); version 1.2 adds the
+  #963 (opt-in subscription lifecycle), #1079 (opt-in marketing lead intake)
+- **Version:** 1.4. Version 1.1 adds workload mode (section 17); version 1.2 adds the
   pipeline forecast of workload mode (section 18); version 1.3 adds the opt-in
-  subscription lifecycle (section 4.8). Renaming a state,
+  subscription lifecycle (section 4.8); version 1.4 adds the opt-in marketing lead
+  intake and the won-contract handoff (section 19). Renaming a state,
   event or entity, changing a cardinality or removing an invariant is a new major
   version. Adding a term, an invariant or an ambiguity is a minor version.
 - **Code:** `src/sose/examples/sales_pipeline/`
@@ -384,6 +385,7 @@ an uninterrupted one, and a replayed reconciliation writes nothing.
 | `cases` | six cases | account, rep, kind, arrival offset, amount, outcome, loss stage and reason, revised amount, discount (basis points), term |
 | `quotas` | one per rep, Q1 2026 | exogenous targets |
 | `forecast` | unset | opt-in pipeline forecast of workload mode (section 18); omitted from the serialized configuration when unset |
+| `marketing_intake` | unset | opt-in marketing lead intake (section 19, #1079): `source_job_id` (required, the producing job), `win_probability` (0.6), `decision_delay_min` (3 days), `decision_delay_max` (10 days), `amount_min_minor` (1 200 000), `amount_max_minor` (6 000 000), `term_months` (12); assumed model parameters. Replaces the configured cases; refused with `forecast` or `subscriptions`. Omitted from the serialized configuration when unset |
 | `subscriptions` | unset | opt-in subscription lifecycle (section 4.8, #963): `owner`, `provenance`, `churn_probability` (0.2), `contraction_probability` (0.2), `contraction_bp` (2000); assumed model parameters. Omitted from the serialized configuration when unset, so canonical runs and bytes are unchanged. Canonical cases only: workload mode records no subscription |
 
 Configuration validation refuses unknown or duplicate reps, a disqualified expansion,
@@ -436,6 +438,8 @@ Lead generation, sources and campaign attribution belong to Marketing Funnel (#7
 Here a lead simply arrives. Opt-in (#962), a case may name the marketing lead it came
 from (`SalesCase.marketing_lead`: lead id, owner, provenance); the sales lead then
 stores it as `marketing_lead`. Canonical cases set none, and the attribute is absent.
+With the opt-in marketing intake (section 19, #1079) the lead arrives instead as a
+`marketing_funnel.lead_accepted` boundary message.
 
 ## 14. Ambiguities the domain does not resolve
 
@@ -602,3 +606,34 @@ the period with the deals won in it and with a declared naive baseline. It makes
 `sales.forecast_accuracy` derivable in workload mode ([metrics.md](metrics.md)).
 Canonical runs never read the block. Code: `forecast_contract.py`, `forecast_config.py`,
 `forecast.py`.
+
+## 19. Marketing lead intake and the won contract (#1079)
+
+Opt-in through `marketing_intake`; the digital service provider
+(`sose.examples.digital_service`) composes it. The job then works no configured
+case, account, rep or quota. At each tick it consumes, in acceptance order, every
+`marketing_funnel.lead_accepted` v1 boundary message (ADR-0006) produced by then:
+claim, consume and acknowledge commit in one transaction with everything the
+consumption creates, so a retried or restarted tick never opens an opportunity twice.
+
+The intake reads only the messages of `source_job_id`: each message's identity is
+qualified by its publishing job and its payload names it (`source_owner_id`), so
+two organizations on one store never read each other's messages; the first
+message it cannot claim stops the pass. Each accepted lead opens one `sales_inbound_opportunity` (its own chart, registered
+only with the intake): `pending -> open` (`receive`, at the receipt instant), then
+`closed_won` (`win`) or `closed_lost` (`lose`, which records `loss_reason`) at a
+decision time drawn in `[decision_delay_min, decision_delay_max]`. It carries the
+marketing lead id, its visitor, the boundary message id, the amount drawn in
+`[amount_min_minor, amount_max_minor]` (integer minor units of `currency`) and
+`term_months`. Draws are counter draws of stream `sales_pipeline/marketing_intake`,
+keyed by the marketing lead (mechanisms `outcome`, `amount`, `decision_delay`,
+`loss_reason`). A lost opportunity is the chain's failure path: nothing is handed on.
+
+Every win becomes one `sales_pipeline.contract_won` v1 boundary message to
+`subscription_saas` (`contract_handoff.publish_contracts_won`): identity the
+opportunity and the `win` occurrence, causation the durable `win` transition event,
+payload the opportunity id, the marketing lead id, `won_at`, `amount_minor`,
+`currency` and `term_months`. The amount and term are the seam for billing
+(`cards_payments`) and posting (`record_to_report`); a second destination reads the
+same wins under its own identities. Code: `intake_config.py`, `marketing_intake.py`,
+`contract_handoff.py`.

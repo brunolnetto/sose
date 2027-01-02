@@ -108,7 +108,21 @@ OPT_IN_DECISIONS = {
 # domain -> run name -> (description, "module:function"). The function runs the
 # chain on a fresh ``MemoryPersistence`` and returns the persistence. The run keeps
 # only the draws of the domain's own streams (``<domain>/...``).
+_DIGITAL = ("the tests.support.digital_service chain (marketing_funnel workload, sales_pipeline "
+            "marketing_intake, subscription_saas sales_intake, product_usage subscription_intake); draws of "
+            "{domain}/* streams")
 COMPOSED = {
+    # #1079: the digital service provider, linked only by boundary messages.
+    "sales_pipeline": {
+        "marketing_intake": (_DIGITAL.format(domain="sales_pipeline"), "tests.support.digital_service:seed_map_run"),
+    },
+    "subscription_saas": {
+        "sales_intake": (_DIGITAL.format(domain="subscription_saas"), "tests.support.digital_service:seed_map_run"),
+    },
+    "product_usage": {
+        "subscription_intake": (_DIGITAL.format(domain="product_usage"),
+                                "tests.support.digital_service:seed_map_run"),
+    },
     "cards_payments": {
         # #1077: Order to Cash bills its due receivable by card; the payment intake decides it.
         "payment_intake": (("the tests.support.order_to_cash_finance chain (order_to_cash card_billing, "

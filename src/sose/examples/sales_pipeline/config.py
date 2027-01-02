@@ -27,6 +27,7 @@ from sose.domain.config import DomainConfig
 
 from . import vocabulary as v
 from .forecast_config import SalesForecastConfig
+from .intake_config import MarketingIntake
 
 ORIGIN = datetime(2026, 1, 5, 9, tzinfo=UTC)
 DAY = timedelta(days=1)
@@ -189,11 +190,15 @@ class SalesPipelineConfig(DomainConfig):
     # Opt-in subscription lifecycle of the customer accounts (#963); omitted from the
     # serialized configuration when unset, so canonical configurations are unchanged.
     subscriptions: SubscriptionLifecycle | None = None
+    # Opt-in (#1079): work the leads the Marketing funnel accepts, received by boundary
+    # message, instead of the configured cases. Omitted from the serialized
+    # configuration when unset, so canonical configurations are unchanged.
+    marketing_intake: MarketingIntake | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data = handler(self)
-        for name in ("forecast", "subscriptions"):
+        for name in ("forecast", "subscriptions", "marketing_intake"):
             if getattr(self, name) is None:
                 data.pop(name, None)
         return data
@@ -203,6 +208,15 @@ class SalesPipelineConfig(DomainConfig):
         if self.forecast is not None and self.forecast.period % self.tick_step:
             raise ValueError("forecast period must be a multiple of tick_step: a forecast is "
                              "issued at the tick that starts its cutoff bucket")
+        return self
+
+    @model_validator(mode="after")
+    def _intake_works_no_configured_case(self) -> SalesPipelineConfig:
+        if self.marketing_intake is not None:
+            for name in ("forecast", "subscriptions"):
+                if getattr(self, name) is not None:
+                    raise ValueError(f"{name} reads the configured cases, which marketing_intake replaces: "
+                                     f"unset {name} or marketing_intake")
         return self
 
     @model_validator(mode="after")

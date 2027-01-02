@@ -1,0 +1,45 @@
+# subscription_saas.subscription_activated v1 (#1079): an activated subscription, granted as a product entitlement.
+#
+# Product usage reads this contract and its sibling merged in production order, so a
+# revocation never overtakes its grant.
+name = "subscription_saas.subscription_activated"
+version = 1
+producer = "subscription_saas"
+consumers = ["product_usage"]
+publish = "sose.examples.subscription_saas.subscription_handoff:publish_activations"
+
+[intake]
+product_usage = "subscription_intake"
+
+# The intake reads only the producing job's messages.
+[wire]
+product_usage = "sose.examples.organizations.checks.digital_service:subscription_intake"
+
+[[reference]]
+child = "product_entitlement"
+column = "subscription_id"
+parent = "saas_inbound_subscription"
+
+[[reference]]
+child = "product_entitlement"
+column = "opportunity_id"
+parent = "sales_inbound_opportunity"
+
+[[reference]]
+child = "product_entitlement"
+column = "marketing_lead_id"
+parent = "marketing_lead"
+
+[[reference]]
+child = "product_entitled_use"
+column = "entitlement_id"
+parent = "product_entitlement"
+
+[[reference]]
+child = "product_entitled_use"
+column = "subscription_id"
+parent = "saas_inbound_subscription"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+product_usage = "sose.examples.product_usage.subscription_intake:ACTIVATED"
