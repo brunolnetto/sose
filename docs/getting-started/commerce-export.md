@@ -25,6 +25,13 @@ result = generate_commerce_export(SMALL_PROFILE, "out/commerce")
 assert result.complete
 ```
 
+`sose commerce-export` is
+`sose organization-export --organization commerce` (#1078): commerce is declared
+as data in
+[`src/sose/examples/organizations/commerce.toml`](../../src/sose/examples/organizations/commerce.toml),
+and both commands write the same bytes. See
+[Run and export any declared organization](organization-export.md).
+
 The bundled small profile is
 [`src/sose/examples/commerce_run/profiles/small.toml`](../../src/sose/examples/commerce_run/profiles/small.toml).
 Copy it to start your own configuration.
@@ -101,7 +108,9 @@ another run's cut.
 | order -> campaign contacts | `storefront_order_contact.order_id`, `.contact_id` |
 | return line -> order item | `storefront_return_line.order_id`, `.line`, `.sku`, `.return_id` |
 
-The referential check (`sose.examples.commerce_run.references`) reads only the
+The referential check (`sose.examples.commerce_run.references`) is collected from
+the declarations of the five domains and the boundary contracts
+(`src/sose/examples/organizations/domains/`, `contracts/`). It reads only the
 exported files and fails the export, before its manifest is written, when any
 of these references does not resolve, when an item is not an item of its order,
 when a route reading's cause is not strictly earlier than it (or, for a first

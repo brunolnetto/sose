@@ -1,0 +1,99 @@
+{
+  "kind": "resource_interval",
+  "schema_major": 1,
+  "describes": "resource_request",
+  "grain": "one row per request of the run on the resource's durable queue at the cut: waiting (a demand) or occupying (a reservation); released reservations have no row",
+  "absent_when": "the run has no owner-stamped waiting or occupying request on any resource at the cut (a standalone job stamps no owner on its queue)",
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "reservation_id": {
+      "semantic_id": "sose.resource.reservation_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Reservation identity; for a waiting request, the id its grant will carry."
+    },
+    "request_id": {
+      "semantic_id": "sose.resource.request_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the request."
+    },
+    "owner_id": {
+      "semantic_id": "sose.run.owner_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Owner of the request: the run's job."
+    },
+    "sequence": {
+      "semantic_id": "sose.resource.request_sequence",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Order number given when the request was made: one more than the highest outstanding request of the store; it orders requests and is not a time."
+    },
+    "capacity": {
+      "semantic_id": "sose.resource.capacity",
+      "value_kind": "quantity",
+      "fidelity": "exact",
+      "meaning": "Capacity of the resource definition.",
+      "note": "store-wide capacity shared with every owner, not this run's share"
+    },
+    "priority": {
+      "semantic_id": "sose.resource.request_priority",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Queue priority of a waiting request.",
+      "note": "null once granted: the reservation does not keep it; resource_occupancy keeps it for a granted request"
+    },
+    "requested_at": {
+      "semantic_id": "sose.resource.requested_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time a waiting request was made.",
+      "note": "null once granted: the reservation does not keep it; resource_occupancy keeps it for a granted request"
+    },
+    "acquired_at": {
+      "semantic_id": "sose.resource.granted_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the request was granted; null while waiting."
+    },
+    "release_requested_at": {
+      "semantic_id": "sose.resource.release_requested_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time a release was requested.",
+      "note": "a release intent only, never the effective release"
+    },
+    "phase": {
+      "semantic_id": "sose.resource.request_phase",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'waiting' (demand) or 'occupying' (reservation) at the cut."
+    },
+    "interval_start": {
+      "semantic_id": "sose.resource.occupancy_start",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Start of occupancy of the resource.",
+      "note": "assumes occupancy starts at the grant: the value is acquired_at; no separate start-of-service record exists"
+    },
+    "interval_end": {
+      "semantic_id": "sose.resource.occupancy_end",
+      "value_kind": "timestamp",
+      "fidelity": "missing",
+      "meaning": "Effective release of the resource.",
+      "note": "not in this dataset: the queue deletes a reservation on release, so every row holds null; resource_occupancy.released_at has the effective release"
+    }
+  }
+}

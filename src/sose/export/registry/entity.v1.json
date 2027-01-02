@@ -1,0 +1,52 @@
+{
+  "kind": "entity",
+  "schema_major": 1,
+  "describes": "entity",
+  "grain": "one row per entity of the type that the run transitioned, as committed at the cut",
+  "absent_when": "the run has no entity.state_transition event of the type",
+  "attribute_columns": true,
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "entity_id": {
+      "semantic_id": "sose.entity.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Deterministic identity of the domain entity."
+    },
+    "state": {
+      "semantic_id": "sose.entity.current_state",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "Lifecycle state at the cut."
+    },
+    "version": {
+      "semantic_id": "sose.entity.version",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Committed revision counter of the entity at the cut."
+    },
+    "created_at": {
+      "semantic_id": "sose.entity.created_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the entity was created."
+    },
+    "updated_at": {
+      "semantic_id": "sose.entity.updated_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time of the entity's last committed change at or before the cut."
+    }
+  }
+}

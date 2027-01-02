@@ -335,6 +335,7 @@ The recurring R2R reference uses `RecordToReportConfig`.
 | `currency` | USD | journal/reconciliation currency | no |
 | `reconciliation_outcome` | `match` | `match` or `unmatched` branch | yes |
 | `close_delay` | 2 hours | positive durable delay before close work starts | yes |
+| `posting_intake` | unset (omitted) | opt-in posting intake (#1077, section 19); replaces the reference journal; refuses a non-default `amount`, `currency`, `reconciliation_outcome` or `close_delay` | no |
 
 The runtime-mutable fields are exactly `tick_step`, `random_seed`,
 `reconciliation_outcome`, and `close_delay`.
@@ -347,3 +348,56 @@ resource ownership, or scenario semantics.
 This qualifies Record-to-Report as **PC5 — Observable**. It does not define the
 cross-domain accounting outputs required for PC6 Trading Company composition, and it
 does not authorize an Organizational Dynamics experiment.
+
+## 19. Posting intake (opt-in, #1077)
+
+With `posting_intake: {}` in the configuration, the job has no reference journal.
+It journals the `ledger.postable_fact` v1 boundary messages (ADR-0006) that any
+operational domain publishes
+(`sose.examples.record_to_report.postable_fact`), whatever domain sent them: the
+consumer is registered for its destination only.
+
+**Contract.** One transition of one producer entity is one message, identified by
+the producer domain, the producing job and the entity id (`source_identity` is
+`<owner>/<entity id>`) and the event (`occurrence_key`), so a retry or a second
+publication is the same message and two producers never share an identity. The
+shared egress (`boundary_handoff`) raises `BoundaryIdentityConflict` when an
+identity is already held by a message of another cause or instant, instead of
+skipping it. Its cause is the producer's durable
+transition event and `produced_at` is the fact's instant. The payload is the source
+effect of ADR-0017 section 4 without its period: `domain`, `entity_type`,
+`entity_id`, `event`, `source_event_id`, `owner_id`, `component_id`, `occurred_at`,
+`currency`, `amount_minor` (integer minor units, null when the producer did not
+record it) and `value_status`. A producer declares its facts with a
+`PostableSource` and publishes them with `publish_postable_facts`, which reads the
+event log incrementally (`boundary_handoff`, #1042).
+
+**Tick.** Each tick:
+
+1. opens, once, the period of every fact due by now: the UTC month (`YYYY-MM`) of
+   its `occurred_at` (`sose.exogenous.periods.period_of`). The intake's `accounting_period` is saved `pending` and enters
+   `open` (`open_period`) at that tick. Record to Report stays the period authority
+   (ADR-0017 section 8); the intake does not close periods yet;
+2. consumes the due facts in production order (claim, consume, acknowledge). The
+   consumption creates the fact's `journal_entry` in that period, in the same
+   transaction, and posts the fact under `sose.reference` into the durable posting
+   ledger, behind the `R2RPeriodGate`;
+3. schedules the journal's `submit` and `post` as durable work in the consumption
+   transaction and dispatches them at once. A fact the chart cannot post is
+   journaled and `rejected` instead, with `rejection_reason`: `unmapped` (no rule
+   for its event), `unavailable` (no amount), `conflict` (another content under
+   the same entry id), `period_closed` or `invalid`.
+
+The journal entry names its source (`source_domain`, `source_entity_type`,
+`source_entity_id`, `source_event`, `source_event_id`, `source_owner_id`), the
+message (`message_id`), its period (`period`, `period_id`), `occurred_at`,
+`received_at`, `amount_minor`, `currency`, `value_status`, and, when posted,
+`posting_entry_id` and `rule_id`. The posting entry keeps the producer's owner and
+event, so the `posting_entry` dataset (#1033) carries it in the producer's export;
+the journal's `posting_entry_id` joins the two. The intake's journal columns are
+declared `when_observed`, so canonical exports keep their columns.
+
+**Restart.** After a crash between the consumption and the journal's transitions,
+the retried tick runs them at the same instant before anything else; a restarted
+run equals a continuous one (`tests/integration/sose/examples/order_to_cash/
+test_finance_boundaries.py`).

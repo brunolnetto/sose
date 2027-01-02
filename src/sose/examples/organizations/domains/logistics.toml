@@ -1,0 +1,25 @@
+# Logistics' own references: readings and freight of a delivery (#1026, #1058, #1059).
+domain = "logistics"
+# Its definition registers no StateChart types yet.
+statecharts = ["DeliveryChart", "RouteReadingChart", "FreightChargeChart"]
+
+[[reference]]
+child = "logistics_route_reading"
+column = "delivery_id"
+parent = "logistics_delivery"
+# A reading's cause: a reading, of its own delivery or, for a problem that spread,
+# of another one (#1059); the first reading's is the hand-over message.
+
+[[reference]]
+child = "logistics_route_reading"
+column = "causation_id"
+parent = "logistics_route_reading"
+also = [["logistics_delivery", "message_id"]]
+
+[[reference]]
+child = "logistics_freight_charge"
+column = "delivery_id"
+parent = "logistics_delivery"
+
+[[rule]]
+check = "sose.examples.organizations.checks.logistics:check"

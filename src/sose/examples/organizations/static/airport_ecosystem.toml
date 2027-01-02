@@ -1,0 +1,69 @@
+# The airport ecosystem of the organization inventory (#1076), declared as data (#1078).
+#
+# Statically admitted, not executable: it has no bundled profile, and MRO's
+# ``maintenance_intake.sources`` and aviation's ``maintenance_provider`` name domains
+# that a run configuration must set. Only the boundaries with a declared contract are
+# here; the inventory lists the missing ones. The MRO job is ``maintenance``: ``mro``
+# would shadow a model attribute of its run configuration.
+id = "airport_ecosystem"
+description = "Airports, Aviation, MRO, Logistics, Transit and Hospitality."
+clock = "aviation"
+
+[[job]]
+id = "airports"
+domain = "airports"
+trigger = "airports"
+
+[[job]]
+id = "aviation"
+domain = "aviation"
+trigger = "aviation"
+
+[[job]]
+id = "maintenance"
+domain = "mro"
+trigger = "mro"
+
+[[job]]
+id = "logistics"
+domain = "logistics"
+trigger = "logistics"
+
+[[job]]
+id = "transit"
+domain = "transit"
+trigger = "transit"
+
+[[job]]
+id = "hospitality"
+domain = "hospitality"
+trigger = "hospitality"
+
+[[boundary]]
+id = "maintenance_requests"
+contract = "mro.maintenance_requested"
+producer = "aviation"
+consumer = "maintenance"
+
+[[boundary]]
+id = "maintenance_completions"
+contract = "mro.maintenance_completed"
+producer = "maintenance"
+consumer = "aviation"
+
+[[step]]
+tick = "aviation"
+[[step]]
+publish = "maintenance_requests"
+[[step]]
+tick = "maintenance"
+[[step]]
+publish = "maintenance_completions"
+[[step]]
+tick = "airports"
+[[step]]
+tick = "logistics"
+[[step]]
+tick = "transit"
+[[step]]
+tick = "hospitality"

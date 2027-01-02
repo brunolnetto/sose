@@ -23,6 +23,7 @@ from .entities import (
     ReconciliationItem,
 )
 from .identity import adjustment_id
+from .intake_chart import IntakePeriodChart
 from .scenarios import ORIGIN
 from .statecharts import (
     AccountingPeriodChart,
@@ -53,6 +54,7 @@ def build_runtime(
     scenarios=(),
     step: timedelta = timedelta(hours=1),
     random_seed: int = 420,
+    posting_intake: bool = False,
 ) -> tuple[SimulationContext, Engine]:
     context = SimulationContext(
         clock=SimulationClock(now=now, step=step, tick=tick),
@@ -64,7 +66,9 @@ def build_runtime(
     registry.register(EntityType("reconciliation_item", ReconciliationItemChart))
     registry.register(EntityType("accounting_adjustment", AdjustmentChart))
     registry.register(EntityType("close_task", CloseTaskChart))
-    registry.register(EntityType("accounting_period", AccountingPeriodChart))
+    # The posting intake (#1077) opens its periods by a first transition.
+    registry.register(EntityType("accounting_period",
+                                 IntakePeriodChart if posting_intake else AccountingPeriodChart))
     return context, Engine(
         context=context,
         registry=registry,

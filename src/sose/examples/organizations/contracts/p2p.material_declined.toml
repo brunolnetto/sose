@@ -1,0 +1,22 @@
+# p2p.material_declined v1 (#1077): a requisition no contract covers, back to the requesting manufacturing job.
+name = "p2p.material_declined"
+version = 1
+producer = "p2p"
+consumers = ["manufacturing"]
+publish = "sose.examples.p2p.requisition_handoff:publish_material_declines"
+
+# Manufacturing's ``purchasing`` names the P2P domain; a run configuration sets it.
+
+# The requisition whose receipt or decline a production order consumed.
+[[reference]]
+child = "production_order"
+column = "material_requisition_id"
+parent = "p2p_requisition"
+nullable = true
+
+[[rule]]
+check = "sose.examples.organizations.checks.material_outcome:check"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+manufacturing = "sose.examples.manufacturing.material_intake:DECLINED_CONTRACT"

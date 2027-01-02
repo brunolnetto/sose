@@ -56,14 +56,18 @@ SOURCE_OWNER = "source_owner_id"
 __all__ = [
     "SOURCE_OWNER",
     "TRANSITION",
+    "BoundaryIdentityConflict",
     "TransitionSource",
+    "consume_delivery",
     "consume_due",
     "due_deliveries",
+    "due_deliveries_from",
     "entity_message",
     "lease_delivery",
     "owner_occurrence",
     "pending_transitions",
     "publish_transitions",
+    "source_identity",
 ]
 
 
@@ -131,7 +135,7 @@ def _due(persistence, source: TransitionSource, until: datetime) -> tuple[tuple[
 
 
 MessageId = Callable[[str], str]
-Build = Callable[[object, DomainEvent], BoundaryMessage]
+Build = Callable[[object, DomainEvent], BoundaryMessage | None]
 
 
 def entity_message(entity_type: str, make: Callable[[object, DomainEvent], BoundaryMessage]) -> Build:
@@ -141,11 +145,44 @@ def entity_message(entity_type: str, make: Callable[[object, DomainEvent], Bound
     return build
 
 
+def source_identity(owner_id: str, entity_id: str) -> str:
+    """The owner-qualified identity of a producer entity in a shared contract's message (#1077).
+
+    A shared contract has many producers whose entity ids may coincide; qualifying
+    the entity by its producing job keeps their message identities apart, as
+    ADR-0017 identities are owner-qualified.
+    """
+    return f"{owner_id}/{entity_id}"
+
+
+class BoundaryIdentityConflict(ValueError):
+    """A message identity is already held by the message of another fact (#1077)."""
+
+
 def _unpublished(persistence, events, message_id: MessageId, build: Build) -> tuple[BoundaryMessage, ...]:
+    """The messages of the events not yet published.
+
+    A message already stored under an event's identity must be that event's: the
+    same cause and instant. Another fact holding the identity is a conflict, never a
+    silent skip, so a colliding producer cannot hide a fact.
+    """
+    messages = []
     with persistence.transaction() as uow:
-        # Only a transition not yet published reads its entity.
-        return tuple(build(uow, event) for event in events
-                     if uow.get_boundary_message(message_id(event.entity_id)) is None)
+        for event in events:
+            stored = uow.get_boundary_message(message_id(event.entity_id))
+            if stored is None:
+                # Only a transition not yet published reads its entity. A ``build``
+                # may return None for a transition that is not for this reader
+                # (#1077: a routed handoff, whose destination is an entity attribute).
+                message = build(uow, event)
+                if message is not None:
+                    messages.append(message)
+            elif stored.causation_id != event.event_id or stored.produced_at != event.occurred_at:
+                raise BoundaryIdentityConflict(
+                    f"boundary message {stored.message_id} is held by cause {stored.causation_id} at "
+                    f"{stored.produced_at.isoformat()}, not by transition {event.event_id} at "
+                    f"{event.occurred_at.isoformat()}")
+    return tuple(messages)
 
 
 def pending_transitions(persistence, source: TransitionSource, *, until: datetime, message_id: MessageId,
@@ -164,7 +201,8 @@ def publish_transitions(persistence, source: TransitionSource, *, until: datetim
     """Publish every ``source`` transition up to ``until`` once; return the new messages.
 
     Idempotent: a transition already published is skipped, and a publication
-    retried after a crash finds the same message identity.
+    retried after a crash finds the same message identity. An identity held by the
+    message of another fact raises :class:`BoundaryIdentityConflict`.
     """
     due, cursor = _due(persistence, source, until)
     messages = _unpublished(persistence, due, message_id, build)
@@ -185,11 +223,14 @@ def _from_owner(message: BoundaryMessage, source_owner: str | None) -> bool:
 
 
 def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
-                   source_domain: str, source_owner: str | None = None) -> list[tuple[datetime, BoundaryDelivery]]:
+                   source_domain: str | None, source_owner: str | None = None,
+                   ) -> list[tuple[datetime, BoundaryDelivery]]:
     """Unconsumed ``contract`` deliveries from ``source_domain`` to ``domain`` produced by ``now``.
 
-    As (produced_at, delivery), in production order (ties by delivery id). With
-    ``source_owner``, only the messages whose payload names that publishing job.
+    As (produced_at, delivery), in production order (ties by delivery id). A
+    ``source_domain`` of None takes every producer: a shared consumer (#1077)
+    does not depend on which domain sent the message. With ``source_owner``, only
+    the messages whose payload names that publishing job (#1079).
     """
     with persistence.transaction() as uow:
         due = []
@@ -198,7 +239,7 @@ def due_deliveries(persistence, now: datetime, *, domain: str, contract: tuple[s
                     or (delivery.contract_name, delivery.contract_version) != contract):
                 continue
             message = uow.get_boundary_message(delivery.message_id)
-            if (message.source_domain == source_domain and message.produced_at <= now
+            if (source_domain in (None, message.source_domain) and message.produced_at <= now
                     and _from_owner(message, source_owner)):
                 due.append((message.produced_at, delivery.delivery_id, delivery))
     return [(produced_at, delivery) for produced_at, _id, delivery in sorted(due, key=lambda item: item[:2])]
@@ -215,6 +256,42 @@ def lease_delivery(service: BoundaryService, delivery, *, domain: str, contract:
     return BoundaryLease(delivery_id=delivery.delivery_id, message_id=delivery.message_id,
                          owner_id=owner_id, epoch=delivery.claim_epoch,
                          lease_expires_at=delivery.lease_expires_at)
+
+
+def due_deliveries_from(persistence, now: datetime, *, domain: str, contract: tuple[str, int],
+                        sources: tuple[str, ...]) -> list[tuple[datetime, BoundaryDelivery]]:
+    """:func:`due_deliveries` of every domain of ``sources``, merged in production order (ties by delivery id)."""
+    merged = [item for source in sources
+              for item in due_deliveries(persistence, now, domain=domain, contract=contract, source_domain=source)]
+    return sorted(merged, key=lambda item: (item[0], item[1].delivery_id))
+
+
+def consume_delivery(persistence, engine, delivery, *, domain: str, contract: tuple[str, int],
+                     source_domain: str | None, handler, duration) -> bool:
+    """Lease and consume one delivery with ``handler``, then dispatch its announcements.
+
+    A ``source_domain`` of None registers the handler for every producer of the
+    contract (#1077: a shared consumer).
+
+    ``handler(message, uow)`` runs in the consumption transaction and returns the
+    effect id; it leaves the durable scheduled items to run at once after the
+    commit in ``handler.announcements``. After a crash in between, the recovered
+    tick runs them at the same instant. False when the delivery is claimed by
+    another owner.
+    """
+    now = engine.context.clock.now
+    registry = BoundaryConsumerRegistry()
+    registry.register(destination_domain=domain, contract_name=contract[0], contract_version=contract[1],
+                      source_domain=source_domain, handler=handler)
+    service = BoundaryService(persistence)
+    lease = lease_delivery(service, delivery, domain=domain, contract=contract, owner_id=engine.owner_id,
+                           now=now, duration=duration)
+    if lease is None:
+        return False
+    service.consume(lease=lease, registry=registry, now=now)
+    for item in handler.announcements:
+        engine.dispatch_scheduled(item)
+    return True
 
 
 def consume_due(persistence, engine, *, domain: str, source_domain: str,

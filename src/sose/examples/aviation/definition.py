@@ -5,6 +5,7 @@ from sose.domain.config import DomainDefinition
 from sose.persistence.base import Persistence
 
 from .config import AviationConfig
+from .maintenance_handoff import reconcile_completions
 from .simulation import (
     build_runtime,
     complete_aog_maintenance,
@@ -112,6 +113,9 @@ def _reconcile_aog_branch(
 
 def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
     persistence = entity_reads_of(persistence)
+    if config.maintenance_provider is not None:
+        # The provider's completions return grounded aircraft to service first (#1077).
+        reconcile_completions(persistence, engine, config)
     schedule_departure(
         persistence,
         engine,
@@ -170,6 +174,7 @@ def _reconcile_tick(persistence, engine, backend, config, entities) -> None:
                 entities=entities,
                 flight_id=flight.id,
                 fail=config.inspection_fail,
+                maintain=config.maintenance_provider is None,
             )
             return
 

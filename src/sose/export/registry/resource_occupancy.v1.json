@@ -1,0 +1,111 @@
+{
+  "kind": "resource_occupancy",
+  "schema_major": 1,
+  "describes": "resource_grant",
+  "grain": "one row per granted request of the run on the resource's durable queue, still occupying at the cut or released; waiting requests have no row",
+  "absent_when": "the run has no owner-stamped grant on any resource (a standalone job stamps no owner on its queue, so it records no occupancy)",
+  "columns": {
+    "run_id": {
+      "semantic_id": "sose.run.id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the run (store namespace, job, domain)."
+    },
+    "batch_id": {
+      "semantic_id": "sose.export.batch_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of this dataset at this cut; export metadata, never a business fact."
+    },
+    "occupancy_id": {
+      "semantic_id": "sose.resource.occupancy_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the grant: its reservation and grant ordinal."
+    },
+    "reservation_id": {
+      "semantic_id": "sose.resource.reservation_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the reservation the grant created; a request id requested again after its release reuses it."
+    },
+    "grant_ordinal": {
+      "semantic_id": "sose.resource.grant_ordinal",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "1 for the first grant of the reservation identity, 2 for the next one after a release."
+    },
+    "request_id": {
+      "semantic_id": "sose.resource.request_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Identity of the request."
+    },
+    "owner_id": {
+      "semantic_id": "sose.run.owner_id",
+      "value_kind": "identifier",
+      "fidelity": "exact",
+      "meaning": "Owner of the request: the run's job."
+    },
+    "sequence": {
+      "semantic_id": "sose.resource.request_sequence",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Order number given when the request was made; it orders requests and is not a time."
+    },
+    "capacity": {
+      "semantic_id": "sose.resource.capacity",
+      "value_kind": "quantity",
+      "fidelity": "exact",
+      "meaning": "Capacity of the resource definition.",
+      "note": "store-wide capacity shared with every owner, not this run's share"
+    },
+    "priority": {
+      "semantic_id": "sose.resource.request_priority",
+      "value_kind": "ordinal",
+      "fidelity": "exact",
+      "meaning": "Queue priority of the request when it was granted.",
+      "note": "null only for a grant recorded before the occupancy history existed"
+    },
+    "requested_at": {
+      "semantic_id": "sose.resource.requested_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the request was made; the wait is [requested_at, acquired_at).",
+      "note": "null only for a grant recorded before the occupancy history existed"
+    },
+    "acquired_at": {
+      "semantic_id": "sose.resource.granted_at",
+      "value_kind": "timestamp",
+      "fidelity": "exact",
+      "meaning": "Logical time the request was granted."
+    },
+    "released_at": {
+      "semantic_id": "sose.resource.released_at",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Logical time of the effective release; null while the reservation is held.",
+      "note": "the release is recorded at the logical time of its release intent: a live release commits at that time, and a release that restart recovery finishes keeps it, so a crash never moves it"
+    },
+    "phase": {
+      "semantic_id": "sose.resource.grant_phase",
+      "value_kind": "category",
+      "fidelity": "exact",
+      "meaning": "'occupying' (held at the cut) or 'released'."
+    },
+    "interval_start": {
+      "semantic_id": "sose.resource.occupancy_start",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Start of occupancy of the resource.",
+      "note": "assumes occupancy starts at the grant: the value is acquired_at; no separate start-of-service record exists"
+    },
+    "interval_end": {
+      "semantic_id": "sose.resource.occupancy_end",
+      "value_kind": "timestamp",
+      "fidelity": "assumed",
+      "meaning": "Effective release of the resource.",
+      "note": "the value is released_at, with its assumption; null while held at the cut"
+    }
+  }
+}

@@ -669,3 +669,40 @@ are not runtime-mutable. The mutable fields are the explicit
 Configuration changes do not bypass StateCharts, resource ownership, inventory
 operations, or durable reconciliation. A configuration surface is therefore an input
 contract, not an alternative mutation API.
+
+
+## 17. Material requested from Procure-to-Pay (opt-in, #1077)
+
+Without `auto_seed_material`, a released production order waits for raw material.
+`manufacturing.material_request_handoff.publish_material_requests` publishes that
+`wait_for_material` as a `p2p.material_requested` v1 demand (the production order
+is the demand, the raw material SKU the material, the order's quantity in whole
+units; a fractional quantity is refused). P2P with `material_intake` buys it and
+reports `p2p.material_received` or `p2p.material_declined` back (Procure-to-Pay
+specification, section 19).
+
+With `ManufacturingConfig.purchasing` (the P2P domain; needs `auto_seed_material`
+false, refused with a workload) the job consumes those outcomes at the start of its
+tick, once, in production order (`manufacturing.material_intake`). A receipt records
+`material_requisition_id`, `material_outcome` `received` and `material_settled_at`
+on the waiting order; the tick then stocks the lot and the order leaves
+`waiting_material` through `material_ready` at the same instant and runs to
+completion. A decline records outcome `declined` and `material_retry_at` and cancels
+the order (durable `cancel` scheduled in the consumption transaction).
+
+Why cancel and not retry at `retry_at`: the warehouse of #1028 can reorder because a
+reorder is a new entity with its own identity, so a second purchase is a second
+message. The plant's demand is its production order, and the demand id is that
+order (owner-qualified, ADR-0017): a second request for the same order would have
+the same message identity and be dropped as a duplicate. Retrying would need a new
+demand identity per attempt (a requisition attempt entity on the plant's side),
+which the reference plant, with one production order, does not model. Cancelling
+is the defined outcome, and `material_retry_at` keeps the time a retry could start.
+
+A message that
+does not answer the waiting order, or reports another quantity, is refused; an
+outcome of another job's request (`requester_owner`) is left to that job. The
+columns are emitted only when observed, so canonical exports keep their columns. The
+referential check requires the order's outcome to match its requisition, and an order
+past `waiting_material` with a requisition to carry its receipt. Composition:
+`sose.examples.procured_manufacturing.ProcuredManufacturing`.
