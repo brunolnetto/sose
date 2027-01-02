@@ -1,0 +1,126 @@
+# The trading company of the organization inventory (#1076), declared as data (#1078).
+#
+# Statically admitted, not executable: it has no bundled profile, and Warehouse
+# Fulfillment takes its orders from a storefront here, not from Order to Cash. Only
+# the ADR-0006 boundary contracts are declared; the inventory's composed-flow
+# contracts (``o2c.*``, ``warehouse.*``, ``accounting.entry_requested``,
+# ``logistics.delivery_completed``, ``p2p.inventory_receipt_ready``) have no
+# boundary publisher to declare.
+id = "trading_company"
+description = "Order to Cash, Warehouse Fulfillment and Management, Logistics, Cards & Payments, R2R and P2P."
+clock = "order_to_cash"
+
+[[job]]
+id = "order_to_cash"
+domain = "order_to_cash"
+trigger = "o2c"
+
+[[job]]
+id = "warehouse_fulfillment"
+domain = "warehouse_fulfillment"
+trigger = "fulfillment"
+
+[[job]]
+id = "warehouse_management"
+domain = "warehouse_management"
+trigger = "network"
+
+[[job]]
+id = "logistics"
+domain = "logistics"
+trigger = "logistics"
+
+[[job]]
+id = "cards_payments"
+domain = "cards_payments"
+trigger = "cards"
+
+[[job]]
+id = "record_to_report"
+domain = "record_to_report"
+trigger = "r2r"
+
+[[job]]
+id = "p2p"
+domain = "p2p"
+trigger = "p2p"
+
+[[boundary]]
+id = "payment_requests"
+contract = "billing.payment_requested"
+producer = "order_to_cash"
+consumer = "cards_payments"
+
+[[boundary]]
+id = "payment_outcomes"
+contract = "billing.payment_outcome"
+producer = "cards_payments"
+consumer = "order_to_cash"
+
+[[boundary]]
+id = "postable_facts"
+contract = "ledger.postable_fact"
+producer = "order_to_cash"
+consumer = "record_to_report"
+
+[[boundary]]
+id = "shipments_to_network"
+contract = "warehouse_fulfillment.shipment_shipped"
+producer = "warehouse_fulfillment"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "shipments_to_carrier"
+contract = "warehouse_fulfillment.shipment_shipped"
+producer = "warehouse_fulfillment"
+consumer = "logistics"
+
+[[boundary]]
+id = "reorders"
+contract = "warehouse_management.replenishment_ordered"
+producer = "warehouse_management"
+consumer = "p2p"
+
+[[boundary]]
+id = "receipts"
+contract = "p2p.goods_received"
+producer = "p2p"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "declines"
+contract = "p2p.purchase_declined"
+producer = "p2p"
+consumer = "warehouse_management"
+
+# The finance loop of ``OrderToCashFinance`` (#1077), then the warehouse chain of commerce.
+[[step]]
+tick = "order_to_cash"
+[[step]]
+publish = "payment_requests"
+[[step]]
+tick = "cards_payments"
+[[step]]
+publish = "payment_outcomes"
+[[step]]
+publish = "postable_facts"
+[[step]]
+tick = "record_to_report"
+[[step]]
+tick = "warehouse_fulfillment"
+[[step]]
+publish = "shipments_to_network"
+[[step]]
+publish = "reorders"
+[[step]]
+tick = "p2p"
+[[step]]
+publish = "receipts"
+[[step]]
+publish = "declines"
+[[step]]
+tick = "warehouse_management"
+[[step]]
+publish = "shipments_to_carrier"
+[[step]]
+tick = "logistics"

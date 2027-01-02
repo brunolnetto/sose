@@ -1,0 +1,10 @@
+# Record to Report's own references (#1077): a journaled fact's period, with ``posting_intake``.
+domain = "record_to_report"
+# Its definition registers no StateChart types yet; IntakePeriodChart replaces AccountingPeriodChart with ``posting_intake``.
+statecharts = ["JournalEntryChart", "ReconciliationItemChart", "AdjustmentChart", "CloseTaskChart",
+               "AccountingPeriodChart", "IntakePeriodChart"]
+
+[[reference]]
+child = "journal_entry"
+column = "period_id"
+parent = "accounting_period"

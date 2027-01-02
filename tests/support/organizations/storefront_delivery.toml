@@ -1,0 +1,44 @@
+# The minimal test organization of #1078: three jobs and two boundaries, built
+# from existing contracts. The storefront releases orders to Warehouse
+# Fulfillment, which ships them to Logistics.
+id = "storefront_delivery"
+clock = "storefront"
+
+[[job]]
+id = "storefront"
+domain = "storefront"
+trigger = "storefront"
+workload = "workload"
+
+[[job]]
+id = "warehouse_fulfillment"
+domain = "warehouse_fulfillment"
+trigger = "fulfillment"
+
+[[job]]
+id = "logistics"
+domain = "logistics"
+trigger = "logistics"
+
+[[boundary]]
+id = "releases"
+contract = "storefront.order_released"
+producer = "storefront"
+consumer = "warehouse_fulfillment"
+
+[[boundary]]
+id = "shipments"
+contract = "warehouse_fulfillment.shipment_shipped"
+producer = "warehouse_fulfillment"
+consumer = "logistics"
+
+[[step]]
+tick = "storefront"
+[[step]]
+publish = "releases"
+[[step]]
+tick = "warehouse_fulfillment"
+[[step]]
+publish = "shipments"
+[[step]]
+tick = "logistics"

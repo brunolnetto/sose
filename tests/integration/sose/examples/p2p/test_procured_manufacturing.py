@@ -13,13 +13,13 @@ import pytest
 
 from sose.composition.boundary import BoundaryService
 from sose.core.events import DomainEvent
-from sose.examples.commerce_run.references import check_references, load_entities
 from sose.examples.manufacturing import material_intake
 from sose.examples.manufacturing.material_request_handoff import (
     SOURCE,
     SOURCE_DOMAIN,
     publish_material_requests,
 )
+from sose.examples.organization_run import load_entities
 from sose.examples.p2p import requisition as requisition_tick
 from sose.examples.p2p.material_request import (
     CONTRACT_NAME,
@@ -40,7 +40,11 @@ from sose.examples.procured_manufacturing import ProcuredManufacturing
 from sose.persistence.memory import MemoryPersistence
 from sose.sinks.canonical_export import export_job
 from tests.support import procured_manufacturing as plant_run
+from tests.support.organization_run import declared_check
 from tests.support.storefront import data, of_type, transitions
+
+# The exports are checked by the contracts and domains the organization declares (#1078).
+check_references = declared_check("industrial_manufacturer")
 
 
 @pytest.fixture(scope="module")

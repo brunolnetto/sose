@@ -1,0 +1,25 @@
+# billing.payment_requested v1 (#1077): a card payment a billing domain asks Cards & Payments for.
+#
+# Any billing domain may produce it; each producer hands the publisher its own
+# ``RequestSource``. Order to Cash's reads the job's currency (``checks/finance.py``).
+name = "billing.payment_requested"
+version = 1
+producers = ["*"]
+consumers = ["cards_payments"]
+publish = "sose.examples.cards_payments.payment_contract:publish_payment_requests"
+
+[source]
+order_to_cash = "sose.examples.organizations.checks.finance:payment_requests"
+
+[intake]
+cards_payments = "payment_intake"
+
+# The payment names the requester's entity, of the type the request carries.
+[[reference]]
+child = "card_payment"
+column = "request_id"
+type_column = "requester_entity_type"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+cards_payments = "sose.examples.cards_payments.payment_intake:CONTRACT"

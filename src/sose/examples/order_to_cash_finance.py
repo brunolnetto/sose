@@ -54,7 +54,8 @@ from .order_to_cash.definition import definition as o2c_definition
 from .record_to_report.definition import definition as r2r_definition
 from .record_to_report.postable_fact import PostableSource, publish_postable_facts
 
-__all__ = ["FINANCE_REFERENCES", "OrderToCashFinance", "check_finance_references"]
+__all__ = ["FINANCE_REFERENCES", "OrderToCashFinance", "check_finance_references", "currency_exponent",
+           "finance_sources"]
 
 O2C = o2c_definition.name
 # Rows of a reference: (child type, column) -> (parent type, parent column); a
@@ -78,11 +79,17 @@ def _amount(exponent: int):
     return amount
 
 
-def _sources(exponent: int) -> tuple[RequestSource, tuple[PostableSource, ...]]:
+def finance_sources(exponent: int) -> tuple[RequestSource, tuple[PostableSource, ...]]:
+    """The payment request and the postable facts of Order to Cash, its amounts in ``exponent`` minor units."""
     amount = _amount(exponent)
     return (RequestSource(domain=O2C, entity_type=ATTEMPT, event="request", amount=amount),
             (PostableSource(domain=O2C, entity_type="sales_order", event="invoice", amount=amount),
              PostableSource(domain=O2C, entity_type="receivable", event="collect", amount=amount)))
+
+
+def currency_exponent(job: SimulationJob) -> int:
+    """The minor-unit exponent of an initialized Order to Cash job's currency, in ``sose.reference``."""
+    return REFERENCE_CHART.currencies[json.loads(job.state().config_json)["currency"]]
 
 
 class OrderToCashFinance:
@@ -104,10 +111,6 @@ class OrderToCashFinance:
     def jobs(self) -> tuple[SimulationJob, ...]:
         """The three jobs, in the order a trigger runs them."""
         return (self.o2c, self.cards, self.r2r)
-
-    def _exponent(self) -> int:
-        """The minor-unit exponent of the Order to Cash currency; ``initialize`` checked the chart has it."""
-        return REFERENCE_CHART.currencies[json.loads(self.o2c.state().config_json)["currency"]]
 
     def initialize(self, *, o2c_config: dict | None = None, cards_config: dict | None = None,
                    r2r_config: dict | None = None) -> None:
@@ -133,7 +136,7 @@ class OrderToCashFinance:
         With ``recover``, a trigger that failed part way is run again: the jobs that
         completed it return their result, and the one that failed recovers its tick.
         """
-        request, postable = _sources(self._exponent())
+        request, postable = finance_sources(currency_exponent(self.o2c))
         o2c_time = self.o2c.run_trigger(trigger_id=trigger_id, recover=recover).logical_time
         publish_payment_requests(self.persistence, request, owner_id=self.o2c.job_id, until=o2c_time)
         cards_time = self.cards.run_trigger(trigger_id=f"{trigger_id}:cards", recover=recover).logical_time

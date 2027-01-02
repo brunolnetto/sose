@@ -1,0 +1,28 @@
+# mro.maintenance_requested v1 (#1077): a producer-independent maintenance request, to MRO.
+#
+# Any domain that owns assets may request maintenance; each producer hands the
+# publisher its own ``MaintenanceRequestSource``. Only aviation has one yet.
+name = "mro.maintenance_requested"
+version = 1
+producers = ["*"]
+consumers = ["mro"]
+publish = "sose.examples.mro.maintenance_request:publish_maintenance_requests"
+
+# MRO's ``maintenance_intake.sources`` names the producer domains; a run configuration sets it.
+[source]
+aviation = "sose.examples.aviation.maintenance_handoff:SOURCE"
+
+# The request and the asset a work order answers are rows of the owner's own entity types.
+[[reference]]
+child = "mro_maintenance_order"
+column = "request_id"
+type_column = "request_type"
+
+[[reference]]
+child = "mro_maintenance_order"
+column = "asset_id"
+type_column = "asset_type"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+mro = "sose.examples.mro.maintenance_intake:CONTRACT"

@@ -1,0 +1,59 @@
+# The storefront's own references: accounts (#1021), campaign contacts (#1024) and returns by item (#1023).
+domain = "storefront"
+
+[[reference]]
+child = "storefront_order"
+column = "account_id"
+parent = "storefront_account"
+nullable = true
+
+[[reference]]
+child = "storefront_session"
+column = "account_id"
+parent = "storefront_account"
+nullable = true
+
+[[reference]]
+child = "storefront_session"
+column = "closed_account_id"
+parent = "storefront_account"
+nullable = true
+
+[[reference]]
+child = "storefront_campaign_contact"
+column = "account_id"
+parent = "storefront_account"
+nullable = true
+
+[[reference]]
+child = "storefront_account_revision"
+column = "account_id"
+parent = "storefront_account"
+
+[[reference]]
+child = "storefront_order_contact"
+column = "order_id"
+parent = "storefront_order"
+
+[[reference]]
+child = "storefront_order_contact"
+column = "contact_id"
+parent = "storefront_campaign_contact"
+
+[[reference]]
+child = "storefront_return"
+column = "order_id"
+parent = "storefront_order"
+
+[[reference]]
+child = "storefront_return_line"
+column = "return_id"
+parent = "storefront_return"
+
+[[reference]]
+child = "storefront_return_line"
+column = "order_id"
+parent = "storefront_order"
+
+[[rule]]
+check = "sose.examples.organizations.checks.storefront:check"

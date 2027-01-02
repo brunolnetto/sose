@@ -1,0 +1,36 @@
+# Warehouse Management's own references: stock positions, movements and counts (#1027, #1062).
+domain = "warehouse_management"
+
+[[reference]]
+child = "warehouse_stock_movement"
+column = "position_id"
+parent = "warehouse_stock_position"
+
+[[reference]]
+child = "warehouse_replenishment"
+column = "position_id"
+parent = "warehouse_stock_position"
+
+[[reference]]
+child = "warehouse_transfer"
+column = "position_id"
+parent = "warehouse_stock_position"
+
+[[reference]]
+child = "warehouse_transfer"
+column = "source_position_id"
+parent = "warehouse_stock_position"
+
+[[reference]]
+child = "warehouse_stock_count"
+column = "position_id"
+parent = "warehouse_stock_position"
+
+[[reference]]
+child = "warehouse_stock_count"
+column = "adjustment_movement_id"
+parent = "warehouse_stock_movement"
+nullable = true
+
+[[rule]]
+check = "sose.examples.organizations.checks.warehouse_management:check"

@@ -1,0 +1,100 @@
+# The industrial manufacturer of the organization inventory (#1076), declared as data (#1078).
+#
+# Statically admitted, not executable: it has no bundled profile, and its consumers'
+# intakes name producer domains that a run configuration must set. Only the boundaries
+# with a declared contract are here; the inventory lists the missing ones. The MRO job
+# is ``maintenance``: ``mro`` would shadow a model attribute of its run configuration.
+id = "industrial_manufacturer"
+description = "Manufacturing, MRO, Warehouse Management, P2P, Logistics and Record to Report."
+clock = "manufacturing"
+
+[[job]]
+id = "manufacturing"
+domain = "manufacturing"
+trigger = "manufacturing"
+
+[[job]]
+id = "maintenance"
+domain = "mro"
+trigger = "mro"
+
+[[job]]
+id = "warehouse_management"
+domain = "warehouse_management"
+trigger = "network"
+
+[[job]]
+id = "p2p"
+domain = "p2p"
+trigger = "p2p"
+
+[[job]]
+id = "logistics"
+domain = "logistics"
+trigger = "logistics"
+
+[[job]]
+id = "record_to_report"
+domain = "record_to_report"
+trigger = "r2r"
+
+[[boundary]]
+id = "material_requests"
+contract = "p2p.material_requested"
+producer = "manufacturing"
+consumer = "p2p"
+
+[[boundary]]
+id = "material_receipts"
+contract = "p2p.material_received"
+producer = "p2p"
+consumer = "manufacturing"
+
+[[boundary]]
+id = "material_declines"
+contract = "p2p.material_declined"
+producer = "p2p"
+consumer = "manufacturing"
+
+[[boundary]]
+id = "reorders"
+contract = "warehouse_management.replenishment_ordered"
+producer = "warehouse_management"
+consumer = "p2p"
+
+[[boundary]]
+id = "receipts"
+contract = "p2p.goods_received"
+producer = "p2p"
+consumer = "warehouse_management"
+
+[[boundary]]
+id = "declines"
+contract = "p2p.purchase_declined"
+producer = "p2p"
+consumer = "warehouse_management"
+
+[[step]]
+tick = "manufacturing"
+[[step]]
+publish = "material_requests"
+[[step]]
+tick = "warehouse_management"
+[[step]]
+publish = "reorders"
+[[step]]
+tick = "p2p"
+[[step]]
+publish = "material_receipts"
+[[step]]
+publish = "material_declines"
+[[step]]
+publish = "receipts"
+[[step]]
+publish = "declines"
+[[step]]
+tick = "maintenance"
+[[step]]
+tick = "logistics"
+[[step]]
+tick = "record_to_report"
