@@ -227,6 +227,7 @@ def _fake_engine(resources):
 
 def test_job_shop_noop_and_wrong_state_ready_action(monkeypatch):
     import sose.examples.canonical.job_shop as module
+    from sose.examples.canonical.blocks import CanonicalBlock
 
     current = SimpleNamespace(id="case", state="completed")
     persistence = SimpleNamespace(
@@ -236,9 +237,9 @@ def test_job_shop_noop_and_wrong_state_ready_action(monkeypatch):
     resources = _FakeResources()
     captured = {}
     monkeypatch.setattr(
-        module,
-        "resolve_tick_action",
-        lambda *args, **kwargs: captured.setdefault("candidate", kwargs["candidate"]),
+        CanonicalBlock,
+        "resolve_action",
+        lambda self, *args: captured.setdefault("candidate", args[-1]),
     )
     monkeypatch.setattr(
         module,
@@ -256,7 +257,7 @@ def test_job_shop_noop_and_wrong_state_ready_action(monkeypatch):
     assert captured["candidate"] == "noop"
 
     current.state = "active"
-    monkeypatch.setattr(module, "resolve_tick_action", lambda *a, **k: "ready")
+    monkeypatch.setattr(CanonicalBlock, "resolve_action", lambda *a: "ready")
     module.reconcile(
         persistence,
         _fake_engine(resources),
@@ -296,6 +297,7 @@ def test_readers_writers_active_noop_finishes_when_queue_empty(monkeypatch):
 
 def test_sleeping_barber_active_action_ignored_when_state_changed(monkeypatch):
     import sose.examples.canonical.sleeping_barber as module
+    from sose.examples.canonical.blocks import CanonicalBlock
 
     current = SimpleNamespace(id="case", state="completed")
     persistence = SimpleNamespace(
@@ -303,7 +305,7 @@ def test_sleeping_barber_active_action_ignored_when_state_changed(monkeypatch):
         resource_reservations=lambda: (),
         resource_demands=lambda: (),
     )
-    monkeypatch.setattr(module, "resolve_tick_action", lambda *a, **k: "active:customer-0")
+    monkeypatch.setattr(CanonicalBlock, "resolve_action", lambda *a: "active:customer-0")
 
     resources = _FakeResources(
         SimpleNamespace(request_id="customer-0", reservation_id="res-1")

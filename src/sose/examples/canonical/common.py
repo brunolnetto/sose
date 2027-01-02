@@ -93,14 +93,16 @@ def resolve_tick_action(
     logical_tick: int,
     candidate: str,
     requested_at: datetime,
+    store: str = ACTION_STORE,
+    item_id: str | None = None,
 ) -> str:
     """Durably bind one semantic action to a logical tick before side effects."""
-    item_id = f"{canonical}:tick:{logical_tick}"
+    item_id = f"{canonical}:tick:{logical_tick}" if item_id is None else item_id
     existing = next(
         (
             item
             for item in persistence.store_items()
-            if item.store_name == ACTION_STORE and item.item_id == item_id
+            if item.store_name == store and item.item_id == item_id
         ),
         None,
     )
@@ -111,7 +113,7 @@ def resolve_tick_action(
         (
             intent
             for intent in persistence.store_put_intents()
-            if intent.store_name == ACTION_STORE and intent.item_id == item_id
+            if intent.store_name == store and intent.item_id == item_id
         ),
         None,
     )
@@ -122,7 +124,7 @@ def resolve_tick_action(
     stores = DurableStoreManager(persistence)
     stores.ensure_put(
         backend,
-        store_name=ACTION_STORE,
+        store_name=store,
         item_id=item_id,
         value=value,
         requested_at=requested_at,

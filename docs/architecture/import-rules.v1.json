@@ -217,7 +217,7 @@
       "packages": [
         "examples"
       ],
-      "why": "Reference domains and scenarios, built as a user would build them."
+      "why": "Reference domains and scenarios, built as a user would build them. Inside it, sose.examples.canonical is the pure canonical mechanism and sose.examples.canonical_members holds its organization adapters (ADR-0025); module-level guard tests enforce that split, so it needs no pair."
     },
     {
       "name": "tooling",

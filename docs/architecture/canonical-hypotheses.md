@@ -35,6 +35,7 @@ ou documento conta como evidência: só estas chamadas.
 | Desistência | `resources.cancel_pending`: um pedido na fila abandonado. O receptor é conferido: `scheduler.cancel_pending` cancela um timer e não conta. |
 | Liberação | `resources.release` / `resources.withdraw`. |
 | Segurar e esperar | um pedido dentro de um `if` cujo teste lê `reservation_for` (ou um nome atribuído dele) na mesma função. |
+| Blocos canônicos | `<...>namespace.name(local)` resolve para `local`; `self.<propriedade>` para a expressão que a `@property` de uma linha devolve; uma função que devolve uma leitura de `reservation_for` é uma *sonda de posse*, lida como o próprio `reservation_for`. Métodos de classe são *portas*: a chamada a uma carrega a posse e as guardas de quem chama, e as regras a seguem um nível. Uma guarda que chama `has_request` é checagem de idempotência, não de conclusão. |
 | Traço | os eventos de uma função com as funções do pacote que ela chama embutidas na ordem das chamadas, três níveis abaixo. |
 
 | Canônico | `verified` exige |
