@@ -21,14 +21,25 @@
   `subscription_saas/sales_intake` and `product_usage/subscription_intake` (seed map runs
   of the digital chain). `check_digital_references` and `trace_leads` read only the
   exported entity rows: a lead is traced to an active subscription and its product use
-  with 0 dangling references. Each message's identity is qualified by its publishing
-  job and its payload names it (`source_owner_id`); each intake reads only its
+  with 0 dangling references. Each message's `source_identity` is qualified by its
+  publishing job (`<job>/<entity id>`, `boundary_handoff.source_identity`) and its payload
+  names it (`source_owner_id`); causation and `produced_at` are the durable event's, so a
+  re-publication after a restart is the same message and passes the identity-conflict
+  check; each intake reads only its
   producer's (required `source_job_id`, set by the organization), so two providers on
   one store never read each other's messages, and the first message it cannot claim
   stops the pass. A churn revokes as of its `churned_at` (`revoked_at`); uses are
   booked one tick after their `used_at`, so no use after a churn is ever recorded.
-  Shared helpers `boundary_handoff.consume_due` and `boundary_intake.IntakeEffects`. Billing, posting and incidents into `itsm` are later
-  links; see `docs/examples/digital-service/README.md`.
+  `boundary_handoff.consume_due` merges several contracts of one source in production
+  order and consumes each delivery with `consume_delivery`; `due_deliveries` takes an
+  optional `source_owner`; `consume_delivery` accepts a handler without announcements.
+  Shared `boundary_intake.IntakeEffects`. The four contracts are declared
+  (`organizations/contracts/`, with `[wire]` functions that set each intake's
+  `source_job_id`) and `digital_service_provider` under `organizations/static/` admits
+  statically; Subscription / SaaS publishes activations and churns by
+  `publish_activations` and `publish_churns`, one declared boundary each. Billing,
+  posting and incidents into `itsm` are later links; see
+  `docs/examples/digital-service/README.md`.
 - `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`
   builds, admits, runs and exports any organization declared as data (#1078, part of #1075).
   Organizations, boundary contracts and domain references are TOML package data of

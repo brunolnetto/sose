@@ -16,7 +16,8 @@ logical instant:
    each won contract, activates and possibly churns it; every activation and
    churn becomes a ``subscription_saas.subscription_activated`` or
    ``subscription_churned`` message
-   (:func:`~sose.examples.subscription_saas.subscription_handoff.publish_subscription_changes`);
+   (:func:`~sose.examples.subscription_saas.subscription_handoff.publish_activations`, then
+   :func:`~sose.examples.subscription_saas.subscription_handoff.publish_churns`);
 4. the Product usage job, configured with ``subscription_intake``: it grants an
    entitlement per activation and records its daily use, and revokes it at a
    churn, withdrawing the use that has not happened yet.
@@ -50,7 +51,7 @@ from ..product_usage.definition import definition as product_definition
 from ..sales_pipeline.contract_handoff import publish_contracts_won
 from ..sales_pipeline.definition import definition as sales_definition
 from ..subscription_saas.definition import definition as subscription_definition
-from ..subscription_saas.subscription_handoff import publish_subscription_changes
+from ..subscription_saas.subscription_handoff import publish_activations, publish_churns
 
 __all__ = ["DigitalServiceProvider"]
 
@@ -122,6 +123,9 @@ class DigitalServiceProvider:
         publish_contracts_won(self.persistence, owner_id=self.sales.job_id, until=until,
                               destination=subscription_definition.name)
         until = self.subscriptions.run_trigger(trigger_id=f"{trigger_id}:subscriptions").logical_time
-        publish_subscription_changes(self.persistence, owner_id=self.subscriptions.job_id, until=until,
-                                     destination=product_definition.name)
+        # Activations, then churns: the two declared boundaries (#1078).
+        publish_activations(self.persistence, owner_id=self.subscriptions.job_id, until=until,
+                            destination=product_definition.name)
+        publish_churns(self.persistence, owner_id=self.subscriptions.job_id, until=until,
+                       destination=product_definition.name)
         self.product.run_trigger(trigger_id=f"{trigger_id}:product")

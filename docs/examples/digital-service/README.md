@@ -15,12 +15,15 @@ linked only by ADR-0006 boundary messages (part of epic #1075). Code:
 | churn -> revocation | `subscription_saas.subscription_churned` | `saas_inbound_subscription` `churn` | `product_usage` `subscription_intake`: the entitlement is revoked and its later use withdrawn |
 
 Every contract has a version, a deterministic message identity (the producer's
-entity and the transition's occurrence, qualified by the publishing job as in
-ADR-0017's owner-qualified identities), a payload that names that job
-(`source_owner_id`), causation by the durable transition event,
+entity qualified by the publishing job, `source_identity` `<job>/<entity id>` as in
+#1077's shared contracts and ADR-0017's owner-qualified identities, and the
+transition's occurrence), a payload that names that job (`source_owner_id`),
+causation and `produced_at` from the durable transition event (so a re-publication
+after a restart is the same message, and another fact under the same identity raises
+`BoundaryIdentityConflict`),
 idempotent publication (`boundary_handoff.publish_transitions`) and consumption that
 claims, consumes and acknowledges in one transaction with everything it writes
-(`boundary_handoff.consume_due`), scoped to the organization's producing job
+(`boundary_handoff.consume_due`, a loop over `consume_delivery`), scoped to the organization's producing job
 (`source_job_id`, set by the organization), so two providers on one store never read
 each other's messages. The first message that cannot be claimed stops the pass.
 Product usage reads its two contracts merged in
@@ -60,6 +63,19 @@ subscribed, that a churned subscription's entitlement is revoked and that no
 recorded use has a `used_at` after its entitlement's `revoked_at`. `trace_leads(rows)` follows each accepted lead to its
 opportunity, subscription, entitlement and recorded uses.
 
+## Declared organization
+
+`src/sose/examples/organizations/static/digital_service_provider.toml` declares the
+four jobs, the four boundaries and one trigger's steps in the #1078 format;
+`contracts/<name>.toml` declares each contract (producer, consumer, publisher,
+`[intake]` block, `[consume]` key and the references of `DIGITAL_REFERENCES`), and a
+`[wire]` function (`organizations/checks/digital_service.py`) sets each intake's
+`source_job_id` to its producer job. It admits statically; it does not run through
+`sose organization-export` yet (no bundled profile). The format does not express the
+reach, agreement and compensation rules of `check_digital_references` (they need the
+cut's last tick), nor that Product usage merges its two contracts in production
+order: both are code.
+
 ## Later links
 
 Left for later, with seams in place:
@@ -70,7 +86,8 @@ Left for later, with seams in place:
   activations and churns under its own identities;
 - **incidents** of product usage, software delivery and security operations into
   `itsm`;
-- the generic `sose organization-export` command and manifest, from #1078.
+- running through the generic `sose organization-export` command (a bundled profile
+  and the rules above as `organizations/checks/` modules).
 
 The SOSE export carries facts only (ADR-0023): no revenue or usage metric is computed
 here.

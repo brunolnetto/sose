@@ -3,8 +3,8 @@
   "matrix_version": "1.2.0",
   "counts": {
     "definitions": 37,
-    "entity_types": 179,
-    "contracts": 14,
+    "entity_types": 183,
+    "contracts": 18,
     "organizations": 11,
     "organizations_by_boundary_coverage": {
       "none": 4,
@@ -306,7 +306,9 @@
       ],
       "workload_entity_type": "marketing_funnel_workload_visitor",
       "opt_in_entity_types": [],
-      "produces": [],
+      "produces": [
+        "marketing_funnel.lead_accepted.v1"
+      ],
       "consumes": []
     },
     {
@@ -423,9 +425,20 @@
         "product_user"
       ],
       "workload_entity_type": "product_usage_workload_user",
-      "opt_in_entity_types": [],
+      "opt_in_entity_types": [
+        {
+          "option": "subscription_intake",
+          "entity_types": [
+            "product_entitled_use",
+            "product_entitlement"
+          ]
+        }
+      ],
       "produces": [],
-      "consumes": []
+      "consumes": [
+        "subscription_saas.subscription_activated.v1",
+        "subscription_saas.subscription_churned.v1"
+      ]
     },
     {
       "id": "readers_writers",
@@ -473,10 +486,20 @@
           "entity_types": [
             "sales_subscription_event"
           ]
+        },
+        {
+          "option": "marketing_intake",
+          "entity_types": [
+            "sales_inbound_opportunity"
+          ]
         }
       ],
-      "produces": [],
-      "consumes": []
+      "produces": [
+        "sales_pipeline.contract_won.v1"
+      ],
+      "consumes": [
+        "marketing_funnel.lead_accepted.v1"
+      ]
     },
     {
       "id": "security_operations",
@@ -576,9 +599,21 @@
         "saas_subscription_occurrence"
       ],
       "workload_entity_type": null,
-      "opt_in_entity_types": [],
-      "produces": [],
-      "consumes": []
+      "opt_in_entity_types": [
+        {
+          "option": "sales_intake",
+          "entity_types": [
+            "saas_inbound_subscription"
+          ]
+        }
+      ],
+      "produces": [
+        "subscription_saas.subscription_activated.v1",
+        "subscription_saas.subscription_churned.v1"
+      ],
+      "consumes": [
+        "sales_pipeline.contract_won.v1"
+      ]
     },
     {
       "id": "telecom",
@@ -765,6 +800,20 @@
       "consumers": []
     },
     {
+      "contract": "marketing_funnel.lead_accepted.v1",
+      "name": "marketing_funnel.lead_accepted",
+      "version": 1,
+      "producer": "marketing_funnel",
+      "module": "sose.examples.marketing_funnel.lead_handoff",
+      "default_destination": "sales_pipeline",
+      "consumers": [
+        {
+          "domain": "sales_pipeline",
+          "module": "sose.examples.sales_pipeline.marketing_intake"
+        }
+      ]
+    },
+    {
       "contract": "mro.maintenance_completed.v1",
       "name": "mro.maintenance_completed",
       "version": 1,
@@ -863,6 +912,20 @@
       ]
     },
     {
+      "contract": "sales_pipeline.contract_won.v1",
+      "name": "sales_pipeline.contract_won",
+      "version": 1,
+      "producer": "sales_pipeline",
+      "module": "sose.examples.sales_pipeline.contract_handoff",
+      "default_destination": "subscription_saas",
+      "consumers": [
+        {
+          "domain": "subscription_saas",
+          "module": "sose.examples.subscription_saas.sales_intake"
+        }
+      ]
+    },
+    {
       "contract": "storefront.order_released.v1",
       "name": "storefront.order_released",
       "version": 1,
@@ -873,6 +936,34 @@
         {
           "domain": "warehouse_fulfillment",
           "module": "sose.examples.warehouse_fulfillment.storefront_intake"
+        }
+      ]
+    },
+    {
+      "contract": "subscription_saas.subscription_activated.v1",
+      "name": "subscription_saas.subscription_activated",
+      "version": 1,
+      "producer": "subscription_saas",
+      "module": "sose.examples.subscription_saas.subscription_handoff",
+      "default_destination": "product_usage",
+      "consumers": [
+        {
+          "domain": "product_usage",
+          "module": "sose.examples.product_usage.subscription_intake"
+        }
+      ]
+    },
+    {
+      "contract": "subscription_saas.subscription_churned.v1",
+      "name": "subscription_saas.subscription_churned",
+      "version": 1,
+      "producer": "subscription_saas",
+      "module": "sose.examples.subscription_saas.subscription_handoff",
+      "default_destination": "product_usage",
+      "consumers": [
+        {
+          "domain": "product_usage",
+          "module": "sose.examples.product_usage.subscription_intake"
         }
       ]
     },

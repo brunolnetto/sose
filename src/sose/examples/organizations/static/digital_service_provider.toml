@@ -1,0 +1,76 @@
+# The digital service provider of #1079, declared as data (#1078).
+#
+# Statically admitted, not executable yet: it has no bundled profile, and
+# ``sose.examples.digital_service.DigitalServiceProvider`` is the runner. Its chain is
+# Marketing funnel -> Sales Pipeline -> Subscription / SaaS -> Product usage; the
+# inventory's billing, posting and incident boundaries (telecom, itsm,
+# cards_payments, record_to_report) have no contract yet and are listed as missing.
+# The Subscription / SaaS job is ``subscriptions``; ``subscription_saas`` is kept
+# for the domain.
+id = "digital_service_provider"
+description = "Marketing funnel, Sales Pipeline, Subscription / SaaS and Product usage (#1079)."
+clock = "marketing_funnel"
+
+[[job]]
+id = "marketing_funnel"
+domain = "marketing_funnel"
+trigger = "marketing"
+workload = "marketing_workload"
+
+[[job]]
+id = "sales_pipeline"
+domain = "sales_pipeline"
+trigger = "sales"
+
+[[job]]
+id = "subscriptions"
+domain = "subscription_saas"
+trigger = "subscriptions"
+
+[[job]]
+id = "product_usage"
+domain = "product_usage"
+trigger = "product"
+
+[[boundary]]
+id = "accepted_leads"
+contract = "marketing_funnel.lead_accepted"
+producer = "marketing_funnel"
+consumer = "sales_pipeline"
+
+[[boundary]]
+id = "contracts_won"
+contract = "sales_pipeline.contract_won"
+producer = "sales_pipeline"
+consumer = "subscriptions"
+
+[[boundary]]
+id = "activations"
+contract = "subscription_saas.subscription_activated"
+producer = "subscriptions"
+consumer = "product_usage"
+
+[[boundary]]
+id = "churns"
+contract = "subscription_saas.subscription_churned"
+producer = "subscriptions"
+consumer = "product_usage"
+
+# The order of DigitalServiceProvider.run_trigger: each producer's new facts are
+# published before its consumer ticks.
+[[step]]
+tick = "marketing_funnel"
+[[step]]
+publish = "accepted_leads"
+[[step]]
+tick = "sales_pipeline"
+[[step]]
+publish = "contracts_won"
+[[step]]
+tick = "subscriptions"
+[[step]]
+publish = "activations"
+[[step]]
+publish = "churns"
+[[step]]
+tick = "product_usage"

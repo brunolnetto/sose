@@ -1,0 +1,20 @@
+# subscription_saas.subscription_churned v1 (#1079): a churned subscription, whose entitlement is revoked (the compensation).
+#
+# Product usage reads this contract and its sibling merged in production order, so a
+# revocation never overtakes its grant.
+name = "subscription_saas.subscription_churned"
+version = 1
+producer = "subscription_saas"
+consumers = ["product_usage"]
+publish = "sose.examples.subscription_saas.subscription_handoff:publish_churns"
+
+[intake]
+product_usage = "subscription_intake"
+
+# The intake reads only the producing job's messages.
+[wire]
+product_usage = "sose.examples.organizations.checks.digital_service:subscription_intake"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+product_usage = "sose.examples.product_usage.subscription_intake:CHURNED"

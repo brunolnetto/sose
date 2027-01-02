@@ -108,12 +108,14 @@ activation. Draws are counter draws of stream `subscription_saas/sales_intake`, 
 by the opportunity (mechanisms `churn`, `tenure`).
 
 Every activation and churn becomes one boundary message to `product_usage`
-(`subscription_handoff.publish_subscription_changes`):
+(`subscription_handoff.publish_activations` and `publish_churns`, one declared
+boundary each in `organizations/contracts/`):
 `subscription_saas.subscription_activated` v1 (subscription, opportunity and
 marketing lead ids, `activated_at`, `plan_code`) and
 `subscription_saas.subscription_churned` v1 (subscription id, `churned_at`). Each
-identity is the subscription and its occurrence; causation is the durable
-transition event. A churn is the compensation path of the chain: Product usage
+identity is the subscription qualified by the publishing job (`<job>/<id>`) and its
+occurrence; causation and `produced_at` are the durable transition event's, so a
+re-publication after a restart is the same message. A churn is the compensation path of the chain: Product usage
 revokes the entitlement it granted. Each publisher takes a `destination`, the seam
 for billing (`cards_payments`). Code: `sales_intake.py`, `subscription_handoff.py`.
 

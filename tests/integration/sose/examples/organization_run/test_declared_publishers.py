@@ -4,9 +4,10 @@ Static admission compares a contract's name and version with the ones its
 publisher's module declares. That proves the contract of a module that declares
 one, not which of two a module's publishers emits: P2P's goods receipts and
 purchase declines (``p2p.receipt_handoff``), its material receipts and declines
-(``p2p.requisition_handoff``). Each declared publisher of such a module runs here
+(``p2p.requisition_handoff``), and Subscription / SaaS's activations and churns
+(``subscription_saas.subscription_handoff``, #1079). Each declared publisher of such a module runs here
 once on a small run, of the Warehouse Management and P2P pair (#1028) or of the
-procured plant (#1077), and every message it returns must be of its declaration's
+procured plant (#1077) or of the short digital chain, and every message it returns must be of its declaration's
 contract.
 """
 
@@ -28,6 +29,7 @@ from sose.examples.warehouse_management.definition import definition as manageme
 from sose.examples.warehouse_management.replenishment_handoff import publish_replenishments
 from sose.jobs.runner import SimulationJob
 from sose.persistence.memory import MemoryPersistence
+from tests.support import digital_service as digital_run
 from tests.support import procured_manufacturing as plant_run
 
 CONTRACTS = Path(str(resources.files("sose.examples.organizations"))) / "contracts"
@@ -75,6 +77,17 @@ def _plant(publishers: dict[str, object]) -> None:
             plant_run.run(MemoryPersistence(), population=population, triggers=triggers)
 
 
+def _digital(publishers: dict[str, object]) -> None:
+    """The short digital chain (#1079), its activations and churns by their declared publishers."""
+    from sose.examples.digital_service import organization
+
+    with pytest.MonkeyPatch.context() as patch:
+        for name, contract in (("publish_activations", "subscription_saas.subscription_activated"),
+                               ("publish_churns", "subscription_saas.subscription_churned")):
+            patch.setattr(organization, name, publishers[contract])
+        digital_run.run(MemoryPersistence(), triggers=digital_run.SHORT_TRIGGERS, profile=digital_run.SHORT)
+
+
 @pytest.fixture(scope="module")
 def emitted():
     """Contract -> the ``(name, version)`` of every message its declared publisher returned in the runs."""
@@ -92,12 +105,14 @@ def emitted():
     publishers = {name: recording(name) for name in SHARED}
     _pair(publishers)
     _plant(publishers)
+    _digital(publishers)
     return found
 
 
 def test_the_contracts_admission_cannot_tell_apart_are_p2ps_receipts_and_declines():
     assert SHARED == ["p2p.goods_received", "p2p.material_declined", "p2p.material_received",
-                      "p2p.purchase_declined"]
+                      "p2p.purchase_declined", "subscription_saas.subscription_activated",
+                      "subscription_saas.subscription_churned"]
 
 
 @pytest.mark.parametrize("name", SHARED)

@@ -85,6 +85,26 @@ def test_every_message_is_published_once_and_consumed_once(reference):
     assert store.boundary_protocol_snapshot() == snapshot
 
 
+def test_a_republication_after_a_restart_is_the_same_message_for_every_contract(reference):
+    """Causation and produced_at come from the durable event: a reader rebuilt after a restart
+    rescans from position 0, finds every message stored under its identity with the same cause
+    and instant, and publishes nothing (no BoundaryIdentityConflict)."""
+    from sose.examples import boundary_handoff
+    from sose.examples.sales_pipeline.contract_handoff import publish_contracts_won
+    from sose.examples.subscription_saas.subscription_handoff import (
+        publish_activations,
+        publish_churns,
+    )
+
+    store, current, _, _ = reference
+    snapshot = store.boundary_protocol_snapshot()
+    boundary_handoff._CURSORS.pop(store, None)  # what a restarted process starts from
+    for publish, job in ((publish_accepted_leads, current.marketing), (publish_contracts_won, current.sales),
+                         (publish_activations, current.subscriptions), (publish_churns, current.subscriptions)):
+        assert publish(store, owner_id=job.job_id, until=job.state().logical_time) == ()
+    assert store.boundary_protocol_snapshot() == snapshot
+
+
 def test_a_consumer_may_not_set_its_own_tick_grid():
     with pytest.raises(ValueError, match="sales_config takes the marketing funnel's tick grid"):
         organization(MemoryPersistence()).initialize(sales_config={"tick_step": "P1D"})
@@ -196,11 +216,11 @@ def test_two_providers_on_one_store_read_only_their_own_messages():
 def _publish_change(store, contract: str, occurrence: str, at, payload: dict) -> None:
     from sose.composition.boundary import BoundaryService
     from sose.composition.model import BoundaryMessage
-    from sose.examples.boundary_handoff import SOURCE_OWNER, owner_occurrence
+    from sose.examples.boundary_handoff import SOURCE_OWNER, source_identity
 
     BoundaryService(store).publish(BoundaryMessage.create(
-        contract_name=contract, contract_version=1, source_domain="subscription_saas", source_identity="S",
-        destination_domain="product_usage", occurrence_key=owner_occurrence("subs", occurrence),
+        contract_name=contract, contract_version=1, source_domain="subscription_saas", source_identity=source_identity("subs", "S"),
+        destination_domain="product_usage", occurrence_key=occurrence,
         correlation_id="c", causation_id=None, produced_at=at,
         payload={SOURCE_OWNER: "subs", "subscription_id": "S", **payload}))
 

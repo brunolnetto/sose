@@ -1,0 +1,27 @@
+# sales_pipeline.contract_won v1 (#1079): a won inbound opportunity, subscribed by Subscription / SaaS.
+name = "sales_pipeline.contract_won"
+version = 1
+producer = "sales_pipeline"
+consumers = ["subscription_saas"]
+publish = "sose.examples.sales_pipeline.contract_handoff:publish_contracts_won"
+
+[intake]
+subscription_saas = "sales_intake"
+
+# The intake reads only the producing job's messages.
+[wire]
+subscription_saas = "sose.examples.organizations.checks.digital_service:sales_intake"
+
+[[reference]]
+child = "saas_inbound_subscription"
+column = "opportunity_id"
+parent = "sales_inbound_opportunity"
+
+[[reference]]
+child = "saas_inbound_subscription"
+column = "marketing_lead_id"
+parent = "marketing_lead"
+
+# The key the consumer's intake reads deliveries with; admission compares it with name and version.
+[consume]
+subscription_saas = "sose.examples.subscription_saas.sales_intake:CONTRACT"

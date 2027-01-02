@@ -1,7 +1,7 @@
 """Subscription activations and churns, handed to Product usage by boundary message (#1079).
 
 Opt-in and outside the subscription job's own tick: nothing here runs unless a
-composition calls :func:`publish_subscription_changes`, so Subscription / SaaS
+composition calls :func:`publish_activations` and :func:`publish_churns`, so Subscription / SaaS
 runs keep their bytes.
 
 Two transitions of a ``saas_inbound_subscription`` (#1079) each become one
@@ -15,8 +15,8 @@ immutable boundary message (ADR-0006) from ``subscription_saas`` to
   subscription id and ``churned_at``. Product usage revokes the entitlement (the
   compensation of the grant).
 
-Each message's identity is the subscription id and its occurrence, qualified by
-the publishing job (``<job>:activate``), and its payload names that job
+Each message's identity is the subscription qualified by the publishing job
+(``source_identity`` is ``<job>/<subscription id>``) and its occurrence, and its payload names that job
 (``source_owner_id``), which scopes consumption; its causation
 is the durable transition event (``causation_kind`` is ``event``) and
 ``produced_at`` the transition time. A churn is always later than its
@@ -37,13 +37,17 @@ from ..boundary_handoff import (
     SOURCE_OWNER,
     TransitionSource,
     entity_message,
-    owner_occurrence,
     publish_transitions,
+    source_identity,
 )
 from .sales_intake import DOMAIN, INBOUND_SUBSCRIPTION
 
-ACTIVATED = ("subscription_saas.subscription_activated", 1)
-CHURNED = ("subscription_saas.subscription_churned", 1)
+# Declared as the organization inventory and admission read them (#1080, #1078).
+ACTIVATED_CONTRACT_NAME = "subscription_saas.subscription_activated"
+CHURNED_CONTRACT_NAME = "subscription_saas.subscription_churned"
+CONTRACT_VERSION = 1
+ACTIVATED = (ACTIVATED_CONTRACT_NAME, CONTRACT_VERSION)
+CHURNED = (CHURNED_CONTRACT_NAME, CONTRACT_VERSION)
 DESTINATION = "product_usage"
 _OCCURRENCES = {ACTIVATED: "activate", CHURNED: "churn"}
 
@@ -51,8 +55,8 @@ _OCCURRENCES = {ACTIVATED: "activate", CHURNED: "churn"}
 def change_message_id(subscription_id: str, contract: tuple[str, int], owner_id: str,
                       destination: str = DESTINATION) -> str:
     """The message identity of one subscription change; ``BoundaryMessage.create`` derives the same."""
-    return deterministic_id("boundary-message", DOMAIN, subscription_id, contract[0], contract[1], destination,
-                            owner_occurrence(owner_id, _OCCURRENCES[contract]))
+    return deterministic_id("boundary-message", DOMAIN, source_identity(owner_id, subscription_id), contract[0], contract[1], destination,
+                            _OCCURRENCES[contract])
 
 
 def _payload(contract, subscription, event, owner_id: str) -> dict:
@@ -70,8 +74,8 @@ def change_message(contract: tuple[str, int], subscription, event, owner_id: str
     """The boundary message of one subscription's ``activate`` or ``churn`` transition, by job ``owner_id``."""
     return BoundaryMessage.create(
         contract_name=contract[0], contract_version=contract[1],
-        source_domain=DOMAIN, source_identity=subscription.id, destination_domain=destination,
-        occurrence_key=owner_occurrence(owner_id, _OCCURRENCES[contract]), correlation_id=event.correlation_id,
+        source_domain=DOMAIN, source_identity=source_identity(owner_id, subscription.id), destination_domain=destination,
+        occurrence_key=_OCCURRENCES[contract], correlation_id=event.correlation_id,
         causation_id=event.event_id, causation_kind="event", produced_at=event.occurred_at,
         payload=_payload(contract, subscription, event, owner_id),
     )
@@ -88,13 +92,13 @@ def _publish(persistence, contract, *, owner_id: str, until: datetime, destinati
                                                                         destination)))
 
 
-def publish_subscription_changes(persistence, *, owner_id: str, until: datetime,
-                                 destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
-    """Publish every activation, then every churn, of job ``owner_id`` up to ``until`` once.
+def publish_activations(persistence, *, owner_id: str, until: datetime,
+                        destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
+    """Publish every activation of job ``owner_id`` up to ``until`` once (one declared boundary)."""
+    return _publish(persistence, ACTIVATED, owner_id=owner_id, until=until, destination=destination)
 
-    Idempotent: a change already published is skipped, and a publication retried
-    after a crash finds the same message identity.
-    """
-    return tuple(message for contract in (ACTIVATED, CHURNED)
-                 for message in _publish(persistence, contract, owner_id=owner_id, until=until,
-                                         destination=destination))
+
+def publish_churns(persistence, *, owner_id: str, until: datetime,
+                   destination: str = DESTINATION) -> tuple[BoundaryMessage, ...]:
+    """Publish every churn of job ``owner_id`` up to ``until`` once (one declared boundary)."""
+    return _publish(persistence, CHURNED, owner_id=owner_id, until=until, destination=destination)

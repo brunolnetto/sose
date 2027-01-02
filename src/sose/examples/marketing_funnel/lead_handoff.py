@@ -8,8 +8,8 @@ becomes one immutable boundary message (ADR-0006)
 ``marketing_funnel.lead_accepted`` v1, from ``marketing_funnel`` to
 ``sales_pipeline``:
 
-- identity: the lead id and the ``accept`` occurrence qualified by the publishing
-  job (``<job>:accept``), so a retry or a second publication of the same
+- identity: the lead qualified by the publishing job (``source_identity`` is
+  ``<job>/<lead id>``, as #1077's shared contracts) and the ``accept`` occurrence, so a retry or a second publication of the same
   acceptance is the same message, and another organization's job on the same
   store never shares it;
 - causation: the durable ``accept`` transition event (``causation_kind`` is
@@ -32,8 +32,8 @@ from ..boundary_handoff import (
     SOURCE_OWNER,
     TransitionSource,
     entity_message,
-    owner_occurrence,
     publish_transitions,
+    source_identity,
 )
 from .foundation import DOMAIN, LEAD
 
@@ -45,8 +45,8 @@ OCCURRENCE = "accept"
 
 def lead_message_id(lead_id: str, owner_id: str, destination: str = DESTINATION) -> str:
     """The message identity of a lead's acceptance; ``BoundaryMessage.create`` derives the same."""
-    return deterministic_id("boundary-message", DOMAIN, lead_id, CONTRACT_NAME, CONTRACT_VERSION,
-                            destination, owner_occurrence(owner_id, OCCURRENCE))
+    return deterministic_id("boundary-message", DOMAIN, source_identity(owner_id, lead_id), CONTRACT_NAME, CONTRACT_VERSION,
+                            destination, OCCURRENCE)
 
 
 def lead_message(lead, accept_event, owner_id: str, destination: str = DESTINATION) -> BoundaryMessage:
@@ -54,8 +54,8 @@ def lead_message(lead, accept_event, owner_id: str, destination: str = DESTINATI
     attributes = lead.attributes
     return BoundaryMessage.create(
         contract_name=CONTRACT_NAME, contract_version=CONTRACT_VERSION,
-        source_domain=DOMAIN, source_identity=lead.id, destination_domain=destination,
-        occurrence_key=owner_occurrence(owner_id, OCCURRENCE), correlation_id=accept_event.correlation_id,
+        source_domain=DOMAIN, source_identity=source_identity(owner_id, lead.id), destination_domain=destination,
+        occurrence_key=OCCURRENCE, correlation_id=accept_event.correlation_id,
         causation_id=accept_event.event_id, causation_kind="event",
         produced_at=accept_event.occurred_at,
         payload={SOURCE_OWNER: owner_id, "marketing_lead_id": lead.id, "visitor_id": attributes["visitor_id"],

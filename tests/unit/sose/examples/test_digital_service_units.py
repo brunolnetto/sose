@@ -153,11 +153,11 @@ LEADS = ("marketing_funnel.lead_accepted", 1)
 def _publish(store, lead: str, *, owner: str, at: datetime):
     from sose.composition.boundary import BoundaryService
     from sose.composition.model import BoundaryMessage
-    from sose.examples.boundary_handoff import SOURCE_OWNER, owner_occurrence
+    from sose.examples.boundary_handoff import SOURCE_OWNER, source_identity
 
     return BoundaryService(store).publish(BoundaryMessage.create(
-        contract_name=LEADS[0], contract_version=1, source_domain="marketing_funnel", source_identity=lead,
-        destination_domain="sales_pipeline", occurrence_key=owner_occurrence(owner, "accept"), correlation_id="c",
+        contract_name=LEADS[0], contract_version=1, source_domain="marketing_funnel", source_identity=source_identity(owner, lead),
+        destination_domain="sales_pipeline", occurrence_key="accept", correlation_id="c",
         causation_id=None, produced_at=at, payload={SOURCE_OWNER: owner, "marketing_lead_id": lead}))
 
 
