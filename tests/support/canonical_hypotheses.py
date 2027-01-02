@@ -29,6 +29,12 @@ only these calls do.
   sites are request sites, resolved by position or keyword.
 - *Hold and wait*: a request inside an ``if`` whose test reads ``reservation_for``, or a
   name assigned from it, in the same function.
+- *Canonical blocks* (ADR-0025): ``<...>namespace.name(local)`` resolves to ``local`` (the
+  block's own name, prefixed or not), ``self.<property>`` to the expression the one-line
+  ``@property`` returns, and a function returning a ``reservation_for`` read is a *hold
+  probe*, read like ``reservation_for`` itself. Methods of a class are *ports*: a call to
+  one carries the caller's hold state and guards, and the rules follow it one level.
+  A guard that calls ``has_request`` is an idempotency check, not a completion check.
 - *Trace*: a function's events with the package functions it calls inlined in call order,
   three levels down.
 
@@ -120,6 +126,7 @@ class Function:
     name: str
     params: list[str]
     events: list[tuple] = field(default_factory=list)
+    method: bool = False  # defined in a class: a canonical block's port, followed by the rules
 
 
 @dataclass
@@ -166,6 +173,9 @@ class _Module(ast.NodeVisitor):
         self.scope: tuple = ("<module>",)
         self.holding = False
         self.assigned: dict[str, ast.AST] = {}
+        self.properties: dict[str, ast.AST] = {}
+        self.klass: str | None = None
+        self.probes: set[str] = set()
         self.guards: list[set[str]] = []
 
     # -- name resolution: a constant, a module global, a literal loop target, or a pattern
@@ -182,6 +192,17 @@ class _Module(ast.NodeVisitor):
                 self.loops[node.id] = bound
         if isinstance(node, ast.JoinedStr):
             return ["".join(p.value if isinstance(p, ast.Constant) else "*" for p in node.values)]
+        if _namespaced(
+            node
+        ):  # a block's ``namespace.name(local)``: the local name, prefixed or not
+            return self.values(node.args[0])
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            and node.attr in self.properties
+        ):
+            return self.values(self.properties[node.attr])
         resolved = self._global(node)
         return [resolved] if isinstance(resolved, str) else [f"<{ast.unparse(node)}>"]
 
@@ -214,7 +235,7 @@ class _Module(ast.NodeVisitor):
         for child in nodes:
             self.visit(child)
             if _early_exit(child):
-                self.guards.append(self.tokens(child.test))
+                self.guards.append(self._guard(child.test, holding=False))
         self.scope = saved
         del self.guards[guards:]
 
@@ -233,14 +254,14 @@ class _Module(ast.NodeVisitor):
     def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
         saved = self.function, self.held, self.scope, self.holding
         params = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs]
-        self.function = Function(f"{self.relative}::{node.name}", params)
+        self.function = Function(
+            f"{self.relative}::{node.name}", params, method=self.klass is not None
+        )
         self.facts.functions[self.function.name] = self.function
         self.held = {
             t.id
             for n in ast.walk(node)
-            if isinstance(n, ast.Assign)
-            and isinstance(n.value, ast.Call)
-            and _call_name(n.value) == "reservation_for"
+            if isinstance(n, ast.Assign) and self._probe(n.value)
             for t in n.targets
             if isinstance(t, ast.Name)
         }
@@ -259,15 +280,31 @@ class _Module(ast.NodeVisitor):
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        saved, self.properties, self.klass = self.properties, _properties(node), node.name
+        self.generic_visit(node)
+        self.properties, self.klass = saved, None
+
+    def _guard(self, test: ast.AST, holding: bool) -> set[str]:
+        """The job key a completion check reads; none for hold tests and idempotency checks
+        (``has_request``), which say nothing about a finished operation."""
+        idempotent = any(
+            isinstance(n, ast.Call) and _call_name(n) == "has_request" for n in ast.walk(test)
+        )
+        return set() if holding or idempotent else self.tokens(test)
+
+    def _probe(self, node: ast.AST) -> bool:
+        """A call reading whether a reservation is held: ``reservation_for`` or a probe wrapping it."""
+        return isinstance(node, ast.Call) and _call_name(node) in {"reservation_for", *self.probes}
+
     def visit_If(self, node: ast.If) -> None:
         self.visit(node.test)
         holding = any(
-            (isinstance(n, ast.Call) and _call_name(n) == "reservation_for")
-            or (isinstance(n, ast.Name) and n.id in self.held)
+            self._probe(n) or (isinstance(n, ast.Name) and n.id in self.held)
             for n in ast.walk(node.test)
         )
         saved, self.holding = self.holding, self.holding or holding
-        self.guards.append(set() if holding else self.tokens(node.test))
+        self.guards.append(self._guard(node.test, holding))
         self._in_scope(("if", node.lineno), node.body)
         self.guards.pop()
         self.holding = saved
@@ -356,7 +393,58 @@ class _Module(ast.NodeVisitor):
         elif name == "cancel_pending" and _receiver(node).endswith("resources"):
             self._emit("cancel", site=self.site(node))
         elif name is not None:
-            self._emit("call", callee=name)
+            key = set().union(
+                *(self.tokens(a) for a in [*node.args, *(k.value for k in node.keywords)])
+            )
+            self._emit(
+                "call",
+                callee=name,
+                site=self.site(node),
+                holding=self.holding,
+                keyed=bool(key) and any(key & guard for guard in self.guards),
+            )
+
+
+def _namespaced(node: ast.AST) -> bool:
+    """``<...>namespace.name(local)``: a canonical block's port naming its own resource or store."""
+    return (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "name"
+        and ast.unparse(node.func.value).endswith("namespace")
+        and len(node.args) == 1
+    )
+
+
+def _properties(node: ast.ClassDef) -> dict[str, ast.AST]:
+    """A class's one-line ``@property`` methods: name -> the returned expression."""
+    return {
+        f.name: f.body[-1].value
+        for f in node.body
+        if isinstance(f, ast.FunctionDef)
+        and any(getattr(d, "id", None) == "property" for d in f.decorator_list)
+        and isinstance(f.body[-1], ast.Return)
+        and f.body[-1].value is not None
+    }
+
+
+def _probes(trees: list[ast.Module]) -> set[str]:
+    """Functions returning whether a reservation is held (they return a ``reservation_for`` read)."""
+    return {
+        f.name
+        for tree in trees
+        for f in ast.walk(tree)
+        if isinstance(f, ast.FunctionDef)
+        and any(
+            isinstance(r, ast.Return)
+            and r.value is not None
+            and any(
+                isinstance(c, ast.Call) and _call_name(c) == "reservation_for"
+                for c in ast.walk(r.value)
+            )
+            for r in ast.walk(f)
+        )
+    }
 
 
 def _early_exit(node: ast.AST) -> bool:
@@ -424,9 +512,11 @@ def _scan(sources: list[tuple[object, Path]]) -> Facts:
     trees = [
         (module, ast.parse(path.read_text(encoding="utf-8")), path) for module, path in sources
     ]
-    wrappers = _wrappers([tree for _, tree, _ in trees])
+    wrappers, probes = _wrappers([t for _, t, _ in trees]), _probes([t for _, t, _ in trees])
     for module, tree, path in trees:
-        _Module(module, path.relative_to(ROOT).as_posix(), facts, wrappers).visit(tree)
+        visitor = _Module(module, path.relative_to(ROOT).as_posix(), facts, wrappers)
+        visitor.probes = probes
+        visitor.visit(tree)
     return facts
 
 
@@ -449,14 +539,14 @@ def package_facts(package_dir: Path) -> Facts:
 
 
 def canonical_facts(canonical: str) -> Facts:
-    """One canonical module, with the shared ``common`` helpers it reconciles through."""
+    """One canonical module, with the shared ``blocks`` and ``common`` code it runs through."""
     return _scan(
         [
             (
                 importlib.import_module(f"sose.examples.canonical.{name}"),
                 ROOT / f"src/sose/examples/canonical/{name}.py",
             )
-            for name in ("common", canonical)
+            for name in ("blocks", "common", canonical)
         ]
     )
 
@@ -510,16 +600,43 @@ def producer_consumer(facts: Facts) -> dict:
     return _result("undetectable", stores + [f"missing: {', '.join(missing)}"])
 
 
+def _methods(facts: Facts) -> dict[str, list[Function]]:
+    by_name: dict[str, list[Function]] = {}
+    for f in facts.functions.values():
+        if f.method:
+            by_name.setdefault(f.name.rsplit("::", 1)[1], []).append(f)
+    return by_name
+
+
+def _ports(facts: Facts, function: str, by_name: dict[str, list[Function]]) -> list[Function]:
+    """The function and the block port methods it calls directly (one level)."""
+    called = [e[1]["callee"] for e in facts.functions[function].events if e[0] == "call"]
+    return [facts.functions[function]] + [m for name in called for m in by_name.get(name, ())]
+
+
+def _port_calls(facts: Facts, kind: str) -> list[tuple[dict, list[dict]]]:
+    """Calls to port methods: (call event, the callee's ``kind`` events)."""
+    methods = {f.name.rsplit("::", 1)[1]: f for f in facts.functions.values() if f.method}
+    return [
+        (e[1], [x[1] for x in methods[e[1]["callee"]].events if x[0] == kind])
+        for f in facts.functions.values()
+        for e in f.events
+        if e[0] == "call" and e[1]["callee"] in methods
+    ]
+
+
 def sleeping_barber(facts: Facts) -> dict:
     if not facts.requests:
         return _result("no_primitive", ["no resource request site in the package"])
     bounded = {s["name"] for s in facts.stores if s["bounded"]}
     evidence = []
-    for function in _by_function(facts.requests):
-        takes = [
-            g for g in facts.events("get") if g["function"] == function and g["store"] in bounded
-        ]
-        puts = [p for p in facts.events("put") if p["function"] == function]
+    methods = _methods(facts)
+    for function in sorted(facts.functions):
+        own = [e for f in _ports(facts, function, methods) for e in f.events]
+        if not any(kind == "request" for kind, _ in own):
+            continue
+        takes = [g for kind, g in own if kind == "get" and g["store"] in bounded]
+        puts = [p for kind, p in own if kind == "put"]
         evidence += [
             f"waiting room `{g['store']}` taken before a server request in {function}"
             for g in takes
@@ -550,6 +667,11 @@ def dining_philosophers(facts: Facts) -> dict:
         f"hold and wait: `{r['resource']}` requested while holding another, at {r['site']}"
         for r in facts.requests
         if r["holding"]
+    ]
+    evidence += [
+        f"hold and wait: {call['callee']} requests `{rows[0]['resource']}` while holding another, at {call['site']}"
+        for call, rows in _port_calls(facts, "request")
+        if call["holding"] and rows
     ]
     for function, sites in _by_function(facts.requests).items():
         scopes: dict[tuple, set[str]] = {}
@@ -608,11 +730,14 @@ def readers_writers(facts: Facts) -> dict:
     )
 
 
-def _trace(facts: Facts, function: str, depth: int, seen: frozenset = frozenset()) -> list[tuple]:
+def _trace(
+    facts: Facts, function: str, depth: int, seen: frozenset = frozenset(), by_name=None
+) -> list[tuple]:
     """The function's events with package callees inlined in call order, ``depth`` levels down."""
-    by_name = {}
-    for name in facts.functions:
-        by_name.setdefault(name.rsplit("::", 1)[1], []).append(name)
+    if by_name is None:
+        by_name = {}
+        for name in facts.functions:
+            by_name.setdefault(name.rsplit("::", 1)[1], []).append(name)
     events = []
     for event in facts.functions[function].events:
         if event[0] != "call":
@@ -620,7 +745,7 @@ def _trace(facts: Facts, function: str, depth: int, seen: frozenset = frozenset(
         elif depth > 0:
             for callee in by_name.get(event[1]["callee"], ()):
                 if callee not in seen:
-                    events += _trace(facts, callee, depth - 1, seen | {function})
+                    events += _trace(facts, callee, depth - 1, seen | {function}, by_name)
     return events
 
 
@@ -658,10 +783,18 @@ def job_shop(facts: Facts) -> dict:
         for r in facts.requests
         if r["routed"] and r["keyed"] and not r["holding"] and not _driver(r["function"])
     ]
+    calls = [(c, rows) for c, rows in _port_calls(facts, "request") if rows]
+    routed += [
+        rows[0] | {"site": c["site"], "function": c["function"]}
+        for c, rows in calls
+        if c["keyed"]
+        and not c["holding"]
+        and not _driver(c["function"])
+        and any(r["routed"] for r in rows)
+    ]
     releases = facts.events("release")
-    operations = len(
-        {r["site"] for r in facts.requests}
-    )  # one routed dispatch is not a route of operations
+    # one routed dispatch is not a route of operations; a port's callers are its operations
+    operations = len({r["site"] for r in facts.requests} | {c["site"] for c, _ in calls})
     if routed and releases and operations >= 2:
         return _result(
             "verified",
