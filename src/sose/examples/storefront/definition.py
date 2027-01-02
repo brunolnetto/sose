@@ -79,6 +79,20 @@ definition = DomainDefinition(
     export_attributes=(
         *case_export_columns(CASE_TYPE),
         _id(CART, "session_id", "Session whose shopper filled the cart"),
+        # Declared in the order inference gave them, so a cut that exported before keeps
+        # its columns; open_checkout_id and order_id are null on every cart of an early
+        # cut, which inference cannot type (#1068).
+        AttributeColumn(CART, "checkout_ids", "json", value_kind="document",
+                        meaning="Checkouts opened for the cart, in opening order"),
+        AttributeColumn(CART, "last_removal", "json", nullable=True, value_kind="document",
+                        emit="when_observed", meaning="Step and SKU of the cart's latest item removal; only carts that "
+                                "removed an item carry it"),
+        AttributeColumn(CART, "lines", "json", value_kind="document",
+                        meaning="SKU and quantity of each line in the cart"),
+        AttributeColumn(CART, "open_checkout_id", "string", nullable=True, value_kind="identifier",
+                        meaning="Checkout the cart has open; null when none is open"),
+        AttributeColumn(CART, "order_id", "string", nullable=True, value_kind="identifier",
+                        meaning="Order the cart's checkout placed; null until one is placed"),
         _id(CHECKOUT, "session_id", "Session that opened the checkout"),
         _id(CHECKOUT, "cart_id", "Cart the checkout was opened for"),
         _minor(CHECKOUT, "merchandise_value_minor", "Quoted merchandise value of the checkout, minor units"),

@@ -188,6 +188,13 @@ Rules:
   way, so a run without the feature exports exactly the bytes it exported before
   the feature existed. The manifest, the bindings and the ODCS contracts describe
   the columns the export has, so they stay derived from it.
+- An undeclared attribute is typed from its values, so an attribute that can be
+  `null` on every entity of a cut (a cart before its first checkout) must be
+  declared (#1068). A declaration is nullable when the attribute can be `null`; the
+  reference domains declare such columns in the order inference gave them, so the
+  data files of a cut that exported before keep their bytes.
+  `tests/integration/sose/workload/test_early_cut_exports.py` exports every catalog
+  domain's canonical, workload and opt-in runs at their first cuts.
 - Attribute columns are therefore run-dependent: under one `schema_version`, the
   attribute column set of an `entity` dataset can vary by run and by cut. The
   bindings' `schema_sha256` identifies the exact column set (section 9).

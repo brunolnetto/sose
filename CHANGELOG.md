@@ -622,6 +622,27 @@
 
 ### Fixed
 
+- Exports at early cuts (#1068). An undeclared entity attribute is typed from its
+  values, so one that was `null` on every entity of a cut failed the export: a
+  Storefront workload with or without accounts failed at ticks 2 to 4
+  (`storefront_cart.open_checkout_id`, then `order_id`), and Marketing funnel,
+  Software delivery, Product usage and the Audit, CAPA and complaints workload failed at
+  their first cuts or at every cut. Storefront declares the cart's `checkout_ids`,
+  `last_removal`, `lines`, `open_checkout_id` and `order_id`; Marketing funnel the
+  campaign's `campaign_key` and `end_at`, the session's `calendar_day` and
+  `conversion_id`, the conversion's `campaign_id` and the lead's nurture columns;
+  Software delivery the change's `builds` and `deployment_id` and the release's
+  `flow_id`, `incident_id` and `patched_by`; Product usage the onboarding's
+  `completed_at` and the activation's `first_day`, `key_uses`, `milestone_at` and
+  `milestone_use_id`; Audit, CAPA and complaints the workload complaint's `action`,
+  `arrived_at` and `capa_id`. Columns documented as `null` for some entities are now
+  nullable (Marketing funnel `campaign_id` of a session and the lead's campaign ids,
+  Software delivery `incident_id` of a change and `release_id` and `incident_id` of a
+  deployment), and the Marketing funnel case `source`, a sampled workload attribute, is
+  `when_observed`. The new declarations follow the order inference gave the columns,
+  so a cut that exported before keeps its data files; its manifest marks these columns
+  nullable where inference found no `null` at that cut. Canonical store bytes are
+  unchanged: declarations only describe the export.
 - Seed map regeneration (#1046): `write()` renders `seed-map.md` from the sorted JSON
   round-trip, as the Markdown test does, so running the documented regeneration on a
   clean checkout leaves both files unchanged. Since the composed chain runs (#1026) the

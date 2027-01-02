@@ -33,6 +33,10 @@ def _id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
     return AttributeColumn(entity_type, name, "string", value_kind="identifier", meaning=meaning)
 
 
+def _nullable_id(entity_type: str, name: str, meaning: str) -> AttributeColumn:
+    return AttributeColumn(entity_type, name, "string", nullable=True, value_kind="identifier", meaning=meaning)
+
+
 def _category(entity_type: str, name: str, meaning: str) -> AttributeColumn:
     return AttributeColumn(entity_type, name, "string", value_kind="category", meaning=meaning)
 
@@ -41,13 +45,21 @@ _COLUMNS = (
     *case_export_columns(CASE_TYPE),
     _id(CHANGE, "flow_id", "Root change of the flow the change belongs to"),
     _category(CHANGE, "kind", "feature (planned change) or hotfix (written for an incident)"),
-    _id(CHANGE, "incident_id", "Incident a hotfix change was written for; null for a feature"),
+    _nullable_id(CHANGE, "incident_id", "Incident a hotfix change was written for; null for a feature"),
+    # Declared in the order inference gave them, so a cut that exported before keeps its
+    # columns; these are null on every entity of an early cut, which inference cannot type
+    # (#1068).
+    AttributeColumn(CHANGE, "builds", "integer", value_kind="count", meaning="CI builds the change ran"),
+    _nullable_id(CHANGE, "deployment_id", "Deployment that rolled the change out; null until one does"),
     _id(PIPELINE_RUN, "change_id", "Change whose build the CI run is"),
     _id(RELEASE, "change_id", "Merged change the release was built from"),
     _category(RELEASE, "kind", "feature or hotfix, the kind of its change"),
-    _id(DEPLOYMENT, "release_id", "Release rolled out; null for a rollback deployment"),
+    _id(RELEASE, "flow_id", "Root change of the flow the release belongs to"),
+    _nullable_id(RELEASE, "incident_id", "Incident a hotfix release was built for; null for a feature"),
+    _nullable_id(RELEASE, "patched_by", "Hotfix release that patched the release; null while none did"),
+    _nullable_id(DEPLOYMENT, "release_id", "Release rolled out; null for a rollback deployment"),
     _category(DEPLOYMENT, "kind", "release (rolls a release out) or rollback (removes faulty releases)"),
-    _id(DEPLOYMENT, "incident_id", "Incident the deployment remediates; null for a planned deployment"),
+    _nullable_id(DEPLOYMENT, "incident_id", "Incident the deployment remediates; null for a planned deployment"),
     _id(INCIDENT, "deployment_id", "Failed deployment that opened the incident"),
     _category(INCIDENT, "method", "Recovery method the responder chose: rollback or hotfix"),
 )
