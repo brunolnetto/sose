@@ -364,10 +364,11 @@ direct traffic). The Sales Pipeline's opt-in `marketing_intake` consumes it
 (`sose.examples.digital_service`) composes both. A rejected or recycled lead
 publishes nothing. Funnel runs that never call the publisher keep their bytes.
 
-The funnel's export declares its nullable attributes (`marketing_session.campaign_id`
-and `conversion_id`, `marketing_conversion.campaign_id`, the lead's campaign ids,
-`threshold_at` and `unsubscribed_at`, `marketing_campaign.end_at`), so a run with
-direct traffic exports (#1079).
+The funnel's export declares the attributes such a run leaves null
+(`marketing_session.campaign_id` and `conversion_id`, the lead's campaign ids and
+`unsubscribed_at`, and `marketing_campaign.end_at`, as ISO 8601 text), so a run with
+direct traffic or open-ended campaigns exports (#1079). Before, such a run failed the
+export; these declarations are a subset of #1081's.
 
 ## 16. Process audit
 
