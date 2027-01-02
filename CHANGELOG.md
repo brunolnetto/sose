@@ -44,6 +44,17 @@
   whose components are audited domains only, stays at `none`. Billing,
   posting and incidents into `itsm` are later links; see
   `docs/examples/digital-service/README.md`.
+- Cross-export owner join (#1035, follow-up of ADR-0023 and #964): a downstream model
+  can prove from exported data only that a revenue export (`order_to_cash`) and a
+  workforce export (`workforce_recruiting`) belong to one admitted organization. The
+  manifest's `run.organization` is enough, so no dataset kind or column is added and
+  the contract version stays 1.3: the exports join when every run is attested, lives in
+  one `run.store_namespace`, and shares organization, definition fingerprint and config
+  epoch, with distinct jobs and components (contract section 3.1). The fingerprint, not
+  the name, decides: two organizations with one name, a stale epoch or a partly
+  re-attested organization do not join. `sose.export.shared_organization` (with
+  `SharedOrganization` and `NotOneOrganization`) checks parsed manifests. Export bytes
+  are unchanged.
 - `sose organization-export --organization <id> (--profile <p> | --config f.toml) --output DIR`
   builds, admits, runs and exports any organization declared as data (#1078, part of #1075).
   Organizations, boundary contracts and domain references are TOML package data of
